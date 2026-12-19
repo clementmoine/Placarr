@@ -5,35 +5,35 @@ import mtg from "@/providers/mtg/curated/sources/ccgtrader.json";
 import pokemon from "@/providers/pokemon/tcgdex/curated/sources/ccgtrader.json";
 import yugioh from "@/providers/yugioh/curated/sources/ccgtrader.json";
 
-import { ccgtraderGamePageUrl } from "./site";
+import { CCGTRADER_API_ORIGIN, ccgtraderGamePageUrl } from "./site";
 
 const LEDGERS = [
   {
     id: "dbscg",
     ledger: dbscg,
     urlTitle: "dragon-ball-super-card-game",
-    gameId: 260,
+    gameId: "01a1e610-5ed9-7d0d-81d2-c85e1a88daf9",
     minSets: 50,
   },
   {
     id: "mtg",
     ledger: mtg,
     urlTitle: "magic-the-gathering-ccg",
-    gameId: 21,
+    gameId: "01a1e610-5ed6-7969-a9fa-18e8bb353611",
     minSets: 1000,
   },
   {
     id: "pokemon",
     ledger: pokemon,
     urlTitle: "pokemon-tcg",
-    gameId: 158,
+    gameId: "01a1e610-5ed8-7b4b-8276-3fa7c9002deb",
     minSets: 150,
   },
   {
     id: "yugioh",
     ledger: yugioh,
     urlTitle: "yu-gi-oh-tcg",
-    gameId: 130,
+    gameId: "01a1e610-5ed8-74bb-b4b0-5ce4da01f97b",
     minSets: 600,
   },
 ] as const;
@@ -48,6 +48,7 @@ describe("ccgtrader curated ledgers", () => {
       expect(ledger.api.gameId).toBe(gameId);
       expect(ledger.api.setCount).toBeGreaterThanOrEqual(minSets);
       expect(ledger.urls.game).toBe(ccgtraderGamePageUrl(urlTitle));
+      expect(ledger.urls.apiGame.startsWith(CCGTRADER_API_ORIGIN)).toBe(true);
       expect(ledger.harvest.urlTitle).toBe(urlTitle);
       expect(ledger.harvest.ledger).toContain("ccgtrader-sets.json");
       expect(ledger.primaryAlready.length).toBeGreaterThan(0);

@@ -5,9 +5,15 @@ import {
 import { collectObjectMappingSignals } from "@/lib/dev/scrapeMappingSignals";
 import { throwIfAborted } from "@/lib/http/abort";
 import { fetchHtmlPage } from "@/lib/http/htmlPage";
+import * as cheerio from "cheerio";
+import type { CheerioAPI } from "cheerio";
+
 import {
   absoluteUrlFromBase,
+  firstSchemaStringValue,
   metaContent,
+  schemaNames,
+  schemaOfType,
 } from "@/providers/shared/jsonLdHtml";
 
 import { planetebdSearchEvidence } from "./durableEvidence";
@@ -44,6 +50,8 @@ export type PlanetebdAlbum = {
   genres: string[];
   ratingLabel?: string;
   ratingStars?: number;
+  /** Nombre d'étoiles du barème affiché (4 sur Planète BD). */
+  ratingBest?: number;
 };
 
 function cleanSearchTitle(raw: string): string {
@@ -58,110 +66,170 @@ function cleanSearchTitle(raw: string): string {
 
 export function planetebdSearchUrl(query: string): string {
   const params = new URLSearchParams({ "mot-clef": query.trim() });
-  return `${PLANETEBD_BASE_URL}/recherche?${params.toString()}`;
+  return `${PLANETEBD_BASE_URL}/recherche.html?${params.toString()}`;
+}
+
+/** Étoile pleine, quelle que soit sa couleur (jaune BD, rouge manga…). */
+const FILLED_STAR = 'img[src*="ico_star_"]:not([src*="ico_star_g"])';
+const LEGACY_FILLED_STAR = 'img[src*="ico_star_y"]';
+
+/**
+ * Note en étoiles d'un bloc : le groupe `.stars` de la mise en page actuelle
+ * (« Note : 3 sur 4 »), sinon les étoiles jaunes de l'ancienne. La légende
+ * `.mark-information` répète des étoiles pour chaque palier : jamais comptée,
+ * mais lue pour nommer la note (le site y associe un palier à chaque nombre).
+ */
+function starRating(
+  $: CheerioAPI,
+  scope: ReturnType<CheerioAPI>,
+): { stars?: number; best?: number; label?: string } {
+  const group = scope.find(".stars[aria-label]").first();
+  if (group.length) {
+    const said = group.attr("aria-label")?.match(/(\d+)\s+sur\s+(\d+)/i);
+    const stars = said ? Number(said[1]) : group.find(FILLED_STAR).length;
+    const best = said ? Number(said[2]) : undefined;
+    const label = group
+      .parent()
+      .find(".mark-row")
+      .toArray()
+      .map((row) => $(row))
+      .find((row) => row.find(`.mark-stars ${FILLED_STAR}`).length === stars)
+      ?.find(".mark-label")
+      .text();
+    return { stars: stars || undefined, best, label: cleanText(label) };
+  }
+  const stars = scope
+    .find(LEGACY_FILLED_STAR)
+    .not(".mark-information *").length;
+  return { stars: stars || undefined };
 }
 
 export function parsePlanetebdSearchHits(html: string): PlanetebdSearchHit[] {
+  const $ = cheerio.load(html);
   const hits: PlanetebdSearchHit[] = [];
   const seen = new Set<string>();
 
-  for (const match of html.matchAll(
-    /<article class="featured article"[^>]*>([\s\S]*?)<\/article>/gi,
-  )) {
-    const block = match[1];
-    const href = block.match(/href=["'](\/bd\/[^"'#]+\.html)/i)?.[1];
-    const titleRaw = block.match(/title=["']\s*([^"']+)["']/i)?.[1];
-    const cover = block.match(
-      /src=["'](https:\/\/static\.planetebd\.com[^"']+)["']/i,
-    )?.[1];
+  $("article.article").each((_, element) => {
+    const block = $(element);
+    const link = block
+      .find("a[href][title]")
+      .filter((_, a) => /\/\d+\.html(?:#.*)?$/i.test($(a).attr("href") || ""))
+      .first();
+    const href = link.attr("href")?.replace(/#.*$/, "");
     const id = href?.match(/\/(\d+)\.html$/i)?.[1];
+    const titleRaw =
+      cleanText(block.find("h2 a").first().text()) || link.attr("title");
     const title = titleRaw ? cleanSearchTitle(titleRaw) : undefined;
     const url = absoluteUrlFromBase(PLANETEBD_BASE_URL, href);
-    if (!id || !title || !url || seen.has(id)) continue;
+    if (!id || !title || !url || seen.has(id)) return;
     seen.add(id);
-    const ratingStars = (block.match(/ico_star_y/gi) || []).length || undefined;
     hits.push({
       id,
       title,
       url,
-      coverUrl: cover,
-      ratingStars,
+      coverUrl: block
+        .find('img[src^="https://static.planetebd.com"]')
+        .first()
+        .attr("src"),
+      ratingStars: starRating($, block).stars,
     });
-  }
+  });
 
   return hits;
+}
+
+function legacyAuthors($: CheerioAPI): string[] {
+  const fromTitle = cleanText($("title").first().text())?.match(
+    /\bde\s+(.+)$/i,
+  )?.[1];
+  return fromTitle
+    ? fromTitle.split(",").map((part) => cleanText(part) ?? "")
+    : [];
 }
 
 export function parsePlanetebdAlbumPage(
   html: string,
   sourceUrl: string,
 ): PlanetebdAlbum | null {
+  const $ = cheerio.load(html);
   const id =
     sourceUrl.match(/\/(\d+)\.html(?:#.*)?$/i)?.[1] ||
     html.match(/album-cover-normal-(\d+)/i)?.[1];
   if (!id) return null;
 
-  const seriesName = cleanText(
-    html.match(/href=["']\/bd\/series\/[^"']+["'][^>]*>\s*([^<]+)/i)?.[1],
-  );
+  const book = schemaOfType($, ["book"]);
+  const seriesLink = $('a[href*="/series/"][href$=".html"]').first();
+  const seriesName = cleanText(seriesLink.text());
   const seriesUrl = absoluteUrlFromBase(
     PLANETEBD_BASE_URL,
-    html.match(/href=["'](\/bd\/series\/[^"']+)["']/i)?.[1],
+    seriesLink.attr("href"),
   );
-  const albumTitle = cleanText(
-    html.match(/class=["']album-title["'][^>]*>([^<]+)/i)?.[1],
-  );
-  const h1 = cleanText(html.match(/<h1[^>]*>([^<]+)/i)?.[1]);
+  const albumTitle = cleanText($(".album-title").first().text());
+  const h1 = cleanText($("h1").first().text());
   const title =
     [h1, albumTitle].filter(Boolean).join(" : ") ||
     metaContent(html, "og:title")
       ?.replace(/\s+chez\s+.+$/i, "")
+      .replace(/\s+-\s+PlaneteBD$/i, "")
       .trim() ||
     cleanText(metaContent(html, "itemprop:name"));
   if (!title) return null;
 
-  const authors: string[] = [];
-  const titleTag = cleanText(html.match(/<title>([\s\S]*?)<\/title>/i)?.[1]);
-  const fromTitle = titleTag?.match(/\bde\s+(.+)$/i)?.[1];
-  if (fromTitle) {
-    for (const part of fromTitle.split(/,/)) {
-      const name = cleanText(part);
-      if (name && !authors.includes(name)) authors.push(name);
-    }
-  }
-
-  const publisher = cleanText(
-    html.match(/itemprop=["']editor["'][^>]*>([^<]+)/i)?.[1],
+  // Noms affichés par la fiche (pseudonymes : « Fabcaro »), sinon le JSON-LD
+  // (état civil), sinon le `<title>` de l'ancienne mise en page.
+  const shownAuthors = $(".widget .author h2 a")
+    .toArray()
+    .map((a) => cleanText($(a).text()) ?? "");
+  const authors = Array.from(
+    new Set(
+      [shownAuthors, schemaNames(book?.author), legacyAuthors($)]
+        .find((names) => names.some(Boolean))
+        ?.filter(Boolean) ?? [],
+    ),
   );
+
+  const publisher =
+    firstSchemaStringValue(book?.publisher) ||
+    cleanText($('[itemprop="editor"]').first().text());
   const description =
-    cleanText(
-      html.match(/<h2[^>]*itemprop=["']description["'][^>]*>([^<]+)/i)?.[1],
-    ) || metaContent(html, "og:description");
+    cleanText($("h3.album-summary").first().text()) ||
+    cleanText($('h2[itemprop="description"]').first().text()) ||
+    metaContent(html, "og:description");
+  const isbnLabel = $(".entitled")
+    .filter((_, el) => /^isbn$/i.test($(el).text().trim()))
+    .first();
   const barcode = normalizeProductBarcode(
-    metaContent(html, "og:isbn") ||
-      html.match(/itemprop=["']isbn["'][\s\S]{0,120}?(\d{13})/i)?.[1] ||
+    firstSchemaStringValue(book?.isbn) ||
+      metaContent(html, "og:isbn") ||
+      isbnLabel.next().text() ||
+      $('[itemprop="isbn"]')
+        .first()
+        .text()
+        .match(/\d{13}/)?.[0] ||
       "",
   );
-  const releaseDate = html.match(
-    /itemprop=["']datePublished["'][^>]+content=["']([^"']+)["']/i,
-  )?.[1];
+  const releaseDate =
+    firstSchemaStringValue(book?.datePublished) ||
+    $('[itemprop="datePublished"][content]').first().attr("content");
   const genres = Array.from(
     new Set(
-      [...html.matchAll(/itemprop=["']genre["'][^>]*>([^<]+)/gi)]
-        .map((m) => cleanText(m[1]))
+      $('.album-details a[href^="/recherche/genre/"], [itemprop="genre"]')
+        .toArray()
+        .map((el) => cleanText($(el).text()))
         .filter((g): g is string => Boolean(g)),
     ),
   );
   const imageUrl =
     metaContent(html, "og:image") ||
-    html.match(
-      /src=["'](https:\/\/static\.planetebd\.com\/dynamicImages\/album\/cover\/[^"']+)["']/i,
-    )?.[1];
-  const ratingLabel = cleanText(
-    html.match(/class=["']mark-information["'][\s\S]*?<h2[^>]*>([^<]+)/i)?.[1],
-  );
-  const ratingStars =
-    (html.match(/ico_star_y\.png/gi) || []).length || undefined;
+    $('img[src^="https://static.planetebd.com/dynamicImages/album/cover/"]')
+      .first()
+      .attr("src");
+  const rateBlock = $(".rate").first();
+  const rating = rateBlock.length
+    ? starRating($, rateBlock)
+    : starRating($, $("body"));
+  const ratingLabel =
+    rating.label || cleanText($(".mark-information h2").first().text());
 
   return {
     id,
@@ -178,7 +246,8 @@ export function parsePlanetebdAlbumPage(
     releaseDate,
     genres,
     ratingLabel,
-    ratingStars,
+    ratingStars: rating.stars,
+    ratingBest: rating.best,
   };
 }
 

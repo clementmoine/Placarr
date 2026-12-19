@@ -3,7 +3,10 @@ import {
   formatDbsCollectorNumber,
   parseDbsCollectorNumber,
 } from "../identity";
+import { load, type CheerioAPI } from "cheerio";
+
 import { htmlToLine as stripHtml } from "@/lib/text/html";
+import { elementLine } from "@/providers/shared/jsonLdHtml";
 
 export const DBS_CG_CARDLIST_ORIGIN = "https://www.dbs-cardgame.com";
 
@@ -73,17 +76,15 @@ export function resolveCardlistUrl(
   }
 }
 
-function dlDd(html: string, className: string): string | null {
-  const match = html.match(
-    new RegExp(`<dl class="${className}"[\\s\\S]*?<dd>([\\s\\S]*?)</dd>`, "i"),
-  );
-  if (!match) return null;
-  const text = stripHtml(match[1]!);
-  return text || null;
+type Nodes = ReturnType<CheerioAPI>;
+
+function dlDd(face: Nodes, className: string): string | null {
+  return elementLine(face.find(`dl.${className} dd`).first()) || null;
 }
 
+/** One side of a card: its own `dl.cardListCol` (front or `.cardBack`). */
 function parseFace(
-  html: string,
+  face: Nodes,
   base: string,
 ): {
   cardNumber: string | null;
@@ -96,38 +97,37 @@ function parseFace(
   character: string | null;
   power: string | null;
 } {
-  const numberMatch = html.match(/<dt class="cardNumber">([^<]+)<\/dt>/i);
-  const nameMatch = html.match(/<dd class="cardName">([\s\S]*?)<\/dd>/i);
-  const imgMatch = html.match(
-    /<div class="cardimg">[\s\S]*?<img[^>]+src="([^"]+)"/i,
-  );
   return {
-    cardNumber: numberMatch ? stripHtml(numberMatch[1]!) : null,
-    name: nameMatch ? stripHtml(nameMatch[1]!) : null,
-    imageUrl: resolveCardlistUrl(imgMatch?.[1], base),
-    setName: dlDd(html, "seriesCol"),
-    rarity: dlDd(html, "rarityCol"),
-    cardType: dlDd(html, "typeCol"),
-    color: dlDd(html, "colorCol"),
-    character: dlDd(html, "characterCol"),
-    power: dlDd(html, "powerCol"),
+    cardNumber: elementLine(face.find("dt.cardNumber").first()) || null,
+    name: elementLine(face.find("dd.cardName").first()) || null,
+    imageUrl: resolveCardlistUrl(
+      face.find("div.cardimg img[src]").first().attr("src"),
+      base,
+    ),
+    setName: dlDd(face, "seriesCol"),
+    rarity: dlDd(face, "rarityCol"),
+    cardType: dlDd(face, "typeCol"),
+    color: dlDd(face, "colorCol"),
+    character: dlDd(face, "characterCol"),
+    power: dlDd(face, "powerCol"),
   };
 }
 
 function parseListItem(
-  liHtml: string,
+  front: Nodes,
+  back: Nodes | null,
   locale: DbsCardlistLocaleId,
 ): DbsParsedCard | null {
   const urls = dbsCgCardlistUrls(locale);
-  const parts = liHtml.split(/<div class="cardBack">/i);
-  const front = parseFace(parts[0] ?? "", urls.base);
-  if (!front.cardNumber || !front.name) return null;
-  const parsed = parseDbsCollectorNumber(front.cardNumber);
-  const printKey = dbsPrintKey(front.cardNumber);
+  const frontFace = parseFace(front, urls.base);
+  if (!frontFace.cardNumber || !frontFace.name) return null;
+  const parsed = parseDbsCollectorNumber(frontFace.cardNumber);
+  const printKey = dbsPrintKey(frontFace.cardNumber);
   if (!parsed || !printKey) return null;
 
-  const back = parts[1] ? parseFace(parts[1], urls.base) : null;
-  const awakened = back?.name && back.name !== front.name ? back.name : null;
+  const backFace = back ? parseFace(back, urls.base) : null;
+  const awakened =
+    backFace?.name && backFace.name !== frontFace.name ? backFace.name : null;
 
   return {
     cardNumber: formatDbsCollectorNumber(
@@ -140,30 +140,37 @@ function parseListItem(
     grouping: parsed.grouping,
     printKey,
     lang: locale,
-    name: front.name,
+    name: frontFace.name,
     awakenedName: awakened,
-    setName: front.setName,
-    rarity: front.rarity,
-    cardType: front.cardType,
-    color: front.color,
-    character: front.character,
-    power: front.power,
-    imageUrl: front.imageUrl,
-    backImageUrl: back?.imageUrl ?? null,
+    setName: frontFace.setName,
+    rarity: frontFace.rarity,
+    cardType: frontFace.cardType,
+    color: frontFace.color,
+    character: frontFace.character,
+    power: frontFace.power,
+    imageUrl: frontFace.imageUrl,
+    backImageUrl: backFace?.imageUrl ?? null,
     sourceUrl: urls.search,
   };
 }
 
-/** Every print in a cardlist result page. Duplicate `<li>` collapse by printKey. */
+/**
+ * Every print in a cardlist result page. A card is the `dl` holding a
+ * `dt.cardNumber` outside any `.cardBack`; its back (a Leader's awakened side)
+ * is the `.cardBack` of the same `<li>`. Duplicates collapse by printKey.
+ */
 export function parseDbsCardlistHtml(
   html: string,
   locale: DbsCardlistLocaleId = "fr",
 ): DbsParsedCard[] {
+  const $ = load(html);
   const cards: DbsParsedCard[] = [];
   const seen = new Set<string>();
-  const listItems = html.matchAll(/<li>([\s\S]*?)<\/li>/gi);
-  for (const match of listItems) {
-    const card = parseListItem(match[1] ?? "", locale);
+  for (const number of $("dt.cardNumber").toArray()) {
+    if ($(number).closest(".cardBack").length > 0) continue;
+    const front = $(number).closest("dl");
+    const back = $(number).closest("li").find(".cardBack").first();
+    const card = parseListItem(front, back.length ? back : null, locale);
     if (!card || seen.has(card.printKey)) continue;
     seen.add(card.printKey);
     cards.push(card);
@@ -173,17 +180,17 @@ export function parseDbsCardlistHtml(
 
 /** Series `<select name="category_exp">` — numeric Bandai category ids only. */
 export function parseDbsSeriesOptions(html: string): DbsSeriesOption[] {
-  const select = html.match(
-    /<select[^>]*name="category_exp"[^>]*>([\s\S]*?)<\/select>/i,
-  );
-  if (!select) return [];
+  const $ = load(html);
   const options: DbsSeriesOption[] = [];
-  for (const match of select[1]!.matchAll(
-    /<option[^>]*value="(\d+)"[^>]*>([\s\S]*?)<\/option>/gi,
-  )) {
-    const label = stripHtml(match[2] ?? "");
+  for (const option of $('select[name="category_exp"]')
+    .first()
+    .find("option[value]")
+    .toArray()) {
+    const categoryId = $(option).attr("value")?.trim() ?? "";
+    if (!/^\d+$/.test(categoryId)) continue;
+    const label = elementLine($(option));
     if (!label) continue;
-    options.push({ categoryId: match[1]!, label });
+    options.push({ categoryId, label });
   }
   return options;
 }

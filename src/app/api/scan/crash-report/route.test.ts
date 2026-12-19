@@ -16,6 +16,7 @@ vi.mock("@/lib/auth", () => ({
 }));
 vi.mock("@/lib/runtimeData", () => ({
   dataRoot: () => h.dataDir,
+  diagnosticsDir: () => path.join(h.dataDir, "diagnostics"),
 }));
 
 import { POST } from "./route";

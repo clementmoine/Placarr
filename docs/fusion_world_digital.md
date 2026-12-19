@@ -278,11 +278,7 @@ Fraîcheur Sync (`version.json` sous `staging/xsolla/`) :
   force le redownload).
 
 Soft-skip si GUS/CDN/7-Zip échouent.
-Manuel shaders seuls :
-
-`pnpm exec tsx scripts/extractFusionWorldShaders.ts [--force]`
-
-écrit `FrostCard.frag` (ZERO/holo) et
+L'étape `foil` de la Sync écrit `FrostCard.frag` (ZERO/holo) et
 `FrostCard__ARTWORK_ON__EFFECTS_LAYER_COUNT_{ONE,TWO,FIVE,…}.frag`.
 `cardMaterial` (`src/effects/dbsfw/index.ts`) résout le basename via `frostCardFragmentForKeywords`.
 À l’upload WebGL, `packFrostEffectsLayers` regroupe `_EffectsLayerN*` en
@@ -297,10 +293,7 @@ GLSL. Le pack `dbs-fw` sert ces `.frag` dans le FoilPlayroom
 ### Sidecars compressés (S3TC / DXT)
 
 Le client Mac (`StandaloneOSX`) stocke les plaques foil en **DXT1/DXT5**,
-pas en ASTC (contrairement à Lorcana mobile). Extract :
-
-`pnpm exec tsx scripts/extractFusionWorldFoilTextures.ts [--force]`
-
+pas en ASTC (contrairement à Lorcana mobile). L'étape `foil` de la Sync
 écrit `data/dragonball/fw/foil/textures/client-*.dxt{1,5}` et régénère
 `src/effects/dbsfw/s3tcSidecars.generated.ts`. Le renderer partagé
 (`FoilTextureBinding.s3tc`, même règle `!role` que l’ASTC Lorcana) les

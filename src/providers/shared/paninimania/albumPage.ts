@@ -6,6 +6,9 @@
  * La page est servie en Windows-1252 : la décoder en UTF-8 abîme les accents
  * et le signe « € ». Un bloc absent rend `null` / `[]` (jamais de devinette).
  */
+import { load } from "cheerio";
+
+import { responseBodyText } from "@/lib/http/bodyText";
 import { httpGet } from "@/lib/http/httpClient";
 
 import { parseFrenchDayMonthRange } from "../frenchDateRange";
@@ -44,17 +47,40 @@ export function paninimaniaPageText(html: string): string {
 
 /** Blocs `<div class="g0"><b>Images …</b><em>*code</em><b> : </b>n, n…</div>`. */
 export function parsePaninimaniaFinishes(html: string): PaninimaniaFinish[] {
+  const $ = load(html);
   const out: PaninimaniaFinish[] = [];
-  const re =
-    /<div class="g0">\s*<b>\s*(Images?\s[^<]+?)\s*<\/b>\s*(?:<em>\s*\*?([a-z]+)\s*<\/em>)?\s*<b>\s*:\s*<\/b>\s*([^<]+)<\/div>/gi;
-  for (const m of html.matchAll(re)) {
-    const label = decodeEntities(m[1]!).replace(/\s+/g, " ").trim();
-    const numbers = m[3]!
+  for (const block of $("div.g0").toArray()) {
+    // Exactement : libellé en gras, code en italique (facultatif), « : » en
+    // gras, puis la liste en texte — un bloc de menu ou de note n'y répond pas.
+    const children = $(block).children().toArray();
+    const tags = children.map((child) => child.tagName.toLowerCase());
+    const shape = tags.join(",");
+    if (shape !== "b,b" && shape !== "b,em,b") continue;
+    const [labelNode, ...rest] = children;
+    const colon = rest[rest.length - 1]!;
+    if ($(colon).text().trim() !== ":") continue;
+    const label = $(labelNode).text().replace(/\s+/g, " ").trim();
+    if (!/^Images?\s/i.test(label)) continue;
+    const code =
+      tags[1] === "em"
+        ? ($(rest[0])
+            .text()
+            .trim()
+            .match(/^\*?([a-z]+)$/i)?.[1] ?? null)
+        : null;
+    if (tags[1] === "em" && !code) continue;
+    const listed = $(block)
+      .contents()
+      .toArray()
+      .filter((node) => node.type === "text")
+      .map((node) => $(node).text())
+      .join(" ");
+    const numbers = listed
       .split(/[,;]/)
       .map((n) => n.trim())
       .filter((n) => /^[A-Z]{0,2}\d{0,3}$/i.test(n) && n.length > 0);
     if (!label || !numbers.length) continue;
-    out.push({ label, code: m[2]?.toLowerCase() ?? null, numbers });
+    out.push({ label, code: code?.toLowerCase() ?? null, numbers });
   }
   return out;
 }
@@ -82,11 +108,6 @@ export function parsePaninimaniaAlbumFacts(
   };
 }
 
-/** Octets d'une fiche → texte (Windows-1252, comme le serveur l'annonce). */
-export function decodePaninimaniaHtml(bytes: ArrayBuffer | Uint8Array): string {
-  return new TextDecoder("windows-1252").decode(bytes);
-}
-
 export async function fetchPaninimaniaAlbumHtml(
   url: string,
 ): Promise<string | null> {
@@ -96,7 +117,8 @@ export async function fetchPaninimaniaAlbumHtml(
       timeout: 30_000,
       validateStatus: (s) => s === 200,
     });
-    const html = decodePaninimaniaHtml(res.data);
+    // Windows-1252, comme le serveur l'annonce.
+    const html = responseBodyText(res.data, "windows-1252");
     return html.length > 400 ? html : null;
   } catch {
     return null;

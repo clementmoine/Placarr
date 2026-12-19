@@ -1,5 +1,13 @@
+import { load, type CheerioAPI } from "cheerio";
+
+import { responseBodyText } from "@/lib/http/bodyText";
 import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
 import { decodeHtmlEntities } from "@/lib/text/html";
+import {
+  elementLine,
+  firstSchemaStringValue,
+  schemaOfType,
+} from "@/providers/shared/jsonLdHtml";
 
 import { normalizeProductBarcode } from "@/core/identify/normalize";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
@@ -60,23 +68,28 @@ export function abebooksCoverDownloadCandidates(url: string): string[] {
   return out;
 }
 
+function asDocument(html: string | CheerioAPI): CheerioAPI {
+  return typeof html === "string" ? load(html) : html;
+}
+
+/** Fiches servies en ISO-8859-1 (balise meta, sans charset dans l'en-tête). */
+const ABEBOOKS_CHARSET = "windows-1252";
+
 function parseSummaryBlock(
-  html: string,
+  $: CheerioAPI,
   blockId: string,
   condition: AbeBooksOffer["condition"],
 ): AbeBooksOffer | null {
-  const block = html.match(
-    new RegExp(`<div id=["']${blockId}["'][\\s\\S]*?</a>`, "i"),
-  )?.[0];
-  if (!block) return null;
+  const block = $(`[id="${blockId}"]`).first();
+  if (!block.length) return null;
 
   const priceCents = parseEuroPriceCents(
-    block.match(/EUR(?:\s|&nbsp;)*([\d.,]+)/i)?.[1],
+    elementLine(block)?.match(/EUR\s*([\d.,]+)/i)?.[1],
   );
   if (!priceCents) return null;
 
   const offerCount = Number.parseInt(
-    block.match(/mbo-count["'][^>]*>\s*(\d+)/i)?.[1] || "",
+    elementLine(block.find(".mbo-count").first())?.match(/^\d+/)?.[0] || "",
     10,
   );
 
@@ -126,41 +139,57 @@ export function splitAbeBooksTitleAndAuthor(raw: string): {
   return { title: trimmed };
 }
 
-export function parseAbeBooksProductName(html: string): string | undefined {
-  const title = decodeHtmlEntities(
-    html.match(/<title>([^<]*)<\/title>/i)?.[1] || "",
-  ).trim();
-  if (!title) return undefined;
+/** `<title>` sans le suffixe « : ISBN - AbeBooks », coupé en titre et auteur. */
+function pageTitleParts($: CheerioAPI): { title: string; author?: string } {
   // "Alpha - Tome 11 - Fucking patriot - Jigounov, Iouri: 9782803624560 - AbeBooks"
-  const withoutSuffix = title
+  const withoutSuffix = (elementLine($("title").first()) ?? "")
     .replace(/\s*:\s*[\dXx-]{10,17}\s*-\s*AbeBooks\s*$/i, "")
     .replace(/\s*-\s*AbeBooks\s*$/i, "")
     .trim();
-  if (!withoutSuffix) return undefined;
-  return splitAbeBooksTitleAndAuthor(withoutSuffix).title || undefined;
+  return splitAbeBooksTitleAndAuthor(withoutSuffix);
 }
 
-export function parseAbeBooksProductAuthor(html: string): string | undefined {
-  const title = decodeHtmlEntities(
-    html.match(/<title>([^<]*)<\/title>/i)?.[1] || "",
-  ).trim();
-  if (!title) return undefined;
-  const withoutSuffix = title
-    .replace(/\s*:\s*[\dXx-]{10,17}\s*-\s*AbeBooks\s*$/i, "")
-    .replace(/\s*-\s*AbeBooks\s*$/i, "")
-    .trim();
-  return splitAbeBooksTitleAndAuthor(withoutSuffix).author;
+/** Notice `Book` du JSON-LD : nom et auteur déjà séparés par le site. */
+function bookSchema($: CheerioAPI) {
+  return schemaOfType($, ["book"]);
 }
+
+export function parseAbeBooksProductName(
+  html: string | CheerioAPI,
+): string | undefined {
+  const $ = asDocument(html);
+  return (
+    firstSchemaStringValue(bookSchema($)?.name) ||
+    pageTitleParts($).title ||
+    undefined
+  );
+}
+
+export function parseAbeBooksProductAuthor(
+  html: string | CheerioAPI,
+): string | undefined {
+  const $ = asDocument(html);
+  return (
+    firstSchemaStringValue(bookSchema($)?.author) || pageTitleParts($).author
+  );
+}
+
+const COVER_URL =
+  /^https?:\/\/pictures\.abebooks\.com\/isbn\/(\d{10,13})(?:-[a-z]{2})?\.jpe?g/i;
 
 export function parseAbeBooksCoverUrl(
-  html: string,
+  html: string | CheerioAPI,
   barcode?: string,
 ): string | undefined {
-  const fromHtml = html.match(
-    /https?:\/\/pictures\.abebooks\.com\/isbn\/(\d{10,13})(?:-[a-z]{2})?\.jpe?g/i,
-  );
+  const $ = asDocument(html);
+  const fromHtml = [
+    ...$("link[href]").map((_, el) => $(el).attr("href")),
+    ...$("img[src]").map((_, el) => $(el).attr("src")),
+  ]
+    .map((url) => url.trim().match(COVER_URL)?.[1])
+    .find(Boolean);
   if (fromHtml) {
-    const isbn = normalizeProductBarcode(fromHtml[1]) || fromHtml[1];
+    const isbn = normalizeProductBarcode(fromHtml) || fromHtml;
     return abebooksCoverUrl(isbn, "fr");
   }
   const normalized = normalizeProductBarcode(barcode);
@@ -179,12 +208,21 @@ export function isbnFromAbeBooksCoverUrl(url: string): string | null {
  * Series id from the product-page widget mount
  * (`series-widget-mount data-id="B0CT3L6SQB"`).
  */
-export function parseAbeBooksSeriesId(html: string): string | null {
-  const fromMount = html.match(
-    /series-widget-mount[\s\S]{0,300}?data-id=["']([A-Z0-9]+)["']/i,
-  )?.[1];
-  if (fromMount) return fromMount.toUpperCase();
-  const fromHref = html.match(/inclseries=([A-Z0-9]+)/i)?.[1];
+export function parseAbeBooksSeriesId(
+  html: string | CheerioAPI,
+): string | null {
+  const $ = asDocument(html);
+  const fromMount = $(".series-widget-mount[data-id]").first().attr("data-id");
+  if (fromMount && /^[A-Z0-9]+$/i.test(fromMount.trim())) {
+    return fromMount.trim().toUpperCase();
+  }
+  const fromHref = [
+    ...$("[href*='inclseries='], [data-heading-url*='inclseries=']").map(
+      (_, el) => $(el).attr("href") ?? $(el).attr("data-heading-url"),
+    ),
+  ]
+    .map((url) => url.match(/inclseries=([A-Z0-9]+)/i)?.[1])
+    .find(Boolean);
   return fromHref ? fromHref.toUpperCase() : null;
 }
 
@@ -290,13 +328,13 @@ export async function fetchAbeBooksSeriesVolumesFromBarcode(
       abebooksProductUrl(normalized),
       {
         headers: ABEBOOKS_HEADERS,
-        responseType: "text",
+        responseType: "arraybuffer",
         transformResponse: [(data) => data],
         timeout: 15_000,
         validateStatus: () => true,
       },
     );
-    const html = String(response.data || "");
+    const html = responseBodyText(response.data, ABEBOOKS_CHARSET);
     if (response.status >= 400 || !html.trim()) return [];
     const seriesId = parseAbeBooksSeriesId(html);
     if (!seriesId) return [];
@@ -306,10 +344,13 @@ export async function fetchAbeBooksSeriesVolumesFromBarcode(
   }
 }
 
-export function parseAbeBooksProductOffers(html: string): AbeBooksOffer[] {
+export function parseAbeBooksProductOffers(
+  html: string | CheerioAPI,
+): AbeBooksOffer[] {
+  const $ = asDocument(html);
   return [
-    parseSummaryBlock(html, "new-from", "new"),
-    parseSummaryBlock(html, "used-from", "used"),
+    parseSummaryBlock($, "new-from", "new"),
+    parseSummaryBlock($, "used-from", "used"),
   ].filter((offer): offer is AbeBooksOffer => offer !== null);
 }
 
@@ -325,18 +366,19 @@ export async function fetchAbeBooksProduct(
   try {
     const response = await fetchGetWithFlareFallback(sourceUrl, {
       headers: ABEBOOKS_HEADERS,
-      responseType: "text",
+      responseType: "arraybuffer",
       transformResponse: [(data) => data],
       timeout: 15_000,
       validateStatus: () => true,
     });
-    const html = String(response.data || "");
+    const html = responseBodyText(response.data, ABEBOOKS_CHARSET);
     if (response.status >= 400 || !html.trim()) return null;
 
-    const offers = parseAbeBooksProductOffers(html);
-    const productName = parseAbeBooksProductName(html);
-    const author = parseAbeBooksProductAuthor(html);
-    const coverUrl = parseAbeBooksCoverUrl(html, normalized);
+    const $ = load(html);
+    const offers = parseAbeBooksProductOffers($);
+    const productName = parseAbeBooksProductName($);
+    const author = parseAbeBooksProductAuthor($);
+    const coverUrl = parseAbeBooksCoverUrl($, normalized);
     if (requireOffers && offers.length === 0) return null;
     if (!requireOffers && !productName && !coverUrl && offers.length === 0) {
       return null;

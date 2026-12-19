@@ -22,7 +22,6 @@ import {
   harvestColekaBleachS1,
   installColekaBleachFaces,
 } from "../harvest/coleka";
-import { harvestColekaBleachS1Prices } from "../harvest/colekaPrices";
 import { harvestBleachJaFromNikita } from "../harvest/nikita";
 import type { BleachScbCard } from "../parse/carddassFr";
 import {
@@ -50,19 +49,16 @@ export async function harvestBleachScbLedgers(): Promise<{
   fr: number;
   ja: number;
   coleka: number;
-  colekaPrices: number;
   promosCopied: number;
   promosMissing: number;
 }> {
   const { cards: fr, promos } = buildBleachFrLedger();
   const { cards: ja } = await harvestBleachJaFromNikita();
   const { cards: coleka } = await harvestColekaBleachS1();
-  const { ledger: prices } = await harvestColekaBleachS1Prices();
   return {
     fr: fr.length,
     ja: ja.length,
     coleka: coleka.length,
-    colekaPrices: prices.withPrintKey,
     promosCopied: promos.copied,
     promosMissing: promos.missing.length,
   };

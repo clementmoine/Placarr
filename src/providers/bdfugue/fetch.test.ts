@@ -178,6 +178,43 @@ describe("bdfugue fetch", () => {
     expect(product?.coverUrl).toContain(SAMPLE_EAN);
   });
 
+  it("lit la fiche actuelle : valeurs en lien, « Pages », « Parution », rayons seuls", () => {
+    const row = (label: string, value: string) => `
+      <div class="flex mb-2">
+        <div class="col label product-attribute-label truncate"> ${label} : </div>
+        <div class="col data product-attribute-value font-semibold"> ${value} </div>
+      </div>`;
+    const html = `<html><body>
+      <h1>Blacksad tome 2</h1>
+      <div class="text-gray-500 line-clamp-6" itemprop="description">
+        <p>ALBUM ILLUSTRÉ.</p>
+        <p>Oldsmill, le maître de la ville, est un tigre blanc qui règne sans partage.</p>
+      </div>
+      ${row("Référence", "9782205049657")}
+      ${row(
+        "Genre(s)",
+        `<a href="https://www.bdfugue.com/selections/angouleme/2004"> Palmarès Angoulême 2004</a>
+         <a href="https://www.bdfugue.com/selections/40-ans-40-bd/didier-besancon"> Didier de BDfugue Besançon</a>
+         <a href="https://www.bdfugue.com/noel/blockbusters/bande-dessinee"> Blockbusters BD</a>
+         <a href="https://www.bdfugue.com/bd/bd-polar"> BD Polar</a>`,
+      )}
+      ${row("Éditeur", `<a href="https://www.bdfugue.com/editeur/dargaud">Dargaud</a>`)}
+      ${row("Pages", "48")}
+      ${row("Parution", "2 juin 2003")}
+    </body></html>`;
+
+    expect(parseBdFugueProductPage(html, PRODUCT_URL)).toMatchObject({
+      title: "Blacksad tome 2",
+      barcode: "9782205049657",
+      publisher: "Dargaud",
+      genre: "BD Polar",
+      pageCount: 48,
+      releaseDate: "2003-06-02",
+      description:
+        "ALBUM ILLUSTRÉ. Oldsmill, le maître de la ville, est un tigre blanc qui règne sans partage.",
+    });
+  });
+
   it("parse les hits de recherche (cover ISBN + lien)", () => {
     expect(parseBdFugueSearchHits(searchHtml())).toEqual([
       {

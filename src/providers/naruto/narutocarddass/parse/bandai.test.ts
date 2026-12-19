@@ -179,6 +179,39 @@ import {
     });
   });
 
+  describe("parseBandaicgCardlistHtml — noms entiers", () => {
+    it("garde un nom coupé par <br>, décode les guillemets, ignore l'effet caché", () => {
+      const row = (printed: string, link: string, rarity = "C") =>
+        `<div class="card_row"><div class="card_col1">${printed}</div><div class="card_link">${link}</div><div class="card_col3">${rarity}</div></div>`;
+      const html = [
+        row(
+          "J-019",
+          `<a href="d.php?c=j019">Evil Illusion:<br />Death Mirage Jutsu</a>`,
+          "U",
+        ),
+        row(
+          "M-006",
+          `<a href="d.php?c=m006">Mission Of Capturing Missing Pet &quot;Tora&quot;</a>`,
+        ),
+        row(
+          "J-450",
+          `<a href="d.php?c=j450">Radio</a><br><span style="display:none">Target: 1 of your Stand-By Ninjas</span>`,
+        ),
+      ].join("");
+      expect(
+        parseBandaicgCardlistHtml(html, "s1").map((r) => [
+          r.printed,
+          r.name,
+          r.rarity,
+        ]),
+      ).toEqual([
+        ["J-019", "Evil Illusion: Death Mirage Jutsu", "U"],
+        ["M-006", 'Mission Of Capturing Missing Pet "Tora"', "C"],
+        ["J-450", "Radio", "C"],
+      ]);
+    });
+  });
+
   describe("bandaicgEnCardlistCards", () => {
     it("ships official s1–s15 titles, not shop copy", () => {
       const cards = bandaicgEnCardlistCards();
@@ -420,17 +453,19 @@ import {
 
 // —— parseCarddasJpCardlist ——
 {
-  const FIXTURE = `
-  <td rowspan="2" align="center" nowrap bgcolor="#FFEEFF" class="s_font">忍-1</td>
+  // Une ligne par carte dans une <table>, comme la page réelle (un <td>
+  // isolé disparaît au parseur HTML5).
+  const FIXTURE = `<table>
+  <tr><td rowspan="2" align="center" nowrap bgcolor="#FFEEFF" class="s_font">忍-1</td>
   <td align="left" bgcolor="#FFFFFF" class="m_font_b" nowrap><a href="#"><font color="#990000">うずまきナルト</font></a></td>
-  <td align="center" bgcolor="#FFFFFF" class="s_font" nowrap>巻ノ壱</td>
-  <td rowspan="2" align="center" nowrap bgcolor="#EEFFFF" class="s_font">術-9</td>
+  <td align="center" bgcolor="#FFFFFF" class="s_font" nowrap>巻ノ壱</td></tr>
+  <tr><td rowspan="2" align="center" nowrap bgcolor="#EEFFFF" class="s_font">術-9</td>
   <td align="left" bgcolor="#FFFFFF" class="m_font_b" nowrap><a href="#"><font color="#000066">千年殺し</font></a></td>
-  <td align="center" bgcolor="#FFFFFF" class="s_font" nowrap>巻ノ壱</td>
-  <td rowspan="2" align="center" nowrap bgcolor="#EEFFEE" class="s_font">作-1</td>
+  <td align="center" bgcolor="#FFFFFF" class="s_font" nowrap>巻ノ壱</td></tr>
+  <tr><td rowspan="2" align="center" nowrap bgcolor="#EEFFEE" class="s_font">作-1</td>
   <td align="left" bgcolor="#FFFFFF" class="m_font_b" nowrap><a href="#"><font color="#006600">任務開始</font></a></td>
-  <td align="center" bgcolor="#FFFFFF" class="s_font" nowrap>巻の四</td>
-  `;
+  <td align="center" bgcolor="#FFFFFF" class="s_font" nowrap>巻の四</td></tr>
+  </table>`;
 
   describe("parseCarddasJpCardlistHtml", () => {
     it("reads 忍/術/作 and maps 巻の四 to maki4", () => {

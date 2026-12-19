@@ -2,6 +2,8 @@ import dns from "node:dns/promises";
 import type { LookupAddress } from "node:dns";
 import https from "node:https";
 
+import { load, type CheerioAPI } from "cheerio";
+
 import { httpGet } from "@/lib/http/httpClient";
 
 import { dbsJccSyncedSourcePath } from "../pack";
@@ -28,10 +30,8 @@ export const HATATOY_CATEGORY = {
 /** Printed ref in listing title (`D-920`, `D026`, `SP-52`). */
 const PRINTED_RE = /\b((?:SP|D)\s*[-_]?\s*\d+)\b/i;
 
-const NAME_ROW_RE =
-  /<div class="name"><a href="\?pid=(\d+)">([^<]+)<\/a><\/div>/gi;
-
-const THUMB_IN_ROW_RE = /<img src="(https:\/\/img\d+\.shop-pro\.jp\/[^"]+)"/i;
+const PID_HREF = /^\?pid=(\d+)$/;
+const THUMB_SRC = /^https:\/\/img\d+\.shop-pro\.jp\//i;
 
 export type HatatoyFaceRow = {
   printed: string;
@@ -87,12 +87,13 @@ export function hatatoyListingUrl(page = 1): string {
  * Slice the category product grid only — the page also embeds a mixed-franchise
  * sidebar of recent items before `category_title`.
  */
+function categoryTable($: CheerioAPI) {
+  return $(".category_title").first().nextAll("table.list").first();
+}
+
 export function extractHatatoyCategoryListHtml(html: string): string | null {
-  const cat = html.search(/class=["']?category_title["']?/i);
-  if (cat < 0) return null;
-  const from = html.slice(cat);
-  const m = from.match(/<table\s+class=["']list["'][^>]*>([\s\S]*?)<\/table>/i);
-  return m?.[1] ?? null;
+  const table = categoryTable(load(html));
+  return table.length ? (table.html() ?? null) : null;
 }
 
 export function extractPrintedFromHatatoyTitle(
@@ -161,22 +162,26 @@ export type HatatoyListingProduct = {
 export function parseHatatoyCategoryListing(
   html: string,
 ): HatatoyListingProduct[] {
-  const block = extractHatatoyCategoryListHtml(html);
-  if (!block) return [];
+  const $ = load(html);
+  const table = categoryTable($);
+  if (!table.length) return [];
   const rows: HatatoyListingProduct[] = [];
   const seen = new Set<string>();
 
-  // Walk each product row (tr) so thumb + name stay paired.
-  const trChunks = block.split(/<\/tr>/i);
-  for (const chunk of trChunks) {
-    NAME_ROW_RE.lastIndex = 0;
-    const name = NAME_ROW_RE.exec(chunk);
-    if (!name) continue;
-    const pid = name[1]!;
-    const title = name[2]!.replace(/\s+/g, " ").trim();
+  // Each product row (tr) keeps its thumb and its name together.
+  for (const element of table.find("tr").toArray()) {
+    const row = $(element);
+    const link = row.find('div.name a[href^="?pid="]').first();
+    const pid = link.attr("href")?.trim().match(PID_HREF)?.[1];
+    const title = link.text().replace(/\s+/g, " ").trim();
     if (!pid || !title || seen.has(pid)) continue;
     seen.add(pid);
-    const thumb = chunk.match(THUMB_IN_ROW_RE)?.[1] ?? null;
+    const thumb =
+      row
+        .find("img[src]")
+        .toArray()
+        .map((img) => $(img).attr("src")!.trim())
+        .find((src) => THUMB_SRC.test(src)) ?? null;
     rows.push({ pid, title, thumbUrl: thumb });
   }
   return rows;

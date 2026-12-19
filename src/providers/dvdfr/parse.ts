@@ -1,10 +1,11 @@
+import { load, type CheerioAPI } from "cheerio";
+
 import { detectMediaFormat } from "@/core/identify/boardGameSignal";
 import { normalizeProductBarcode } from "@/core/identify/normalize";
 import { textMatchKey } from "@/lib/text/fold";
 import {
-  cleanHtmlText,
+  elementLine,
   firstSchemaStringValue,
-  htmlAttribute,
   schemaNames,
   schemaOfType,
 } from "@/providers/shared/jsonLdHtml";
@@ -72,28 +73,52 @@ function dvdfrImageUrl(value: unknown): string | null {
   }
 }
 
-function listItemRows(html: string): string[] {
-  const rows: string[] = [];
-  let depth = 0;
-  let start = -1;
+type Row = ReturnType<CheerioAPI>;
 
-  for (const token of html.matchAll(/<\/?li\b[^>]*>/gi)) {
-    const index = token.index ?? 0;
-    if (token[0].startsWith("</")) {
-      if (depth === 0) continue;
-      depth--;
-      if (depth === 0 && start >= 0) {
-        rows.push(html.slice(start, index + token[0].length));
-        start = -1;
-      }
-      continue;
-    }
+/** Lignes de résultat : les `<li>` qui ne sont dans aucun autre `<li>`. */
+function listItemRows($: CheerioAPI): Row[] {
+  return $("li")
+    .filter((_, element) => $(element).parents("li").length === 0)
+    .toArray()
+    .map((element) => $(element));
+}
 
-    if (depth === 0) start = index;
-    depth++;
-  }
+/** Image `#img<EAN>` d'une ligne de résultat. */
+function editionImageUrl(row: Row, barcode: string): string | null {
+  return dvdfrImageUrl(row.find(`img[id="img${barcode}"]`).first().attr("src"));
+}
 
-  return rows;
+/** L'édition principale d'une ligne, quand c'est celle du code-barres. */
+function mainEditionHit(
+  $: CheerioAPI,
+  row: Row,
+  barcode: string,
+): DvdfrSearchHit | null {
+  const links = row
+    .find("a[href]")
+    .not(".otherEdition-line")
+    .toArray()
+    .map((anchor) => $(anchor));
+  const productPath = links
+    .map((anchor) => anchor.attr("href"))
+    .find((href) => editionBarcode(href) === barcode);
+  const productUrl = dvdfrProductUrl(productPath);
+  if (!productUrl || !productPath) return null;
+
+  const title = links
+    .filter((anchor) => anchor.attr("href") === productPath)
+    .map(elementLine)
+    .find((text) => Boolean(text));
+  if (!title) return null;
+
+  const mediaFormat = elementLine(row.find(".item_format").first());
+  return {
+    title,
+    barcode,
+    productUrl,
+    imageUrl: editionImageUrl(row, barcode),
+    ...(mediaFormat ? { mediaFormat } : {}),
+  };
 }
 
 export function parseDvdfrBarcodeSearch(
@@ -102,50 +127,31 @@ export function parseDvdfrBarcodeSearch(
 ): DvdfrSearchHit | null {
   const expectedBarcode = normalizedBarcode(barcode);
   if (!expectedBarcode) return null;
+  const $ = load(html);
 
-  for (const row of listItemRows(html)) {
-    const productPath = [...row.matchAll(/<a\b[^>]*>/gi)]
-      .map((anchor) => htmlAttribute(anchor[0], "href"))
-      .find((href) => {
-        const url = dvdfrProductUrl(href);
-        return (
-          url != null &&
-          new URL(url).pathname.match(/^\/dvd\/(\d{13})-/)?.[1] ===
-            expectedBarcode
-        );
-      });
-    const productUrl = dvdfrProductUrl(productPath);
-    if (!productUrl || !productPath) continue;
-
-    const title = [...row.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/gi)]
-      .filter(
-        (anchor) =>
-          htmlAttribute(anchor[0].match(/^<a\b[^>]*>/i)?.[0] ?? "", "href") ===
-          productPath,
-      )
-      .map((anchor) => cleanHtmlText(anchor[1] ?? ""))
-      .find((text) => Boolean(text));
-    if (!title) continue;
-
-    const imageTag = [...row.matchAll(/<img\b[^>]*>/gi)].find(
-      (image) => htmlAttribute(image[0], "id") === `img${expectedBarcode}`,
-    )?.[0];
-    const imageUrl = dvdfrImageUrl(
-      imageTag ? htmlAttribute(imageTag, "src") : undefined,
+  for (const row of listItemRows($)) {
+    const mainHit = mainEditionHit($, row, expectedBarcode);
+    if (mainHit) return mainHit;
+    // Le carrousel des « autres éditions » d'un film (pages de recherche par
+    // titre) : son format est le sien, pas celui de `.item_format`, et sa
+    // ligne porte un prix, pas un titre.
+    const other = filmEditions($, row).find(
+      (edition) => edition.barcode === expectedBarcode,
     );
-    const formatTag = row.match(
-      /<[^>]*class=["'][^"']*\bitem_format\b[^"']*["'][^>]*>([\s\S]*?)<\/[^>]+>/i,
+    const productUrl = dvdfrProductUrl(
+      row
+        .find(`a.otherEdition-line[href^="/dvd/${expectedBarcode}-"]`)
+        .first()
+        .attr("href"),
     );
-    const mediaFormat = formatTag?.[1]
-      ? cleanHtmlText(formatTag[1])
-      : undefined;
-
+    const title = elementLine(row.find("h2.livre_titre").first());
+    if (!other || !productUrl || !title) continue;
     return {
       title,
       barcode: expectedBarcode,
       productUrl,
-      imageUrl,
-      ...(mediaFormat ? { mediaFormat } : {}),
+      imageUrl: other.imageUrl,
+      ...(other.format ? { mediaFormat: other.format } : {}),
     };
   }
 
@@ -178,48 +184,33 @@ function editionBarcode(href: string | undefined): string | null {
  * (format dans `.item_format`, image `#img<EAN>`), puis les « autres
  * éditions » (`a.otherEdition-line`, format en tête de ligne).
  */
-function filmEditions(row: string): DvdfrEdition[] {
+function filmEditions($: CheerioAPI, row: Row): DvdfrEdition[] {
   const editions: DvdfrEdition[] = [];
-  const formatBlock = row.match(
-    /<span\b[^>]*class=["'][^"']*\bitem_format\b[^"']*["'][^>]*>\s*(<a\b[^>]*>)([\s\S]*?)<\/a>/i,
-  );
-  const main = editionBarcode(
-    formatBlock ? htmlAttribute(formatBlock[1], "href") : undefined,
-  );
+  const formatLink = row.find("span.item_format > a").first();
+  const main = editionBarcode(formatLink.attr("href"));
   if (main) {
-    const imageTag = [...row.matchAll(/<img\b[^>]*>/gi)].find(
-      (image) => htmlAttribute(image[0], "id") === `img${main}`,
-    )?.[0];
-    const format = cleanHtmlText(formatBlock?.[2] ?? "");
+    const format = elementLine(formatLink);
     editions.push({
       barcode: main,
       ...(format ? { format } : {}),
-      imageUrl: dvdfrImageUrl(
-        imageTag ? htmlAttribute(imageTag, "src") : undefined,
-      ),
+      imageUrl: editionImageUrl(row, main),
     });
   }
-  for (const line of row.matchAll(
-    /(<a\b[^>]*\botherEdition-line\b[^>]*>)([\s\S]*?)<\/a>/gi,
-  )) {
-    const barcode = editionBarcode(htmlAttribute(line[1], "href"));
+  for (const element of row.find("a.otherEdition-line")) {
+    const line = $(element);
+    const barcode = editionBarcode(line.attr("href"));
     if (!barcode || editions.some((edition) => edition.barcode === barcode)) {
       continue;
     }
-    const imageTag = line[2].match(/<img\b[^>]*>/i)?.[0];
-    const format = [
-      ...line[2].matchAll(
-        /<div\b[^>]*class=["']pull-left["'][^>]*>([\s\S]*?)<\/div>/gi,
-      ),
-    ]
-      .map((cell) => (cleanHtmlText(cell[1]) ?? "").replace(/\s*-\s*$/, ""))
+    const format = line
+      .find("div.pull-left")
+      .toArray()
+      .map((cell) => (elementLine($(cell)) ?? "").replace(/\s*-\s*$/, ""))
       .find((text) => Boolean(text));
     editions.push({
       barcode,
       ...(format ? { format } : {}),
-      imageUrl: dvdfrImageUrl(
-        imageTag ? htmlAttribute(imageTag, "src") : undefined,
-      ),
+      imageUrl: dvdfrImageUrl(line.find("img").first().attr("src")),
     });
   }
   return editions;
@@ -242,11 +233,9 @@ export function parseDvdfrTitleSearch(
     ? detectMediaFormat([filter.format])
     : null;
 
-  const films = listItemRows(html).flatMap((row) => {
-    const heading = row.match(
-      /<h2\b[^>]*class=["'][^"']*\blivre_titre\b[^"']*["'][^>]*>([\s\S]*?)<\/h2>/i,
-    )?.[1];
-    const label = (heading && cleanHtmlText(heading)) || "";
+  const $ = load(html);
+  const films = listItemRows($).flatMap((row) => {
+    const label = elementLine(row.find("h2.livre_titre").first()) ?? "";
     const year = label.match(/\((\d{4})\)\s*$/)?.[1];
     const title = label.replace(/\s*\(\d{4}\)\s*$/, "");
     if (!title || textMatchKey(title) !== wanted) return [];
@@ -260,7 +249,7 @@ export function parseDvdfrTitleSearch(
     : films;
 
   for (const film of ordered) {
-    const edition = filmEditions(film.row).find(
+    const edition = filmEditions($, film.row).find(
       (candidate) =>
         !wantedFormat ||
         (candidate.format != null &&
@@ -268,9 +257,7 @@ export function parseDvdfrTitleSearch(
     );
     if (!edition) continue;
     const productUrl = dvdfrProductUrl(
-      film.row.match(
-        new RegExp(`href=["'](/dvd/${edition.barcode}-[^"']+)`),
-      )?.[1],
+      film.row.find(`[href^="/dvd/${edition.barcode}-"]`).first().attr("href"),
     );
     if (!productUrl) continue;
     return {
@@ -291,18 +278,16 @@ export function parseDvdfrProductPage(
   const expectedBarcode = normalizedBarcode(barcode);
   if (!expectedBarcode) return null;
 
-  const schema = schemaOfType(html, ["product"]);
+  const $ = load(html);
+  const schema = schemaOfType($, ["product"]);
   if (!schema || normalizedBarcode(schema.gtin13) !== expectedBarcode) {
     return null;
   }
 
   const title = firstSchemaStringValue(schema.name);
-  const canonicalTag = html.match(
-    /<link\b(?=[^>]*\brel=["']canonical["'])[^>]*>/i,
-  )?.[0];
   const productUrl = dvdfrProductUrl(
     firstSchemaStringValue(schema.url) ??
-      (canonicalTag ? htmlAttribute(canonicalTag, "href") : undefined),
+      $('link[rel="canonical"]').first().attr("href"),
   );
   const imageUrl = dvdfrImageUrl(firstSchemaStringValue(schema.image));
   if (!title || !productUrl) return null;
@@ -312,29 +297,13 @@ export function parseDvdfrProductPage(
     releaseDate && /^\d{4}(?:-\d{2}(?:-\d{2})?)?$/.test(releaseDate)
       ? releaseDate
       : undefined;
-  const originalTitleMatch = html.match(
-    /<h2\b[^>]*class=["'][^"']*\btitre_vo\b[^"']*["'][^>]*>([\s\S]*?)<\/h2>/i,
+  const editionLabel = elementLine(
+    $("ul.metaProductLight").first().find("li.hidden-xs").first(),
   );
-  const ageRatingMatch = html.match(
-    /<span\b[^>]*class=["'][^"']*\bpicto-age-texte\b[^"']*["'][^>]*>([\s\S]*?)<\/span>/i,
-  );
-  const metaLight = html.match(
-    /<ul\b[^>]*class=["'][^"']*\bmetaProductLight\b[^"']*["'][^>]*>([\s\S]*?)<\/ul>/i,
-  )?.[1];
-  const editionMatch = metaLight?.match(
-    /<li\b[^>]*class=["'][^"']*\bhidden-xs\b[^"']*["'][^>]*>([\s\S]*?)<\/li>/i,
-  );
-  const editionLabel = editionMatch?.[1]
-    ? cleanHtmlText(editionMatch[1])
-    : undefined;
   const description = firstSchemaStringValue(schema.description);
   const publisher = schemaNames(schema.publisher)[0];
-  const originalTitle = originalTitleMatch?.[1]
-    ? cleanHtmlText(originalTitleMatch[1])
-    : undefined;
-  const ageRating = ageRatingMatch?.[1]
-    ? cleanHtmlText(ageRatingMatch[1])
-    : undefined;
+  const originalTitle = elementLine($("h2.titre_vo").first());
+  const ageRating = elementLine($("span.picto-age-texte").first());
 
   return {
     title,

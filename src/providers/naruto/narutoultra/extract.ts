@@ -14,7 +14,6 @@ import {
   installAnimeCollectionFaces,
   installColekaUltraFaces,
 } from "./sources/faces";
-import { harvestColekaUltraPrices } from "./harvest/colekaPrices";
 import { ingestUltraSealedProducts } from "./sealed";
 import { NARUTO_ULTRA_PACK_ID, narutoUltraCuratedDir } from "./pack";
 import { createLog } from "@/lib/log";
@@ -56,16 +55,6 @@ export async function runNarutoUltraPackPipeline(
     if (colekaFaces.rejected.length) {
       rawLog.info(
         `── Coleka faces — ${colekaFaces.rejected.length} fiche(s) refusée(s)`,
-      );
-    }
-    try {
-      const colekaPrices = await harvestColekaUltraPrices();
-      rawLog.info(
-        `── Coleka deals prices — ${colekaPrices.ledger.withPrintKey} printKey (cote ${colekaPrices.ledger.withQuotation})`,
-      );
-    } catch (err) {
-      rawLog.warn(
-        `── Coleka deals prices — ${err instanceof Error ? err.message : err}`,
       );
     }
     const acFaces = await harvestAnimeCollectionFaces({ force });

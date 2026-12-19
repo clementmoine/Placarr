@@ -833,7 +833,7 @@ function albumHtml(
       <li><label>Poids :</label>390 g</li>
     </ul>
     ${extraMedia}
-    ${saleRows}
+    <table>${saleRows}</table>
   `;
 }
 
@@ -906,3 +906,164 @@ function modernTomeAlbumHtml() {
     </ul>
   `;
 }
+
+/** Gabarit actuel (2026-12-19) : en-tête `bdt-ah`, fiches `dl.bdt-sheet`, annonces `bdt-classified`. */
+function currentAlbumHtml(options: {
+  id: string;
+  sheetEan: string;
+  hiddenEan: string;
+  siblingEan?: string;
+}) {
+  const sheet = (id: string, ean: string) => `
+    <dl class="bdt-sheet bdt-sheet--compact">
+      <dt>Titre</dt><dd><b>Astérix en Lusitanie</b></dd>
+      <dt>Identifiant</dt><dd><span class="bdt-id">${id}</span></dd>
+      <dt>Scénario</dt>
+      <dd><a href="https://www.bedetheque.com/auteur-11028-BD-Fabcaro.html" title="Voir la fiche de Fabcaro">Fabcaro</a></dd>
+      <dt>Dépôt légal</dt>
+      <dd>10/2025 · parution 23/10/2025</dd>
+      <dt>Estimation</dt><dd>de 10 à 15 euros</dd>
+      <dt>Éditeur</dt>
+      <dd>Hachette</dd>
+      <dt>Format</dt><dd>Format normal</dd>
+      <dt>EAN/ISBN</dt><dd>${ean}</dd>
+      <dt>Planches</dt><dd>48</dd>
+      <dt>Poids</dt><dd>359 g</dd>
+    </dl>`;
+  return `<html><head>
+    <meta property="og:title" content="Astérix -41- Astérix en Lusitanie" />
+    </head><body>
+    <input type="hidden" id="IdAlbum" value="${options.id}" />
+    <input type="hidden" id="EANs" value="${options.hiddenEan}">
+    <input type="hidden" id="prix_bdfugue" value="">
+    <input type="hidden" id="EAN" value="${options.hiddenEan}">
+    <h1><a href="https://www.bedetheque.com/serie-59-BD-Asterix.html" title="Astérix">Astérix</a></h1>
+    <h2 class="bdt-ah-sub">41<span class="bdt-numa"></span>. Astérix en Lusitanie</h2>
+    <div class="bdt-ah-by">
+      Une BD de
+      <a href="https://www.bedetheque.com/auteur-11028-BD-Fabcaro.html" title="Voir la fiche de Fabcaro"><span itemprop="author">Fabcaro</span></a>
+      et
+      <a href="https://www.bedetheque.com/auteur-436-BD-Conrad-Didier.html" title="Voir la fiche de Didier Conrad"><span itemprop="illustrator">Didier Conrad</span></a>
+      · <span itemprop="publisher">Hachette</span>
+      · 2025
+    </div>
+    <div class="bdt-ah-auteurs liste-auteurs">
+      <span>
+        <a href="https://www.bedetheque.com/auteur-11028-BD-Fabcaro.html" title="Voir la fiche de Fabcaro">Fabcaro</a>
+        <small>(Scénario)</small>
+      </span>
+      <span>
+        <a href="https://www.bedetheque.com/auteur-436-BD-Conrad-Didier.html" title="Voir la fiche de Conrad, Didier">Conrad, Didier</a>
+        <small>(Dessin)</small>
+      </span>
+    </div>
+    <ul class="bdt-ah-pastilles">
+      <li title="Dépôt légal"><b>10/2025</b>
+        <meta itemprop="datePublished" content="2025-10-23">
+        (23 octobre 2025)
+      </li>
+      <li><b itemprop="numberOfPages">48</b> pages</li>
+    </ul>
+    <div class="bdt-ads-list">
+      <div class="bdt-classified" id="Vente_1243810">
+        <span class="tdv">41<span class="bdt-numa"></span>. Astérix en Lusitanie</span>
+        <span class="tdv"><a href="https://www.bedetheque.com/ventes/search?RechVendeur=Didierbd" title="Voir toutes les ventes de ce vendeur">Didierbd</a></span>
+        <span class="tdv"><span class="bdt-etat-pastille bdt-etat-pastille--1" title="Très bon état">Très bon</span></span>
+        <span class="tdv bdt-classified-price">12,00 €</span>
+      </div>
+    </div>
+    ${sheet(options.id, options.sheetEan)}
+    ${options.siblingEan ? sheet("530375", options.siblingEan) : ""}
+  </body></html>`;
+}
+
+describe("parseBedethequeAlbumPage — gabarit du 2026-12-19", () => {
+  const url =
+    "https://www.bedetheque.com/BD-Asterix-Tome-41-Asterix-en-Lusitanie-527581.html";
+
+  it("lit éditeur, année, dépôt légal, auteurs, fiche et annonces", () => {
+    const album = parseBedethequeAlbumPage(
+      currentAlbumHtml({
+        id: "527581",
+        sheetEan: "978-2-01-725370-9",
+        hiddenEan: "9782017253723",
+        siblingEan: "978-2-01-725372-3",
+      }),
+      url,
+    );
+    expect(album).toMatchObject({
+      title: "Astérix n°41",
+      publisher: "Hachette",
+      releaseYear: 2025,
+      legalDeposit: "10/2025",
+      credits: [
+        { role: "Scénario", names: ["Fabcaro"] },
+        { role: "Dessin", names: ["Conrad, Didier"] },
+      ],
+      authors: ["Fabcaro", "Conrad, Didier"],
+      pageCount: 48,
+      format: "Format normal",
+      weight: "359 g",
+      priceEstimate: "de 10 à 15 euros",
+      saleListings: [
+        {
+          listingId: "1243810",
+          seller: "Didierbd",
+          condition: "Très bon",
+          priceCents: 1200,
+        },
+      ],
+      // L'EAN caché du widget d'achat est celui de l'édition voisine.
+      barcode: "9782017253709",
+    });
+  });
+
+  it("ne prend pas l'EAN d'une autre édition quand la fiche de l'album n'en a pas", () => {
+    const album = parseBedethequeAlbumPage(
+      currentAlbumHtml({
+        id: "92",
+        sheetEan: "",
+        hiddenEan: "9782012101531",
+      }),
+      url,
+    );
+    expect(album?.barcode).toBeUndefined();
+  });
+
+  it("convertit l'ISBN-10 de la fiche en EAN-13", () => {
+    const album = parseBedethequeAlbumPage(
+      currentAlbumHtml({
+        id: "2160",
+        sheetEan: "2-86497-143-7",
+        hiddenEan: "9782864971450",
+      }),
+      url,
+    );
+    expect(album?.barcode).toBe("9782864971436");
+  });
+});
+
+describe("parseBedethequeAlbumPage — one-shot et collectif (2026-12-19)", () => {
+  it("garde « <Collectif> » et ne prend pas le h2 « Connexion » d'un one-shot", () => {
+    const html = `<html><head>
+      <meta property="og:title" content="Corps sacrés" />
+      </head><body>
+      <input type="hidden" id="IdAlbum" value="550321" />
+      <div class="bdt-modal-head"><h2><i class="fa-solid fa-right-to-bracket"></i> Connexion</h2></div>
+      <h1><a href="https://www.bedetheque.com/serie-100345-BD-Corps-sacres.html" title="Corps sacrés">Corps sacrés</a></h1>
+      <div class="bdt-ah-auteurs liste-auteurs">
+        <span><a href="https://www.bedetheque.com/auteur-734-BD-Collectif.html" title="Voir la fiche de &lt;Collectif&gt;">&lt;Collectif&gt;</a> <small>(Scénario)</small></span>
+      </div>
+      <h2>Poster un avis sur cet album</h2>
+      <dl class="bdt-sheet"><dt>Identifiant</dt><dd>550321</dd><dt>Éditeur</dt><dd>Delcourt</dd></dl>
+    </body></html>`;
+    const album = parseBedethequeAlbumPage(
+      html,
+      "https://www.bedetheque.com/BD-Corps-sacres-550321.html",
+    );
+    expect(album?.title).toBe("Corps sacrés");
+    expect(album?.credits).toEqual([
+      { role: "Scénario", names: ["<Collectif>"] },
+    ]);
+  });
+});

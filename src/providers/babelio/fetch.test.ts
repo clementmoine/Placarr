@@ -140,6 +140,73 @@ function mockSearchPosts() {
   });
 }
 
+/** Mise en page actuelle (relevée le 2026-12-18 sur la fiche Astérix, tome 2). */
+const CURRENT_BOOK_URL =
+  "https://www.babelio.com/livres/Goscinny-Asterix-tome-2--La-Serpe-dor/13018";
+
+function currentBookHtml() {
+  return `<!DOCTYPE html><html><head>
+<meta property="og:title" content="Astérix, tome 2 : La Serpe d'or - René Goscinny"/>
+<meta property="og:description" content="Critiques (163), citations (80), extraits de Astérix, tome 2"/>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Book","name":"Astérix, tome 2 : La Serpe d'or","image":"https://www.babelio.com/couv/CVT_Asterix-tome-2--La-Serpe-dor_1930.jpg","author":[{"@type":"Person","name":"René Goscinny"},{"@type":"Person","name":"Albert Uderzo"}],"isbn":"9782012101340","numberOfPages":48,"publisher":{"@type":"Organization","name":"Hachette"},"datePublished":"2004-06-16","aggregateRating":{"@type":"AggregateRating","ratingValue":4,"ratingCount":2401,"reviewCount":163}}]}</script>
+</head><body>
+<div class="hero-title-row"><h1 class="book-title">Astérix, tome 2 : La Serpe d'or</h1></div>
+<div class="theme-tags hero-theme-tags"><a rel="tag" href="/livres-/bande-dessinee/57" class="theme-tag">bande dessinée</a><a rel="tag" href="/livres-/humour/23" class="theme-tag">humour</a></div>
+<p class="hero-serie-head"><span class="hero-serie-name">Astérix</span><span class="hero-serie-pos">&middot; tome 2 sur 41</span><a href="/serie/Asterix/4" class="hero-serie-all">Voir les 41 tomes</a></p>
+<div class="hero-summary-wrap"><div class="hero-summary" id="d_bio">Astérix et Obélix partent pour Lutèce acheter une nouvelle serpe au druide Panoramix.<button type="button">Voir plus</button></div></div>
+<table class="biblio-table"><tbody><tr><td>Auteurs</td><td><a href="/auteur/Rene-Goscinny/2587" class="biblio-link">René Goscinny</a></td></tr><tr><td>Publication</td><td>16/06/2004</td></tr><tr><td>EAN</td><td>9782012101340</td></tr><tr><td>Pages</td><td>48</td></tr><tr><td>&Eacute;diteur</td><td><a href="/editeur/833/Hachette" class="biblio-link">Hachette</a></td></tr><tr><td>&Acirc;ge de lecture</td><td><a href="/age_lecture" class="biblio-link">&agrave; partir de 8 ans</a><a href="/age_lecture" class="biblio-link biblio-link-secondary">&Eacute;diter</a></td></tr></tbody></table>
+</body></html>`;
+}
+
+describe("babelio, mise en page actuelle", () => {
+  it("lit la fiche : JSON-LD Book, série, tableau bibliographique, résumé", () => {
+    const book = parseBabelioBookPage(currentBookHtml(), CURRENT_BOOK_URL);
+    expect(book).toMatchObject({
+      id: "13018",
+      title: "Astérix, tome 2 : La Serpe d'or",
+      authors: ["René Goscinny", "Albert Uderzo"],
+      publisher: "Hachette",
+      seriesName: "Astérix",
+      seriesUrl: "https://www.babelio.com/serie/Asterix/4",
+      seriesPosition: 2,
+      barcode: "9782012101340",
+      pageCount: 48,
+      releaseDate: "2004-06-16",
+      readingAge: "à partir de 8 ans",
+      ratingValue: 4,
+      ratingCount: 2401,
+      reviewCount: 163,
+      imageUrl:
+        "https://www.babelio.com/couv/CVT_Asterix-tome-2--La-Serpe-dor_1930.jpg",
+    });
+    expect(book?.tags).toEqual(["bande dessinée", "humour"]);
+    expect(book?.description).toBe(
+      "Astérix et Obélix partent pour Lutèce acheter une nouvelle serpe au druide Panoramix.",
+    );
+  });
+
+  it("n'invente pas d'âge de lecture quand seul le lien « Éditer » est là", () => {
+    const html = currentBookHtml().replace(
+      '<a href="/age_lecture" class="biblio-link">&agrave; partir de 8 ans</a>',
+      "",
+    );
+    expect(
+      parseBabelioBookPage(html, CURRENT_BOOK_URL)?.readingAge,
+    ).toBeUndefined();
+  });
+
+  it("lit la grille de résultats de la recherche (.lv-item)", () => {
+    const html = `<div class="lv-grid" role="list"><div class="lv-item" role="listitem"><a class="lv-cover-link" href="/livres/Herbert-Dune-tome-1/1346862"><img class="lv-cover" src="/couv/cvt_Dune-tome-1_3118.jpg" alt="Dune, tome 1 par Herbert" /></a><p class="lv-title"><a href="/livres/Herbert-Dune-tome-1/1346862">Dune, tome 1</a></p><p class="lv-author"><a href="/auteur/Frank-Herbert/4824">Frank Herbert</a></p></div></div>`;
+    expect(parseBabelioHtmlSearchHits(html)).toEqual([
+      {
+        id: "1346862",
+        title: "Dune, tome 1",
+        url: "https://www.babelio.com/livres/Herbert-Dune-tome-1/1346862",
+      },
+    ]);
+  });
+});
+
 describe("babelio fetch", () => {
   beforeEach(() => {
     mockedPost.mockReset();

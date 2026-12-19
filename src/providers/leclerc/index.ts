@@ -11,6 +11,7 @@ import {
   type LeclercOpSpec,
 } from "./pack";
 import { leclercHubPack } from "./cataloguePack";
+import { colekaLeclercPrices } from "./colekaPrices";
 import { leclercFaceWatermarked } from "./faceWatermarks";
 import {
   formatLeclercReference,
@@ -19,6 +20,15 @@ import {
 } from "./printKey";
 
 function buildOpModule(op: LeclercOpSpec) {
+  const built = buildOpProvider(op);
+  // Un registre de prix familial, déclaré par chaque opération (ADR-056).
+  return {
+    ...built,
+    module: { ...built.module, colekaPrices: colekaLeclercPrices },
+  };
+}
+
+function buildOpProvider(op: LeclercOpSpec) {
   const label = leclercSetLabel(op.setCode);
   return createEmptyLocalTcgProvider({
     hub: leclercHubPack(op),

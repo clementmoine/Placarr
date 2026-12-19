@@ -55,7 +55,8 @@ const SEARCH_FIXTURE = [
 
 const FICHE_FIXTURE = `
 <title>Le Parrain 2 sur Xbox 360 Jeu Video</title>
-<a href="//www.HISTORIQUEDESJEUXVIDEO.COM/galerie_jeu.php?page=0&code=12852">
+<a href="//www.HISTORIQUEDESJEUXVIDEO.COM/galerie_jeu.php?page=0&code=12852">Galerie</a>
+<table>
 <TR>
   <TD id="texte_a_propos_gauche">Support</TD>
   <TD id="texte_a_propos_droite"><a href="/jeux-Xbox 360.html">Xbox 360</a></TD>
@@ -80,25 +81,34 @@ const FICHE_FIXTURE = `
   <TD id="texte_a_propos_gauche">UPC/EAN</TD>
   <TD id="texte_a_propos_droite">5030931066214</TD>
 </TR>
+</table>
 `;
 
 const GALLERY_PAGE_FIXTURE = `
+<table>
 <TR><td id="texte_galerie" align="center"><b>&nbsp 1</b> &nbsp <a href="galerie_jeu.php?page=1&code=12852">2</a></TD></TR>
 <TR><TD id="texte_galerie" align="center">Recto de la pochette</TD></TR><TR><TD id="texte_galerie" align="center"><img border="1" src="//www.HISTORIQUEDESJEUXVIDEO.COM/bdd/jeu/img/XBox-360/1943.jpg"></TD></TR>
+</table>
 `;
 
 const GALLERY_VERSO_FIXTURE = `
+<table>
 <TR><td id="texte_galerie" align="center"><a href="galerie_jeu.php?page=0&code=12852">1</a><b>&nbsp 2</b></TD></TR>
 <TR><TD id="texte_galerie" align="center">Verso de la pochette</TD></TR><TR><TD id="texte_galerie" align="center"><img border="1" src="//www.HISTORIQUEDESJEUXVIDEO.COM/bdd/jeu/img/XBox-360/1944.jpg"></TD></TR>
+</table>
 `;
 
 const GALLERY_DISC_FIXTURE = `
+<table>
 <TR><td id="texte_galerie" align="center"><a href="galerie_jeu.php?page=0&code=9299">1</a> <a href="galerie_jeu.php?page=1&code=9299">2</a><b>&nbsp 3</b></TD></TR>
 <TR><TD id="texte_galerie" align="center">Media du jeu</TD></TR><TR><TD id="texte_galerie" align="center"><img border="1" src="//www.HISTORIQUEDESJEUXVIDEO.COM/bdd/jeu/img/XBox-360/1859.jpg"></TD></TR>
+</table>
 `;
 
 const GALLERY_DISQUE_LABEL_FIXTURE = `
+<table>
 <TR><TD id="texte_galerie" align="center">Disque du jeu</TD></TR><TR><TD id="texte_galerie" align="center"><img border="1" src="//www.HISTORIQUEDESJEUXVIDEO.COM/bdd/jeu/img/XBox-360/1860.jpg"></TD></TR>
+</table>
 `;
 
 describe("hdjv fetch", () => {
@@ -153,6 +163,74 @@ describe("hdjv fetch", () => {
 
     const disque = parseHdjvGalleryPage(GALLERY_DISQUE_LABEL_FIXTURE);
     expect(disque.items[0]?.role).toBe("disc-fr");
+  });
+
+  it("lit une fiche servie avec des liens en `&amp;` et des valeurs « n/c »", () => {
+    // Forme sérialisée par le navigateur du solveur (tbody, entités dans les href).
+    const html = `<html><head><title>A Lenda De Zelda Um Elo Com O Passado sur SNES Jeu Video</title></head><body>
+      <h1>A Lenda De Zelda Um Elo Com O Passado sur SNES Jeu Video</h1>
+      <a href="//www.HISTORIQUEDESJEUXVIDEO.COM/galerie_jeu.php?page=0&amp;code=30132">Galerie</a>
+      <table><tbody>
+        <tr><td id="texte_a_propos_gauche">
+          Support
+        </td><td id="texte_a_propos_droite"><a href="//www.HISTORIQUEDESJEUXVIDEO.COM/jeux-SNES.html">SNES</a></td></tr>
+        <tr><td id="texte_a_propos_gauche">Editeur</td><td id="texte_a_propos_droite"><a href="/catalogue/editeur/gradiente/1.html">Gradiente</a></td></tr>
+        <tr><td id="texte_a_propos_gauche">Sortie officielle</td><td id="texte_a_propos_droite">n/c</td></tr>
+        <tr><td id="texte_a_propos_gauche">Import</td><td id="texte_a_propos_droite_non">NON</td></tr>
+        <tr><td id="texte_a_propos_gauche">Titre alternatif</td><td id="texte_a_propos_droite">n/c</td></tr>
+        <tr><td id="texte_a_propos_gauche">UPC/EAN</td><td id="texte_a_propos_droite">
+          n/c </td></tr>
+      </tbody></table></body></html>`;
+
+    expect(
+      parseHdjvFichePage(
+        html,
+        "https://www.historiquedesjeuxvideo.com/fiches/SNES/a.html",
+      ),
+    ).toMatchObject({
+      title: "A Lenda De Zelda Um Elo Com O Passado",
+      gameCode: "30132",
+      platformLabel: "SNES",
+      publisher: "Gradiente",
+      releaseDate: null,
+      alternateTitle: null,
+      barcode: null,
+    });
+  });
+
+  it("garde une fiche sans galerie grâce au code de la recherche", () => {
+    const html = `<h1>Sans images sur SNES Jeu Video</h1><table><tr>
+      <td id="texte_a_propos_gauche">Support</td><td id="texte_a_propos_droite">SNES</td></tr></table>`;
+    const url = "https://www.historiquedesjeuxvideo.com/fiches/SNES/b.html";
+
+    expect(parseHdjvFichePage(html, url)).toBeNull();
+    expect(parseHdjvFichePage(html, url, "4242")).toMatchObject({
+      title: "Sans images",
+      gameCode: "4242",
+      platformLabel: "SNES",
+    });
+  });
+
+  it("compte les pages de galerie quand les liens sont en `&amp;`", () => {
+    const html = `<table>
+      <tr><td id="texte_galerie"><a href="//www.HISTORIQUEDESJEUXVIDEO.COM/fiches/SNES/a.html">Retour à la fiche</a></td></tr>
+      <tr><td id="texte_galerie"><b>&nbsp; 1</b> <a href="galerie_jeu.php?page=1&amp;code=30132">2</a> <a href="galerie_jeu.php?page=4&amp;code=30132">5</a></td></tr>
+    </table><table>
+      <tr><td id="texte_galerie">Recto de la pochette</td></tr>
+      <tr><td id="texte_galerie"><img src="//www.HISTORIQUEDESJEUXVIDEO.COM/bdd/jeu/img/SNES/2874.jpg"></td></tr>
+    </table>`;
+
+    expect(parseHdjvGalleryPage(html)).toEqual({
+      items: [
+        {
+          url: "https://www.historiquedesjeuxvideo.com/bdd/jeu/img/SNES/2874.jpg",
+          label: "Recto de la pochette",
+          type: "cover",
+          role: "fr",
+        },
+      ],
+      pageCount: 5,
+    });
   });
 
   it("normalizes protocol-relative URLs and upgrades miniatures", () => {

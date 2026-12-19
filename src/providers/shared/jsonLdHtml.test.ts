@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import { load } from "cheerio";
+
 import {
+  elementLines,
   firstSchemaStringValue,
   htmlAttribute,
   metaContent,
@@ -46,6 +49,11 @@ describe("JSON-LD", () => {
     expect(schemaOfType(html)?.["@type"]).toEqual(["Book"]);
   });
 
+  it("reconnaît un type écrit en URL schema.org", () => {
+    const markup = `<script type="application/ld+json">{"@type":"https://schema.org/Product","name":"P"}</script>`;
+    expect(schemaOfType(markup, ["Product"])?.name).toBe("P");
+  });
+
   it("lit les noms distincts quelle que soit la clé", () => {
     expect(schemaNames(schemaOfType(html)?.author)).toEqual(["A", "B"]);
     expect(firstSchemaStringValue({ value: "x" })).toBe("x");
@@ -69,5 +77,20 @@ describe("JSON-LD", () => {
     expect(parseJsonLdBlocks(markup)).toEqual([
       { "@type": "Book", name: "A & B" },
     ]);
+  });
+});
+
+describe("elementLines", () => {
+  it("coupe aux <br> et aux fins de bloc, décode et retire les lignes vides", () => {
+    const $ = load(
+      `<table><tr><td>
+        <a href="?color=1">Rouge</a><br/>
+        <div>Bleu &amp; vert</div>
+        <span>   </span>
+        Noir
+      </td></tr></table>`,
+    );
+    expect(elementLines($("td"))).toEqual(["Rouge", "Bleu & vert", "Noir"]);
+    expect(elementLines($("th"))).toEqual([]);
   });
 });

@@ -49,6 +49,11 @@ export type FwFoilKitStamp = {
    * client déjà posé, sans changement de version.
    */
   kitRecipe?: string;
+  /**
+   * Fichiers comptés sur disque quand l'étape a fini : moins de fichiers à
+   * la Sync suivante ⇒ l'étape est rejouée (`dbsfw/extract/kitOutputs.ts`).
+   */
+  outputs?: Partial<Record<FwFoilKitStep, number>>;
   updatedAt?: string;
 };
 
@@ -122,6 +127,9 @@ export function updateFwClientKit(
     kit: {
       ...existing.kit,
       ...patch,
+      ...(patch.outputs
+        ? { outputs: { ...existing.kit?.outputs, ...patch.outputs } }
+        : {}),
       updatedAt: new Date().toISOString(),
     },
   };
@@ -153,6 +161,11 @@ export function foilKitStepFresh(
     facesRecipe?: string;
     /** Recette courante du kit partagé ; même règle. */
     kitRecipe?: string;
+    /**
+     * Fichiers de l'étape présents sur disque : moins que le compte
+     * enregistré (ou aucun, sans compte) ⇒ étape à refaire.
+     */
+    outputsOnDisk?: number;
   } = {},
 ): boolean {
   if (opts.force) return false;
@@ -172,6 +185,16 @@ export function foilKitStepFresh(
     stamp?.kit?.kitRecipe !== opts.kitRecipe
   ) {
     return false;
+  }
+  if (opts.outputsOnDisk !== undefined) {
+    const recorded = stamp?.kit?.outputs?.[step];
+    if (
+      recorded != null
+        ? opts.outputsOnDisk < recorded
+        : opts.outputsOnDisk === 0
+    ) {
+      return false;
+    }
   }
   return stamp?.kit?.[step] === true;
 }

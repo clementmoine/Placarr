@@ -1,9 +1,7 @@
 import { textMatchKey } from "@/lib/text/fold";
-import {
-  cleanHtmlText,
-  htmlAttribute,
-  metaContent,
-} from "@/providers/shared/jsonLdHtml";
+import { load } from "cheerio";
+
+import { elementLine, metaContent } from "@/providers/shared/jsonLdHtml";
 
 const BLURAY_COM_BASE_URL = "https://www.blu-ray.com";
 
@@ -75,18 +73,16 @@ export function parseBluRayComSearch(
   const urls = searchUrls(html);
   if (urls.length === 0) return null;
 
-  for (const match of html.matchAll(/<li\b([^>]*)>([\s\S]*?)<\/li>/gi)) {
-    const attributes = match[1] ?? "";
-    const rowId = htmlAttribute(`<li ${attributes}>`, "id")?.match(
-      /^match(\d+)$/,
-    )?.[1];
+  const $ = load(html);
+  for (const element of $('li[id^="match"]')) {
+    const row = $(element);
+    const rowId = row.attr("id")?.match(/^match(\d+)$/)?.[1];
     if (!rowId) continue;
 
-    const searchTitle = cleanHtmlText(
-      (match[2] ?? "")
-        .replace(/<span\b[^>]*>[\s\S]*?<\/span>/gi, "")
-        .replace(/<img\b[^>]*>/gi, ""),
-    );
+    // Titre de la ligne, sans ses `<span>` (année, pays) ni ses images.
+    const label = row.clone();
+    label.find("span, img").remove();
+    const searchTitle = elementLine(label);
     if (
       !searchTitle ||
       searchTitle.includes("/") ||
@@ -125,12 +121,10 @@ export function parseBluRayComProductPage(
   const expected = parseBluRayComProductUrl(productUrl);
   if (!expected) return null;
 
-  const canonicalTag = html.match(
-    /<link\b(?=[^>]*\brel=["']canonical["'])[^>]*>/i,
-  )?.[0];
+  const $ = load(html);
   const pageUrl =
     metaContent(html, "og:url") ??
-    (canonicalTag ? htmlAttribute(canonicalTag, "href") : undefined);
+    $('link[rel="canonical"]').first().attr("href");
   const page = parseBluRayComProductUrl(pageUrl);
   if (!page || page.productId !== expected.productId) return null;
 

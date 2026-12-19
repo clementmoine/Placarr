@@ -106,6 +106,7 @@ export const REGISTRY_COVER_IMAGE_EXACT_HOSTS = [
   "img.chasse-aux-livres.fr",
   "img.cdandlp.com",
   "lddb.com",
+  "media.gibert.com",
   "media.senscritique.com",
   "nautiljon.com",
   "pictures.abebooks.com",
@@ -119,7 +120,6 @@ export const REGISTRY_COVER_IMAGE_EXACT_HOSTS = [
   "www.bdovore.com",
   "www.cdandlp.com",
   "www.gamesdatabase.org",
-  "www.gibert.com",
   "www.lddb.com",
 ] as const;
 

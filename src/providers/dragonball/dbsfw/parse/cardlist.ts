@@ -4,8 +4,11 @@ import {
   normalizeDbsFwParallel,
   parseDbsFwCollectorNumber,
 } from "../identity";
+import { load, type CheerioAPI } from "cheerio";
+
 import { escapeRegExp } from "@/lib/text/regex";
-import { decodeHtmlEntities, htmlToLine as stripHtml } from "@/lib/text/html";
+import { htmlToLine as stripHtml } from "@/lib/text/html";
+import { elementLine } from "@/providers/shared/jsonLdHtml";
 
 export const DBS_FW_CARDLIST_ORIGIN = "https://www.dbs-cardgame.com";
 
@@ -93,21 +96,26 @@ export function resolveFwCardlistUrl(
   }
 }
 
+/** `FS09-01 Shallot` → `Shallot` (the attribute is already decoded). */
 function nameFromAlt(alt: string, cardNumber: string): string {
-  const stripped = stripHtml(alt);
+  const stripped = alt.replace(/\s+/g, " ").trim();
   const prefix = new RegExp(`^${escapeRegExp(cardNumber)}\\s+`, "i");
   return stripped.replace(prefix, "").trim() || stripped;
 }
 
+const WEBP = /\.webp$/i;
+
 function parseCardItem(
-  html: string,
+  item: ReturnType<CheerioAPI>,
   setName: string | null,
 ): DbsFwParsedCard | null {
-  const detail = html.match(/data-src="detail\.php\?([^"]+)"/i);
+  const detail = item
+    .find('[data-src^="detail.php?"]')
+    .first()
+    .attr("data-src")
+    ?.slice("detail.php?".length);
   if (!detail) return null;
-  const params = new URLSearchParams(
-    decodeHtmlEntities(detail[1]!, "attribute"),
-  );
+  const params = new URLSearchParams(detail);
   const cardNo = params.get("card_no")?.trim();
   if (!cardNo) return null;
   const parallel = normalizeDbsFwParallel(params.get("p"));
@@ -115,11 +123,15 @@ function parseCardItem(
   const printKey = dbsFwPrintKey(cardNo, parallel);
   if (!parsed || !printKey) return null;
 
-  const img =
-    html.match(/<img[^>]+data-src="([^"]+\.webp)"/i) ??
-    html.match(/<img[^>]+src="([^"]+\.webp)"/i);
-  const altMatch = html.match(/alt="([^"]*)"/i);
-  const name = altMatch ? nameFromAlt(altMatch[1]!, cardNo) : cardNo;
+  // `src` is the lazy-loading placeholder; the face is in `data-src`.
+  const images = item.find("img").toArray();
+  const webp = (attr: "data-src" | "src") =>
+    images
+      .map((img) => item.find(img).attr(attr)?.trim())
+      .find((url): url is string => Boolean(url && WEBP.test(url)));
+  const image = webp("data-src") ?? webp("src");
+  const alt = item.find("[alt]").first().attr("alt");
+  const name = alt != null ? nameFromAlt(alt, cardNo) : cardNo;
 
   return {
     cardNumber: formatDbsFwCollectorNumber(
@@ -133,7 +145,7 @@ function parseCardItem(
     printKey,
     name,
     setName,
-    imageUrl: resolveFwCardlistUrl(img?.[1]),
+    imageUrl: resolveFwCardlistUrl(image),
     sourceUrl: `${DBS_FW_INDEX_URL}?search=true`,
   };
 }
@@ -142,12 +154,11 @@ export function parseDbsFwCardlistHtml(
   html: string,
   setName?: string | null,
 ): DbsFwParsedCard[] {
+  const $ = load(html);
   const cards: DbsFwParsedCard[] = [];
   const seen = new Set<string>();
-  for (const match of html.matchAll(
-    /<li class="cardItem">([\s\S]*?)<\/li>/gi,
-  )) {
-    const card = parseCardItem(match[1] ?? "", setName ?? null);
+  for (const item of $("li.cardItem").toArray()) {
+    const card = parseCardItem($(item), setName ?? null);
     if (!card || seen.has(card.printKey)) continue;
     seen.add(card.printKey);
     cards.push(card);
@@ -157,13 +168,13 @@ export function parseDbsFwCardlistHtml(
 
 /** Category chips: `<a data-val="583301">STORY BOOSTER 01 [ST01]</a>`. */
 export function parseDbsFwSeriesOptions(html: string): DbsFwSeriesOption[] {
+  const $ = load(html);
   const options: DbsFwSeriesOption[] = [];
   const seen = new Set<string>();
-  for (const match of html.matchAll(
-    /<a href="javascript:void\(0\);" data-val="(\d+)"[^>]*>([\s\S]*?)<\/a>/gi,
-  )) {
-    const categoryId = match[1]!;
-    const label = stripHtml(match[2] ?? "");
+  for (const chip of $('a[href="javascript:void(0);"][data-val]').toArray()) {
+    const categoryId = $(chip).attr("data-val")?.trim() ?? "";
+    if (!/^\d+$/.test(categoryId)) continue;
+    const label = elementLine($(chip));
     if (!label || seen.has(categoryId)) continue;
     seen.add(categoryId);
     options.push({ categoryId, label });

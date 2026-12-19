@@ -336,3 +336,18 @@ DB256, DB314, DB365, DB403, DB562
     );
   });
 });
+
+describe("parseDeckcardmaniaAlbumHtml — fiche du 2026-12-19", () => {
+  it("garde la dernière carte du pool quand la galerie suit la liste", () => {
+    const html = `
+<h1> DragonBall - Super Série 4 Puissance des Saiyans - Français </h1>
+<div class="d2"><div class="g0"> <b>Cartes Holographiques </b><em>*hol</em><b> : </b>563, 710 </div> </div>
+<div class="d2"> <div class="g0"> Liste des cartes<br><br><B>DB 563 à DB 565 - DB 704 à DB 712</B> </div> </div>
+<div class="y0"> <div class="x10"> <div class="d2"> Liste des cartes N° 1<br>
+<a href="files/3/150_i1b.jpg" target="_blank" title="Liste des cartes N° 1"><img src="files/3/150_i1s.jpg" alt=""></a>
+</div> </div> </div>
+`;
+    const album = parseDeckcardmaniaAlbumHtml(html, 150);
+    expect(album.checklist).toContain("D-712");
+  });
+});

@@ -23,7 +23,11 @@ import fansetEnTitles from "../curated/sources/fanset-en-titles.json";
 import tcdbLedger from "../curated/sources/tcdb-en-ccg.json";
 import path from "node:path";
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
+import vintageNarutoCcgCurated from "../curated/sources/vintage-naruto-ccg.json";
+import { load, type CheerioAPI } from "cheerio";
+
 import { decodeHtmlEntities, decodeHtmlLine } from "@/lib/text/html";
+import { elementLine, elementLines } from "@/providers/shared/jsonLdHtml";
 import { foldCompatMarks } from "@/lib/text/fold";
 
 const driveLedger = readNarutoCarddassSyncedSource("naruto-ccg-drive.json");
@@ -82,7 +86,6 @@ export type GoatCatalogueRow = {
   raw: string;
 };
 
-const goatCatalogue_DATA_NAME_RE = /data-name="([^"]+)"/g;
 const goatCatalogue_REF_RE = /^((?:N|J|M|C|PR)-(?:US-?)?\d{1,4})$/i;
 
 const goatCatalogue_RARITY = new Set([
@@ -168,26 +171,30 @@ export function parseGoatProductName(raw: string): GoatCatalogueRow | null {
   return row;
 }
 
-export function parseGoatCataloguePage(html: string): GoatCatalogueRow[] {
+/**
+ * Every product the page lists, by its full name
+ * (`name - ref - rarity - edition - finish`). The add-to-cart form carries it
+ * only while the product is in stock; the product tile's `h4.name` carries it
+ * always, so an out-of-stock printing is still read.
+ */
+export function parseGoatCataloguePage(
+  html: string | CheerioAPI,
+): GoatCatalogueRow[] {
+  const $ = typeof html === "string" ? load(html) : html;
   const seen = new Set<string>();
   const rows: GoatCatalogueRow[] = [];
-  goatCatalogue_DATA_NAME_RE.lastIndex = 0;
-  for (const m of html.matchAll(goatCatalogue_DATA_NAME_RE)) {
-    const raw = m[1] ?? "";
-    if (seen.has(raw)) continue;
+  const names = [
+    ...$("li.product h4.name").map((_, node) => elementLine($(node)) ?? ""),
+    ...$("[data-name]").map((_, node) => $(node).attr("data-name") ?? ""),
+  ];
+  for (const name of names) {
+    const raw = name.replace(/\s+/g, " ").trim();
+    if (!raw || seen.has(raw)) continue;
     seen.add(raw);
     const row = parseGoatProductName(raw);
     if (row) rows.push(row);
   }
   return rows;
-}
-
-/** Last page number the pager exposes for a catalogue id. */
-export function goatLastPage(html: string, catalogId: number | string): number {
-  const pages = [
-    ...html.matchAll(new RegExp(`href="[^"]*${catalogId}\\?page=(\\d+)`, "g")),
-  ].map((m) => Number(m[1]));
-  return pages.length ? Math.max(...pages) : 1;
 }
 
 // ─── parseGoatEnCcg ──────────────────────────────────────────────────────────
@@ -228,10 +235,14 @@ function sameVariant(a: GoatEnCcgVariant, b: GoatEnCcgVariant): boolean {
   );
 }
 
-const goatEnCcg_TITLE_RE = />([^<]{1,80}?)\s*-\s*([NJMC])-(\d{1,4})\s*-/g;
 const ALT_RE = /^([^<]{1,80}?)\s*-\s*([NJMC])-(\d{1,4})\s*-/i;
 
-function remember(
+/**
+ * Adds a card to the by-number map, or completes the one already there: face
+ * and rarity when missing, and every variant not held yet. A card the shop
+ * lists on two pages keeps what both pages say.
+ */
+export function rememberGoatEnCcgCard(
   byNumber: Map<string, GoatEnCcgCard>,
   row: GoatEnCcgCard,
 ): void {
@@ -284,32 +295,36 @@ export function parseGoatEnCcgListing(
   html: string,
   setCode: string,
 ): GoatEnCcgCard[] {
+  const $ = load(html);
   const byNumber = new Map<string, GoatEnCcgCard>();
-  for (const match of html.matchAll(goatEnCcg_TITLE_RE)) {
-    const row = cardFromTitle(match[1]!, match[2]!, match[3]!, setCode);
-    if (row) remember(byNumber, row);
+  // Product names as the shop prints them, on its links and tile headings.
+  for (const node of $("a, h4").toArray()) {
+    const title = ALT_RE.exec(elementLine($(node)) ?? "");
+    if (!title) continue;
+    const row = cardFromTitle(title[1]!, title[2]!, title[3]!, setCode);
+    if (row) rememberGoatEnCcgCard(byNumber, row);
   }
-  for (const tag of html.matchAll(/<img\b[^>]*>/gi)) {
-    const src = /src="(https:\/\/crystalcommerce-assets[^"]+)"/i.exec(tag[0]);
-    const alt = /alt="([^"]+)"/i.exec(tag[0]);
-    if (!src || !alt) continue;
-    const title = ALT_RE.exec(alt[1]!);
+  for (const img of $(
+    'img[src^="https://crystalcommerce-assets"][alt]',
+  ).toArray()) {
+    const src = $(img).attr("src")!;
+    const title = ALT_RE.exec($(img).attr("alt") ?? "");
     if (!title) continue;
     const row = cardFromTitle(
       title[1]!,
       title[2]!,
       title[3]!,
       setCode,
-      goatCdnOriginal(src[1]!),
+      goatCdnOriginal(src),
     );
-    if (row) remember(byNumber, row);
+    if (row) rememberGoatEnCcgCard(byNumber, row);
   }
   /*
     The add-to-cart forms carry `name - ref - rarity - edition - finish`, which
     is strictly richer than the link titles read above. Same numbers, extra
     columns — merged onto whatever the title pass already found.
   */
-  for (const product of parseGoatCataloguePage(html)) {
+  for (const product of parseGoatCataloguePage($)) {
     const ref = /^([NJMC])-(?:US-?)?(\d{1,4})$/i.exec(product.printedRef);
     if (!ref) continue;
     const row = cardFromTitle(product.name, ref[1]!, ref[2]!, setCode);
@@ -322,7 +337,7 @@ export function parseGoatEnCcgListing(
         ...(product.extra.length ? { extra: product.extra } : {}),
       },
     ];
-    remember(byNumber, row);
+    rememberGoatEnCcgCard(byNumber, row);
   }
   return [...byNumber.values()].sort((a, b) =>
     a.number.localeCompare(b.number),
@@ -495,10 +510,9 @@ export function toHalfWidth(value: string): string {
     .replace(/[－ー−]/g, "-");
 }
 
-function cellText(raw: string): string {
-  return decodeHtmlEntities(raw.replace(/<[^>]+>/g, ""))
-    .replace(/[　\s]+/g, " ")
-    .trim();
+/** Texte d'une cellule ou d'un `alt`, espaces (pleine chasse comprise) repliés. */
+function cellText(text: string): string {
+  return text.replace(/[　\s]+/g, " ").trim();
 }
 
 function place(card: HinokunianCard, cell: string): void {
@@ -527,16 +541,18 @@ function place(card: HinokunianCard, cell: string): void {
 
 /** Les lignes de table : `忍-1 | うずまきナルト | R`. */
 export function parseHinokunianTable(html: string): HinokunianCard[] {
+  const $ = load(html);
   const out: HinokunianCard[] = [];
-  for (const row of html.matchAll(/<TR[^>]*>([\s\S]*?)<\/TR>/gi)) {
-    const cells = [
-      ...row[1]!.matchAll(/<T[DH][^>]*>([\s\S]*?)<\/T[DH]>/gi),
-    ].map((m) => cellText(m[1]!));
-    if (!cells.length) continue;
+  $("tr").each((_, tr) => {
+    const cells = $(tr)
+      .children("td, th")
+      .toArray()
+      .map((cell) => cellText($(cell).text()));
+    if (!cells.length) return;
     const refAt = cells.findIndex((c) =>
       hinokunian_REF_RE.test(toHalfWidth(c)),
     );
-    if (refAt < 0) continue;
+    if (refAt < 0) return;
     const card: HinokunianCard = {
       printed: toHalfWidth(cells[refAt]!),
       name: null,
@@ -550,7 +566,7 @@ export function parseHinokunianTable(html: string): HinokunianCard[] {
       place(card, cell);
     }
     out.push(card);
-  }
+  });
   return out;
 }
 
@@ -561,9 +577,12 @@ export function parseHinokunianTable(html: string): HinokunianCard[] {
  *   `DN-001T うずまきナルト -影分身の術-【ノーマル】`
  */
 export function parseHinokunianAlts(html: string): HinokunianCard[] {
+  const $ = load(html);
   const out: HinokunianCard[] = [];
-  for (const match of html.matchAll(/alt="([^"]{4,120})"/gi)) {
-    const text = cellText(match[1]!);
+  for (const el of $("[alt]").toArray()) {
+    const alt = $(el).attr("alt") ?? "";
+    if (alt.length < 4 || alt.length > 120) continue;
+    const text = cellText(alt);
     /*
       Les vignettes des encarts boutique portent la sortie d'origine entre
       crochets pleine chasse : `術-131 千鳥［巻ノ八/ウルトラレア］` sur la page
@@ -1530,12 +1549,21 @@ export function mergeNarutoCardsNetIntoIndex(input: {
 // ─── parseVintageNarutoCcg ──────────────────────────────────────────────────────────
 
 /**
- * Vintage Naruto browse bundle: Bandai USA CCG faces hosted at
- * api.ccgtrader.co.uk. Display numbers are 1/122 — collector ids come from
- * our checklists (narutocards.ca / Goat / Bandai lists).
+ * Vintage Naruto browse bundle: Bandai USA CCG checklists whose faces are
+ * CCG Trader images. The bundle still cites the Directus 8 asset host, dead
+ * since CCG Trader moved to api2 (2026-12-19): faces come from api2 through
+ * the legacy card id (`ccg-NNNNNN` = CCG Trader `old_id`). Display numbers
+ * are 1/122 — collector ids come from our checklists (narutocards.ca / Goat
+ * / Bandai lists).
  */
 export const VINTAGE_NARUTO_BROWSE_URL = vintageNarutoCcg.urls.browse;
-export const VINTAGE_NARUTO_ASSET_ORIGIN = "https://api.ccgtrader.co.uk";
+/**
+ * Jeu CCG Trader dont Vintage Naruto reprend les cartes. Lu dans le registre
+ * versionné : la copie `data/…/sources/` de ce registre n'est réécrite par
+ * aucune Sync et peut dater d'avant ce champ.
+ */
+export const VINTAGE_NARUTO_CCGTRADER_GAME =
+  vintageNarutoCcgCurated.ccgtraderGame;
 export const VINTAGE_NARUTO_CCG_LANG = "en";
 
 const SKIP = new Set(vintageNarutoCcg.skip);
@@ -1595,16 +1623,37 @@ export type VintageNarutoCcgCard = {
   rarity: string;
   displayNumber: string;
   assetId: string;
-  faceUrl: string;
+  /** Image api2 de la carte ; `null` tant qu'elle n'y est pas reliée. */
+  faceUrl: string | null;
   number: string | null;
 };
 
 const CARD_RE =
-  /\{"id":"(ccg-\d+)","displayNumber":"([^"]+)","name":"([^"]+)","rarity":"([^"]+)","thumbnail":"[^"]+","image":"(https:\/\/api\.ccgtrader\.co\.uk\/_\/assets\/[^"?]+)/g;
+  /\{"id":"(ccg-\d+)","displayNumber":"([^"]+)","name":"([^"]+)","rarity":"([^"]+)","thumbnail":"[^"]+","image":"(https:\/\/api2?\.ccgtrader\.co\.uk\/(?:_\/)?assets\/[^"?]+)/g;
 
-export function vintageNarutoCcgFaceUrl(assetIdOrUrl: string): string {
-  const id = /\/assets\/([a-z0-9]+)/i.exec(assetIdOrUrl)?.[1] ?? assetIdOrUrl;
-  return `${VINTAGE_NARUTO_ASSET_ORIGIN}/_/assets/${id}`;
+const ASSET_ID_RE = /\/assets\/([a-z0-9-]+)/i;
+
+/** Ancien identifiant de carte CCG Trader derrière `ccg-NNNNNN`. */
+export function vintageNarutoOldCardId(vintageId: string): number | null {
+  const hit = /^ccg-(\d+)$/.exec(vintageId);
+  return hit ? Number(hit[1]) : null;
+}
+
+/**
+ * Relie chaque carte à l'image api2 de la même carte CCG Trader (par
+ * `old_id`) ; une carte absente de l'index reste sans face.
+ */
+export function withCcgtraderFaces(
+  cards: readonly VintageNarutoCcgCard[],
+  imageByOldId: ReadonlyMap<number, string>,
+): VintageNarutoCcgCard[] {
+  return cards.map((card) => {
+    const oldId = vintageNarutoOldCardId(card.vintageId);
+    const faceUrl = oldId == null ? null : (imageByOldId.get(oldId) ?? null);
+    if (!faceUrl) return { ...card, faceUrl: null };
+    const assetId = ASSET_ID_RE.exec(faceUrl)?.[1] ?? card.assetId;
+    return { ...card, assetId, faceUrl };
+  });
 }
 
 export function normalizeVintageNarutoName(name: string): string {
@@ -1648,7 +1697,7 @@ export function parseVintageNarutoCcgBundle(
     if (!chunk) continue;
     for (const card of chunk.matchAll(CARD_RE)) {
       const image = card[5]!;
-      const assetId = /\/assets\/([a-z0-9]+)/i.exec(image)?.[1];
+      const assetId = ASSET_ID_RE.exec(image)?.[1];
       if (!assetId) continue;
       out.push({
         vintageId: card[1]!,
@@ -1658,7 +1707,7 @@ export function parseVintageNarutoCcgBundle(
         rarity: card[4]!,
         displayNumber: card[2]!,
         assetId,
-        faceUrl: vintageNarutoCcgFaceUrl(assetId),
+        faceUrl: null,
         number: null,
       });
     }
@@ -2107,14 +2156,7 @@ export function mangaNewsDeckImageUrl(html: string): string | null {
     candidates.push(clean);
   };
 
-  const og =
-    /<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i.exec(
-      html,
-    ) ??
-    /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i.exec(
-      html,
-    );
-  add(og?.[1]);
+  add(load(html)('meta[property="og:image"]').attr("content"));
   for (const match of html.matchAll(
     /https?:\/\/[^"' ]+\/public\/images\/goodies\/\.?tcg-naruto-deck[^"' ]+/gi,
   )) {
@@ -2124,16 +2166,11 @@ export function mangaNewsDeckImageUrl(html: string): string | null {
   return candidates[0] ?? null;
 }
 
-/** Strip scripts/styles then keep text-ish content for the line parser. */
+/** Texte de la page, une ligne par bloc, sans scripts ni styles. */
 export function htmlToChecklistText(html: string): string {
-  return decodeHtmlEntities(
-    html
-      .replace(/<script[\s\S]*?<\/script>/gi, "\n")
-      .replace(/<style[\s\S]*?<\/style>/gi, "\n")
-      .replace(/<\/(p|div|li|tr|h\d|br)>/gi, "\n")
-      .replace(/<br\s*\/?>/gi, "\n")
-      .replace(/<[^>]+>/g, " "),
-  );
+  const $ = load(html);
+  $("script, style").remove();
+  return elementLines($.root()).join("\n");
 }
 
 // ─── parseTcdbNaruto ──────────────────────────────────────────────────────────

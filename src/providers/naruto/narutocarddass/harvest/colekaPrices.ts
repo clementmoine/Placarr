@@ -1,12 +1,8 @@
 /**
  * Coleka deals prices for Naruto Carddass FR + EN CCG leaf rubriques.
  */
-import {
-  harvestColekaDealsForPack,
-  writeColekaPriceLedger,
-  type ColekaDealsRubriqueTarget,
-  type ColekaPriceLedger,
-} from "@/providers/shared/coleka/dealsHarvest";
+import { type ColekaDealsRubriqueTarget } from "@/providers/shared/coleka/dealsHarvest";
+import type { ProviderColekaPrices } from "@/types/providerModule";
 import { packColekaPricesPath } from "@/lib/packPaths";
 
 import { mintNarutoPrintKey } from "../identity";
@@ -143,17 +139,9 @@ export function colekaCarddassDealsTargets(): ColekaDealsRubriqueTarget[] {
   return targets;
 }
 
-export async function harvestColekaCarddassPrices(
-  opts: { signal?: AbortSignal } = {},
-): Promise<{ ledger: ColekaPriceLedger; outPath: string }> {
-  const ledger = await harvestColekaDealsForPack(
-    NARUTO_PACK_ID,
-    colekaCarddassDealsTargets(),
-    opts,
-  );
-  const outPath = writeColekaPriceLedger(
-    colekaCarddassPriceLedgerPath(),
-    ledger,
-  );
-  return { ledger, outPath };
-}
+/** Prix Coleka du pack, récoltés par la Sync commune (ADR-056). */
+export const colekaCarddassPrices: ProviderColekaPrices = {
+  ledgerPack: NARUTO_PACK_ID,
+  ledgerPath: colekaCarddassPriceLedgerPath,
+  targets: colekaCarddassDealsTargets,
+};

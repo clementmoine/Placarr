@@ -1,3 +1,5 @@
+import { load, type CheerioAPI } from "cheerio";
+
 import { isAbortError } from "@/lib/http/abort";
 import {
   circuitAllowsRequest,
@@ -8,9 +10,12 @@ import {
 import { httpGet } from "@/lib/http/httpClient";
 import { isChallengePage } from "@/lib/http/challengeSolver";
 import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
-import { htmlAttribute, metaContent } from "@/providers/shared/jsonLdHtml";
+import {
+  elementLine,
+  metaContent,
+  schemaOfType,
+} from "@/providers/shared/jsonLdHtml";
 import { htmlToLine as stripHtml } from "@/lib/text/html";
-import { escapeRegExp } from "@/lib/text/regex";
 import { createLog } from "@/lib/log";
 
 const mobyGamesLog = createLog("MobyGames");
@@ -235,31 +240,40 @@ async function fetchMobyGamesHtml(
   return solvedResponse.data;
 }
 
-function parseSearchPlatform(rowHtml: string): MobyGamesPlatformRef[] {
-  const platformBlock = extractHtmlElementContents(rowHtml, "small").at(-1);
-  if (!platformBlock) return [];
+type Node = ReturnType<CheerioAPI>;
 
-  return stripHtml(platformBlock)
-    .split(",")
-    .flatMap((label) => {
-      const year = label.match(/\((\d{4})\)\s*$/)?.[1];
-      const platform_name = label.replace(/\s*\(\d{4}\)\s*$/, "").trim();
-      return platform_name
-        ? [
-            {
-              platform_id: 0,
-              platform_name,
-              first_release_date: year ?? null,
-            },
-          ]
-        : [];
-    });
+/** Les `<small>` d'une ligne qui ne sont dans aucun autre `<small>`. */
+function topLevelSmalls($: CheerioAPI, row: Node): Node[] {
+  return row
+    .find("small")
+    .filter((_, element) => $(element).parents("small").length === 0)
+    .toArray()
+    .map((element) => $(element));
 }
 
-function parseSearchAliases(rowHtml: string): { title: string }[] {
-  const aka = extractHtmlElementContents(rowHtml, "small").find((block) =>
-    /\bAKA:/i.test(block),
-  );
+function parseSearchPlatform(smalls: Node[]): MobyGamesPlatformRef[] {
+  const platformBlock = smalls.at(-1);
+  if (!platformBlock) return [];
+
+  return (elementLine(platformBlock) ?? "").split(",").flatMap((label) => {
+    const year = label.match(/\((\d{4})\)\s*$/)?.[1];
+    const platform_name = label.replace(/\s*\(\d{4}\)\s*$/, "").trim();
+    return platform_name
+      ? [
+          {
+            platform_id: 0,
+            platform_name,
+            first_release_date: year ?? null,
+          },
+        ]
+      : [];
+  });
+}
+
+function parseSearchAliases(smalls: Node[]): { title: string }[] {
+  const aka = smalls
+    .map((block) => block.html() ?? "")
+    .find((block) => /\bAKA:/i.test(block));
   if (!aka) return [];
   return [
     ...new Set(
@@ -271,49 +285,22 @@ function parseSearchAliases(rowHtml: string): { title: string }[] {
   ].map((title) => ({ title }));
 }
 
-function extractHtmlElementContents(html: string, tagName: string): string[] {
-  const tagPattern = new RegExp(`<\\/?${tagName}\\b[^>]*>`, "gi");
-  const blocks: string[] = [];
-  let depth = 0;
-  let contentStart = 0;
-
-  for (const match of html.matchAll(tagPattern)) {
-    if (match[0].startsWith("</")) {
-      depth -= 1;
-      if (depth === 0) blocks.push(html.slice(contentStart, match.index));
-      continue;
-    }
-
-    if (depth === 0) contentStart = (match.index ?? 0) + match[0].length;
-    depth += 1;
-  }
-
-  return blocks;
-}
-
 export function parseMobyGamesSearchPage(html: string): MobyGamesGame[] {
+  const $ = load(html);
   const games: MobyGamesGame[] = [];
 
-  for (const match of html.matchAll(
-    /<tr\b([^>]*data-track-target-type=["']game["'][^>]*)>([\s\S]*?)<\/tr>/gi,
-  )) {
-    const [, rowAttributes, rowHtml] = match;
-    if (!rowAttributes || !rowHtml) continue;
-
-    const titleMatch = rowHtml.match(
-      /<b>\s*<a\b([^>]*)>([\s\S]*?)<\/a>\s*<\/b>/i,
-    );
-    const title = titleMatch ? stripHtml(titleMatch[2]) : "";
+  for (const element of $('tr[data-track-target-type="game"]')) {
+    const row = $(element);
+    const title = elementLine(row.find("b > a").first()) ?? "";
     if (!title) continue;
 
-    const idFromRow = Number(
-      htmlAttribute(rowAttributes, "data-track-target-id"),
-    );
-    const hrefs = [...rowHtml.matchAll(/<a\b([^>]*)>/gi)]
-      .map((anchor) => htmlAttribute(anchor[0], "href"))
-      .filter((href): href is string => Boolean(href));
-    const gameUrl = hrefs
-      .map((href) => mobyGamesUrl(href, idFromRow || undefined))
+    const idFromRow = Number(row.attr("data-track-target-id"));
+    const gameUrl = row
+      .find("a[href]")
+      .toArray()
+      .map((anchor) =>
+        mobyGamesUrl($(anchor).attr("href")!, idFromRow || undefined),
+      )
       .find((href): href is string => Boolean(href));
     const gameId =
       idFromRow ||
@@ -322,50 +309,20 @@ export function parseMobyGamesSearchPage(html: string): MobyGamesGame[] {
       );
     if (!gameUrl || !Number.isSafeInteger(gameId) || gameId <= 0) continue;
 
-    const imageTag = rowHtml.match(/<img\b[^>]*>/i)?.[0];
-    const image = imageTag
-      ? mobyGamesImageUrl(htmlAttribute(imageTag, "src"))
-      : undefined;
+    const image = mobyGamesImageUrl(row.find("img").first().attr("src"));
+    const smalls = topLevelSmalls($, row);
 
     games.push({
       game_id: gameId,
       title,
       moby_url: gameUrl,
-      alternate_titles: parseSearchAliases(rowHtml),
-      platforms: parseSearchPlatform(rowHtml),
+      alternate_titles: parseSearchAliases(smalls),
+      platforms: parseSearchPlatform(smalls),
       sample_cover: image ? { image, thumbnail_image: image } : undefined,
     });
   }
 
   return games;
-}
-
-function parseJsonLdVideoGame(html: string): Record<string, unknown> | null {
-  let cursor = 0;
-  while ((cursor = html.indexOf("application/ld+json", cursor)) >= 0) {
-    const start = html.indexOf(">", cursor) + 1;
-    const end = html.indexOf("</script>", start);
-    if (start <= 0 || end <= start) return null;
-
-    try {
-      const parsed: unknown = JSON.parse(html.slice(start, end).trim());
-      const entries = Array.isArray(parsed) ? parsed : [parsed];
-      for (const entry of entries) {
-        if (!entry || typeof entry !== "object") continue;
-        const record = entry as Record<string, unknown>;
-        const types = Array.isArray(record["@type"])
-          ? record["@type"]
-          : [record["@type"]];
-        if (types.includes("VideoGame")) return record;
-      }
-    } catch {
-      // Other JSON-LD blocks may still contain the VideoGame record.
-    }
-
-    cursor = end + "</script>".length;
-  }
-
-  return null;
 }
 
 function stringValues(value: unknown): string[] {
@@ -380,44 +337,41 @@ function stringValues(value: unknown): string[] {
   });
 }
 
+/** Le `<dd>` qui suit le premier `<dt>` dont le libellé répond à `label`. */
+function definitionAfter($: CheerioAPI, label: RegExp): Node {
+  return $("dt")
+    .filter((_, element) => label.test($(element).text().trim()))
+    .first()
+    .next("dd");
+}
+
+function linkLines($: CheerioAPI, block: Node): string[] {
+  return block
+    .find("a")
+    .toArray()
+    .map((anchor) => elementLine($(anchor)) ?? "")
+    .filter(Boolean);
+}
+
 function extractCompanyNames(
-  html: string,
+  $: CheerioAPI,
   label: "Developers" | "Publishers",
 ): string[] {
-  const escapedLabel = escapeRegExp(label);
-  const block = html.match(
-    new RegExp(
-      `<dt\\b[^>]*>\\s*${escapedLabel}\\s*<\\/dt>\\s*<dd\\b[^>]*>([\\s\\S]*?)<\\/dd>`,
-      "i",
-    ),
-  )?.[1];
-  if (!block) return [];
-
   return [
-    ...new Set(
-      [...block.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/gi)]
-        .map((match) => stripHtml(match[1]))
-        .filter(Boolean),
-    ),
+    ...new Set(linkLines($, definitionAfter($, new RegExp(`^${label}$`, "i")))),
   ];
 }
 
-function extractNumberOfPlayers(html: string): string[] {
-  const block = html.match(
-    /<dt\b[^>]*>\s*Number of (?:Offline )?Players\s*<\/dt>\s*<dd\b[^>]*>([\s\S]*?)<\/dd>/i,
-  )?.[1];
-  return block
-    ? [...block.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/gi)]
-        .map((match) => stripHtml(match[1]))
-        .filter(Boolean)
-    : [];
+function extractNumberOfPlayers($: CheerioAPI): string[] {
+  return linkLines($, definitionAfter($, /^Number of (?:Offline )?Players$/i));
 }
 
 export function parseMobyGamesDetailPage(
   html: string,
   expectedGameId: number,
 ): MobyGamesGameDetail | null {
-  const schema = parseJsonLdVideoGame(html);
+  const $ = load(html);
+  const schema = schemaOfType($, ["videogame"]);
   if (!schema) return null;
 
   const canonical =
@@ -430,11 +384,11 @@ export function parseMobyGamesDetailPage(
   const platformName = stringValues(schema.gamePlatform)[0];
   const publisherNames = [
     ...new Set([
-      ...extractCompanyNames(html, "Publishers"),
+      ...extractCompanyNames($, "Publishers"),
       ...stringValues(schema.publisher),
     ]),
   ];
-  const developerNames = extractCompanyNames(html, "Developers");
+  const developerNames = extractCompanyNames($, "Developers");
   const companies: MobyGamesCompany[] = [
     ...publisherNames.map((company_name) => ({
       company_id: 0,
@@ -462,10 +416,8 @@ export function parseMobyGamesDetailPage(
       ? schema.datePublished.trim()
       : undefined;
   const image = mobyGamesImageUrl(stringValues(schema.image)[0]);
-  const scoreText = html.match(
-    /<div\b[^>]*class=["'][^"']*\bmobyscore\b[^"']*["'][^>]*>([\s\S]*?)<\/div>/i,
-  )?.[1];
-  const score = scoreText ? Number(stripHtml(scoreText)) : Number.NaN;
+  const scoreText = elementLine($("div.mobyscore").first());
+  const score = scoreText ? Number(scoreText) : Number.NaN;
   const description =
     metaContent(html, "description") ?? metaContent(html, "og:description");
   const game: MobyGamesGame = {
@@ -488,7 +440,7 @@ export function parseMobyGamesDetailPage(
     sample_cover: image ? { image } : undefined,
   };
 
-  const players = extractNumberOfPlayers(html);
+  const players = extractNumberOfPlayers($);
   const platform: MobyGamesGamePlatform | null = platformName
     ? {
         game_id: expectedGameId,
@@ -506,51 +458,52 @@ export function parseMobyGamesDetailPage(
   return { game, platform };
 }
 
+/** Image d'une `<figure>` : URL MobyGames et dimensions déclarées. */
+function figureImage(figure: Node) {
+  const img = figure.find("img").first();
+  const image = mobyGamesImageUrl(img.attr("src"));
+  const dimension = (name: "width" | "height") =>
+    Number(img.attr(name)) || undefined;
+  return image
+    ? { image, width: dimension("width"), height: dimension("height") }
+    : null;
+}
+
 export function parseMobyGamesCoverPage(html: string): MobyGamesCoverGroup[] {
+  const $ = load(html);
   const groups: MobyGamesCoverGroup[] = [];
 
-  for (const section of html.matchAll(
-    /<section\b[^>]*>([\s\S]*?)<\/section>/gi,
-  )) {
-    const sectionHtml = section[1];
-    const countryCell = sectionHtml.match(
-      /<td\b[^>]*>\s*Country:\s*<\/td>\s*<td\b[^>]*>([\s\S]*?)<\/td>/i,
-    )?.[1];
+  for (const element of $("section")) {
+    const section = $(element);
+    const countryCell = section
+      .find("td")
+      .filter((_, cell) => $(cell).text().trim() === "Country:")
+      .first()
+      .next("td");
     const countries = countryCell
-      ? [...countryCell.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)]
-          .map((match) => stripHtml(match[1]))
-          .filter(Boolean)
-      : [];
+      .find("li")
+      .toArray()
+      .map((item) => elementLine($(item)) ?? "")
+      .filter(Boolean);
     const covers: MobyGamesCover[] = [];
 
-    for (const figure of sectionHtml.matchAll(
-      /<figure\b[^>]*>([\s\S]*?)<\/figure>/gi,
-    )) {
-      const figureHtml = figure[1];
-      const img = figureHtml.match(/<img\b[^>]*>/i)?.[0];
-      const imageSource = img ? htmlAttribute(img, "src") : undefined;
-      const image = imageSource ? mobyGamesImageUrl(imageSource) : undefined;
-      if (!image) continue;
-
-      const scanOf = figureHtml.match(
-        /<figcaption\b[^>]*>([\s\S]*?)<\/figcaption>/i,
-      )?.[1];
-      const dimension = (name: "width" | "height") =>
-        (img ? Number(htmlAttribute(img, name)) : 0) || undefined;
+    for (const figureElement of section.find("figure")) {
+      const figure = $(figureElement);
+      const found = figureImage(figure);
+      if (!found) continue;
       covers.push({
-        image,
-        scan_of: scanOf ? stripHtml(scanOf) : undefined,
-        width: dimension("width"),
-        height: dimension("height"),
+        image: found.image,
+        scan_of: elementLine(figure.find("figcaption").first()),
+        width: found.width,
+        height: found.height,
       });
     }
 
-    const heading = sectionHtml.match(/<h2\b[^>]*>([\s\S]*?)<\/h2>/i)?.[1];
     if (covers.length > 0) {
       groups.push({
         countries,
         covers,
-        platform_name: heading ? stripHtml(heading) : undefined,
+        platform_name: elementLine(section.find("h2").first()),
       });
     }
   }
@@ -559,35 +512,25 @@ export function parseMobyGamesCoverPage(html: string): MobyGamesCoverGroup[] {
 }
 
 export function parseMobyGamesScreenshotsPage(html: string): MobyGamesImage[] {
+  const $ = load(html);
   const screenshots: MobyGamesImage[] = [];
 
-  for (const figure of html.matchAll(/<figure\b[^>]*>([\s\S]*?)<\/figure>/gi)) {
-    const figureHtml = figure[1];
-    const link = figureHtml.match(/<a\b[^>]*>/i)?.[0];
-    if (!link || !/\/screenshots\//i.test(htmlAttribute(link, "href") ?? "")) {
-      continue;
-    }
-    const img = figureHtml.match(/<img\b[^>]*>/i)?.[0];
-    const imageSource = img ? htmlAttribute(img, "src") : undefined;
-    const image = imageSource ? mobyGamesImageUrl(imageSource) : undefined;
-    if (!image) continue;
+  for (const element of $("figure")) {
+    const figure = $(element);
+    const href = figure.find("a").first().attr("href") ?? "";
+    if (!/\/screenshots\//i.test(href)) continue;
+    const found = figureImage(figure);
+    if (!found) continue;
 
-    const caption = figureHtml.match(
-      /<figcaption\b[^>]*>([\s\S]*?)<\/figcaption>/i,
-    )?.[1];
-    const screenshotPath = htmlAttribute(link, "href")?.match(
-      /\/screenshots\/([^/]+)\//i,
-    )?.[1];
-    const dimension = (name: "width" | "height") =>
-      (img ? Number(htmlAttribute(img, name)) : 0) || undefined;
+    const screenshotPath = href.match(/\/screenshots\/([^/]+)\//i)?.[1];
     screenshots.push({
-      image,
-      caption: caption ? stripHtml(caption) : undefined,
+      image: found.image,
+      caption: elementLine(figure.find("figcaption").first()),
       platforms: screenshotPath
         ? [screenshotPath.replace(/-/g, " ")]
         : undefined,
-      width: dimension("width"),
-      height: dimension("height"),
+      width: found.width,
+      height: found.height,
     });
   }
 

@@ -1,3 +1,5 @@
+import { load, type CheerioAPI } from "cheerio";
+
 import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
 
 import {
@@ -11,10 +13,8 @@ import {
   horsSerieSeriesPart,
 } from "@/core/enrich/titles/horsSerie";
 import { metadataTitleSimilarity } from "@/core/enrich/titleMatching";
-import {
-  cleanHtmlParagraphs as cleanText,
-  decodeHtmlEntities,
-} from "@/lib/text/html";
+import { cleanHtmlParagraphs as cleanText } from "@/lib/text/html";
+import { elementLine } from "@/providers/shared/jsonLdHtml";
 import { browserHeaders } from "@/lib/http/userAgents";
 
 const BDPHILE_BASE_URL = "https://www.bdphile.fr";
@@ -85,15 +85,15 @@ async function fetchBdphileHtml(url: string): Promise<string | null> {
   }
 }
 
-const REVUE_INDEX_ANCHOR_RE =
-  /<a[^>]+href=["'][^"']*\/revue\/view\/(\d+)\/["'][^>]*>([^<]+)<\/a>/gi;
-
 export function parseBdphileRevueIndexPage(html: string): BdphileRevue[] {
+  const $ = load(html);
   const revues: BdphileRevue[] = [];
-  for (const match of html.matchAll(REVUE_INDEX_ANCHOR_RE)) {
-    const label = cleanText(match[2]);
-    if (!label) continue;
-    revues.push({ id: match[1], label });
+  for (const node of $('a[href*="/revue/view/"]').toArray()) {
+    const link = $(node);
+    const id = link.attr("href")?.match(/\/revue\/view\/(\d+)\/$/)?.[1];
+    const label = elementLine(link);
+    if (!id || !label) continue;
+    revues.push({ id, label });
   }
   return revues;
 }
@@ -209,22 +209,22 @@ export function rankBdphileRevues(
     .map((entry) => entry.revue);
 }
 
-const REVUE_ISSUE_LINK_RE =
-  /<a[^>]+href=["']([^"']*\/revue\/numero\/(\d+)\/)["'][^>]+title=["']([^"']+)["']/gi;
-
 /** Catalog labels code hors-série issues as "Numéro HS 5" / "Numéro HS 2022/06". */
 const ISSUE_LABEL_HORS_SERIE_RE = /\bhs\b/i;
 
 export function parseBdphileRevueIssueLinks(
   html: string,
 ): BdphileRevueIssueLink[] {
+  const $ = load(html);
   const seen = new Set<string>();
   const links: BdphileRevueIssueLink[] = [];
 
-  for (const match of html.matchAll(REVUE_ISSUE_LINK_RE)) {
-    const numeroId = match[2];
-    if (seen.has(numeroId)) continue;
-    const label = cleanText(match[3]);
+  for (const node of $('a[href*="/revue/numero/"][title]').toArray()) {
+    const link = $(node);
+    const path = link.attr("href") ?? "";
+    const numeroId = path.match(/\/revue\/numero\/(\d+)\/$/)?.[1];
+    if (!numeroId || seen.has(numeroId)) continue;
+    const label = cleanText(link.attr("title"));
     if (!label) continue;
     const horsSerie =
       ISSUE_LABEL_HORS_SERIE_RE.test(label) || hasHorsSerieMarker(label);
@@ -233,7 +233,7 @@ export function parseBdphileRevueIssueLinks(
       normalizeVolumeNumber(label.replace(/^\D+/, ""));
     if (issueNumber === "NaN") continue;
     seen.add(numeroId);
-    links.push({ numeroId, path: match[1], issueNumber, horsSerie });
+    links.push({ numeroId, path, issueNumber, horsSerie });
   }
 
   return links;
@@ -346,11 +346,12 @@ export async function findBdphileIssueLink(
   return null;
 }
 
-function labelledValue(html: string, label: string): string | undefined {
-  const match = html.match(
-    new RegExp(`${label}\\s*<\\/[^>]+>\\s*<[^>]+>([^<]*)<`, "i"),
-  );
-  return cleanText(match?.[1]);
+/** `<dd>` qui suit le `<dt>` de ce libellé dans la fiche (`#book-info`). */
+function labelledValue($: CheerioAPI, label: string): string | undefined {
+  const term = $("dt")
+    .toArray()
+    .find((node) => elementLine($(node)) === label);
+  return term ? elementLine($(term).nextAll("dd").first()) : undefined;
 }
 
 /** "242 pages - 4.9€" → page count + catalog list price in cents. */
@@ -379,18 +380,18 @@ export function parseBdphileFormatField(value?: string | null): {
   };
 }
 
-function parseBdphileDescription(html: string): string | undefined {
-  const block = html.match(
-    /Description\s*<\/[^>]+>([\s\S]*?)(?=Rechercher un num|<footer|<\/main|$)/i,
-  )?.[1];
-  if (!block) return undefined;
-  const text = decodeHtmlEntities(block)
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/[ \t]{2,}/g, " ")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
-  return text || undefined;
+/** Ce qui suit le titre « Description » dans son bloc (sommaire, résumé). */
+function parseBdphileDescription($: CheerioAPI): string | undefined {
+  const heading = $("h1, h2, h3, h4")
+    .toArray()
+    .find((node) => elementLine($(node)) === "Description");
+  if (!heading) return undefined;
+  const body = $(heading)
+    .nextAll()
+    .toArray()
+    .map((node) => $.html(node))
+    .join("\n");
+  return cleanText(body.replace(/\r\n?/g, "\n"));
 }
 
 export function composeBdphileIssueTitle(
@@ -420,7 +421,8 @@ export function parseBdphileIssuePage(
   const id = sourceUrl.match(/\/revue\/numero\/(\d+)\//)?.[1];
   if (!id) return null;
 
-  const titleTag = cleanText(html.match(/<title>([^<]*)<\/title>/i)?.[1]);
+  const $ = load(html);
+  const titleTag = elementLine($("title").first());
   const titleMatch = titleTag?.match(/^(.*?)\s+Num[ée]ro\s+(.+?)\s*(?:\||$)/i);
   const revueName = cleanText(titleMatch?.[1]);
   const issueLabel = cleanText(titleMatch?.[2]);
@@ -431,11 +433,11 @@ export function parseBdphileIssuePage(
     issueLabel,
   );
 
-  const coverPath = html.match(
-    /static\.bdphile\.fr\/images\/media\/revue\/\d+\.jpg/i,
-  )?.[0];
+  const imageUrl = $('a[href*="static.bdphile.fr/images/media/revue/"]')
+    .first()
+    .attr("href");
 
-  const format = parseBdphileFormatField(labelledValue(html, "Format"));
+  const format = parseBdphileFormatField(labelledValue($, "Format"));
 
   return {
     id,
@@ -443,12 +445,12 @@ export function parseBdphileIssuePage(
     sourceUrl,
     issueNumber,
     revueName,
-    releaseDate: labelledValue(html, "Date de parution"),
-    publisher: labelledValue(html, "Éditeur"),
-    description: parseBdphileDescription(html),
-    imageUrl: coverPath ? `https://${coverPath}` : undefined,
-    issn: labelledValue(html, "ISSN"),
-    periodicity: labelledValue(html, "Périodicité"),
+    releaseDate: labelledValue($, "Date de parution"),
+    publisher: labelledValue($, "Éditeur"),
+    description: parseBdphileDescription($),
+    imageUrl,
+    issn: labelledValue($, "ISSN"),
+    periodicity: labelledValue($, "Périodicité"),
     pageCount: format.pageCount,
     priceNewCents: format.priceNewCents,
     formatLabel: format.formatLabel,

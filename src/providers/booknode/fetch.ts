@@ -7,6 +7,8 @@ import { volumeNumberFromTitle } from "@/core/enrich/titles/volumeNumber";
 import { normalizeProductBarcode } from "@/core/identify/normalize";
 import { fetchHtmlPage } from "@/lib/http/htmlPage";
 import { throwIfAborted } from "@/lib/http/abort";
+import { load } from "cheerio";
+
 import {
   collectMarkdownMappingSignals,
   mergeMappingSignalSets,
@@ -23,6 +25,7 @@ import {
   schemaNames,
   schemaNumber as parseNumber,
   schemaTypes,
+  elementLine,
 } from "@/providers/shared/jsonLdHtml";
 import {
   cleanHtmlParagraphs as cleanText,
@@ -144,7 +147,7 @@ function isBooknodeBookUrl(value: string): boolean {
     const url = new URL(value);
     return (
       /(^|\.)booknode\.com$/i.test(url.hostname) &&
-      !/^\/(?:auteur|serie|theme|profil|search|modules|forum)\b/i.test(
+      !/^\/(?:aide|auteur|serie|theme|profil|search|qsearch|modules|forum)\b/i.test(
         url.pathname,
       ) &&
       /_\d+/.test(url.pathname)
@@ -249,24 +252,28 @@ export function parseBooknodePriceOffers(
     });
   }
 
-  for (const match of content.matchAll(
-    /<a[^>]+href=["'](https:\/\/booknode\.com\/modules\/buylink_redirect\.php[^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi,
-  )) {
-    const url = match[1];
-    const label = cleanMarkdownText(
-      match[2]
-        .replace(/<[^>]+>/g, " ")
-        .replace(/\s+/g, " ")
-        .trim(),
-    );
+  // Fiche HTML : liens relatifs, `&amp;` décodé par Cheerio ;
+  // « 7.48 € » dans `.price`, la boutique dans `.brand`.
+  const $ = load(content);
+  for (const link of $('a[href*="buylink_redirect.php"]').toArray()) {
+    const url = absoluteUrlFromBase(BOOKNODE_BASE_URL, $(link).attr("href"));
+    if (!url?.startsWith(`${BOOKNODE_BASE_URL}/modules/buylink_redirect.php`)) {
+      continue;
+    }
+    const label = elementLine($(link)) ?? "";
     if (!label || /voir les prix/i.test(label)) continue;
-    const priceMatch = label.match(/^([0-9]+(?:[.,][0-9]{1,2})?)\s*€\s*(.+)$/i);
-    if (!priceMatch) continue;
-    const priceCents = parseEuroPriceCents(`${priceMatch[1]}€`);
-    const state = url.match(/[?&]state=(-?\d+)/)?.[1];
+    const priceText =
+      elementLine($(link).find(".price").first()) ??
+      label.match(/^([0-9]+(?:[.,][0-9]{1,2})?)\s*€/)?.[0];
+    const priceCents = parseEuroPriceCents(priceText);
     if (!priceCents) continue;
+    const retailer =
+      elementLine($(link).find(".brand").first()) ||
+      label.match(/^[0-9]+(?:[.,][0-9]{1,2})?\s*€\s*(.+)$/)?.[1]?.trim() ||
+      "Boutique";
+    const state = new URL(url).searchParams.get("state");
     push({
-      retailer: cleanMarkdownText(priceMatch[2]) || "Boutique",
+      retailer,
       priceCents,
       condition: booknodePriceConditionFromState(state),
       url,
@@ -444,7 +451,7 @@ export function parseBooknodeBookPage(
     firstSchemaValue(book?.name) ||
     metaContent(html, "twitter:title") ||
     metaContent(html, "og:title") ||
-    html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1] ||
+    elementLine(load(html)("h1").first()) ||
     html.match(/^#\s+(.+)$/m)?.[1];
   const cleanTitle = cleanText(stripBooknodeTitleSuffix(title || ""));
   if (!cleanTitle) return null;
@@ -458,9 +465,7 @@ export function parseBooknodeBookPage(
     firstSchemaValue(book?.image) ||
     metaContent(html, "twitter:image") ||
     metaContent(html, "og:image") ||
-    html.match(
-      /<img[^>]+alt=["']Couverture du livre[^"']*["'][^>]+src=["']([^"']+)["']/i,
-    )?.[1] ||
+    load(html)('img[alt^="Couverture du livre"][src]').first().attr("src") ||
     markdownCoverUrl(html);
   const markdownSeriesData = markdownSeries(html);
   const schemaPublisher = firstSchemaValue(
@@ -515,6 +520,25 @@ export function parseBooknodeBookPage(
   };
 }
 
+function quicksearchBooks(
+  content: string,
+): Array<{ name?: string; href?: string }> {
+  const raw = content.trim().startsWith("<")
+    ? load(content)("pre, body").first().text()
+    : content;
+  if (!raw.trim().startsWith("{")) return [];
+  try {
+    const parsed = JSON.parse(raw) as { book?: unknown };
+    if (!Array.isArray(parsed.book)) return [];
+    return parsed.book.filter(
+      (row): row is { name?: string; href?: string } =>
+        Boolean(row) && typeof row === "object",
+    );
+  } catch {
+    return [];
+  }
+}
+
 export function parseBooknodeSearchCandidates(
   html: string,
 ): BooknodeSearchCandidate[] {
@@ -543,10 +567,13 @@ export function parseBooknodeSearchCandidates(
     push(match[1], match[2]);
   }
 
-  for (const match of html.matchAll(
-    /<a[^>]+href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi,
-  )) {
-    push(match[2], match[1]);
+  // Recherche rapide (`/qsearch/ajax_quicksearch.php`) : JSON, un `book[]`
+  // avec `name` et `href`, servi tel quel ou dans le `<pre>` du solveur.
+  for (const book of quicksearchBooks(html)) push(book.name, book.href);
+
+  const $ = load(html);
+  for (const link of $("a[href]").toArray()) {
+    push(elementLine($(link)), $(link).attr("href"));
   }
 
   return candidates;
@@ -589,8 +616,12 @@ async function enrichBooknodeWithCovers(
   };
 }
 
+/**
+ * La page `/search?q=` ne porte plus ses résultats (chargés par script depuis
+ * le 2026-12) ; la recherche rapide du site les rend en JSON.
+ */
 function searchUrlFor(query: string): string {
-  return `${BOOKNODE_BASE_URL}/search?q=${encodeURIComponent(query)}`;
+  return `${BOOKNODE_BASE_URL}/qsearch/ajax_quicksearch.php?search=${encodeURIComponent(query)}`;
 }
 
 function booknodePageUrlAlternates(url: string): string[] {

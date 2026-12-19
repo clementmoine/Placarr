@@ -12,7 +12,8 @@ import { slugify } from "@/lib/routing/slugs";
 import { hdjvSearchEvidence } from "./durableEvidence";
 import { HDJV_PLATFORM_BY_KEY, resolveHdjvPlatform } from "./platforms";
 import { foldDiacritics } from "@/lib/text/fold";
-import { htmlToLine as stripHtml } from "@/lib/text/html";
+import { elementLine } from "@/providers/shared/jsonLdHtml";
+import { type CheerioAPI, load } from "cheerio";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 import { alignmentNamesWithBaseTitles } from "@/core/enrich/titles/gameEditionVariant";
 import { uniqueSearchQueries } from "@/core/enrich/search/query";
@@ -97,36 +98,49 @@ export function upgradeHdjvImageUrl(url?: string | null): string | undefined {
   return normalized;
 }
 
-function parseFicheTitle(html: string): string | undefined {
-  const h1 = html.match(/<h1[^>]*>([^<]+)</i)?.[1];
-  if (h1?.trim()) {
-    return stripHtml(h1)
+function parseFicheTitle($: CheerioAPI): string | undefined {
+  const h1 = elementLine($("h1").first());
+  if (h1) {
+    return h1
       .replace(/\s*-\s*\d+\s*-\s*images.*$/i, "")
       .replace(/\s+sur\s+.+$/i, "")
       .trim();
   }
-  const titleTag = html.match(/<title>([^<]+)<\/title>/i)?.[1];
+  const titleTag = elementLine($("title").first());
   if (!titleTag) return undefined;
-  return stripHtml(titleTag)
+  return titleTag
     .replace(/\s+sur\s+.+$/i, "")
     .replace(/\s+Jeu\s+Video\s*$/i, "")
     .trim();
 }
 
-function parseGameCode(html: string): string | undefined {
-  const match = html.match(/galerie_jeu\.php\?page=\d+&code=(\d+)/i);
-  return match?.[1];
+/** Liens de galerie `galerie_jeu.php?page=N&code=C`, lus par leurs paramètres. */
+function galleryLinks($: CheerioAPI): { page: number; code: string }[] {
+  return $('a[href*="galerie_jeu.php"]')
+    .toArray()
+    .flatMap((el) => {
+      const href = $(el).attr("href");
+      if (!href) return [];
+      const params = new URL(href, `${HDJV_BASE_URL}/`).searchParams;
+      const page = Number.parseInt(params.get("page") ?? "", 10);
+      const code = params.get("code") ?? "";
+      return Number.isFinite(page) && /^\d+$/.test(code)
+        ? [{ page, code }]
+        : [];
+    });
 }
 
-function parseFicheField(html: string, label: string): string | undefined {
-  const pattern = new RegExp(
-    `<TD[^>]*id="texte_a_propos_gauche"[^>]*>\\s*${label}\\s*</TD>\\s*<TD[^>]*id="texte_a_propos_droite[^"]*"[^>]*>([\\s\\S]*?)</TD>`,
-    "i",
+/** « n/c » (non communiqué) tient lieu de valeur vide sur les fiches. */
+const NOT_GIVEN = /^n\/?c\.?$/i;
+
+function parseFicheField($: CheerioAPI, label: RegExp): string | undefined {
+  const labelCell = $('[id="texte_a_propos_gauche"]')
+    .filter((_, el) => label.test(elementLine($(el)) ?? ""))
+    .first();
+  const value = elementLine(
+    labelCell.nextAll('[id^="texte_a_propos_droite"]').first(),
   );
-  const match = html.match(pattern);
-  if (!match) return undefined;
-  const value = stripHtml(match[1]);
-  return value || undefined;
+  return value && !NOT_GIVEN.test(value) ? value : undefined;
 }
 
 export function parseHdjvSearchResults(raw: unknown): HdjvSearchHit[] {
@@ -157,19 +171,22 @@ export function parseHdjvSearchResults(raw: unknown): HdjvSearchHit[] {
 export function parseHdjvFichePage(
   html: string,
   ficheUrl: string,
+  /** Code du jeu donné par la recherche : une fiche sans images n'a pas de lien de galerie. */
+  knownGameCode?: string,
 ): HdjvFiche | null {
-  const title = parseFicheTitle(html);
-  const gameCode = parseGameCode(html);
+  const $ = load(html);
+  const title = parseFicheTitle($);
+  const gameCode = galleryLinks($)[0]?.code ?? knownGameCode;
   if (!title || !gameCode) return null;
 
-  const platformLabel = parseFicheField(html, "Support");
-  const publisher = parseFicheField(html, "Editeur");
-  const developer = parseFicheField(html, "D[eé]veloppeur");
-  const genre = parseFicheField(html, "Genre");
-  const releaseDate = parseFicheField(html, "Sortie officielle");
-  const players = parseFicheField(html, "Joueurs max");
-  const alternateTitle = parseFicheField(html, "Titre alternatif");
-  const barcodeRaw = parseFicheField(html, "UPC/EAN");
+  const platformLabel = parseFicheField($, /^Support$/i);
+  const publisher = parseFicheField($, /^Editeur$/i);
+  const developer = parseFicheField($, /^D[eé]veloppeur$/i);
+  const genre = parseFicheField($, /^Genre$/i);
+  const releaseDate = parseFicheField($, /^Sortie officielle$/i);
+  const players = parseFicheField($, /^Joueurs max$/i);
+  const alternateTitle = parseFicheField($, /^Titre alternatif$/i);
+  const barcodeRaw = parseFicheField($, /^UPC\/EAN$/i);
 
   return {
     title,
@@ -210,33 +227,41 @@ function galleryLabelToAttachment(
   return { type: "image" };
 }
 
+/**
+ * Page de galerie : une cellule `#texte_galerie` porte le libellé (« Recto de la
+ * pochette »), la suivante l'image en grand. Les vignettes du bas sont ignorées.
+ */
 export function parseHdjvGalleryPage(html: string): {
   items: HdjvGalleryItem[];
   pageCount: number;
 } {
+  const $ = load(html);
   const items: HdjvGalleryItem[] = [];
   const seen = new Set<string>();
 
-  for (const block of html.matchAll(
-    /<TR><TD id="texte_galerie" align="center">([^<]+)<\/TD><\/TR>\s*<TR><TD id="texte_galerie" align="center">\s*<img[^>]+src="([^"]+)"/gi,
-  )) {
-    const label = stripHtml(block[1]);
-    const url = upgradeHdjvImageUrl(block[2]);
-    if (!label || !url || url.includes("/miniature/") || seen.has(url))
-      continue;
+  let label: string | undefined;
+  $('[id="texte_galerie"]').each((_, el) => {
+    const cell = $(el);
+    const image = cell.find("img[src]").first();
+    if (!image.length) {
+      label = cell.find("a").length ? undefined : elementLine(cell);
+      return;
+    }
+    const url = upgradeHdjvImageUrl(image.attr("src"));
+    const itemLabel = label;
+    label = undefined;
+    if (!itemLabel || !url || url.includes("/miniature/") || seen.has(url)) {
+      return;
+    }
     seen.add(url);
     items.push({
       url,
-      label,
-      ...galleryLabelToAttachment(label),
+      label: itemLabel,
+      ...galleryLabelToAttachment(itemLabel),
     });
-  }
+  });
 
-  const pageNumbers = [
-    ...html.matchAll(/galerie_jeu\.php\?page=(\d+)&code=\d+/gi),
-  ]
-    .map((match) => Number.parseInt(match[1], 10))
-    .filter((page) => Number.isFinite(page));
+  const pageNumbers = galleryLinks($).map((link) => link.page);
   const pageCount =
     pageNumbers.length > 0
       ? Math.max(...pageNumbers) + 1
@@ -445,7 +470,11 @@ export async function fetchHdjvGallery(
 
   if (selectedHit) {
     const ficheHtml = await hdjvGet(selectedHit.ficheUrl);
-    fiche = parseHdjvFichePage(ficheHtml, selectedHit.ficheUrl);
+    fiche = parseHdjvFichePage(
+      ficheHtml,
+      selectedHit.ficheUrl,
+      selectedHit.gameCode,
+    );
   }
 
   if (!fiche) {

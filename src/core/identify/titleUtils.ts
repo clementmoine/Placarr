@@ -703,7 +703,30 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 // v90: un titre sans numéro de tome ne l'emporte plus sur un titre numéroté du
 //   même code-barres, et deux titres du même tome font un seul candidat ;
 //   Google Books entre dans le consensus des livres.
-export const BARCODE_CACHE_VERSION = "canonical-v90";
+// v91: PriceCharting et AchatMoinsCher lisent leur HTML par Cheerio ; liens
+//   et adresses d'images sont décodés (`&#43;` coupait une URL PriceCharting
+//   à son `#`, `&amp;` restait dans les jaquettes AchatMoinsCher) ; les
+//   produits suggérés d'une fiche AchatMoinsCher ne sont plus des jaquettes.
+// v92: LDDb lit son HTML par Cheerio ; la ligne d'un résultat est celle de
+//   son lien (année, pays, « Cancelled » des identifiants à zéros), les
+//   titres d'un seul mot et les titres surlignés ne sont plus perdus.
+// v93: Babelio lit sa mise en page actuelle (JSON-LD Book, tableau
+//   bibliographique, grille de recherche) : fiches et recherche HTML étaient
+//   vides depuis sa refonte.
+// v94: Planète BD suit sa refonte (recherche `/recherche.html`, fiches lues
+//   par JSON-LD Book) : recherche vide, ISBN et auteurs perdus depuis.
+// v95: Freakxy ne prend plus le badge de remise (« - 6% ») pour un prix de
+//   6 € sur les articles dématérialisés sans prix affiché.
+// v96: OGDB lit le système dans sa cellule (« Nintendo Super Famicom/SNES »,
+//   la balise <title> coupait au « / » : pas de plateforme) et un développeur
+//   par ligne (« Nintendo Co., Ltd. » n'est plus coupé en deux).
+// v97: Gibert lit sa fiche sans JSON-LD : titre du <h1> (et non le titre de
+//   référencement « … livre pas cher - … »), contributeurs sans traducteur,
+//   résumé, jaquette (sans l'image « no_image »).
+// v98: Esprit Jeu lit son Product JSON-LD : recherche réparée (fiches hors
+//   /jeu-de-societe/), GTIN enfin lu, prix de l'offre (et non le premier
+//   `bp_prix`, souvent une suggestion), pages décodées en Windows-1252.
+export const BARCODE_CACHE_VERSION = "canonical-v104";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

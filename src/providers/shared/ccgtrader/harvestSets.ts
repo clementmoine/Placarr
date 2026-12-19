@@ -17,11 +17,11 @@ export type CcgtraderSetsLedger = {
   source: string;
   observed: string;
   urlTitle: string;
-  gameId: number;
+  /** UUID Directus du jeu (api2). */
+  gameId: string;
   name: string;
   publisher: string | null;
   inPrint: boolean | null;
-  languages: string[];
   seriesCount: number;
   setCount: number;
   series: CcgtraderGame["series"];
@@ -53,7 +53,6 @@ export async function harvestCcgtraderSets(opts: {
     name: game.name,
     publisher: game.publisher,
     inPrint: game.inPrint,
-    languages: game.languages,
     seriesCount: game.series.length,
     setCount: game.sets.length,
     series: game.series,

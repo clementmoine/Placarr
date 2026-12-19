@@ -570,8 +570,8 @@ export function assembleOfficialDataCarddassChecklist(opts?: {
     }
   }
 
-  // DN / DT : pages « cardbattle » du relevé hinokunian que la Sync Carddass
-  // moissonne en direct (le site couvre les deux lignes).
+  // DN / DT : pages « cardbattle » du relevé hinokunian, moissonné par
+  // l'Extract Carddass (`scrapeHinokunian`, le site couvre les deux lignes).
   const hinokunian =
     opts?.hinokunianFacts !== undefined
       ? opts.hinokunianFacts

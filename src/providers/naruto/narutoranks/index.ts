@@ -6,6 +6,7 @@
  * Packshots officiels (sachet, display, album) sont des produits scellés.
  * Deux échantillons officiels (SD-1, BL-1) plus des dumps fan (sachet vert, SD-4).
  */
+import { colekaRanksPrices } from "./harvest/colekaPrices";
 import { cardCatalogueHooks } from "@/providers/shared/cardCatalogue/pipeline";
 import { createLocalTcgLine } from "@/providers/shared/cardCatalogue/localTcgLine";
 
@@ -64,4 +65,7 @@ const hooks = cardCatalogueHooks({
   },
 });
 
-export const narutoranksModule = line.attachCatalog(hooks);
+export const narutoranksModule = {
+  ...line.attachCatalog(hooks),
+  colekaPrices: colekaRanksPrices,
+};

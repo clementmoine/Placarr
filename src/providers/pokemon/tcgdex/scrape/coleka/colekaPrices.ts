@@ -1,12 +1,8 @@
 /**
  * Coleka deals prices for Pokémon McDo FR leaves (`_r35163`, `_r42012`).
  */
-import {
-  harvestColekaDealsForPack,
-  writeColekaPriceLedger,
-  type ColekaDealsRubriqueTarget,
-  type ColekaPriceLedger,
-} from "@/providers/shared/coleka/dealsHarvest";
+import { type ColekaDealsRubriqueTarget } from "@/providers/shared/coleka/dealsHarvest";
+import type { ProviderColekaPrices } from "@/types/providerModule";
 import { packColekaMcdoPricesPath } from "@/lib/packPaths";
 import { printKeyFromTcgdexIds } from "../../fetch";
 import { colekaMcdoLocalId } from "./parseColekaPokemon";
@@ -55,14 +51,9 @@ export function colekaMcdoDealsTargets(): ColekaDealsRubriqueTarget[] {
     });
 }
 
-export async function harvestColekaMcdoPrices(
-  opts: { signal?: AbortSignal } = {},
-): Promise<{ ledger: ColekaPriceLedger; outPath: string }> {
-  const ledger = await harvestColekaDealsForPack(
-    POKEMON_PACK_ID,
-    colekaMcdoDealsTargets(),
-    opts,
-  );
-  const outPath = writeColekaPriceLedger(colekaMcdoPriceLedgerPath(), ledger);
-  return { ledger, outPath };
-}
+/** Prix Coleka du pack, récoltés par la Sync commune (ADR-056). */
+export const colekaMcdoPrices: ProviderColekaPrices = {
+  ledgerPack: POKEMON_PACK_ID,
+  ledgerPath: colekaMcdoPriceLedgerPath,
+  targets: colekaMcdoDealsTargets,
+};

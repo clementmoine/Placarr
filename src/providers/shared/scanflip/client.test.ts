@@ -71,3 +71,29 @@ describe("scanflip client normalize", () => {
     ]);
   });
 });
+
+describe("parseScanflipExplorerHtml — tuiles du 2026-12-19", () => {
+  it("lit code, nom et lien d'une tuile Naruto Mythos (`/cards/`, code en `title`)", () => {
+    const html = `
+      <h3 class="font-bold">403 Cartes</h3><script>self.__next_f.push([1,"totalCount:403"])</script>
+      <div id="cards-list" data-sf-list="naruto-cards">
+        <div data-sf-tile="" class="bg-background">
+          <div class="font-bold text-sm text-black text-left" title="Hiruzen Sarutobi">Hiruzen Sarutobi</div>
+          <div class="h-4 italic" title="Le Professeur">Le Professeur</div>
+          <picture class="contents"><img src="https://media.scanflip.fr/abc/KS-001.jpg" alt="Hiruzen Sarutobi"/></picture>
+          <span class="min-w-0 truncate text-xs text-muted-foreground font-bold" title="KS-001">KS-001</span>
+          <a class="shrink-0" href="/fr/naruto-mythos/cards/ks-001-fr-hiruzen-sarutobi"><svg/></a>
+        </div>
+      </div>`;
+    const page = parseScanflipExplorerHtml(html, 1);
+    expect(page.totalCount).toBe(403);
+    expect(page.data).toEqual([
+      expect.objectContaining({
+        code: "KS-001",
+        name: "Hiruzen Sarutobi",
+        slug: "ks-001-fr-hiruzen-sarutobi",
+        imageCdn: "https://media.scanflip.fr/abc/KS-001.jpg",
+      }),
+    ]);
+  });
+});

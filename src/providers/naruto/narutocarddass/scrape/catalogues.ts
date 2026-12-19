@@ -6,6 +6,8 @@ import { fileURLToPath } from "node:url";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { httpGet } from "@/lib/http/httpClient";
+import { fetchCcgtraderCardImages } from "@/providers/shared/ccgtrader/cardImages";
+import { CCGTRADER_API_ORIGIN } from "@/providers/shared/ccgtrader/site";
 import { dataRoot } from "@/lib/runtimeData";
 import {
   NARUTO_PACK_ID,
@@ -34,6 +36,8 @@ import {
   assignVintageNarutoDiskIds,
   parseVintageNarutoCcgBundle,
   VINTAGE_NARUTO_BROWSE_URL,
+  VINTAGE_NARUTO_CCGTRADER_GAME,
+  withCcgtraderFaces,
   VINTAGE_NARUTO_CCG_LANG,
   type VintageNarutoCcgCard,
   type VintageNarutoTitleHint,
@@ -41,6 +45,10 @@ import {
   type CollectorsCometCard,
   mergeCollectorsCometIntoIndex,
   type HinokunianCard,
+  decodeHinokunianHtml,
+  hinokunianPageUrl,
+  parseHinokunianPage,
+  rememberGoatEnCcgCard,
   cardgameclubItCuratedCards,
   mergeCardgameclubItCardsIntoIndex,
   parseCardgameclubItListing,
@@ -238,12 +246,8 @@ async function scrapeListings(
       let added = 0;
       for (const row of rows) {
         const prev = byNumber.get(row.number);
-        if (!prev) {
-          byNumber.set(row.number, row);
-          added += 1;
-          continue;
-        }
-        if (!prev.faceUrl && row.faceUrl) prev.faceUrl = row.faceUrl;
+        if (!prev) added += 1;
+        rememberGoatEnCcgCard(byNumber, row);
       }
       if (added === 0) empty += 1;
       else empty = 0;
@@ -507,7 +511,7 @@ function vintageNarutoCcg_writeLedger(
   cards: VintageNarutoCcgCard[],
 ): void {
   writeJsonFile(dest, {
-    source: "vintagenaruto.com + api.ccgtrader.co.uk",
+    source: "vintagenaruto.com + api2.ccgtrader.co.uk",
     generatedAt: new Date().toISOString(),
     ingest: "faces",
     cards,
@@ -552,7 +556,7 @@ async function installFaces(
       return;
     }
     if (delayMs > 0) await sleep(delayMs);
-    const buf = await vintageNarutoCcg_downloadBytes(card.faceUrl);
+    const buf = await vintageNarutoCcg_downloadBytes(card.faceUrl!);
     if (!buf) {
       failed += 1;
       return;
@@ -582,6 +586,33 @@ async function installFaces(
   };
 }
 
+/**
+ * Faces api2 des cartes (par ancien id CCG Trader). Sans réponse de l'API,
+ * les cartes restent sans face : rien n'est téléchargé, rien n'est inventé.
+ */
+async function withLiveCcgtraderFaces(
+  cards: readonly VintageNarutoCcgCard[],
+): Promise<VintageNarutoCcgCard[]> {
+  try {
+    const images = await fetchCcgtraderCardImages({
+      gameSlug: VINTAGE_NARUTO_CCGTRADER_GAME,
+    });
+    const faced = withCcgtraderFaces(cards, images);
+    rawLog.info(
+      `── vintage EN faces : ${faced.filter((c) => c.faceUrl).length} / ${faced.length} reliées à une image CCG Trader`,
+    );
+    return faced;
+  } catch (error) {
+    rawLog.warn(
+      `── vintage EN faces : images CCG Trader indisponibles (${error instanceof Error ? error.message : error})`,
+    );
+    return withCcgtraderFaces(cards, new Map());
+  }
+}
+
+const hasLiveFace = (card: VintageNarutoCcgCard) =>
+  !card.faceUrl || card.faceUrl.startsWith(`${CCGTRADER_API_ORIGIN}/`);
+
 export async function scrapeVintageNarutoCcgFaces(
   opts: ScrapeVintageNarutoOptions = {},
 ): Promise<{ written: number; downloaded: number }> {
@@ -594,9 +625,15 @@ export async function scrapeVintageNarutoCcgFaces(
         cards?: VintageNarutoCcgCard[];
       }>(dest);
       if (Array.isArray(raw.cards) && raw.cards.length > 100) {
-        const faces = await installFaces(raw.cards, opts);
+        let cards = raw.cards;
+        // Registre d'avant la migration api2 : faces sur l'hôte mort.
+        if (!cards.every(hasLiveFace)) {
+          cards = await withLiveCcgtraderFaces(cards);
+          vintageNarutoCcg_writeLedger(dest, cards);
+        }
+        const faces = await installFaces(cards, opts);
         rawLog.info(JSON.stringify({ vintageNarutoFaces: true, ...faces }));
-        return { written: raw.cards.length, downloaded: faces.downloaded };
+        return { written: cards.length, downloaded: faces.downloaded };
       }
     } catch {
       /* scrape fresh */
@@ -611,9 +648,8 @@ export async function scrapeVintageNarutoCcgFaces(
     throw new Error("Vintage Naruto bundle introuvable");
   }
   const parsed = parseVintageNarutoCcgBundle(js);
-  const cards = assignVintageNarutoDiskIds(
-    parsed,
-    vintageNarutoTitleHints(packDir),
+  const cards = await withLiveCcgtraderFaces(
+    assignVintageNarutoDiskIds(parsed, vintageNarutoTitleHints(packDir)),
   );
   vintageNarutoCcg_writeLedger(dest, cards);
   rawLog.info(
@@ -763,8 +799,13 @@ export async function scrapeCollectorsCometTitles(
  * avec la corroboration des autres relevés.
  *
  * Le site est un site perso servi en SHIFT_JIS ; la cadence reste basse.
+ * Lancé par l'Extract Carddass (étape japonaise). Une page sans réponse
+ * garde le relevé précédent entier : un relevé partiel ferait disparaître
+ * des sorties du catalogue Data Carddass et des noms japonais.
  */
 export const HINOKUNIAN_FACTS_FILE = "facts-hinokunian.json";
+
+const hinokunian_DEFAULT_DELAY_MS = 900;
 
 export type HinokunianRelease = {
   path: string;
@@ -835,6 +876,103 @@ export function hinokunianJaNames(
     }
   }
   return out;
+}
+
+async function fetchHinokunianPage(url: string): Promise<string | null> {
+  try {
+    const res = await httpGet<ArrayBuffer>(url, {
+      headers: {
+        "User-Agent": SAFARI_USER_AGENT,
+        Accept: "text/html,*/*",
+        "Accept-Language": "ja,en;q=0.8",
+        Referer: "https://hinokunian.konohashigure.com/cardseal.html",
+      },
+      responseType: "arraybuffer",
+      timeout: 25_000,
+      validateStatus: (status) => status === 200,
+    });
+    return res.data
+      ? decodeHinokunianHtml(new Uint8Array(res.data as ArrayBuffer))
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function scrapeHinokunian(
+  opts: {
+    root?: string;
+    delayMs?: number;
+    limit?: number;
+    /** Lecture d'une page (tests) ; par défaut, le site en SHIFT_JIS. */
+    fetchPage?: (url: string) => Promise<string | null>;
+  } = {},
+): Promise<{
+  releases: number;
+  cards: number;
+  failed: number;
+  written: boolean;
+  file: string;
+}> {
+  const delayMs = opts.delayMs ?? hinokunian_DEFAULT_DELAY_MS;
+  const fetchPage = opts.fetchPage ?? fetchHinokunianPage;
+  let pages = hinokunianPages();
+  if (opts.limit && opts.limit > 0) pages = pages.slice(0, opts.limit);
+
+  rawLog.info(`── 火の国庵 : ${pages.length} page(s) à lire`);
+  const releases: HinokunianRelease[] = [];
+  let failed = 0;
+  for (const [index, page] of pages.entries()) {
+    if (index > 0 && delayMs > 0) await sleep(delayMs);
+    const html = await fetchPage(hinokunianPageUrl(page.path));
+    if (!html) {
+      failed += 1;
+      rawLog.warn(`   ${page.label} : pas de réponse`);
+      continue;
+    }
+    const cards = parseHinokunianPage(html);
+    releases.push({ path: page.path, label: page.label, cards });
+    rawLog.info(
+      `   ${String(index + 1).padStart(2)}/${pages.length} ${page.label} → ${cards.length} cartes`,
+    );
+  }
+
+  const cardCount = releases.reduce((sum, r) => sum + r.cards.length, 0);
+  const dest = hinokunianFactsPath(opts.root);
+  const written = failed === 0 && releases.length > 0;
+  if (written) {
+    const file: HinokunianFactsFile = {
+      version: 1,
+      source: "https://hinokunian.konohashigure.com/",
+      lang: "ja",
+      capturedAt: new Date().toISOString(),
+      releaseCount: releases.length,
+      cardCount,
+      releases,
+    };
+    mkdirSync(path.dirname(dest), { recursive: true });
+    writeJsonFile(dest, file);
+  } else {
+    rawLog.warn(
+      `── 火の国庵 : ${failed} page(s) sans réponse, relevé précédent gardé`,
+    );
+  }
+  rawLog.info(
+    JSON.stringify({
+      hinokunian: true,
+      releases: releases.length,
+      cards: cardCount,
+      failed,
+      written,
+    }),
+  );
+  return {
+    releases: releases.length,
+    cards: cardCount,
+    failed,
+    written,
+    file: dest,
+  };
 }
 
 // ─── scrapeCardgameclubIt ──────────────────────────────────────────────────────────

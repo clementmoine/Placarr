@@ -18,6 +18,7 @@ import axios from "axios";
 
 import {
   fetchPricesFromSmartoys,
+  parseSmartoysPricesFromHtml,
   parseSmartoysSearchHits,
   pickBestSmartoysSearchHit,
 } from "./fetch";
@@ -37,7 +38,7 @@ const PRODUCT_HTML = `
     </script>
   </head>
   <body>
-    <td width="20%">24.00&nbsp;&euro;</td>
+    <table><tr><td width="40%">Liège</td><td width="20%">24.00&nbsp;&euro;</td></tr></table>
   </body>
 </html>
 `;
@@ -298,5 +299,23 @@ describe("fetchPricesFromSmartoys", () => {
         },
       ],
     );
+  });
+});
+
+describe("parseSmartoysPricesFromHtml — tableau des magasins", () => {
+  const head = `<script type="application/ld+json">{"@type":"Product","name":"Street Fighter V","offers":[{"price":8.95,"itemCondition":"https://schema.org/NewCondition"}]}</script>`;
+  const row = (shop: string, price: string) =>
+    `<tr><td width="40%" class="LeftRightPad"><a href="/catalog/store_map.php?shop_id=2">${shop}</a></td><td width="20%"><p class="glyphicon glyphicon-remove"></p></td><td width="20%"><p class="glyphicon glyphicon-ok"></p></td><td width="20%">${price}</td></tr>`;
+
+  it("lit le prix minimum d'occasion de la page réécrite par le navigateur (« € »)", () => {
+    const html = `${head}<table class="table"><tbody>
+      <tr><th>Magasins</th><th>Neuf</th><th>Occasion</th><th>Prix min.</th></tr>
+      ${row("Bruxelles Bourse", "-")}
+      ${row("Gembloux", "12.00\u00a0€")}
+      ${row("Liège", "9,50 €")}
+    </tbody></table>`;
+    expect(
+      parseSmartoysPricesFromHtml(html, "https://www.smartoys.be/x"),
+    ).toMatchObject({ priceNew: 895, priceUsed: 950 });
   });
 });

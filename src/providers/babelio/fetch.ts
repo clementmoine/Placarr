@@ -1,8 +1,8 @@
+import { responseBodyText } from "@/lib/http/bodyText";
+import { load, type CheerioAPI } from "cheerio";
+
 import { httpPost } from "@/lib/http/httpClient";
-import {
-  decodeHtmlEntities,
-  cleanHtmlParagraphs as cleanText,
-} from "@/lib/text/html";
+import { cleanHtmlParagraphs as cleanText } from "@/lib/text/html";
 
 import {
   barcodesEquivalent,
@@ -27,7 +27,11 @@ import { METADATA_TITLE_ALIGN_FLOOR } from "@/core/enrich/titles/identityThresho
 import { foldDiacritics } from "@/lib/text/fold";
 import {
   absoluteUrlFromBase,
+  firstSchemaStringValue,
   metaContent,
+  schemaNames,
+  schemaNumber,
+  schemaOfType,
 } from "@/providers/shared/jsonLdHtml";
 import { browserHeaders } from "@/lib/http/userAgents";
 import { createLog } from "@/lib/log";
@@ -73,18 +77,6 @@ export type BabelioBook = {
 };
 
 type BabelioAjaxItem = Record<string, unknown>;
-
-function decodeBabelioHtml(data: unknown): string {
-  if (typeof data === "string") return data;
-  if (Buffer.isBuffer(data)) return data.toString("latin1");
-  if (data instanceof ArrayBuffer) return Buffer.from(data).toString("latin1");
-  if (ArrayBuffer.isView(data)) {
-    return Buffer.from(data.buffer, data.byteOffset, data.byteLength).toString(
-      "latin1",
-    );
-  }
-  return String(data || "");
-}
 
 /** Prefer larger Amazon thumbnails; keep Babelio `/couv/` as-is. */
 export function normalizeBabelioCoverUrl(
@@ -169,15 +161,21 @@ export function parseBabelioAjaxHits(payload: unknown): BabelioSearchHit[] {
 }
 
 /** HTML `/recherche.php` results — fuller titles than the AJAX autocomplete. */
+/**
+ * Résultats de la page de recherche : grille `.lv-item` (titre dans
+ * `p.lv-title > a`), ou liens `a.titre1` de l'ancienne mise en page.
+ */
 export function parseBabelioHtmlSearchHits(html: string): BabelioSearchHit[] {
+  const $ = load(html);
   const hits: BabelioSearchHit[] = [];
   const seen = new Set<string>();
 
-  for (const match of html.matchAll(
-    /href=["'](\/livres\/[^"']+)["'][^>]*class=["']titre1["'][^>]*>([^<]+)/gi,
+  for (const element of $(
+    'p.lv-title > a[href^="/livres/"], a.titre1[href^="/livres/"]',
   )) {
-    const path = match[1];
-    const title = cleanText(match[2]);
+    const link = $(element);
+    const path = link.attr("href") ?? "";
+    const title = cleanText(link.text());
     const url = absoluteUrlFromBase(BABELIO_BASE_URL, path);
     const id = path.match(/\/(\d+)\/?$/)?.[1];
     if (!title || !url || !id || seen.has(id)) continue;
@@ -205,23 +203,44 @@ function mergeBabelioHits(...groups: BabelioSearchHit[][]): BabelioSearchHit[] {
   return merged;
 }
 
-function extractItempropText(html: string, prop: string): string | undefined {
-  const re = new RegExp(
-    `itemprop=["']${prop}["'][^>]*>([\\s\\S]*?)</(?:span|div|h1|h2|a|meta)`,
-    "i",
-  );
-  const match = html.match(re);
-  if (match?.[1]) return cleanText(match[1]);
-  const contentRe = new RegExp(
-    `itemprop=["']${prop}["'][^>]*content=["']([^"']+)["']`,
-    "i",
-  );
-  const contentMatch = html.match(contentRe);
-  return contentMatch?.[1]
-    ? cleanText(decodeHtmlEntities(contentMatch[1]))
-    : undefined;
+type Node = ReturnType<CheerioAPI>;
+
+function nodeText(node: Node): string | undefined {
+  return node.length ? cleanText(node.html()) : undefined;
 }
 
+/** Microdonnées de l'ancienne mise en page : texte, sinon `content`. */
+function itempropText($: CheerioAPI, prop: string): string | undefined {
+  const node = $(`[itemprop="${prop}"]`).first();
+  if (!node.length) return undefined;
+  return (
+    (node.is("meta") ? undefined : nodeText(node)) ||
+    cleanText(node.attr("content"))
+  );
+}
+
+/** Cellule du tableau « Informations bibliographiques » (`table.biblio-table`). */
+function biblioCell($: CheerioAPI, label: RegExp): Node {
+  return $("table.biblio-table td:first-child")
+    .filter((_, cell) => label.test($(cell).text().trim()))
+    .first()
+    .next("td");
+}
+
+function uniqueTexts($: CheerioAPI, nodes: Node): string[] {
+  const out: string[] = [];
+  for (const element of nodes) {
+    const text = nodeText($(element));
+    if (text && !out.includes(text)) out.push(text);
+  }
+  return out;
+}
+
+/**
+ * Fiche d'un livre. Mise en page actuelle d'abord (JSON-LD `Book`, bandeau
+ * de série, tableau bibliographique, résumé `#d_bio`), puis l'ancienne
+ * (microdonnées `itemprop`, bloc `livre_refs`).
+ */
 export function parseBabelioBookPage(
   html: string,
   sourceUrl: string,
@@ -232,120 +251,145 @@ export function parseBabelioBookPage(
   const id = idMatch?.[1];
   if (!id) return null;
 
+  const $ = load(html);
+  const book = schemaOfType($, ["book"]);
+
+  const jsonAuthors = schemaNames(book?.author);
+  const microdataAuthors = uniqueTexts(
+    $,
+    $('[itemprop="author"] [itemprop="name"]'),
+  );
+  const biblioAuthors = uniqueTexts($, biblioCell($, /^Auteurs?$/i).find("a"));
+  const authors =
+    jsonAuthors.length > 0
+      ? jsonAuthors
+      : microdataAuthors.length > 0
+        ? microdataAuthors
+        : biblioAuthors;
+
   const title =
+    firstSchemaStringValue(book?.name) ||
+    nodeText($("h1.book-title").first()) ||
     metaContent(html, "og:title")
       ?.replace(/\s*-\s*Babelio\s*$/i, "")
       .trim() ||
-    extractItempropText(html, "name") ||
-    cleanText(
-      html.match(
-        /<h1[^>]*class=["'][^"']*livre_header[^"']*["'][^>]*>([\s\S]*?)<\/h1>/i,
-      )?.[1],
-    );
+    itempropText($, "name") ||
+    nodeText($('h1[class*="livre_header"]').first());
   // og:title is often "Title - Author" — strip trailing author segment when present.
   let cleanedTitle = title;
-  if (cleanedTitle) {
-    const authorFromHeader = html.match(
-      /itemprop=["']author["'][\s\S]*?itemprop=["']name["'][^>]*>([\s\S]*?)<\//i,
-    );
-    const authorNameText = authorFromHeader?.[1]
-      ? cleanText(authorFromHeader[1])
-      : undefined;
-    if (authorNameText) {
-      const suffix = ` - ${authorNameText}`;
-      if (cleanedTitle.endsWith(suffix)) {
-        cleanedTitle = cleanedTitle.slice(0, -suffix.length).trim();
-      }
+  if (cleanedTitle && authors[0]) {
+    const suffix = ` - ${authors[0]}`;
+    if (cleanedTitle.endsWith(suffix)) {
+      cleanedTitle = cleanedTitle.slice(0, -suffix.length).trim();
     }
   }
   if (!cleanedTitle) return null;
 
-  const authors: string[] = [];
-  for (const match of html.matchAll(
-    /itemprop=["']author["'][\s\S]*?itemprop=["']name["'][^>]*>([\s\S]*?)<\//gi,
-  )) {
-    const name = cleanText(match[1]);
-    if (name && !authors.includes(name)) authors.push(name);
-  }
-
-  const seriesMatch = html.match(
-    /href=["'](\/serie\/[^"']+)["'][^>]*>\s*<b>([^<]+)<\/b>/i,
-  );
-  const seriesName = seriesMatch?.[2] ? cleanText(seriesMatch[2]) : undefined;
-  const seriesUrl = seriesMatch?.[1]
-    ? absoluteUrlFromBase(BABELIO_BASE_URL, seriesMatch[1])
+  // Série : bandeau « One Piece · tome 1 sur 117 », sinon lien `/serie/` en gras.
+  const heroSeries = $(".hero-serie-name").first();
+  const legacySeriesLink = $('a[href^="/serie/"]')
+    .filter((_, link) => $(link).children("b").length > 0)
+    .first();
+  const seriesName = heroSeries.length
+    ? nodeText(heroSeries)
+    : nodeText(legacySeriesLink.children("b").first());
+  const seriesHref = heroSeries.length
+    ? $("a.hero-serie-all").first().attr("href")
+    : legacySeriesLink.attr("href");
+  const seriesUrl = seriesHref
+    ? absoluteUrlFromBase(BABELIO_BASE_URL, seriesHref)
     : undefined;
-  const positionMatch = html.match(/tome\s+(\d+)\s+sur\s+\d+/i);
+  const positionMatch = ($(".hero-serie-pos").first().text() || html).match(
+    /tome\s+(\d+)\s+sur\s+\d+/i,
+  );
   const seriesPosition = positionMatch?.[1]
     ? Number.parseInt(positionMatch[1], 10)
     : undefined;
 
-  const refsBlock =
-    html.match(/class=["']livre_refs[^"']*["'][^>]*>([\s\S]*?)<\/div>/i)?.[1] ||
-    "";
-  const barcodeMatch = refsBlock.match(/\b(\d{10,13})\b/);
-  const barcode = barcodeMatch?.[1]
-    ? normalizeProductBarcode(barcodeMatch[1]) || barcodeMatch[1]
+  const refs = $('[class*="livre_refs"]').first();
+  const refsText = refs.text();
+  const barcodeRaw =
+    firstSchemaStringValue(book?.isbn) ||
+    cleanText(biblioCell($, /^(?:EAN|ISBN)$/i).text()) ||
+    refsText.match(/\b(\d{10,13})\b/)?.[1];
+  const barcode = barcodeRaw
+    ? normalizeProductBarcode(barcodeRaw) || barcodeRaw
     : undefined;
-  const pageCount = parseFrNumber(
-    refsBlock.match(/(\d+)\s*pages?/i)?.[1] || undefined,
-  );
+  const pageCount =
+    schemaNumber(book?.numberOfPages) ??
+    parseFrNumber(cleanText(biblioCell($, /^Pages$/i).text())) ??
+    parseFrNumber(refsText.match(/(\d+)\s*pages?/i)?.[1]);
   const releaseDate = parseIsoDateFromFr(
-    refsBlock.match(/(\d{1,2}\/\d{1,2}\/\d{4})/)?.[1] || undefined,
+    cleanText(biblioCell($, /^Publication$/i).text())?.match(
+      /\d{1,2}\/\d{1,2}\/\d{4}/,
+    )?.[0] ||
+      refsText.match(/(\d{1,2}\/\d{1,2}\/\d{4})/)?.[1] ||
+      firstSchemaStringValue(book?.datePublished),
   );
-  const publisher = cleanText(
-    refsBlock.match(
-      /href=["']\/editeur\/\d+\/[^"']+["'][^>]*>([^<]+)<\/a>/i,
-    )?.[1],
-  );
+  const publisher =
+    schemaNames(book?.publisher)[0] ||
+    nodeText(
+      biblioCell($, /^[ÉE]diteur$/i)
+        .find("a")
+        .first(),
+    ) ||
+    nodeText(refs.find('a[href^="/editeur/"]').first());
 
+  const summary = $("#d_bio").first().clone();
+  summary.find("button").remove();
+  const legacySummary = $('[itemprop="description"].livre_resume')
+    .first()
+    .clone();
+  legacySummary
+    .find('[onclick*="voir_plus"]')
+    .closest("span")
+    .nextAll()
+    .remove();
+  legacySummary.find('[onclick*="voir_plus"]').closest("span").remove();
   const description =
-    cleanText(
-      html.match(
-        /itemprop=["']description["'][^>]*class=["']livre_resume["'][^>]*>([\s\S]*?)(?:<span[^>]*voir_plus|<\/div>)/i,
-      )?.[1],
-    ) || metaContent(html, "og:description");
+    nodeText(summary) ||
+    nodeText(legacySummary) ||
+    metaContent(html, "og:description");
 
-  const readingAge = cleanText(
-    html.match(/Âge de lecture\s*:\s*<b><a[^>]*>([^<]+)/i)?.[1],
-  );
+  const readingAgeCell = biblioCell($, /^[ÂA]ge de lecture$/i);
+  const legacyReadingAge = $("b > a")
+    .filter((_, link) => {
+      const before = $(link).parent()[0]?.prev;
+      return (
+        before?.type === "text" && /Âge de lecture\s*:\s*$/i.test(before.data)
+      );
+    })
+    .first();
+  const readingAge =
+    nodeText(readingAgeCell.find("a:not(.biblio-link-secondary)").first()) ||
+    nodeText(legacyReadingAge);
 
-  const tags: string[] = [];
-  const tagsBlock = html.match(/class=["']tags["'][^>]*>([\s\S]*?)<\/p>/i)?.[1];
-  if (tagsBlock) {
-    for (const match of tagsBlock.matchAll(/rel=["']tag["'][^>]*>([^<]+)</gi)) {
-      const tag = cleanText(match[1]);
-      if (tag && !tags.includes(tag)) tags.push(tag);
-    }
-  }
+  const tags = uniqueTexts($, $('a[rel="tag"]'));
 
+  const rating = book?.aggregateRating as
+    | { ratingValue?: unknown; ratingCount?: unknown; reviewCount?: unknown }
+    | undefined;
   const ratingValue =
+    schemaNumber(rating?.ratingValue) ||
     parseFrNumber(
-      html.match(
-        /itemprop=["']aggregateRating["'][\s\S]*?itemprop=["']ratingValue["'][^>]*>([^<]+)/i,
-      )?.[1],
+      $('[itemprop="aggregateRating"] [itemprop="ratingValue"]').first().text(),
     ) ||
     parseFrNumber(
-      html.match(
-        /itemprop=["']ratingValue["'][^>]*content\s*=\s*["']([^"']+)["']/i,
-      )?.[1],
+      $('[itemprop="ratingValue"][content]').first().attr("content"),
     );
-  const ratingCount = parseFrNumber(
-    html.match(/itemprop=["']ratingCount["'][^>]*>([^<]+)/i)?.[1] ||
-      html.match(/<span\s*>(\d+)<\/span>\s*notes/i)?.[1],
-  );
-  const reviewCount = parseFrNumber(
-    html.match(
-      /itemprop=["']reviewCount["'][^>]*content=["']([^"']+)["']/i,
-    )?.[1],
-  );
+  const ratingCount =
+    schemaNumber(rating?.ratingCount) ??
+    parseFrNumber($('[itemprop="ratingCount"]').first().text());
+  const reviewCount =
+    schemaNumber(rating?.reviewCount) ??
+    parseFrNumber($('[itemprop="reviewCount"]').first().attr("content"));
 
   const imageUrl =
+    normalizeBabelioCoverUrl(firstSchemaStringValue(book?.image)) ||
     normalizeBabelioCoverUrl(
-      html.match(
-        /class=["'][^"']*livre_con[^"']*["'][\s\S]{0,800}?src=["']([^"']+)["']/i,
-      )?.[1],
-    ) || normalizeBabelioCoverUrl(metaContent(html, "og:image"));
+      $('[class*="livre_con"] img[src]').first().attr("src"),
+    ) ||
+    normalizeBabelioCoverUrl(metaContent(html, "og:image"));
 
   return {
     id,
@@ -448,7 +492,7 @@ async function fetchBabelioHtml(
       flareMaxTimeoutMs: 60_000,
     });
     if (response.status >= 400) return null;
-    const html = decodeBabelioHtml(response.data);
+    const html = responseBodyText(response.data, "windows-1252");
     if (!html.trim()) return null;
     return html;
   } catch (error) {
@@ -485,7 +529,9 @@ async function searchBabelioHtmlHits(
       },
     );
     if (response.status >= 400) return [];
-    return parseBabelioHtmlSearchHits(decodeBabelioHtml(response.data));
+    return parseBabelioHtmlSearchHits(
+      responseBodyText(response.data, "windows-1252"),
+    );
   } catch (error) {
     if (isAbortError(error)) throw error;
     return [];

@@ -72,7 +72,9 @@ import { leclercCampaignTitle } from "./sealedSeed";
 import { foldMarks } from "@/lib/text/fold";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { fetchHtmlPage } from "@/lib/http/htmlPage";
-import { decodeHtmlEntities } from "@/lib/text/html";
+import { load } from "cheerio";
+
+import { cleanHtmlLine } from "@/lib/text/html";
 
 export { LECLERC_LEDGER_SOURCES, leclercLedgerSourceSpec };
 
@@ -242,11 +244,11 @@ export function leclercOperationFromAnnouncement(
   html: string,
   url: string,
 ): LeclercOperationFacts | null {
-  const body = html.match(/<article[\s\S]*?<\/article>/i)?.[0] ?? html;
+  const $ = load(html);
+  const article = $("article").first();
+  const bodyHtml = article.length ? article.html() : $.root().html();
   // Apostrophe typographique ramenée à la droite pour les expressions qui suivent.
-  const text = decodeHtmlEntities(
-    body.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<[^>]+>/g, " "),
-  )
+  const text = (cleanHtmlLine(bodyHtml) ?? "")
     .replace(/\u2019/g, "'")
     .replace(/\s+/g, " ");
   const year = Number(url.match(/\/(20\d{2})\/\d{2}\//)?.[1]) || undefined;

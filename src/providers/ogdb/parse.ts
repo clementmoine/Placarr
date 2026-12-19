@@ -5,7 +5,9 @@
  * libellé / valeur (Système, Région, Erschienen, Entwickler, Publisher,
  * Textsprache im Spiel, Hersteller-/ISBN-Code, Barcode, PEGI, USK…).
  */
-import { decodeHtmlEntities } from "@/lib/text/html";
+import { load, type CheerioAPI } from "cheerio";
+
+import { elementLine } from "@/providers/shared/jsonLdHtml";
 
 import { productCodeFromSerial } from "@/providers/shared/productCode";
 import { parseNumericDate } from "@/lib/text/dates";
@@ -38,42 +40,52 @@ export type OgdbRelease = {
   usk?: string;
 };
 
-function text(html: string | undefined): string {
-  return decodeHtmlEntities(
-    (html ?? "").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]*>/g, " "),
-  )
-    .replace(/ /g, " ")
-    .replace(/[ \t]+/g, " ")
-    .trim();
+type Cell = ReturnType<CheerioAPI>;
+
+/** Lignes d'une cellule : chaque `<br>` sépare une entrée (développeurs…). */
+function cellLines(cell: Cell): string[] {
+  const copy = cell.clone();
+  copy.find("br").replaceWith("\n");
+  return copy
+    .text()
+    .split("\n")
+    .map((line) => line.replace(/\s+/g, " ").trim())
+    .filter(Boolean);
 }
 
 export function parseOgdbSearchResults(html: string): OgdbSearchHit[] {
+  const $ = load(html);
   const hits: OgdbSearchHit[] = [];
   const seen = new Set<string>();
-  for (const match of html.matchAll(
-    /<a\s+href="([^"]*section=game&(?:amp;)?gameid=(\d+))"[^>]*>([\s\S]*?)<\/a>/gi,
-  )) {
-    const gameId = match[2];
+  for (const node of $('a[href*="gameid="]').toArray()) {
+    const link = $(node);
+    const params = new URL(link.attr("href") ?? "", OGDB_BASE_URL).searchParams;
+    const gameId = params.get("gameid") ?? "";
+    if (params.get("section") !== "game" || !/^\d+$/.test(gameId)) continue;
     if (seen.has(gameId)) continue;
     seen.add(gameId);
     hits.push({
       gameId,
-      label: text(match[3]),
+      label: elementLine(link) ?? "",
       url: `${OGDB_BASE_URL}/index.php?section=game&gameid=${gameId}`,
     });
   }
   return hits;
 }
 
-/** Valeurs des lignes « libellé : valeur » de la fiche. */
-function fieldMap(html: string): Map<string, string> {
-  const fields = new Map<string, string>();
-  for (const match of html.matchAll(
-    /<td class="tboldc"[^>]*>([\s\S]*?)<\/td>\s*<td class="tnorm[g]?"[^>]*>([\s\S]*?)<\/td>/gi,
-  )) {
-    const label = text(match[1]).replace(/:\s*$/, "").trim().toLowerCase();
+/** Cellules des lignes « libellé : valeur » de la fiche. */
+function fieldMap($: CheerioAPI): Map<string, Cell> {
+  const fields = new Map<string, Cell>();
+  for (const node of $("td.tboldc").toArray()) {
+    const labelCell = $(node);
+    const valueCell = labelCell.next("td.tnorm, td.tnormg");
+    if (!valueCell.length) continue;
+    const label = (elementLine(labelCell) ?? "")
+      .replace(/:\s*$/, "")
+      .trim()
+      .toLowerCase();
     if (!label || fields.has(label)) continue;
-    fields.set(label, match[2]);
+    fields.set(label, valueCell);
   }
   return fields;
 }
@@ -92,12 +104,12 @@ function germanDate(value: string): string | undefined {
 }
 
 /** « Titre [Système/Région] (Année) » de la balise `<title>`. */
-function parseTitleTag(html: string): {
+function parseTitleTag($: CheerioAPI): {
   title?: string;
   system?: string;
   region?: string;
 } {
-  const raw = text(html.match(/<title>([\s\S]*?)<\/title>/i)?.[1]);
+  const raw = elementLine($("title").first()) ?? "";
   const match = raw
     .replace(/^OGDB\s*-\s*/i, "")
     .match(/^(.*?)\s*\[([^/\]]+)\/?([^\]]*)\]/);
@@ -113,12 +125,13 @@ export function parseOgdbGamePage(
   html: string,
   gameId: string,
 ): OgdbRelease | null {
-  const head = parseTitleTag(html);
+  const $ = load(html);
+  const head = parseTitleTag($);
   if (!head.title) return null;
-  const fields = fieldMap(html);
+  const fields = fieldMap($);
   const value = (label: string) => {
-    const raw = fields.get(label);
-    return raw == null ? "" : text(raw);
+    const cell = fields.get(label);
+    return cell ? cellLines(cell).join("\n") : "";
   };
 
   const serials = splitList(value("hersteller-/isbn-code"));
@@ -128,9 +141,16 @@ export function parseOgdbGamePage(
   const barcodes = value("barcode")
     .split(/[^\d]+/)
     .filter((code) => code.length >= 8);
-  const developers = splitList(value("entwickler")).map((entry) =>
-    entry.replace(/\s*\[[^\]]*\]\s*$/, "").trim(),
-  );
+  // Une entrée par ligne : « Nintendo Co., Ltd. » et le rôle
+  // « [Musik, Sound] » gardent leurs virgules.
+  const developers = value("entwickler")
+    .split("\n")
+    .map((entry) =>
+      entry
+        .replace(/^\*\s*/, "")
+        .replace(/\s*\[[^\]]*\]\s*$/, "")
+        .trim(),
+    );
 
   return {
     gameId,

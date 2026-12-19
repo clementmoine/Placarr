@@ -1,8 +1,11 @@
-import { decodeHtmlLine } from "@/lib/text/html";
+import { load, type CheerioAPI } from "cheerio";
+
+import { elementLine } from "@/providers/shared/jsonLdHtml";
+
 /**
  * Tuiles d'une page de liste Coleka, quel que soit le gabarit servi :
- * - historique : `<a class="lib_has_2_lines" data-id …>` + `<h3 class="product-title">`
- *   + `<span class="ref">Ref. X</span>` ;
+ * - historique : `<a class="lib_has_2_lines" data-id …>` (ou `lib_has_1_lines`
+ *   sans référence) + `<h3 class="product-title">` + `<span class="ref">Ref. X</span>` ;
  * - « k5 » (servi depuis 2026-11) : `<article class="k5" data-id …>` +
  *   `<a class="k5-lien">` + `<h3>` + `<p>Ref. X</p>`.
  *
@@ -21,70 +24,80 @@ export type ColekaListingItem = {
   thumbUrl: string | null;
 };
 
-const LEGACY_RE =
-  /<a\s([^>]*class="[^"]*lib_has_2_lines[^"]*"[^>]*)>([\s\S]*?)<\/a>/gi;
-const K5_RE =
-  /<article\s([^>]*class="[^"]*\bk5\b[^"]*"[^>]*)>([\s\S]*?)<\/article>/gi;
+/**
+ * Le lien qui porte le titre : `lib_has_2_lines` avec « Ref. »,
+ * `lib_has_1_lines` sans, et les dumps navigateur qui ajoutent des attributs.
+ */
+const LEGACY_TILE = "a[href]:has(h3.product-title)";
+const K5_TILE = "article.k5";
 
-function decodeBasicEntities(raw: string): string {
-  return decodeHtmlLine(raw);
-}
+type Tile = ReturnType<CheerioAPI>;
 
-function thumbOf(inner: string): string | null {
+function thumbOf(tile: Tile): string | null {
   return (
-    inner.match(
-      /<img[^>]+src="(https:\/\/thumbs\.coleka\.com\/[^"]+)"/i,
-    )?.[1] ?? null
+    tile.find('img[src^="https://thumbs.coleka.com/"]').first().attr("src") ??
+    null
   );
 }
 
 function refOf(text: string | undefined): string | null {
-  const ref = text?.match(/Ref\.\s*([^<]+?)\s*$/i)?.[1];
+  const ref = text?.match(/^Ref\.\s*(.+?)\s*$/i)?.[1];
   if (!ref) return null;
   // k5 ajoute parfois l'année de sortie : `Ref. NI-01 · 2002`.
-  return decodeBasicEntities(ref).replace(/\s*·\s*\d{4}$/, "") || null;
+  return ref.replace(/\s*·\s*\d{4}$/, "") || null;
 }
 
-type Hit = { index: number; item: ColekaListingItem };
+function tileId(tile: Tile): string {
+  const id = tile.attr("data-id") ?? "";
+  return /^\d+$/.test(id) ? id : "";
+}
 
-export function colekaListingItems(html: string): ColekaListingItem[] {
-  const hits: Hit[] = [];
-  for (const match of html.matchAll(LEGACY_RE)) {
-    const attrs = match[1]!;
-    const inner = match[2]!;
-    const href = attrs.match(/\bhref="([^"]+)"/i)?.[1];
-    const title = inner.match(/<h3 class="product-title">([^<]+)<\/h3>/i)?.[1];
-    if (!href || !title) continue;
-    hits.push({
-      index: match.index ?? 0,
-      item: {
-        id: attrs.match(/\bdata-id="(\d+)"/i)?.[1] ?? "",
-        href,
-        title: decodeBasicEntities(title),
-        ref: refOf(inner.match(/<span class="ref">([^<]*)<\/span>/i)?.[1]),
-        thumbUrl: thumbOf(inner),
-      },
-    });
-  }
-  for (const match of html.matchAll(K5_RE)) {
-    const attrs = match[1]!;
-    const inner = match[2]!;
-    const link = inner.match(/<a\s[^>]*class="[^"]*k5-lien[^"]*"[^>]*>/i)?.[0];
-    const href = link?.match(/\bhref="([^"]+)"/i)?.[1];
-    const title = inner.match(/<h3[^>]*>([^<]+)<\/h3>/i)?.[1];
-    if (!href || !title) continue;
-    hits.push({
-      index: match.index ?? 0,
-      item: {
-        id: attrs.match(/\bdata-id="(\d+)"/i)?.[1] ?? "",
-        href,
-        title: decodeBasicEntities(title),
-        ref: refOf(inner.match(/<p[^>]*>\s*(Ref\.[^<]*)<\/p>/i)?.[1]),
-        thumbUrl: thumbOf(inner),
-      },
-    });
-  }
-  return hits.sort((a, b) => a.index - b.index).map((hit) => hit.item);
+function legacyTile(tile: Tile): ColekaListingItem | null {
+  const href = tile.attr("href");
+  const title = elementLine(tile.find("h3.product-title").first());
+  if (!href || !title) return null;
+  return {
+    id: tileId(tile),
+    href,
+    title,
+    ref: refOf(elementLine(tile.find("span.ref").first())),
+    thumbUrl: thumbOf(tile),
+  };
+}
+
+function k5Tile(tile: Tile): ColekaListingItem | null {
+  const href = tile.find("a.k5-lien").first().attr("href");
+  const title = elementLine(tile.find("h3").first());
+  if (!href || !title) return null;
+  const refLine = tile
+    .find("p")
+    .toArray()
+    .map((p) => elementLine(tile.find(p)))
+    .find((line) => line && /^Ref\./i.test(line));
+  return {
+    id: tileId(tile),
+    href,
+    title,
+    ref: refOf(refLine),
+    thumbUrl: thumbOf(tile),
+  };
+}
+
+function loadListing(html: string | CheerioAPI): CheerioAPI {
+  return typeof html === "string" ? load(html) : html;
+}
+
+export function colekaListingItems(
+  html: string | CheerioAPI,
+): ColekaListingItem[] {
+  const $ = loadListing(html);
+  return $(`${LEGACY_TILE}, ${K5_TILE}`)
+    .toArray()
+    .map((node) => {
+      const tile = $(node);
+      return tile.is(K5_TILE) ? k5Tile(tile) : legacyTile(tile);
+    })
+    .filter((item): item is ColekaListingItem => item != null);
 }
 
 export type ColekaListingTemplate = "legacy" | "k5";
@@ -93,8 +106,9 @@ export type ColekaListingTemplate = "legacy" | "k5";
 export function colekaListingTemplate(
   html: string,
 ): ColekaListingTemplate | null {
-  if (new RegExp(K5_RE.source, "i").test(html)) return "k5";
-  if (new RegExp(LEGACY_RE.source, "i").test(html)) return "legacy";
+  const $ = loadListing(html);
+  if ($(K5_TILE).length) return "k5";
+  if ($(LEGACY_TILE).length) return "legacy";
   return null;
 }
 

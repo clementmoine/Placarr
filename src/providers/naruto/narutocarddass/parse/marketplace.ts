@@ -2,11 +2,13 @@
  * Naruto Carddass marketplace parsers.
  */
 
+import { load } from "cheerio";
 import { mintNarutoPrintKey, narutoDiskCardId } from "../identity";
 import {
-  parseSurugaUsedPriceYen,
-  parseSurugaYenAmount,
-} from "@/providers/naruto/shared/surugaYenPrices";
+  surugaProductTiles,
+  surugaScriptItems,
+  surugaUsedPriceYen,
+} from "@/providers/naruto/shared/surugaSearchPage";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,17 +21,10 @@ import {
 
 const universe = readNarutoCarddassSyncedSource("cardcheckbox-jp.json");
 
-export {
-  parseSurugaYenAmount,
-  parseSurugaUsedPriceYen,
-} from "@/providers/naruto/shared/surugaYenPrices";
-
 // ─── shared helpers ─────────────────────────────────────────────────────
 
-const ITEM_RE =
-  /data-rat-itemid="(\d+)\/(\d+)"[^>]*data-rat-item_name="([^"]*)"[^>]*data-rat-price="(\d+)"/g;
-const IMG_RE =
-  /data-original="(https:\/\/img\.fril\.jp\/img\/(\d+)\/[a-z]\/[^"]+)"/g;
+const FRIL_ITEM_ID = /^(\d+)\/(\d+)$/;
+const FRIL_IMAGE = /^https:\/\/img\.fril\.jp\/img\/(\d+)\/[a-z]\//;
 
 // ─── parseAvalonShop ──────────────────────────────────────────────────────────
 
@@ -46,8 +41,7 @@ const IMG_RE =
  *     PIECE…). Only titles opening on a 忍/術/作/依/騎 ref are this game, which
  *     also keeps out the shop's ナルティメット category and Data Carddass.
  */
-const PRODUCT_RE =
-  /<a href="\?pid=(\d+)">\s*<img src="([^"]+)"\s*\/>\s*([^<]+?)\s*<\/a>/g;
+const AVALON_PID_HREF = /^\?pid=(\d+)$/;
 
 /** `忍-165 パックン（若干傷み）` — ref, name, then an optional condition note. */
 const avalonShop_TITLE_RE = /^([忍術作依騎])-(\d+)\s*(.*)$/;
@@ -96,17 +90,21 @@ export function cleanAvalonTitle(raw: string): string | null {
 }
 
 export function parseAvalonNarutoListing(html: string): AvalonCard[] {
+  const $ = load(html);
   const seen = new Set<string>();
   const rows: AvalonCard[] = [];
-  for (const m of html.matchAll(PRODUCT_RE)) {
-    const [, pid, thumbUrl, rawTitle] = m;
-    if (!pid || !thumbUrl || !rawTitle) continue;
+  // Une vignette produit : lien `?pid=`, image, puis le titre.
+  $("a[href]").each((_, a) => {
+    const pid = AVALON_PID_HREF.exec($(a).attr("href") ?? "")?.[1];
+    const thumbUrl = $(a).children("img").first().attr("src");
+    if (!pid || !thumbUrl) return;
+    const rawTitle = $(a).text();
     const title = avalonShop_TITLE_RE.exec(
       rawTitle.replace(/\s+/g, " ").trim(),
     );
-    if (!title) continue;
+    if (!title) return;
     const printedRef = `${title[1]}-${Number(title[2])}`;
-    if (seen.has(pid)) continue;
+    if (seen.has(pid)) return;
     seen.add(pid);
     rows.push({
       pid,
@@ -114,7 +112,7 @@ export function parseAvalonNarutoListing(html: string): AvalonCard[] {
       title: cleanAvalonTitle(title[3] ?? ""),
       thumbUrl,
     });
-  }
+  });
   return rows;
 }
 
@@ -300,8 +298,7 @@ export function resolveChitoroIdentity(input: {
  * ever surfaced here — but only inside the numbering cardcheckbox published
  * (`cardcheckbox-jp.json`). A seller typo like 忍-9999 mints nothing.
  */
-const HREF_RE = /href="(https:\/\/item\.fril\.jp\/[0-9a-f]{32})"/g;
-const TOTAL_RE = /data-rat-cp-totalresults="(\d+)"/;
+const FRIL_ITEM_URL = /^https:\/\/item\.fril\.jp\/[0-9a-f]{32}$/;
 
 /** `忍-106`, `忍ー257` (katakana long mark), `PR忍-4`, `騎-7`. */
 const REF_RE = /(PR忍|PR術|PR作|PR依|OP忍|忍|術|作|依|騎)[-ー－‐−]?(\d{1,4})/g;
@@ -413,37 +410,39 @@ export function frilFamilyClash(title: string, ref: string): string | null {
 }
 
 export function parseFrilSearch(html: string): FrilParse {
-  const hrefs: string[] = [];
-  HREF_RE.lastIndex = 0;
-  for (const m of html.matchAll(HREF_RE)) hrefs.push(m[1]!);
-
+  const $ = load(html);
+  // Photo de chaque annonce (`data-original`), par identifiant d'annonce.
   const images = new Map<string, string>();
-  IMG_RE.lastIndex = 0;
-  for (const m of html.matchAll(IMG_RE)) {
-    if (!images.has(m[2]!)) images.set(m[2]!, m[1]!);
-  }
+  $("[data-original]").each((_, el) => {
+    const url = $(el).attr("data-original") ?? "";
+    const id = FRIL_IMAGE.exec(url)?.[1];
+    if (id && !images.has(id)) images.set(id, url);
+  });
 
   const items: FrilListing[] = [];
   const rejected: { title: string; reason: string }[] = [];
   const seen = new Set<string>();
-  let index = 0;
-  ITEM_RE.lastIndex = 0;
-  for (const m of html.matchAll(ITEM_RE)) {
-    const [, sellerId, listingId, rawTitle, price] = m;
-    if (!listingId || seen.has(listingId)) continue;
+  $("[data-rat-itemid]").each((_, el) => {
+    const tile = $(el);
+    const ids = FRIL_ITEM_ID.exec(tile.attr("data-rat-itemid") ?? "");
+    const price = tile.attr("data-rat-price");
+    if (!ids || price == null) return;
+    const [, sellerId, listingId] = ids;
+    if (!listingId || seen.has(listingId)) return;
     seen.add(listingId);
-    const title = decodeEntities(rawTitle ?? "").trim();
-    const itemUrl = hrefs[index] ?? null;
-    index += 1;
+    const title = (tile.attr("data-rat-item_name") ?? "").trim();
+    // Le lien de l'annonce elle-même (plus le n-ième lien de la page).
+    const href = tile.attr("href") ?? tile.find("a[href]").first().attr("href");
+    const itemUrl = href && FRIL_ITEM_URL.test(href) ? href : null;
     const image = images.get(listingId);
     const verdict = frilRefFromTitle(title);
     if ("reason" in verdict) {
       rejected.push({ title, reason: verdict.reason });
-      continue;
+      return;
     }
     if (!image) {
       rejected.push({ title, reason: "no-image" });
-      continue;
+      return;
     }
     items.push({
       listingId,
@@ -454,10 +453,16 @@ export function parseFrilSearch(html: string): FrilParse {
       imageUrl: frilLargeImage(image),
       printedRef: verdict.ref,
     });
-  }
+  });
 
-  const total = TOTAL_RE.exec(html);
-  return { total: total ? Number(total[1]) : null, items, rejected };
+  const total = $("[data-rat-cp-totalresults]")
+    .first()
+    .attr("data-rat-cp-totalresults");
+  return {
+    total: total && /^\d+$/.test(total) ? Number(total) : null,
+    items,
+    rejected,
+  };
 }
 
 /** Printed prefix → the highest number Bandai published for that family. */
@@ -548,16 +553,22 @@ export function parseStorm3Listing(html: string): Storm3Card[] {
   );
 }
 
+const STORM3_SCAN = /^https:\/\/s\.turbifycdn\.com\/aah\/my1stop2shop\//i;
+
 /**
  * Fancybox href on `#itemMainImage` is the scan (often a JPEG served as
  * `.gif`). The `<img src>` next to it is a 350² display crop — skip it.
  */
 export function parseStorm3ProductFaceUrl(html: string): string | null {
-  const block = html.match(
-    /id=["']?itemMainImage["']?[\s\S]{0,1200}?href=["'](https:\/\/s\.turbifycdn\.com\/aah\/my1stop2shop\/[^"']+)["']/i,
-  );
-  const url = block?.[1]?.trim();
-  return url || null;
+  const $ = load(html);
+  const main = $("#itemMainImage");
+  const scan = [
+    ...main.find("a[href]").addBack("a[href]").toArray(),
+    ...main.nextAll().find("a[href]").toArray(),
+  ]
+    .map((a) => $(a).attr("href")?.trim() ?? "")
+    .find((href) => STORM3_SCAN.test(href));
+  return scan || null;
 }
 
 export function storm3PrintKey(number: string): string {
@@ -589,7 +600,7 @@ const LISTINGS_TSV = path.join(
 );
 
 const PRODUCT_HREF =
-  /href="https:\/\/www\.suruga-ya\.jp\/product\/detail\/([A-Za-z0-9]+)"/gi;
+  /^https:\/\/www\.suruga-ya\.jp\/product\/detail\/([A-Za-z0-9]+)$/i;
 
 const PRINTED_RE =
   /(PR[-]?忍|PR[-]?術|PR[-]?作|PR[-]?依|PR[-]?騎|OP忍|COIN|[忍術作依騎])-(\d{1,4})(?:-([A-Za-z0-9]+))?/;
@@ -677,57 +688,35 @@ export function surugaPrintedToDiskId(printed: string): string | null {
   return narutoDiskCardId(folded);
 }
 
-const DOM_ITEM_RE =
-  /<a[^>]*href="[^"]*\/product\/detail\/([A-Za-z0-9]+)[^"]*"[^>]*>[\s\S]*?<h3 class="product-name">([^<]+)<\/h3>/gi;
-
-const surugaCarddass_ITEM_RE =
-  /item_id:\s*(?:common\.htmlDecode\(\s*)?['"]([A-Za-z0-9]+)['"]\s*\)?\s*,\s*item_name:\s*(?:common\.htmlDecode\(\s*)?['"]([^'"]+)['"]/gi;
-
 export function parseSurugaCarddassSearchHtml(
   html: string,
 ): SurugaCarddassListing[] {
   const seen = new Set<string>();
   const out: SurugaCarddassListing[] = [];
-
-  DOM_ITEM_RE.lastIndex = 0;
-  let m: RegExpExecArray | null;
-  while ((m = DOM_ITEM_RE.exec(html))) {
-    const id = m[1]!.toUpperCase();
+  // Tuiles d'abord, puis le script d'analytique (mêmes produits, ordre gardé).
+  for (const item of [
+    ...surugaProductTiles(html),
+    ...surugaScriptItems(html),
+  ]) {
+    const id = item.id.toUpperCase();
     if (seen.has(id)) continue;
-    const title = decodeSurugaHtmlEntities(m[2]!);
-    const printed = parseSurugaCarddassPrinted(title);
-    if (!printed || DATA_CARDDASS_RE.test(title)) continue;
-    seen.add(id);
-    const slice = html.slice(m.index, m.index + 800);
-    const priceYen = parseSurugaYenAmount(slice);
-    out.push({
-      id,
-      printed,
-      ...(priceYen != null ? { priceYen } : {}),
-    });
-  }
-
-  surugaCarddass_ITEM_RE.lastIndex = 0;
-  while ((m = surugaCarddass_ITEM_RE.exec(html))) {
-    const id = m[1]!.toUpperCase();
-    if (seen.has(id)) continue;
-    const title = decodeSurugaHtmlEntities(m[2]!);
-    const printed = parseSurugaCarddassPrinted(title);
-    if (!printed || DATA_CARDDASS_RE.test(title)) continue;
+    const printed = parseSurugaCarddassPrinted(item.title);
+    if (!printed || DATA_CARDDASS_RE.test(item.title)) continue;
     seen.add(id);
     out.push({ id, printed });
   }
-
-  PRODUCT_HREF.lastIndex = 0;
-  while ((m = PRODUCT_HREF.exec(html))) {
-    const id = m[1]!.toUpperCase();
-    if (seen.has(id)) continue;
-    const slice = html.slice(m.index, m.index + 2500);
-    const printed = parseSurugaCarddassPrinted(slice);
-    if (isDataCarddassSlice(slice, printed) || !printed) continue;
+  // Liens de fiche hors tuile (listes collées, anciennes pages) : le numéro
+  // se lit dans le texte du lien.
+  const $ = load(html);
+  $("a[href]").each((_, a) => {
+    const id = PRODUCT_HREF.exec($(a).attr("href") ?? "")?.[1]?.toUpperCase();
+    if (!id || seen.has(id)) return;
+    const text = $(a).text();
+    const printed = parseSurugaCarddassPrinted(text);
+    if (isDataCarddassSlice(text, printed) || !printed) return;
     seen.add(id);
     out.push({ id, printed });
-  }
+  });
   return out;
 }
 
@@ -745,7 +734,7 @@ export function parseSurugaProductDetailHtml(
   if (!printed) return null;
   if (isDataCarddassSlice(html, printed)) return null;
   if (/^NM-|^DN-/i.test(printed)) return null;
-  const priceYen = parseSurugaUsedPriceYen(html);
+  const priceYen = surugaUsedPriceYen(html);
   return {
     id: productId.toUpperCase(),
     printed,

@@ -6,6 +6,17 @@ import {
 } from "./priceIndex";
 
 describe("coleka priceIndex", () => {
+  it("lit les registres déclarés par les modules (ADR-056)", () => {
+    expect(colekaPriceLedgerPathsForPack("naruto/ninja-ranks")[0]).toMatch(
+      /data[/\\]naruto[/\\]ninja-ranks[/\\]coleka-prices\.json$/,
+    );
+    expect(colekaPriceLedgerPathsForPack("naruto/ultra-challenge")[0]).toMatch(
+      /data[/\\]naruto[/\\]ultra-challenge[/\\]coleka-prices\.json$/,
+    );
+    // Plusieurs modules du même pack ne dédoublent pas le registre.
+    expect(colekaPriceLedgerPathsForPack("pokemon")).toHaveLength(1);
+  });
+
   it("maps known TCG packs to synced data/ ledgers", () => {
     expect(colekaPriceLedgerPathsForPack("bleach/scb")[0]).toMatch(
       /data[/\\]bleach[/\\]scb[/\\]coleka-prices\.json$/,

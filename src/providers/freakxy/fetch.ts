@@ -1,5 +1,8 @@
 import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
-import { decodeHtmlEntities } from "@/lib/text/html";
+import * as cheerio from "cheerio";
+import type { CheerioAPI } from "cheerio";
+
+import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 
 import { freakxySearchEvidence } from "./durableEvidence";
 import { browserHeaders } from "@/lib/http/userAgents";
@@ -32,18 +35,22 @@ export function freakxySearchUrl(barcode: string): string {
 }
 
 /** Magento `data-price-amount` (EUR) or visible `.price` text → cents. */
-export function parseFreakxyPriceCents(blockHtml: string): number | null {
-  const dataAmount = blockHtml.match(
-    /data-price-amount=["']([0-9]+(?:\.[0-9]+)?)["']/i,
-  )?.[1];
-  const priceText = blockHtml.match(
-    /class=["'][^"']*\bprice\b[^"']*["'][^>]*>\s*([^<]+)/i,
-  )?.[1];
+export function parseFreakxyPriceCents(
+  block: string | ReturnType<CheerioAPI>,
+): number | null {
+  const node = typeof block === "string" ? cheerio.load(block).root() : block;
+  const dataAmount = node
+    .find("[data-price-amount]")
+    .first()
+    .attr("data-price-amount");
+  const priceText = node.find(".price").first().text();
   return (
-    parseEuroPriceCents(dataAmount ? Number(dataAmount) : undefined) ??
     parseEuroPriceCents(
-      priceText ? decodeHtmlEntities(priceText) : undefined,
+      dataAmount && /^\d+(?:\.\d+)?$/.test(dataAmount)
+        ? Number(dataAmount)
+        : undefined,
     ) ??
+    parseEuroPriceCents(priceText || undefined) ??
     null
   );
 }
@@ -68,41 +75,26 @@ export function parseFreakxySearchHits(html: string): FreakxyProduct[] {
     return [];
   }
 
-  const productItems = html.match(
-    /<li class=\"[^\"]*product-item[^\"]*\">([\s\S]*?)<\/li>/gi,
-  );
-  if (!productItems) return [];
-
+  const $ = cheerio.load(html);
   const results: FreakxyProduct[] = [];
-  for (const item of productItems) {
-    const titleMatch = item.match(
-      /class=\"product-item-link\"[^>]*>\s*([\s\S]*?)\s*<\/a>/i,
-    );
-    const linkMatch = item.match(
-      /class=\"product-item-link\"[^>]*href=\"([^\"]+)\"/i,
-    );
-    const imgMatch =
-      item.match(
-        /<img[^>]*class=\"product-image-photo\"[^>]*src=\"([^\"]+)\"/i,
-      ) ||
-      item.match(
-        /<img[^>]*src=\"([^\"]+)\"[^>]*class=\"product-image-photo\"/i,
-      ) ||
-      item.match(/<img[^>]*src=\"([^\"]+)\"/i);
-
-    if (titleMatch) {
-      const title = decodeHtmlEntities(titleMatch[1].trim());
-      const coverUrl = imgMatch ? imgMatch[1].trim() : null;
-      const priceCents = parseFreakxyPriceCents(item);
-      const sourceUrl = freakxyAbsoluteUrl(linkMatch?.[1]);
-      results.push({
-        name: title,
-        coverUrl,
-        ...(priceCents != null ? { priceCents, priceNew: priceCents } : {}),
-        ...(sourceUrl ? { sourceUrl, productUrl: sourceUrl } : {}),
-      });
-    }
-  }
+  $("li.product-item").each((_, element) => {
+    const item = $(element);
+    const link = item.find("a.product-item-link").first();
+    const title = cleanText(link.text());
+    if (!title) return;
+    const coverUrl =
+      item.find("img.product-image-photo[src]").first().attr("src")?.trim() ||
+      item.find("img[src]").first().attr("src")?.trim() ||
+      null;
+    const priceCents = parseFreakxyPriceCents(item);
+    const sourceUrl = freakxyAbsoluteUrl(link.attr("href"));
+    results.push({
+      name: title,
+      coverUrl,
+      ...(priceCents != null ? { priceCents, priceNew: priceCents } : {}),
+      ...(sourceUrl ? { sourceUrl, productUrl: sourceUrl } : {}),
+    });
+  });
   return results;
 }
 

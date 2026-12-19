@@ -198,6 +198,412 @@ source, sous les tests existants.
 6. **HTML par Cheerio.** Les 53 fichiers qui lisent le HTML par regex migrent
    quand on y touche, avec une fixture avant / après (méthode de l'audit du
    7 décembre sur AtariAge, Geedie et Bédéthèque).
+   **18 décembre** : relevé refait, 70 fichiers de `src/providers` lisent
+   encore des balises par regex (en tête : MobyGames, PriceCharting, DVDFr,
+   Coleka, Naruto Data Carddass, AchatMoinsCher, Chasse aux livres).
+   Faits : **DVDFr**, **MobyGames**, **PriceCharting**,
+   **AchatMoinsCher**, **LDDb**, **Redump**, **Blu-ray.com**,
+   **PrestaShop** (lecteur partagé des 12 boutiques), **Babelio**,
+   **Philibert**, **Planète BD**, **Freakxy**, **Games Database**,
+   **iCollect**, les **tuiles Coleka**, **OGDB**, **BDphile**, **Gibert**,
+   **Esprit Jeu**, **BDfugue**, **Fullset**, **HDJV**, **AbeBooks**,
+   **Smartoys**, **CDandLP**, **The Cover Project**, **Bédéthèque** et
+   les **tuiles et fiches produit des sites \*cards.fr**, **Goat** (Naruto
+   Carddass), les **listes officielles Dragon Ball Masters et Fusion
+   World**, **Booknode** (réparé), **Paninimania**, **galeries et checklists TCDB de Leclerc**,
+   la **liste carddass.fr de Bleach**, **narutotcgcards**, **nindodb**,
+   **narutocardguide**, **Narutopia**, **Suruga-ya** (Naruto), les
+   **listes officielles Bandai** (bandaicg.com, carddas.com) et les
+   boutiques **Avalon**, **Fril** et **stop2shop** (Naruto Carddass).
+   Méthode
+   retenue :
+
+   - les fixtures du dépôt sont trop petites (souvent écrites à la main) :
+     on récupère en lecture seule 20 à 40 vraies pages par source ;
+   - un script lance les lecteurs sur chaque page avant et après, puis
+     compare les sorties champ par champ. Un écart est soit corrigé, soit
+     voulu, expliqué dans le commit et figé par un test ;
+   - pas de nouvelle version du cache des codes-barres quand rien ne change
+     sur les vraies pages de recherche par code-barres.
+
+   `elementLine` (`shared/jsonLdHtml.ts`) donne le texte d'un élément Cheerio
+   sur une ligne, une balise valant une espace comme `cleanHtmlText`
+   (`.text()` colle les mots). `schemaOfType` accepte un document déjà
+   chargé. Les sites derrière Cloudflare (DVDFr, MobyGames, PriceCharting,
+   Nautiljon…) se lisent par Trawl : `TRAWL_URL` n'est pas lancé en local
+   (port 8191), seule l'instance de Micromania (8192) tournait le
+   18 décembre.
+
+   Résultats :
+
+   - DVDFr, aucun écart sur 46 pages, sauf les « autres éditions » des
+     recherches par titre, maintenant lues avec leur propre format ;
+   - MobyGames, aucun écart sur 27 pages (218 résultats) ;
+   - PriceCharting, 79 pages (22 vraies, 57 réponses des golden-masters) :
+     liens de recherche décodés (`&#43;` coupait l'URL à son `#`), galerie
+     lue sans dépendre de `#full-prices` ;
+   - AchatMoinsCher, 27 vraies pages : adresses d'images décodées
+     (`&amp;`). `BARCODE_CACHE_VERSION` → v91 ;
+   - LDDb, 23 vraies pages : fiches identiques (le verso n'est que dans le
+     script qui retourne la pochette, il y est lu) ; recherche corrigée,
+     sans résultat perdu : la ligne d'un résultat est celle de son lien
+     (ses marqueurs n'ont pas les zéros de l'identifiant), les titres d'un
+     seul mot et les titres surlignés ne sont plus perdus (« alien » ne
+     trouvait aucun Alien de 1979, il en trouve 25). `BARCODE_CACHE_VERSION`
+     → v92 ;
+   - Redump, 28 pages : aucun écart ;
+   - Blu-ray.com, 28 pages (12 recherches rapides, 14 fiches) : aucun
+     écart ;
+   - PrestaShop, 27 recherches AJAX de 9 boutiques et 16 fiches : la
+     description longue des pages minifiées de BCD Jeux
+     (`class=product-description` sans guillemets) est enfin lue (4 fiches
+     sur 16) ; le prix des vignettes IQIT est décodé. La stratégie `iqit`
+     reste gardée (décision prise au retrait de ChipWeld), aucune boutique
+     ne l'emploie aujourd'hui.
+   - Babelio, 20 vraies pages : **source cassée par la refonte du site**
+     (fiches sans auteur, éditeur, ISBN, pages, date, série ni note ;
+     recherche HTML vide). Lecteur réparé sur la mise en page actuelle
+     (JSON-LD `Book`, `biblio-table`, grille `.lv-item`), l'ancienne gardée
+     en repli. `BARCODE_CACHE_VERSION` → v93 ;
+   - Philibert, 34 vraies pages : recherches et avis identiques ;
+     descriptions complètes (l'ancien lecteur coupait au premier `</div>`)
+     sans le titre ni les téléchargements, note du bloc d'avis lue (au-delà
+     de la fenêtre de 5 000 caractères de l'ancienne regex) ;
+   - Planète BD, 8 recherches et 27 fiches : **source cassée par la
+     refonte du site** (Nuxt). `/recherche?mot-clef=` ne rendait plus de
+     résultat, les fiches n'avaient plus ni auteur, ni éditeur, ni ISBN,
+     ni date, ni genre, et la note comptait 46 étoiles (légende comprise).
+     Lecteur réparé : recherche `/recherche.html` (BD et manga), JSON-LD
+     `Book`, note lue sur `aria-label` (« 3 sur 4 »), palier nommé par la
+     légende du site, barème du fait note lu sur la page (il affichait
+     « /5 »). Limite : la carte de recherche ne donne que « Série Tn »,
+     sans le titre d'album ; une recherche par titre d'album seul passe
+     donc moins souvent le filtre d'alignement. `BARCODE_CACHE_VERSION`
+     → v94 ;
+   - Freakxy, 19 recherches (9 par EAN) : 16 prix faux retirés. Le badge
+     de remise (« - 6% », classe `banner-special-price`) devenait 6,00 €
+     sur les articles dématérialisés sans prix affiché.
+     `BARCODE_CACHE_VERSION` → v95 ;
+   - Games Database, 14 recherches et 14 fiches, choisies par le même
+     postback ASP.NET que le provider : aucun écart ;
+   - iCollect, 23 fiches (cookie `ice_human` de la page d'attente, comme
+     `ICE_HEADERS`) : aucun écart. Les sitemaps XML restent lus en flux.
+   - Coleka, 60 pages de liste déjà en staging (`data/*/staging/coleka*`,
+     42 k5 et 16 historiques) : aucune tuile perdue, 2 749 identiques. Le
+     lecteur partagé (`shared/coleka/listingItems.ts`) prend en plus les
+     tuiles historiques `lib_has_1_lines` (sans « Ref. ») et les dumps
+     navigateur (`data-cursor-ref` sur le titre) : 540 tuiles de plus.
+     Leclerc et Bleach gardaient chacun leur copie de la regex historique ;
+     ils lisent maintenant les deux gabarits par le lecteur partagé, avec
+     des cartes et des rejets identiques sur leurs propres pages. Pas dans
+     la recherche par code-barres : pas de nouvelle version du cache ;
+   - OGDB, 8 recherches et 24 fiches : le système est lu dans sa cellule
+     (la regex avalait la ligne d'en-tête « Allgemeine Informationen » dans
+     le premier libellé, « System » retombait sur la balise <title> coupée
+     au « / » : « Nintendo Super Famicom/SNES » donne enfin `snes`) ; un
+     développeur par ligne (« Nintendo Co., Ltd. » n'est plus coupé).
+     `BARCODE_CACHE_VERSION` → v96 ;
+   - BDphile, 4 pages d'index, 11 listes de numéros, 23 fiches : index et
+     listes identiques ; l'éditeur, dans un lien, est enfin lu (15 fiches),
+     les descriptions perdent leurs retours chariot Windows. Reste ouvert :
+     un hors-série (« Numéro HS2 ») ou un numéro sans libellé donne le
+     titre « (A suivre) n°NaN » (composition du titre, pas la lecture) ;
+   - Gibert, 8 recherches et 16 fiches : **fiches sans JSON-LD**, le titre
+     était celui du référencement (« … livre pas cher - Rene Goscinny -
+     bd classiques »), sans auteur, résumé ni jaquette. Lus maintenant :
+     `<h1>`, contributeurs sans traducteur, résumé, `og:image` (sans
+     `no_image`), attributs par `data-th`. Prix inchangés (option cochée
+     du bloc d'achat, avant les offres d'occasion des microdonnées).
+     `coverUrlHost` → `media.gibert.com`. `BARCODE_CACHE_VERSION` → v97 ;
+   - Esprit Jeu, 8 recherches et 18 fiches : **source cassée**. La
+     recherche ne gardait que `/jeu-de-societe/…` (les fiches sont rangées
+     par catégorie : 1 résultat sur 8 recherches), le GTIN n'était plus lu
+     (aucun code-barres, la recherche par code ne confirmait rien) et le
+     prix était le premier `bp_prix` de la page, souvent une suggestion
+     (17 faux sur 18). Lu maintenant dans le `Product` / `ProductGroup`
+     JSON-LD, tuiles `.bp_designation`, repli hors `.product_box`. Pages
+     en ISO-8859-1 décodées en Windows-1252 par `responseBodyText`
+     (`lib/http/bodyText.ts`, jeu `"windows-1252"`), qui remplace aussi
+     les décodeurs de Babelio et de Paninimania. `BARCODE_CACHE_VERSION`
+     → v98 ;
+   - BDfugue, 6 recherches et 26 fiches : recherche identique, mais la
+     fiche avait changé de libellés (« Pages : », « Parution : ») et range
+     éditeur et genres dans des liens : ni éditeur, ni genre, ni pages, ni
+     date n'étaient lus, et un résumé en paragraphes était coupé au
+     premier. Lu maintenant par `.product-attribute-value` et son libellé
+     précédent. La cellule « Genre(s) » mêle rayons (`/bd/bd-polar`) et
+     sélections (`/selections/…`, `/noel/…/…`) : seuls les rayons restent.
+     Gagnés : éditeur sur 25 fiches, genre, pages et parution sur 26.
+     `schemaOfType` accepte un `@type` en URL schema.org.
+     `BARCODE_CACHE_VERSION` → v99 ;
+   - Fullset, 6 recherches (326 cartes) et 24 fiches : sortie identique.
+     La fiche donne parfois une « Référence » (code produit, `NES-AL-FRA`,
+     `PCSB-00190`) que le lecteur ne prend pas encore ;
+   - HDJV, 21 fiches et 21 galeries : **source cassée**. Derrière Anubis,
+     le solveur rend les pages tantôt brutes, tantôt sérialisées par le
+     navigateur, liens en `&amp;code=` : la regex (`&code=`) perdait le
+     code du jeu (14 fiches jetées sur 21) et le nombre de pages de
+     galerie (recto seul, 9 galeries). Cheerio décode les attributs ; une
+     fiche sans galerie reprend le code de la recherche ; « n/c » vaut
+     valeur vide (il passait comme code-barres et faisait rejeter la
+     bonne fiche). `BARCODE_CACHE_VERSION` → v100 ;
+   - AbeBooks, 19 fiches : **source réparée**. Fiches en ISO-8859-1
+     lues en UTF-8 (« Ast�rix », « Herg� », 8 fiches) ; titre pris du
+     seul `<title>`, dont l'auteur n'était retiré qu'après un numéro de
+     tome (« Germinal - Emile Zola »). La notice `Book` du JSON-LD donne
+     nom et auteur séparés, le `<title>` reste le repli. 9 titres et
+     6 auteurs corrigés ; offres, couvertures et séries identiques.
+     `BARCODE_CACHE_VERSION` → v101 ;
+   - Smartoys, 8 recherches et 32 fiches (via le solveur, Cloudflare en
+     direct) : sortie identique. Le prix d'occasion de repli (colonne
+     « Prix min. » des magasins) se lit dans le texte de la cellule,
+     donc aussi en « € » sur une page réécrite par le navigateur ;
+   - CDandLP, 8 recherches (397 annonces) et 24 fiches : **source
+     réparée**. L'année venait du premier « 19xx/20xx » du haut de page,
+     l'espace de noms XHTML (`…/1999/xhtml`) : 22 fiches sur 24 sortaient
+     en 1999. Elle vient du seul champ « Année » (17 années réelles,
+     7 vides) ; la description, qui reprend le titre, n'est plus lue pour
+     l'année. La recherche lisait alt et vignette dans une fenêtre de
+     500 caractères (titres coupés à l'apostrophe, alts longs perdus,
+     photos vendeur ignorées) : chaque carte est lue en entier, titre
+     texte de la carte quand la pochette n'a pas d'alt. 59 titres
+     complétés, 42 vignettes et une annonce gagnées.
+     `BARCODE_CACHE_VERSION` → v102 ;
+   - The Cover Project, 8 recherches et 24 pages de jeu : sortie
+     identique ;
+   - Bédéthèque, 25 fiches et 5 pages de série : **source cassée**. Le
+     gabarit actuel range les détails dans une fiche `dl.bdt-sheet` par
+     édition, le métier après le lien (`<small>(Scénario)</small>`) et
+     les annonces en `div.bdt-classified` : éditeur, année, dépôt légal,
+     format et auteurs étaient vides sur les 25 fiches. Le code-barres
+     venait du champ caché `EAN` du widget d'achat, souvent celui d'une
+     autre édition (réédition pour une EO sans ISBN, édition voisine,
+     « bdg-22956 ») : il vient du champ « EAN/ISBN » de la fiche de
+     l'album, ISBN-10 converti (`bookIdentifierToEan13`), vide sinon.
+     3 codes-barres faux retirés, 2 corrigés ; « <Collectif> » gardé ;
+     un one-shot ne prend plus « Connexion » pour sous-titre.
+     `BARCODE_CACHE_VERSION` → v103 ;
+   - sites \*cards.fr (`shared/tcgcards/tile.ts`, `parseProducts.ts`),
+     20 pages de liste de 12 sites (690 tuiles) et 6 pages de catégorie +
+     18 fiches produit de 5 sites : sortie identique. Chaque tuile est son
+     sous-arbre `div[data-item]` (plus de borne heuristique pour la
+     dernière) ; `elementLines` (dans `shared/jsonLdHtml.ts`) lit une
+     cellule sur plusieurs lignes ;
+   - Goat (`narutocarddass/parse/catalogues.ts`), 18 pages de 9 extensions :
+     mêmes cartes, noms et faces. Les variantes ne venaient que du
+     `data-name` du formulaire d'achat, absent d'un produit en rupture ; le
+     `h4.name` de chaque tuile `li.product` est lu en plus : 136 variantes
+     (291 → 427) et 9 raretés gagnées ;
+   - liste officielle Dragon Ball Masters (`dbscg/parse/cardlist.ts`),
+     13 recherches réelles (8 séries FR, 5 EN : 2 301 cartes, dont 162
+     Leaders recto-verso) et les deux index : sortie identique. Le message
+     du commit 3d92930e annonce par erreur 2 361 cartes et 177 Leaders ;
+   - liste officielle Fusion World (`dbsfw/parse/cardlist.ts`), 12
+     recherches réelles (6 séries EN, 6 asia-en : 2 132 cartes) et les deux
+     index : sortie identique ;
+   - Booknode, 10 recherches et 30 fiches : **source cassée**. Depuis le
+     retrait de r.jina.ai (5 décembre), `/search?q=` arrive en HTML avec
+     des résultats chargés par script ; le seul « livre » lu était l'aide
+     (`/aide/route_1`). La recherche passe par
+     `/qsearch/ajax_quicksearch.php` (JSON), que le site appelle lui-même :
+     5 candidats par recherche. Les liens d'achat sont relatifs : la regex
+     (URL absolue) ne lisait aucun prix, 128 lus sur 27 fiches.
+     `BARCODE_CACHE_VERSION` → v104. Les lecteurs Markdown (`markdown*`)
+     ne reçoivent plus de Markdown : chemin mort à retirer ;
+   - Paninimania (`shared/paninimania/albumPage.ts`, fiches album lues
+     par la Sync Leclerc), 20 fiches réelles : sortie identique ; seuls
+     les blocs de finitions passent par Cheerio, le texte de page reste
+     une conversion HTML → texte ;
+   - galeries TCDB de Leclerc (`leclerc/tcdbFaces.ts`), 22 pages de 11
+     sets : mêmes cartes, numéros et faces ; la regex du lien s'arrêtait
+     à l'apostrophe du slug, d'où 10 noms coupés (« Bienvenue dans L ») ;
+     le nom vient du titre `<h3>` quand la ligne n'en lie pas. Relevé de
+     staging et ledger `tcdb-marvel20` à refaire par une Sync Leclerc ;
+   - checklists TCDB de Leclerc (`leclerc/harvestViaFlare.ts`), 8 listes
+     de 4 sets Marvel (432 cartes) : mêmes numéros et liens ; le nom
+     venait du slug (« La Gu pe », « Le Ca d ») et vient de la cellule de
+     description (« La Guêpe », « Le Caïd », « Courage +2 ») : 158 noms
+     corrigés, 11 raretés gagnées (lues aussi après un texte simple). La
+     liste Coleka Disney du même fichier (`parseColekaListingHtml`, appelée
+     seulement par son `main`) ne lit plus rien : plus de
+     `product-title` sur la page ;
+   - article d'annonce Leclerc (`leclerc/ledgerSync.ts`, dates et seuil
+     d'une opération), 8 articles réels : sortie identique ;
+   - index des séries Pokécardex (`pokemon/tcgdex/scrape/pokecardex/
+seriesIndex.ts`), liste réelle (251 séries) et 15 pages de série :
+     sortie identique ;
+   - feuilles Simey (`pokemon/live/foil/simeySheet.ts`), deux dépôts
+     réels : identiques ; `pageStylesheets` (index.html) par Cheerio,
+     `cardLayers` reste une lecture du source `Card.svelte` (pas du HTML) ;
+   - fiches Lorcana de Play-In (`playin/tcgCards.ts`), 4 recherches et
+     20 fiches : l'édition venait du premier « … Chapitre N » du texte,
+     scripts compris (menu « Booster Hyperia City Chapitre 14 » du JSON,
+     « Premier Chapitre » d'une autre édition) : 10 éditions fausses, la
+     carte ne correspondait plus à son printKey. Elle vient de l'option
+     choisie du sélecteur d'édition ; prix lus dans le texte visible
+     (2 faux prix « neuf » tirés du JSON retirés) ;
+   - Redump (`redump/parse.ts`), dernière regex de balise (cellule
+     « Barcode » découpée aux `<br>`) : `elementLines` ; 28 fiches, sortie
+     identique ;
+   - ScanFlip (`shared/scanflip/client.ts`, Naruto Mythos et
+     Yu-Gi-Oh!) : **source cassée**. La tuile porte le code en
+     `<span title="KS-001">` et Naruto Mythos lie `/cards/` : la regex ne
+     lisait plus aucune carte Mythos, et `harvestScanflipCards`, voyant
+     0 carte en page 1, n'ouvrait aucune page suivante. Le ledger
+     `data/naruto/mythos/sources/scanflip-mythos.json` a été réécrit vide
+     le 17 décembre (`count: 0`), sans copie ailleurs. Tuiles lues par
+     Cheerio (Yu-Gi-Oh! : 20 cartes, noms imprimés ; Mythos : 0 → 7
+     codes). **Reste, moisson complète** : le serveur ne rend que
+     20 tuiles (sur 403 et 42 740), l'appel Telefunc des pages suivantes
+     répond 400, `?page=2` ne rend rien ; à rechercher (skill
+     `source-research`) avant toute nouvelle Extract Mythos, qui
+     réécrirait un ledger partiel ;
+   - cardlists nikita (`shared/nikita/cardlist.ts`, Bleach SCB et Dragon
+     Ball Card Game), quatre listes réelles : sortie identique ;
+   - fiches Deckcardmania (`dragonball/dbsjcc/harvest/deckcardmania.ts`),
+     24 albums réels : identiques, sauf la dernière carte de trois pools
+     Super Série, perdue par le découpage du HTML et retrouvée ;
+   - listes Hatatoy (`dragonball/dbsjcc/harvest/hatatoy.ts`), 5 pages
+     réelles : sortie identique ;
+   - liste des cartes carddass.fr de Bleach (`bleachscb/parse/
+carddassFr.ts`, copie Wayback dans `curated/`) : 80 lignes, identiques ;
+   - jeu de cartes Naruto 2026 (`narutocardgame/`) : narutotcgcards, liste
+     (47 liens) et 34 fiches ; nindodb, liste (44 liens) et 22 fiches ;
+     narutocardguide, liste de 48 tuiles : sorties identiques ;
+   - check-lists Narutopia (`naruto/shared/narutopia/`, Kayou, Héritage,
+     Mythos), 24 pages, 1 248 entrées : identiques, sauf deux faces
+     corrigées. La face se cherchait dans les 5 000 caractères avant le
+     titre, `data-srcset` d'abord : les cartes NRZ08, qui n'ont qu'un
+     `data-src`, prenaient le srcset d'une carte précédente (NRZ08-HR-001
+     recevait HR-200). Chaque titre prend maintenant la face de la
+     dernière image vue ;
+
+   Pièges vus en route :
+
+   - un `<td>` écrit hors de tout `<table>` disparaît au parseur HTML5
+     (comme dans un navigateur) : les tests écrits à la main doivent l'y
+     mettre ;
+   - `.text()` décode déjà les entités : ne pas redécoder derrière ;
+   - les réponses enregistrées tronquées (`<!-- truncated … -->`) gardent
+     leur dernière ligne ouverte, que Cheerio referme.
+   - tableaux imbriqués (Games Database) : itérer sur les `tr` reprend les
+     lignes intérieures depuis la ligne englobante ; partir des cellules ;
+   - `\bprice\b` d'une regex matche aussi `banner-special-price` : le
+     sélecteur `.price` ne prend que la classe exacte.
+   - une page en ISO-8859-1 lue par axios sans réponse en octets
+     (`responseType` à `"arraybuffer"`) arrive décodée en UTF-8 : les
+     accents écrits en clair (hors entités) deviennent `�`. Lire les
+     octets et passer par `responseBodyText` en `"windows-1252"`.
+   - une page servie par le solveur peut être la sérialisation du
+     navigateur (balises en minuscules, `tbody` ajouté, `&amp;` dans les
+     `href`) : une regex écrite sur le source brut la manque, Cheerio
+     lit les deux.
+
+   **AchatMoinsCher, décidé le 18 décembre** : les images différées
+   (`data-src`) d'une fiche sont des produits suggérés ou des logos de
+   marchands, jamais l'objet ; elles ne sont plus candidates de jaquette
+   (32 retirées sur 4 des 20 fiches du corpus, première candidate
+   inchangée partout).
+
+   **Chasse aux livres, pas fait** : sa recherche passe par une session
+   (page de recherche → jeton → `rest/search-results` en JSON) ; Trawl seul
+   renvoie un corps vide. Constituer le corpus demande de rejouer ce
+   parcours ; la fixture `search-results-byparr.html` ne suffit pas.
+
+   **Nautiljon, pas fait** : Trawl est refusé (« Tier 3 failed (http-403) »,
+   il réclame un proxy résidentiel `RESIDENTIAL_PROXY_URL`). Sans vraies
+   pages, pas de migration ; la source elle-même passe-t-elle encore en
+   production ? À vérifier dans l'admin (`recheck`).
+
+   **Chocobonplan, pas fait** : la fiche se découpe par commentaires
+   (`<!-- START_DESCRIPTION -->` … `<!-- END_DESCRIPTION -->`) et la
+   « section produit » court du début d'un `<article>` jusqu'à ce
+   commentaire, au milieu de l'article : aucun sous-arbre DOM n'y répond.
+   Il faut d'abord décider, sur de vraies fiches, quels blocs portent les
+   images du produit.
+
+   **Fiche carte \*cards.fr (`shared/tcgcards/cardPage.ts`), retirée le
+   19 décembre** : `parseDbscardsCardPage` n'avait aucun appelant hors de
+   son test depuis son ajout (15 août) ; supprimé sur décision du
+   propriétaire plutôt que migré. Il reste dans l'historique git si une
+   lecture des fiches carte devient utile.
+
+   **Suruga-ya (Naruto Carddass, 疾風伝, Data Carddass), fait le
+   19 décembre** par le solveur local (`127.0.0.1:8192`, compatible
+   FlareSolverr). Les trois copies passent par un lecteur partagé
+   (`naruto/shared/surugaSearchPage.ts`). 23 vraies pages : 疾風伝,
+   catégorie Data Carddass et prix d'occasion identiques. **Deux
+   rattachements faux corrigés** : en recherche Carddass, 9 cartes sur 23
+   recevaient le titre d'une autre tuile (un lien de fiche sans titre
+   faisait partir la regex trop tôt) ; en rachat Data Carddass, le second
+   champ `shinaban` (panier) décalait chaque titre d'une ligne et en
+   perdait une. Les listes déjà enregistrées (`suruga-ya-*-listings.tsv`)
+   ont les bons couples pour les identifiants vérifiés : le défaut aurait
+   touché les prochaines moissons. Le prix lu dans les tuiles Carddass,
+   jamais rempli, est retiré.
+
+   **Listes officielles Bandai et boutiques (Naruto Carddass, 19 décembre)** :
+   - `narutocarddass/parse/bandai.ts`, pages Wayback du staging (14
+     anglaises, 1 752 lignes ; 23 japonaises, 1 317 lignes) : japonais
+     identique ; 7 noms anglais corrigés, que la regex coupait au premier
+     `<br>` (« Evil Illusion: » pour Evil Illusion: Death Mirage Jutsu)
+     ou gardait avec `&quot;`. Titres anglais mis à jour à la prochaine
+     Sync (étape checklists) ;
+   - `narutocarddass/parse/marketplace.ts` : Avalon (EUC-JP, 39 cartes) et
+     stop2shop (120 cartes, 12 fiches) identiques ; Fril, 7 recherches :
+     **l'URL de chaque annonce était fausse**. Prise au n-ième lien de la
+     page alors que chaque tuile en porte deux, elle menait à une autre
+     annonce. Chaque annonce prend maintenant son propre lien.
+
+   **Faux positifs du relevé (Naruto)** : `narutokayou/pipeline/
+relocateAliases.ts`, `narutocarddass/pipeline/index.ts` et
+   `narutocarddass/scrape/scrapeCards.ts` n'ont un « < » que dans des
+   commentaires (`cards/<set>/…`) ; ils sortent de la liste.
+
+   **Primegame (Naruto Carddass), pas fait (19 décembre)** : la boutique ne
+   liste plus de cartes Naruto (`/ajax/get_singles` répond « 0 result(s) »
+   pour chaque extension, même avec la session de la page d'extension) ;
+   le relevé déjà fait reste dans le ledger. Sans page réelle à comparer,
+   le lecteur n'est pas migré.
+
+   ~~**Hinokunian (Naruto Carddass), lecteur sans moissonneur**~~ —
+   rebranché le 19 décembre (option « rebrancher », retenue par les deux
+   sessions avec l'accord du propriétaire ; « figer en `curated/` »
+   écartée : le site est vivant et `data/` doit rester re-dérivable).
+   `goatLastPage`, sans appelant, est retiré. `scrapeHinokunian` revient
+   dans `narutocarddass/scrape/catalogues.ts` et l'Extract Carddass
+   l'appelle (étape japonaise, à côté des relevés Nikita) : 53 pages à
+   900 ms, lecture SHIFT_JIS par `httpGet`. Une page sans réponse garde le
+   relevé précédent entier, pour ne pas retirer de sorties à la checklist
+   Data Carddass ni de noms japonais. Le commentaire de
+   `narutodatacarddass/harvest.ts` dit maintenant qui moissonne. Contrôle
+   en direct sur les trois pages `cardbattle` : 50, 42 et 41 cartes,
+   comme le relevé du 20 août.
+
+   **dbzcollection (Dragon Ball JCC et Lamincards), pas fait (19 décembre)** :
+   le site a été refait. Toute page `/2v2/` (listings `cartes.php`, fiches
+   AJAX `get_infos_detail_carte.php` / `…_pack.php`) redirige vers le nouveau
+   catalogue (`/catalogue/serie.php?id=…`) ou vers l'accueil. Les deux
+   lecteurs (`dragonball/dbsjcc/parse/dbzcollection.ts`,
+   `dragonball/dbslamincards/parse/dbzcollection.ts`) visent un site qui
+   n'existe plus : les migrer vers Cheerio sur les pages en cache ne
+   servirait à rien. Les ledgers déjà moissonnés restent
+   (`data/dragonball/jcc|lamincards/sources/dbzcollection*.json`), les
+   listings en cache aussi. À réécrire contre le nouveau catalogue (skill
+   `source-research`), un lecteur commun aux deux packs dans
+   `shared/dbzcollection/site.ts`.
+
+   **iCollect (`icollect/indexStore.ts`) et Fusion World
+   (`dbsfw/cdn/gus.ts`), hors du point** : sitemaps XML pour l'un,
+   manifeste de version XML pour l'autre, pas des pages HTML (même raison
+   que GameTDB ci-dessous).
+
+   **GameTDB, laissé tel quel (19 décembre)** : ses regex lisent les bases
+   XML (`wiitdb.xml`, `dstdb.xml`…, plusieurs dizaines de Mo une fois
+   décompressées) bloc `<game>` par bloc, schéma fixe publié par GameTDB.
+   Ce n'est pas du HTML de page, et charger la base entière dans un DOM
+   coûterait plus que le gain ; il sort du point 6.
+
 7. **Shopify côté TCG — vérifié le 9 décembre.** Le constat de départ était
    faux : seule la moisson Chitoroshop (Naruto Data Carddass, Dragon Ball
    dbsjcc) lit `products.json`, par une fonction déjà commune ; Mythos et
@@ -324,6 +730,28 @@ Fait :
   sans rien gagner.
 - **`scripts/README.md`** classe les 49 scripts : lancés par `package.json`,
   outils récurrents, modèles 3D, migrations ponctuelles.
+- **Outils récurrents de `scripts/` (19 décembre)** : sur 22, plus aucun
+  n'attend d'intégration.
+  - 12 refaisaient ce qu'une Sync, un Extract ou l'admin font déjà ; ils
+    sont supprimés (`bf70aa95`).
+  - Intégrés :
+    - l'index IDF des titres, jamais construit jusque-là, devient un job
+      lancé depuis l'admin, onglet Rafraîchir (`fcc66d2a`) ;
+    - les contrôles des surfaces FR Naruto passent dans le journal de la
+      Sync (`1d1c3ee7`) ;
+    - la Sync Fusion World rejoue une étape du kit foil dont les fichiers
+      ont disparu (`d9cf4c2e`) ;
+    - les prix Coleka sont déclarés par chaque provider et récoltés par
+      la Sync commune (ADR-056, `2291302f`) ;
+    - l'audit des sources sur des objets réels devient un job lancé
+      depuis l'admin, onglet Providers (`4dc97405`).
+  - `deleteChecklistMissing.ts`, nettoyage ponctuel de Naruto Carddass
+    datant d'octobre, est supprimé avec l'accord du propriétaire.
+  - Restent dans `scripts/` les outils de poste de dev (Chrome local,
+    appareil Android, navigateur, document de travail) et les cotes
+    premium Coleka, gardées hors de la Sync (POST `action=update`).
+    `extractDonCardlist.py` (PDF Bandai → extrait relu par l'Extract One
+    Piece) pourrait être porté dans l'Extract : décision du propriétaire.
 
 Reste, à décider :
 
@@ -349,6 +777,28 @@ Reste, à décider :
   promos et kits). Effet visible après la Sync de chaque pack.
   MTG garde aussi les noms Scryfall (`scryfall-set-labels`), devant CCG
   Trader : 702 des 949 sets s'affichaient en code brut.
+  **19 décembre** : l'API répondait 404 (« sets indisponibles … — registre
+  disque », index figés au 10 novembre). Elle n'a pas fermé, elle a migré :
+  `api.ccgtrader.co.uk/_/…` (Directus 8) → `api2.ccgtrader.co.uk` (Directus
+  récent, `/items/game` filtré par `slug`, `/items/set` par `game_id`, ids
+  UUID, `status` fermé au public). `shared/ccgtrader` suit le nouveau
+  schéma ; slugs de jeux et de sets inchangés (MTG 1112 sets dont les 1103
+  connus, Yu-Gi-Oh! 680, Pokémon 196 dont les 193, Dragon Ball 54). Reste :
+  une Sync de MTG, Yu-Gi-Oh!, Pokémon et Dragon Ball par le propriétaire.
+  Faces du CCG Naruto vintage : même migration, les anciens ids d'image
+  sont morts, mais chaque carte garde son ancien numéro (`old_id` = le
+  `ccg-NNNNNN` de Vintage Naruto) et son image (`default_variant_id.image_file`
+  → `/assets/{uuid}`) : 4 417 / 4 417 cartes `naruto-ccg`. Fait le même
+  jour : l'Extract Carddass relie chaque carte Vintage à son image api2
+  (`shared/ccgtrader/cardImages.ts`, une requête pour tout le jeu), y
+  compris le registre `staging/vintage-naruto-ccg/cards.json` d'avant la
+  migration. Contrôle sur ce registre : 4 283 / 4 362 cartes ont une face
+  (3 899 / 3 942 reliées à nos numéros) ; les 79 autres (surtout
+  Foretold Prophecy) n'ont pas d'`old_id` correspondant et restent sans
+  face. Effet visible après un Extract Carddass. À noter pour le
+  propriétaire : `data/naruto/carddass/sources/vintage-naruto-ccg.json` est
+  une copie figée du registre versionné que rien ne réécrit, et elle passe
+  devant lui à la lecture.
 - ~~**`date-fns`**~~ — retiré le 13 décembre. Les dates lues dans les
   sources passent par un module commun, `lib/text/dates.ts` (testé) : noms
   de mois tirés d'`Intl`, calcul en UTC, date impossible refusée. BD Fugue,

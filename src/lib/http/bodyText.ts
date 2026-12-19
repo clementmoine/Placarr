@@ -1,12 +1,20 @@
-/** Corps de réponse (texte, Buffer, ArrayBuffer, vue typée) → texte UTF-8. */
-export function responseBodyText(data: unknown): string {
+/**
+ * Corps de réponse (texte, Buffer, ArrayBuffer, vue typée) → texte.
+ *
+ * Les octets sont décodés dans le jeu annoncé par le site : UTF-8 par défaut,
+ * `windows-1252` pour les pages servies en ISO-8859-1 (comme un navigateur,
+ * qui lit ce libellé en Windows-1252 : « € », « ’ », « œ »). Un texte déjà
+ * décodé (réponse du solveur de challenge) passe tel quel.
+ */
+export type ResponseCharset = "utf-8" | "windows-1252";
+
+export function responseBodyText(
+  data: unknown,
+  charset: ResponseCharset = "utf-8",
+): string {
   if (typeof data === "string") return data;
-  if (Buffer.isBuffer(data)) return data.toString("utf8");
-  if (data instanceof ArrayBuffer) return Buffer.from(data).toString("utf8");
-  if (ArrayBuffer.isView(data)) {
-    return Buffer.from(data.buffer, data.byteOffset, data.byteLength).toString(
-      "utf8",
-    );
+  if (data instanceof ArrayBuffer || ArrayBuffer.isView(data)) {
+    return new TextDecoder(charset).decode(data);
   }
   return String(data || "");
 }

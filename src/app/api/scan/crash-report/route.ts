@@ -14,7 +14,7 @@ import { z } from "zod";
 import { requireOwner } from "@/lib/auth";
 import { readJsonBody } from "@/lib/http/requestBody";
 import { createLog } from "@/lib/log";
-import { dataRoot } from "@/lib/runtimeData";
+import { diagnosticsDir } from "@/lib/runtimeData";
 
 const log = createLog("ScanCrash");
 
@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
   if (report instanceof NextResponse) return report;
 
   const lastStep = report.crumbs.at(-1)?.step ?? null;
-  const dir = path.join(dataRoot(), "diagnostics");
+  const dir = diagnosticsDir();
   await mkdir(dir, { recursive: true });
   await appendFile(
     path.join(dir, "scan-crashes.jsonl"),

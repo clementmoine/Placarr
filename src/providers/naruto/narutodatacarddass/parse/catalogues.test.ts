@@ -354,7 +354,8 @@ import {
     });
 
     it("lit les rangées kaitori search_buy (shinaban + product-name)", () => {
-      const html = `
+      // Un <tr> hors <table> disparaît au parseur HTML5 : la page réelle l'y met.
+      const html = `<table>
         <tr class="listap">
           <td><input type="hidden" name="shinaban" value="GL344230"></td>
           <td><div class="title"><a href="/kaitori/kaitori_detail/GL344230">
@@ -364,7 +365,7 @@ import {
         <tr class="listap">
           <td><input type="hidden" name="shinaban" value="G8904124"></td>
           <td><div class="title"><h3 class="product-name">CAN-001[プロモ]：うずまきナルト</h3></div></td>
-        </tr>
+        </tr></table>
       `;
       expect(parseSurugaDataCarddassKaitoriHtml(html)).toEqual([
         {

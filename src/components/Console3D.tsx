@@ -2,19 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { usePhysicalRotation } from "./CaseBox3D";
 import { subscribeFoilFrame } from "@/core/render/foil";
-import { chooseRender, needsWebglSlot } from "@/core/render/renderScheduler";
+import { loseCanvasContext } from "@/lib/client/hooks/useWebglSlot";
 import {
-  loseCanvasContext,
-  useWebglSlot,
-} from "@/lib/client/hooks/useWebglSlot";
-import {
-  IDLE_RESUME_MS,
-  idleSway,
-  swayAmplitudeStep,
+  createIdleSwayClock,
+  isRotationIdle,
 } from "@/core/render/physicalMotion";
 import type { ConsoleModel } from "@/core/render/consoleModels";
+import { useWebglPreviewStage } from "./webglPreviewStage";
 
 /**
  * Console nue (support `console`, ADR-048) : son modèle 3D au repos sur la
@@ -37,26 +32,8 @@ export function Console3D({
   const canvas = useRef<HTMLCanvasElement>(null);
   const frame = useRef<HTMLButtonElement>(null);
   const pose = useRef<HTMLSpanElement>(null);
-  const paused = useRef(pausePreview);
-  useEffect(() => {
-    paused.current = pausePreview;
-  }, [pausePreview]);
-  const viewer = !onOpen;
-  // Un modèle complet : aucune limite de rotation (`describedTurnLimits`).
-  const rotation = usePhysicalRotation(viewer, onOpen);
-  const renderRequest = {
-    mode: viewer ? ("zoom" as const) : ("repos" as const),
-    best: "webgl" as const,
-  };
-  const { inView, hasSlot } = useWebglSlot(
-    needsWebglSlot(renderRequest),
-    frame,
-  );
-  const webglRender =
-    chooseRender({
-      ...renderRequest,
-      webgl: { supported: true, slot: hasSlot, visible: inView },
-    }) === "webgl";
+  const { paused, viewer, rotation, webglRender, buttonProps } =
+    useWebglPreviewStage(frame, onOpen, pausePreview);
   const { dragPointerId, lastInteractAt } = rotation;
   const [ready, setReady] = useState(false);
 
@@ -69,24 +46,16 @@ export function Console3D({
       ReturnType<typeof import("@/core/render/consoleModel").createConsoleModel>
     > | null = null;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let previewTime = 0;
-    let amplitude = viewer ? 0 : 1;
-    let lastFrame = performance.now();
+    const swayStep = createIdleSwayClock(viewer, performance.now());
     const draw = () => {
       const now = performance.now();
-      if (viewer) {
-        const idle =
-          dragPointerId.current === null &&
-          now - lastInteractAt.current > IDLE_RESUME_MS;
-        amplitude = swayAmplitudeStep(amplitude, idle);
-      }
-      if (!paused.current && !motion.matches) {
-        previewTime += Math.min(now - lastFrame, 64) / 1000;
-      }
-      lastFrame = now;
-      const sway = idleSway(motion.matches ? 0 : previewTime);
-      button.style.setProperty("--idle-yaw", `${sway.yaw * amplitude}deg`);
-      button.style.setProperty("--idle-pitch", `${sway.pitch * amplitude}deg`);
+      const sway = swayStep(now, {
+        idle: isRotationIdle({ dragPointerId, lastInteractAt }, now),
+        paused: paused.current,
+        reducedMotion: motion.matches,
+      });
+      button.style.setProperty("--idle-yaw", `${sway.yaw}deg`);
+      button.style.setProperty("--idle-pitch", `${sway.pitch}deg`);
       if (renderer && pose.current) {
         // La pose interpolée par le navigateur (transition CSS de la rotation).
         const matrix = new DOMMatrixReadOnly(
@@ -125,25 +94,14 @@ export function Console3D({
       loseCanvasContext(surface);
       setReady(false);
     };
-  }, [webglRender, model.model, viewer, dragPointerId, lastInteractAt]);
+  }, [webglRender, model.model, viewer, paused, dragPointerId, lastInteractAt]);
 
   const showModel = webglRender && ready;
   return (
     <button
       ref={frame}
-      type="button"
+      {...buttonProps}
       aria-label={actionLabel}
-      aria-haspopup={onOpen ? "dialog" : undefined}
-      data-no-item-swipe=""
-      onClick={(event) => {
-        event.stopPropagation();
-        onOpen?.();
-      }}
-      onKeyDown={rotation.onKeyDown}
-      onPointerDown={viewer ? rotation.onPointerDown : undefined}
-      onPointerMove={viewer ? rotation.onPointerMove : undefined}
-      onPointerUp={viewer ? rotation.endDrag : undefined}
-      onPointerCancel={viewer ? rotation.endDrag : undefined}
       className={`relative mx-auto block aspect-[4/3] select-none rounded-xl focus-visible:ring-2 focus-visible:ring-ring ${viewer ? "w-[min(86vw,640px)] touch-none cursor-grab active:cursor-grabbing" : "w-full max-w-[320px] cursor-zoom-in"}`}
     >
       <canvas

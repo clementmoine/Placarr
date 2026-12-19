@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
-import type { usePhysicalRotation } from "./CaseBox3D";
+import type { usePhysicalRotation } from "./physicalRotation";
 import { physicalPerspective } from "@/core/render/physicalPerspective";
 import { cn } from "@/lib/shared/utils";
 

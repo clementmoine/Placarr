@@ -4,17 +4,12 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 import { SideTab } from "./FlippableCard";
 
-import { BOX_PITCH_LIMIT, usePhysicalRotation } from "./CaseBox3D";
+import { BOX_PITCH_LIMIT } from "./physicalRotation";
 import { subscribeFoilFrame } from "@/core/render/foil";
-import { chooseRender, needsWebglSlot } from "@/core/render/renderScheduler";
+import { loseCanvasContext } from "@/lib/client/hooks/useWebglSlot";
 import {
-  loseCanvasContext,
-  useWebglSlot,
-} from "@/lib/client/hooks/useWebglSlot";
-import {
-  IDLE_RESUME_MS,
-  idleSway,
-  swayAmplitudeStep,
+  createIdleSwayClock,
+  isRotationIdle,
 } from "@/core/render/physicalMotion";
 import {
   cartridgeCanvasBox,
@@ -33,6 +28,7 @@ import { unavailableVisualImageUrl } from "@/core/render/unavailableVisual";
 import { useLocale } from "@/lib/client/providers/LocaleProvider";
 import { RemoteImage } from "./RemoteImage";
 import type { CartridgeFaceFit } from "@/core/enrich/media/resolveBoxFaces";
+import { useWebglPreviewStage } from "./webglPreviewStage";
 
 const face = "absolute inset-0 overflow-hidden [backface-visibility:hidden]";
 const edge =
@@ -77,30 +73,12 @@ export function Cartridge3D({
   const canvas = useRef<HTMLCanvasElement>(null);
   const frame = useRef<HTMLButtonElement>(null);
   const surfacePose = useRef<HTMLSpanElement>(null);
-  const paused = useRef(pausePreview);
-  useEffect(() => {
-    paused.current = pausePreview;
-  }, [pausePreview]);
   const fit = useRef(frontFit);
   useEffect(() => {
     fit.current = frontFit;
   }, [frontFit]);
-  const viewer = !onOpen;
-  const rotation = usePhysicalRotation(viewer, onOpen);
-  /** Ordonnanceur : modèle WebGL avec une place du pool, à l'écran ; sinon CSS. */
-  const renderRequest = {
-    mode: viewer ? ("zoom" as const) : ("repos" as const),
-    best: "webgl" as const,
-  };
-  const { inView, hasSlot } = useWebglSlot(
-    needsWebglSlot(renderRequest),
-    frame,
-  );
-  const webglRender =
-    chooseRender({
-      ...renderRequest,
-      webgl: { supported: true, slot: hasSlot, visible: inView },
-    }) === "webgl";
+  const { paused, viewer, rotation, webglRender, buttonProps } =
+    useWebglPreviewStage(frame, onOpen, pausePreview);
   const { dragPointerId, lastInteractAt } = rotation;
   const [webgl, setWebgl] = useState(false);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
@@ -132,11 +110,9 @@ export function Cartridge3D({
       null;
     const modelSpec = cartridgeModelSpec(platformKey);
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let previewTime = 0;
     // Sur la fiche, le balancement est plein ; en vue agrandie il s'efface
     // pendant qu'on tourne la cartouche et revient au repos, comme le boîtier.
-    let amplitude = viewer ? 0 : 1;
-    let lastFrame = performance.now();
+    const swayStep = createIdleSwayClock(viewer, performance.now());
     let uploaded = "";
     let uploadedEnd = "";
     const draw = (seconds?: number) => {
@@ -160,22 +136,16 @@ export function Cartridge3D({
         const imageFit = image.dataset.cartUnavailable ? "label" : fit.current;
         if (renderer.texture(image, imageFit)) uploaded = image.currentSrc;
       }
-      if (viewer) {
-        const idle =
-          dragPointerId.current === null &&
-          now - lastInteractAt.current > IDLE_RESUME_MS;
-        amplitude = swayAmplitudeStep(amplitude, idle);
-      }
-      if (!paused.current && !motion.matches) {
-        previewTime += Math.min(now - lastFrame, 64) / 1000;
-      }
-      lastFrame = now;
-      const sway = idleSway(motion.matches ? 0 : previewTime);
-      button.style.setProperty("--idle-yaw", `${sway.yaw * amplitude}deg`);
-      button.style.setProperty("--idle-pitch", `${sway.pitch * amplitude}deg`);
+      const sway = swayStep(now, {
+        idle: isRotationIdle({ dragPointerId, lastInteractAt }, now),
+        paused: paused.current,
+        reducedMotion: motion.matches,
+      });
+      button.style.setProperty("--idle-yaw", `${sway.yaw}deg`);
+      button.style.setProperty("--idle-pitch", `${sway.pitch}deg`);
       button.style.setProperty(
         "--cart-lift",
-        `${sway.lift * amplitude * button.clientHeight}px`,
+        `${sway.lift * button.clientHeight}px`,
       );
       if (renderer && surfacePose.current) {
         // Sample the same browser-interpolated Rx * Ry transform as the CSS box.
@@ -252,6 +222,7 @@ export function Cartridge3D({
     faceY,
     platformKey,
     viewer,
+    paused,
     dragPointerId,
     lastInteractAt,
     shiny,
@@ -260,19 +231,8 @@ export function Cartridge3D({
   const cartridge = (
     <button
       ref={frame}
-      type="button"
+      {...buttonProps}
       aria-label={actionLabel}
-      aria-haspopup={onOpen ? "dialog" : undefined}
-      data-no-item-swipe=""
-      onClick={(event) => {
-        event.stopPropagation();
-        onOpen?.();
-      }}
-      onKeyDown={rotation.onKeyDown}
-      onPointerDown={viewer ? rotation.onPointerDown : undefined}
-      onPointerMove={viewer ? rotation.onPointerMove : undefined}
-      onPointerUp={viewer ? rotation.endDrag : undefined}
-      onPointerCancel={viewer ? rotation.endDrag : undefined}
       className={`relative mx-auto block select-none rounded-xl focus-visible:ring-2 focus-visible:ring-ring ${viewer ? "touch-none cursor-grab active:cursor-grabbing" : "w-full max-w-[220px] cursor-zoom-in"}`}
       style={
         {

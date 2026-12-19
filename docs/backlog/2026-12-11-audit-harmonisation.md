@@ -149,6 +149,11 @@ exports,types`, puis retirer ce qu'ESLint signale inutilisé.
   français, auteurs, éditeur, couverture, EAN sous l'id de la source et
   observations. Faits, confiances et rapprochement des prix restent à
   chaque source. Decitre attend la décision sur son retrait (site fermé).
+- **Faces eBay de Leclerc** (Disney 2025 et 2026) : récolte d'un ledger
+  et pose d'une face en commun (`harvestEbayLedgerFaces`,
+  `installEbayCardFace`, 168a7803), testées sans réseau. Le reste des deux
+  fichiers diffère vraiment (menu de variations en 2025, groupes
+  d'articles en 2026).
 
 **Reste** :
 

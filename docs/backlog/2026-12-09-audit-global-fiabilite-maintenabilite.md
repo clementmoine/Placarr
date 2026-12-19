@@ -463,6 +463,8 @@ seriesIndex.ts`), liste réelle (251 séries) et 15 pages de série :
    - fiches Deckcardmania (`dragonball/dbsjcc/harvest/deckcardmania.ts`),
      24 albums réels : identiques, sauf la dernière carte de trois pools
      Super Série, perdue par le découpage du HTML et retrouvée ;
+   - listes Hatatoy (`dragonball/dbsjcc/harvest/hatatoy.ts`), 5 pages
+     réelles : sortie identique ;
    - liste des cartes carddass.fr de Bleach (`bleachscb/parse/
 carddassFr.ts`, copie Wayback dans `curated/`) : 80 lignes, identiques ;
    - jeu de cartes Naruto 2026 (`narutocardgame/`) : narutotcgcards, liste

@@ -2,7 +2,10 @@ import { load, type CheerioAPI } from "cheerio";
 
 import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
 
-import { normalizeProductBarcode } from "@/core/identify/normalize";
+import {
+  bookIdentifierToEan13,
+  normalizeProductBarcode,
+} from "@/core/identify/normalize";
 import {
   normalizeVolumeNumber,
   stripVolumeMarkersFromTitle,
@@ -22,7 +25,7 @@ import { collectHtmlMappingSignals } from "@/lib/dev/scrapeMappingSignals";
 
 import { bedethequeSeriesEvidence } from "./durableEvidence";
 import { foldDiacritics, foldMarks, textMatchKey } from "@/lib/text/fold";
-import { metaContent } from "@/providers/shared/jsonLdHtml";
+import { elementLine, metaContent } from "@/providers/shared/jsonLdHtml";
 import { cleanHtmlParagraphs as cleanText } from "@/lib/text/html";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 import { browserHeaders } from "@/lib/http/userAgents";
@@ -114,18 +117,55 @@ export function absoluteBedethequeUrl(
   return `${BEDETHEQUE_BASE_URL}/${value}`;
 }
 
-export function parseBedethequeAlbumInfoFields(
-  html: string,
-): Record<string, string> {
-  const fields: Record<string, string> = {};
+function asDocument(html: string | CheerioAPI): CheerioAPI {
+  return typeof html === "string" ? load(html) : html;
+}
 
-  for (const match of html.matchAll(
-    /<li>\s*<label>\s*([^:<]+)\s*:?\s*<\/label>\s*([\s\S]*?)<\/li>/gi,
-  )) {
-    const label = cleanText(match[1])?.toLowerCase();
-    const value = cleanText(match[2]);
-    if (!label || !value) continue;
-    fields[label] = value;
+/**
+ * Fiche de l'album lui-même : une page liste aussi les autres éditions, chacune
+ * dans son `dl.bdt-sheet` avec son « Identifiant ».
+ */
+function albumSheet($: CheerioAPI) {
+  const id = hiddenInputValue($, "IdAlbum");
+  const sheets = $("dl.bdt-sheet");
+  const own = sheets.filter((_, sheet) =>
+    $(sheet)
+      .children("dt")
+      .toArray()
+      .some(
+        (dt) =>
+          elementLine($(dt)) === "Identifiant" &&
+          elementLine($(dt).next("dd")) === id,
+      ),
+  );
+  return own.length ? own.first() : sheets.first();
+}
+
+/**
+ * Champs « libellé → valeur » de la fiche album, libellés en minuscules :
+ * `<li><label>Editeur :</label>…</li>` (ancien gabarit) et `<dt>Éditeur</dt>
+ * <dd>…</dd>` de la fiche de l'album (gabarit actuel).
+ */
+export function parseBedethequeAlbumInfoFields(
+  html: string | CheerioAPI,
+): Record<string, string> {
+  const $ = asDocument(html);
+  const fields: Record<string, string> = {};
+  const add = (rawLabel: string | undefined, value: string | undefined) => {
+    const label = rawLabel
+      ?.replace(/\s*:\s*$/, "")
+      .trim()
+      .toLowerCase();
+    if (label && value && !(label in fields)) fields[label] = value;
+  };
+
+  for (const label of $("li > label").toArray()) {
+    const item = $(label).parent();
+    const value = cleanText((item.html() ?? "").replace($.html(label), ""));
+    add(elementLine($(label)), value);
+  }
+  for (const dt of albumSheet($).children("dt").toArray()) {
+    add(elementLine($(dt)), elementLine($(dt).next("dd")));
   }
 
   return fields;
@@ -145,21 +185,30 @@ export function isKnownBedethequePriceEstimate(
 const BEDETHEQUE_MEDIA_URL_RE =
   /https?:\/\/(?:www\.)?bedetheque\.com\/media\/([^/"'\s?)]+)\/([^"'\s?)]+)/gi;
 
+/**
+ * Auteurs par métier du bloc `liste-auteurs` : « (Scénario) » avant le lien
+ * (`span.metier`, ancien gabarit) ou après lui (`small`, gabarit actuel).
+ */
 export function parseBedethequeCreditedRoles(
-  html: string,
+  html: string | CheerioAPI,
 ): BedethequeCreditEntry[] {
-  const block = html.match(
-    /<div[^>]+class=['"]liste-auteurs['"][\s\S]*?<\/div>/i,
-  )?.[0];
-  if (!block) return [];
+  const $ = asDocument(html);
+  const block = $(".liste-auteurs").first();
+  if (!block.length) return [];
 
   const byRole = new Map<string, string[]>();
 
-  for (const match of block.matchAll(
-    /<span class=['"]metier['"]>\(([^)]+)\)<\/span>\s*<a[^>]+title=["']Voir la fiche de ([^"']+)["']/gi,
-  )) {
-    const role = cleanText(match[1]);
-    const name = cleanText(match[2]);
+  for (const link of block.find('a[title^="Voir la fiche de "]').toArray()) {
+    const roleLabel =
+      $(link).prev("span.metier").text() ||
+      $(link).nextAll("small").first().text();
+    // Texte déjà décodé : « <Collectif> » est un nom, pas une balise.
+    const role = roleLabel.match(/\(([^)]+)\)/)?.[1]?.trim();
+    const name = $(link)
+      .attr("title")
+      ?.replace(/^Voir la fiche de\s+/, "")
+      .replace(/\s+/g, " ")
+      .trim();
     if (!role || !name) continue;
     const names = byRole.get(role) ?? [];
     if (!names.includes(name)) names.push(name);
@@ -170,11 +219,11 @@ export function parseBedethequeCreditedRoles(
 }
 
 function parseBedethequePageCount(
-  html: string,
+  $: CheerioAPI,
   infoFields: Record<string, string>,
 ) {
   const fromSchema = Number.parseInt(
-    html.match(/itemprop=["']numberOfPages["'][^>]*>(\d+)/i)?.[1] || "",
+    elementLine($('[itemprop="numberOfPages"]').first()) || "",
     10,
   );
   if (Number.isFinite(fromSchema) && fromSchema > 0) return fromSchema;
@@ -204,26 +253,29 @@ export function parseBedethequeMediaUrls(
   return media;
 }
 
+/**
+ * Annonces de la fiche : lignes `tr#Vente_N` (ancien gabarit) ou cartes
+ * `div.bdt-classified#Vente_N` (gabarit actuel).
+ */
 export function parseBedethequeSaleListings(
-  html: string,
+  html: string | CheerioAPI,
 ): BedethequeSaleListing[] {
+  const $ = asDocument(html);
   const listings: BedethequeSaleListing[] = [];
 
-  for (const match of html.matchAll(
-    /<tr[^>]+id=["']Vente_(\d+)["'][^>]*>([\s\S]*?)<\/tr>/gi,
-  )) {
-    const listingId = match[1];
-    const row = match[2];
-    const seller = cleanText(
-      row.match(/RechVendeur=[^"']+["'][^>]*><u>([^<]+)<\/u>/i)?.[1] ||
-        row.match(
-          /class=["'][^"']*vendeur[^"']*["'][^>]*>[\s\S]*?<u>([^<]+)<\/u>/i,
-        )?.[1],
+  for (const element of $('[id^="Vente_"]').toArray()) {
+    const row = $(element);
+    const listingId = row.attr("id")?.match(/^Vente_(\d+)$/)?.[1];
+    if (!listingId) continue;
+    const seller =
+      elementLine(row.find('a[href*="RechVendeur="]').first()) ||
+      elementLine(row.find('[class*="vendeur"] u').first());
+    const condition =
+      elementLine(row.find("td.tdv > b").first()) ||
+      elementLine(row.find(".bdt-etat-pastille").first());
+    const priceText = elementLine(
+      row.find(".prix-annonce, .bdt-classified-price").first(),
     );
-    const condition = cleanText(
-      row.match(/<td class="tdv"><b>([^<]+)<\/b>/i)?.[1],
-    );
-    const priceText = row.match(/prix-annonce[^>]*>([^<]+)/i)?.[1];
     const priceCents = parseEuroPriceCents(priceText);
     if (!priceCents) continue;
     listings.push({ listingId, seller, condition, priceCents });
@@ -234,14 +286,11 @@ export function parseBedethequeSaleListings(
 
 /** BDfugue partner price when the server renders it into the album HTML. */
 export function parseBedethequeRetailPrices(
-  html: string,
+  html: string | CheerioAPI,
 ): BedethequeRetailPrices | undefined {
-  const hiddenNew = html.match(
-    /id=["']prix_bdfugue["'][^>]*value=["']([^"']*)["']/i,
-  )?.[1];
-  const panierNew = html.match(
-    /<span[^>]*class=["'][^"']*PrixAlbumPanier[^"']*["'][^>]*>([^<]+)</i,
-  )?.[1];
+  const $ = asDocument(html);
+  const hiddenNew = hiddenInputValue($, "prix_bdfugue");
+  const panierNew = elementLine($("span.PrixAlbumPanier").first());
 
   const priceNewCents =
     parseEuroPriceCents(hiddenNew) ?? parseEuroPriceCents(panierNew);
@@ -277,7 +326,7 @@ function parentheticalFragments(value?: string | null): string[] {
 
 function parseBedethequeAlternateTitles(
   $: CheerioAPI,
-  html: string,
+  infoFields: Record<string, string>,
   seriesName?: string,
 ): string[] {
   const alternates = new Set<string>();
@@ -286,11 +335,8 @@ function parseBedethequeAlternateTitles(
     alternates.add(fragment);
   }
 
-  const labelledOriginal = html.match(
-    /Titre\s+original[^<]*(?:<\/[^>]+>\s*)+(?:<[^>]+>\s*)*([^<\n]+)/i,
-  )?.[1];
-  const cleanedOriginal = cleanText(labelledOriginal);
-  if (cleanedOriginal) alternates.add(cleanedOriginal);
+  const labelledOriginal = infoFields["titre original"];
+  if (labelledOriginal) alternates.add(labelledOriginal);
 
   const hiddenOriginal = hiddenInputValue($, "TitreOriginal");
   if (hiddenOriginal) alternates.add(hiddenOriginal);
@@ -318,7 +364,11 @@ const URL_TOME_ISSUE_RE = new RegExp(
 /** Legacy pages used the first unadorned h2. Current pages have a login heading. */
 function albumHeading($: CheerioAPI) {
   const heading = $("h2.bdt-ah-sub").first();
-  return heading.length ? heading : $("h2:not([class], [id])").first();
+  if (heading.length) return heading;
+  // Gabarit actuel (fiches `dl.bdt-sheet`) : un one-shot n'a pas de sous-titre,
+  // et ses h2 nus sont ceux des fenêtres (« Connexion », « Poster un avis »).
+  if ($("dl.bdt-sheet").length > 0) return heading;
+  return $("h2:not([class], [id])").first();
 }
 
 /** A position such as HS-SPM1 supersedes any "Tome N" in the subtitle. */
@@ -415,8 +465,8 @@ export function parseBedethequeSeriesAlbumLinks(html: string): Array<{
 }
 
 /** Listing anchors carry the full album title: `title="Voir la fiche Album de {Série} -{label}- {Sous-titre}"`. */
-const ALBUM_TITLED_LINK_RE =
-  /<a[^>]+href=["']([^"']*BD-[^"']*-(\d+)\.html)["'][^>]+title=["']Voir la fiche Album de ([^"']+)["']/gi;
+const ALBUM_TITLE_PREFIX = /^Voir la fiche album de\s+/i;
+const ALBUM_PATH_RE = /BD-[^"']*-(\d+)\.html$/;
 
 export type BedethequeSeriesAlbumEntry = {
   albumPath: string;
@@ -429,14 +479,21 @@ export type BedethequeSeriesAlbumEntry = {
 export function parseBedethequeSeriesAlbumEntries(
   html: string,
 ): BedethequeSeriesAlbumEntry[] {
+  const $ = load(html);
   const seen = new Set<string>();
   const entries: BedethequeSeriesAlbumEntry[] = [];
 
-  for (const match of html.matchAll(ALBUM_TITLED_LINK_RE)) {
-    const albumPath = match[1];
-    const albumId = match[2];
-    const title = cleanText(match[3]);
-    if (!title || seen.has(albumId)) continue;
+  for (const link of $("a[href][title]").toArray()) {
+    const rawTitle = $(link).attr("title") ?? "";
+    if (!ALBUM_TITLE_PREFIX.test(rawTitle)) continue;
+    const albumPath = $(link).attr("href")?.trim() ?? "";
+    const albumId = albumPath.match(ALBUM_PATH_RE)?.[1];
+    // Attribut déjà décodé : seuls les espaces sont à regrouper.
+    const title = rawTitle
+      .replace(ALBUM_TITLE_PREFIX, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!albumId || !title || seen.has(albumId)) continue;
     seen.add(albumId);
     const label = title.match(/\s-(\S+)-\s/)?.[1];
     entries.push({ albumPath, albumId, label, title });
@@ -485,6 +542,22 @@ function bedethequeAlbumsPageUrl(series: BedethequeSeriesCandidate): string {
   return `${BEDETHEQUE_BASE_URL}/albums-${series.id}-BD-${slug}.html`;
 }
 
+/**
+ * Code-barres de l'album : celui de sa fiche (« EAN/ISBN », ISBN-10 converti),
+ * vide si la fiche n'en donne pas. Le champ caché `EAN` sert au widget d'achat
+ * et porte souvent l'EAN d'une autre édition (réédition d'une EO sans ISBN) :
+ * il n'est lu que sur une page sans fiche d'album (ancien gabarit).
+ */
+function albumBarcode(
+  $: CheerioAPI,
+  infoFields: Record<string, string>,
+): string | undefined {
+  if ($("dl.bdt-sheet").length > 0) {
+    return bookIdentifierToEan13(infoFields["ean/isbn"]) ?? undefined;
+  }
+  return hiddenInputValue($, "EAN") || hiddenInputValue($, "EANs");
+}
+
 export function parseBedethequeAlbumPage(
   html: string,
   sourceUrl: string,
@@ -526,42 +599,49 @@ export function parseBedethequeAlbumPage(
           : ogTitle || issueTitle;
   if (!title) return null;
 
-  const publisher = cleanText(
-    html.match(/<span[^>]+class=['"]editeur['"][^>]*>([\s\S]*?)<\/span>/i)?.[1],
-  );
+  const infoFields = parseBedethequeAlbumInfoFields($);
+  const publisher =
+    elementLine($("span.editeur, [itemprop='publisher']").first()) ||
+    infoFields["éditeur"] ||
+    infoFields.editeur;
+  const datePublished = $('meta[itemprop="datePublished"]')
+    .first()
+    .attr("content");
+  // « 10/2025 · parution 23/10/2025 » : le mois et l'année du dépôt.
+  const legalDeposit = [
+    infoFields["dépôt légal"],
+    infoFields["dépot légal"],
+    infoFields["depot legal"],
+    elementLine($('[title="Dépôt légal"], [title="Dépot légal"]').first()),
+  ]
+    .map((value) => value?.match(/\d{2}\/\d{4}/)?.[0])
+    .find(Boolean);
   const releaseYear = Number.parseInt(
-    html.match(/<span[^>]+class=['"]annee['"][^>]*>(\d{4})<\/span>/i)?.[1] ||
+    elementLine($("span.annee").first())?.match(/^\d{4}$/)?.[0] ||
+      datePublished?.match(/^(\d{4})-/)?.[1] ||
+      legalDeposit?.slice(3) ||
       "",
     10,
   );
   const ratingValue = Number.parseFloat(
-    html.match(/itemprop=["']ratingValue["'][^>]*>([\d.]+)</i)?.[1] || "",
+    elementLine($('[itemprop="ratingValue"]').first()) || "",
   );
   const ratingCount = Number.parseInt(
-    html.match(/itemprop=["']ratingCount["'][^>]*>(\d+)</i)?.[1] || "",
+    elementLine($('[itemprop="ratingCount"]').first()) || "",
     10,
   );
 
-  const credits = parseBedethequeCreditedRoles(html);
+  const credits = parseBedethequeCreditedRoles($);
   const authors = credits.length
     ? Array.from(new Set(credits.flatMap((entry) => entry.names)))
     : [];
 
-  const infoFields = parseBedethequeAlbumInfoFields(html);
-  const pageCount = parseBedethequePageCount(html, infoFields);
+  const pageCount = parseBedethequePageCount($, infoFields);
   const description = cleanText(
-    html.match(/itemprop=["']description["'][^>]*>([\s\S]*?)<\//i)?.[1],
+    $('[itemprop="description"]').first().html() ?? undefined,
   );
-  const genre = cleanText(
-    html.match(/itemprop=["']genre["'][^>]*content=["']([^"']+)["']/i)?.[1] ||
-      html.match(/itemprop=["']genre["'][^>]*>([^<]+)</i)?.[1],
-  );
-  const legalDeposit =
-    infoFields["dépot légal"] ||
-    infoFields["depot legal"] ||
-    cleanText(
-      html.match(/title=["']Dépot légal["'][^>]*>[\s\S]*?(\d{2}\/\d{4})/i)?.[1],
-    );
+  const genreNode = $('[itemprop="genre"]').first();
+  const genre = cleanText(genreNode.attr("content") || genreNode.html());
 
   const imageUrl = absoluteBedethequeUrl(
     hiddenInputValue($, "Couverture") ||
@@ -569,12 +649,11 @@ export function parseBedethequeAlbumPage(
       metaContent(html, "twitter:image"),
   );
 
-  const barcode =
-    hiddenInputValue($, "EAN") || hiddenInputValue($, "EANs") || undefined;
+  const barcode = albumBarcode($, infoFields);
 
   const media = parseBedethequeMediaUrls(html);
-  const saleListings = parseBedethequeSaleListings(html);
-  const retailPrices = parseBedethequeRetailPrices(html);
+  const saleListings = parseBedethequeSaleListings($);
+  const retailPrices = parseBedethequeRetailPrices($);
 
   return {
     id,
@@ -606,7 +685,7 @@ export function parseBedethequeAlbumPage(
       : undefined,
     issueNumber:
       seriesPositionRaw ?? specialIssueLabel?.toLowerCase() ?? undefined,
-    alternateTitles: parseBedethequeAlternateTitles($, html, seriesName),
+    alternateTitles: parseBedethequeAlternateTitles($, infoFields, seriesName),
     barcode: barcode || undefined,
   };
 }

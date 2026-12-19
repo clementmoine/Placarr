@@ -6,6 +6,7 @@ import {
   barcodesEquivalent,
   barcodeMatchKey,
   barcodeSuggestsPalRegion,
+  bookIdentifierToEan13,
 } from "@/core/identify/normalize";
 import { parsePriceChartingBarcode } from "@/core/identify/lookup/priceChartingParse";
 
@@ -69,5 +70,22 @@ describe("parsePriceChartingBarcode", () => {
     `;
 
     expect(parsePriceChartingBarcode(html)).toBe("045496363956");
+  });
+});
+
+describe("bookIdentifierToEan13", () => {
+  it("garde un EAN-13 écrit avec des tirets", () => {
+    expect(bookIdentifierToEan13("978-2-01-725370-9")).toBe("9782017253709");
+  });
+
+  it("convertit un ISBN-10, clé X comprise", () => {
+    expect(bookIdentifierToEan13("2-86497-143-7")).toBe("9782864971436");
+    expect(bookIdentifierToEan13("2-7242-6794-X")).toBe("9782724267945");
+  });
+
+  it("refuse un ISBN-10 dont la clé est fausse, ou un texte sans code", () => {
+    expect(bookIdentifierToEan13("2-86497-143-8")).toBeNull();
+    expect(bookIdentifierToEan13("")).toBeNull();
+    expect(bookIdentifierToEan13("bdg-22956")).toBeNull();
   });
 });

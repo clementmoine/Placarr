@@ -4,6 +4,14 @@
  */
 
 import {
+  animeCollectionBackImageUrl,
+  animeCollectionCardDetailUrl,
+  animeCollectionCardImageUrl,
+  downloadFirstAnimeCollectionImage,
+  parseAnimeCollectionBackImageId,
+  parseAnimeCollectionGrid,
+} from "@/providers/shared/animecollection/site";
+import {
   copyFileSync,
   existsSync,
   mkdirSync,
@@ -90,7 +98,6 @@ import {
 } from "../parse/catalogues";
 import { CHROME_USER_AGENT, SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
-import { downloadCardFaceBytes } from "@/providers/shared/cardCatalogue/faceInstall";
 import { sleep } from "@/lib/async";
 
 /** eBay Browse API image fetch. */
@@ -125,7 +132,6 @@ export function animeCollectionRanksContentHash(): string {
   });
 }
 
-const AC_ORIGIN = "http://www.animecollection.fr";
 const AC_SET_PATH = "87/200";
 
 /** Printed label on the AC grid → Placarr set / number. */
@@ -203,21 +209,17 @@ export function ranksSetForAcPrinted(printed: number): {
 export function parseAnimeCollectionRanksFaces(
   html: string,
 ): AnimeCollectionRanksFaceRow[] {
-  const re =
-    /bc_texte_numero">([^<]+)<\/div>[\s\S]{0,800}?afficher_detail\('(\d+)'/gi;
   const out: AnimeCollectionRanksFaceRow[] = [];
   const seen = new Set<string>();
-  for (const match of html.matchAll(re)) {
-    const printedRaw = (match[1] ?? "").trim();
-    const acId = match[2]!;
-    if (/^(booster|album)/i.test(printedRaw)) continue;
-    const mapped = ranksSetForAcPrintedLabel(printedRaw);
+  for (const { label, acId } of parseAnimeCollectionGrid(html)) {
+    if (/^(booster|album)/i.test(label)) continue;
+    const mapped = ranksSetForAcPrintedLabel(label);
     if (!mapped) continue;
     const key = `${mapped.set}:${mapped.number}`;
     if (seen.has(key)) continue;
     seen.add(key);
     out.push({
-      printed: printedRaw,
+      printed: label,
       set: mapped.set,
       number: mapped.number,
       acId,
@@ -230,56 +232,23 @@ export function parseAnimeCollectionRanksFaces(
 }
 
 /** Parse verso image id from AC card detail AJAX HTML. */
-export function parseAnimeCollectionRanksBackImageId(
-  html: string,
-): string | null {
-  const m =
-    /Dos de la carte[\s\S]{0,1200}?afficher_detail_img\('(\d+)'/i.exec(html) ??
-    /Dos de la carte[\s\S]{0,1200}?\/(\d+)\/h100_(\d+)_carte_image/i.exec(html);
-  if (!m) return null;
-  return (m[2] ?? m[1] ?? "").trim() || null;
+export const parseAnimeCollectionRanksBackImageId =
+  parseAnimeCollectionBackImageId;
+
+const AC_MIN_BYTES = 200;
+
+function faceUrls(acId: string): string[] {
+  return [
+    animeCollectionCardImageUrl(AC_SET_PATH, acId, "h3000"),
+    animeCollectionCardImageUrl(AC_SET_PATH, acId, "h400"),
+  ];
 }
 
-function faceUrlHd(acId: string): string {
-  return `${AC_ORIGIN}/cartes/${AC_SET_PATH}/h3000_${acId}_carte.jpg`;
-}
-
-function faceUrlH400(acId: string): string {
-  return `${AC_ORIGIN}/cartes/${AC_SET_PATH}/h400_${acId}_carte.jpg`;
-}
-
-function backUrlHd(acId: string, imageId: string): string {
-  return `${AC_ORIGIN}/cartes/${AC_SET_PATH}/${acId}/h3000_${imageId}_carte_image.jpg`;
-}
-
-function backUrlH400(acId: string, imageId: string): string {
-  return `${AC_ORIGIN}/cartes/${AC_SET_PATH}/${acId}/h400_${imageId}_carte_image.jpg`;
-}
-
-function detailInfosUrl(acId: string): string {
-  return `${AC_ORIGIN}/traitements_ajax/get_infos_detail_carte.php?id=${acId}`;
-}
-
-async function downloadAnimeCollectionImage(
-  url: string,
-  referer: string,
-): Promise<Buffer | null> {
-  return downloadCardFaceBytes(url, {
-    referer,
-    minBytes: 200,
-    timeoutMs: 40_000,
-  });
-}
-
-async function downloadAnimeCollectionPrefer(
-  urls: readonly string[],
-  referer: string,
-): Promise<Buffer | null> {
-  for (const url of urls) {
-    const buf = await downloadAnimeCollectionImage(url, referer);
-    if (buf) return buf;
-  }
-  return null;
+function backUrls(acId: string, imageId: string): string[] {
+  return [
+    animeCollectionBackImageUrl(AC_SET_PATH, acId, imageId, "h3000"),
+    animeCollectionBackImageUrl(AC_SET_PATH, acId, imageId, "h400"),
+  ];
 }
 
 function stagingArtName(row: AnimeCollectionRanksFaceRow): string {
@@ -344,7 +313,7 @@ export async function harvestAnimeCollectionRanksFaces(
       const row = faces[i]!;
       if (!opts.force && row.backImageId) continue;
       const detailHtml = await fetchTextWithFlareFallback(
-        detailInfosUrl(row.acId),
+        animeCollectionCardDetailUrl(row.acId),
         {
           headers: { "User-Agent": SAFARI_USER_AGENT, Referer: referer },
           timeout: 30_000,
@@ -362,8 +331,12 @@ export async function harvestAnimeCollectionRanksFaces(
     ...ledger,
     ingest:
       "archive complète ids=200 — fronts h3000 (fallback h400) + dos AJAX → art/back.animecollection.jpg",
-    faceUrlTemplate: faceUrlH400("{acId}"),
-    hdFaceUrlTemplate: faceUrlHd("{acId}"),
+    faceUrlTemplate: animeCollectionCardImageUrl(AC_SET_PATH, "{acId}", "h400"),
+    hdFaceUrlTemplate: animeCollectionCardImageUrl(
+      AC_SET_PATH,
+      "{acId}",
+      "h3000",
+    ),
     faces,
     observed: new Date().toISOString().slice(0, 10),
   });
@@ -382,9 +355,10 @@ export async function harvestAnimeCollectionRanksFaces(
     if (!opts.force && existsSync(artDest)) {
       skip += 1;
     } else {
-      const buf = await downloadAnimeCollectionPrefer(
-        [faceUrlHd(row.acId), faceUrlH400(row.acId)],
+      const buf = await downloadFirstAnimeCollectionImage(
+        faceUrls(row.acId),
         referer,
+        AC_MIN_BYTES,
       );
       if (!buf) fail += 1;
       else {
@@ -403,12 +377,10 @@ export async function harvestAnimeCollectionRanksFaces(
       backsSkip += 1;
       continue;
     }
-    const backBuf = await downloadAnimeCollectionPrefer(
-      [
-        backUrlHd(row.acId, row.backImageId),
-        backUrlH400(row.acId, row.backImageId),
-      ],
+    const backBuf = await downloadFirstAnimeCollectionImage(
+      backUrls(row.acId, row.backImageId),
       referer,
+      AC_MIN_BYTES,
     );
     if (!backBuf) backsFail += 1;
     else {
@@ -487,7 +459,7 @@ export function installAnimeCollectionRanksFaces(index: LocalPrintsIndex): {
       lang,
       ...(hasArt ? { art: artName } : {}),
       ...(hasBack ? { back: backName } : {}),
-      sourceUrl: faceUrlHd(row.acId),
+      sourceUrl: faceUrls(row.acId)[0],
     });
   }
   if (assets.length) index.writeAssets(assets);

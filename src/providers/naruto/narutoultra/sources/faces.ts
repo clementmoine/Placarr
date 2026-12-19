@@ -3,6 +3,10 @@
  */
 
 import {
+  downloadAnimeCollectionImage,
+  parseAnimeCollectionGrid,
+} from "@/providers/shared/animecollection/site";
+import {
   copyFileSync,
   existsSync,
   mkdirSync,
@@ -12,7 +16,6 @@ import {
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
-import { load } from "cheerio";
 import { DatabaseSync } from "node:sqlite";
 
 import { httpGet } from "@/lib/http/httpClient";
@@ -41,7 +44,6 @@ import {
 import { NARUTO_ULTRA_SET_CODE, ultraChallengePrintKey } from "../printKey";
 import { CHROME_USER_AGENT, SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile } from "@/lib/fs/jsonFile";
-import { downloadCardFaceBytes } from "@/providers/shared/cardCatalogue/faceInstall";
 import { sleep } from "@/lib/async";
 
 // ─── AnimeCollection faces ───────────────────────────────────────────────
@@ -119,43 +121,22 @@ export function animeCollectionStagingFile(
 export function parseAnimeCollectionUltraFaces(
   html: string,
 ): AnimeCollectionFaceRow[] {
-  const $ = load(html);
   const out: AnimeCollectionFaceRow[] = [];
   const seen = new Set<number>();
-  $(".bc_texte_numero").each((_, el) => {
-    const label = $(el).text().trim();
-    if (!/^\d+$/.test(label)) return;
+  for (const { label, acId } of parseAnimeCollectionGrid(html)) {
+    if (!/^\d+$/.test(label)) continue;
     const printed = Number.parseInt(label, 10);
-    if (printed < 1 || printed > 100 || seen.has(printed)) return;
-    // L'image vignette du même bloc carte (`h100_{acId}_carte`).
-    const src = $(el)
-      .closest(".bc_cadre")
-      .find('img[src*="h100_"]')
-      .first()
-      .attr("src");
-    const acId = /h100_(\d+)_carte/.exec(src ?? "")?.[1];
-    if (!acId) return;
+    if (printed < 1 || printed > 100 || seen.has(printed)) continue;
     seen.add(printed);
     out.push({
       printed: String(printed),
       number: String(printed).padStart(4, "0"),
       acId,
     });
-  });
+  }
   return out.sort(
     (a, b) => Number.parseInt(a.number, 10) - Number.parseInt(b.number, 10),
   );
-}
-
-async function downloadAnimeCollectionImage(
-  url: string,
-  referer: string,
-): Promise<Buffer | null> {
-  return downloadCardFaceBytes(url, {
-    referer,
-    minBytes: 500,
-    timeoutMs: 40_000,
-  });
 }
 
 export type AnimeCollectionHarvest = {
@@ -202,6 +183,7 @@ export async function harvestAnimeCollectionFaces(
     const buf = await downloadAnimeCollectionImage(
       animeCollectionFaceUrl(ledger, row.acId),
       ledger.url,
+      500,
     );
     if (!buf) {
       fail += 1;

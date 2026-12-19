@@ -84,9 +84,12 @@ de chaque point est dans les sections plus bas.
    coûtent que 3 à 6 ms (les sortir de la lecture ne rapporte rien, on
    les laisse) ; la présentation des objets dominait (455 ms pour les
    69 jeux DS), et dans elle la détection de plateforme sur le texte de
-   chaque image, désormais gardée : route DS 0,64 → 0,37 s. Restent :
-   les prix du détail (~140 ms sur DS) et la mise en forme des fiches,
-   recherche par `pg_trgm` (migration, accord du propriétaire).
+   chaque image, désormais gardée : route DS 0,64 → 0,37 s. ~~Prix du
+   détail~~ — `cleanSearchQuery` gardé (e609d956) : prix DS ~150 →
+   ~100 ms, réponse identique, gain de bout en bout dans le bruit du
+   serveur de dev. Restent : la mise en forme des fiches
+   (`formatItemMetadata`, liens de fournisseurs) et la recherche par
+   `pg_trgm` (migration, accord du propriétaire).
 7. **Sync Lorcana** : 23 documents en échec sur 85, fichiers de staging
    absents du disque.
 8. **Build Docker** : un build complet jamais prouvé, puis `pnpm build` à

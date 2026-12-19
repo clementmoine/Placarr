@@ -208,7 +208,8 @@ source, sous les tests existants.
    **iCollect**, les **tuiles Coleka**, **OGDB**, **BDphile**, **Gibert**,
    **Esprit Jeu**, **BDfugue**, **Fullset**, **HDJV**, **AbeBooks**,
    **Smartoys**, **CDandLP**, **The Cover Project**, **Bédéthèque** et
-   les **tuiles et fiches produit des sites \*cards.fr**. Méthode
+   les **tuiles et fiches produit des sites \*cards.fr**, **Goat** (Naruto
+   Carddass). Méthode
    retenue :
 
    - les fixtures du dépôt sont trop petites (souvent écrites à la main) :
@@ -382,6 +383,11 @@ source, sous les tests existants.
      sous-arbre `div[data-item]` (plus de borne heuristique pour la
      dernière) ; `elementLines` (dans `shared/jsonLdHtml.ts`) lit une
      cellule sur plusieurs lignes ;
+   - Goat (`narutocarddass/parse/catalogues.ts`), 18 pages de 9 extensions :
+     mêmes cartes, noms et faces. Les variantes ne venaient que du
+     `data-name` du formulaire d'achat, absent d'un produit en rupture ; le
+     `h4.name` de chaque tuile `li.product` est lu en plus : 136 variantes
+     (291 → 427) et 9 raretés gagnées ;
 
    Pièges vus en route :
 
@@ -432,6 +438,18 @@ source, sous les tests existants.
    son test depuis son ajout (15 août) ; supprimé sur décision du
    propriétaire plutôt que migré. Il reste dans l'historique git si une
    lecture des fiches carte devient utile.
+
+   **Primegame (Naruto Carddass), pas fait (19 décembre)** : la boutique ne
+   liste plus de cartes Naruto (`/ajax/get_singles` répond « 0 result(s) »
+   pour chaque extension, même avec la session de la page d'extension) ;
+   le relevé déjà fait reste dans le ledger. Sans page réelle à comparer,
+   le lecteur n'est pas migré.
+
+   **Sans appelant dans `narutocarddass/parse/catalogues.ts`** :
+   `goatLastPage` et le groupe Hinokunian (`parseHinokunianPage`,
+   `parseHinokunianTable`, `parseHinokunianAlts`, `decodeHinokunianHtml`,
+   `hinokunianPageUrl`) ne sont appelés que par leurs tests ; à retirer ou
+   brancher, décision du propriétaire.
 
    **GameTDB, laissé tel quel (19 décembre)** : ses regex lisent les bases
    XML (`wiitdb.xml`, `dstdb.xml`…, plusieurs dizaines de Mo une fois

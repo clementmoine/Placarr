@@ -626,6 +626,11 @@ carddassFr.ts`, copie Wayback dans `curated/`) : 80 lignes, identiques ;
    - cardlists Nikita du Carddass (`narutocarddass/parse/catalogues.ts`) :
      428 cartes, 13 et 393 faces, identiques champ par champ avant et
      après ; les entités sont maintenant décodées.
+   - faces naruto-card.jp (`naruto/shared/narutocardjp/parse.ts`),
+     **faux positif corrigé** : une tuile sans photo recevait le logo de
+     la boutique comme face (51 lignes dans le registre Data Carddass,
+     non installées). Six pages réelles : 122 faces, les mêmes qu'avant
+     moins les six logos.
 
    **Faux positifs du relevé (Naruto)** : `narutokayou/pipeline/
 relocateAliases.ts`, `narutocarddass/pipeline/index.ts` et
@@ -657,14 +662,13 @@ relocateAliases.ts`, `narutocarddass/pipeline/index.ts` et
    21 fichiers lisent encore du HTML par regex (20 après le report du
    site officiel Lorcana, ci-dessous).
 
-   - part Naruto (2 ; `arcadeGameCards.ts`,
+   - part Naruto (1 ; `arcadeGameCards.ts`,
      `narutodatacarddass/parse/catalogues.ts`, `ggArchiveHarvest.ts`,
-     `narutoultra/sources/faces.ts`, `narutoranks/parse/catalogues.ts`
-     et les lecteurs Nikita de `narutocarddass/parse/catalogues.ts`
-     faits depuis) :
+     `narutoultra/sources/faces.ts`, `narutoranks/parse/catalogues.ts`,
+     les lecteurs Nikita de `narutocarddass/parse/catalogues.ts` et
+     `naruto/shared/narutocardjp/parse.ts` faits depuis) :
      `narutodatacarddass/pipeline/probeG8903.ts` (sonde à usage unique
-     déjà passée, suppression soumise au propriétaire),
-     `naruto/shared/narutocardjp/parse.ts` (site en 429) ;
+     déjà passée, suppression soumise au propriétaire) ;
    - autres sources : aucune. `canalbd/fetch.ts` (cca34c45) et
      `shared/bookshopStorefront.ts` (050d2030), deux lecteurs entiers et
      pas des restes d'une regex comme écrit d'abord, faits depuis. Faits

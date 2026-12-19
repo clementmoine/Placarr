@@ -581,6 +581,10 @@ carddassFr.ts`, copie Wayback dans `curated/`) : 80 lignes, identiques ;
      titre `<h2>` met son texte dans un lien, que la regex lisait vide ;
      la référence cherchée ensuite dans l'adresse (« dn1-08 », pas
      « dni1-08 ») manquait, et la carte disparaissait.
+   - catalogue Data Carddass (`narutodatacarddass/parse/catalogues.ts`) :
+     listes officielles DN, NM, NF et NX (43 pages du staging, 1 405
+     cartes) et relevé du blog nao-yoshi (4 articles par le solveur, 746
+     lignes) : identiques, ordre compris.
 
    **Faux positifs du relevé (Naruto)** : `narutokayou/pipeline/
 relocateAliases.ts`, `narutocarddass/pipeline/index.ts` et
@@ -612,9 +616,9 @@ relocateAliases.ts`, `narutocarddass/pipeline/index.ts` et
    21 fichiers lisent encore du HTML par regex (20 après le report du
    site officiel Lorcana, ci-dessous).
 
-   - part Naruto (7 ; `arcadeGameCards.ts` fait depuis) :
+   - part Naruto (6 ; `arcadeGameCards.ts` et
+     `narutodatacarddass/parse/catalogues.ts` faits depuis) :
      `narutocarddass/parse/catalogues.ts` (lecteurs Nikita),
-     `narutodatacarddass/parse/catalogues.ts`,
      `narutodatacarddass/pipeline/probeG8903.ts`,
      `naruto/shared/gg/ggArchiveHarvest.ts`,
      `naruto/shared/narutocardjp/parse.ts`, `narutoultra/sources/faces.ts`,

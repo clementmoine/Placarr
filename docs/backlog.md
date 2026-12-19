@@ -14,8 +14,9 @@ les nouvelles fonctions ensuite.
    AchatMoinsCher, LDDb, Redump, Blu-ray.com, PrestaShop, Babelio,
    Philibert, Planète BD, Freakxy, Games Database, iCollect, les tuiles
    Coleka (lecteur partagé, Leclerc et Bleach compris), OGDB, BDphile,
-   Gibert, Esprit Jeu, BDfugue, HDJV et AbeBooks (réparés), Fullset,
-   Smartoys faits le 18 décembre, 43 fichiers à suivre (méthode, pièges et liste dans
+   Gibert, Esprit Jeu, BDfugue, HDJV, AbeBooks et CDandLP (réparés),
+   Fullset, Smartoys, The Cover Project faits les 18 et 19 décembre,
+   41 fichiers à suivre (méthode, pièges et liste dans
    l'audit, lot D, point 6 ; Nautiljon, Chasse aux livres et Chocobonplan
    reportés, avec leur raison).
 2. ~~**Rôles des images de chaque source**~~ — fait le 10 décembre

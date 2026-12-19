@@ -206,8 +206,8 @@ source, sous les tests existants.
    **PrestaShop** (lecteur partagé des 12 boutiques), **Babelio**,
    **Philibert**, **Planète BD**, **Freakxy**, **Games Database**,
    **iCollect**, les **tuiles Coleka**, **OGDB**, **BDphile**, **Gibert**,
-   **Esprit Jeu**, **BDfugue**, **Fullset**, **HDJV**, **AbeBooks** et
-   **Smartoys**. Méthode
+   **Esprit Jeu**, **BDfugue**, **Fullset**, **HDJV**, **AbeBooks**,
+   **Smartoys**, **CDandLP** et **The Cover Project**. Méthode
    retenue :
 
    - les fixtures du dépôt sont trop petites (souvent écrites à la main) :
@@ -350,6 +350,19 @@ source, sous les tests existants.
      direct) : sortie identique. Le prix d'occasion de repli (colonne
      « Prix min. » des magasins) se lit dans le texte de la cellule,
      donc aussi en « € » sur une page réécrite par le navigateur ;
+   - CDandLP, 8 recherches (397 annonces) et 24 fiches : **source
+     réparée**. L'année venait du premier « 19xx/20xx » du haut de page,
+     l'espace de noms XHTML (`…/1999/xhtml`) : 22 fiches sur 24 sortaient
+     en 1999. Elle vient du seul champ « Année » (17 années réelles,
+     7 vides) ; la description, qui reprend le titre, n'est plus lue pour
+     l'année. La recherche lisait alt et vignette dans une fenêtre de
+     500 caractères (titres coupés à l'apostrophe, alts longs perdus,
+     photos vendeur ignorées) : chaque carte est lue en entier, titre
+     texte de la carte quand la pochette n'a pas d'alt. 59 titres
+     complétés, 42 vignettes et une annonce gagnées.
+     `BARCODE_CACHE_VERSION` → v102 ;
+   - The Cover Project, 8 recherches et 24 pages de jeu : sortie
+     identique ;
 
    Pièges vus en route :
 

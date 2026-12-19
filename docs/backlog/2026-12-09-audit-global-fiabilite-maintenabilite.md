@@ -479,6 +479,13 @@ seriesIndex.ts`), liste réelle (251 séries) et 15 pages de série :
      fiche carte Fusion World (nœuds texte) : jeton, charge, 24 pages de
      jeu, 8 recherches et 7 fiches réelles identiques ; HowLongToBeat sans
      page réelle (défi client, même par le solveur) ;
+   - Canal BD (`canalbd/fetch.ts`), **recherche réparée** : les ~30 cartes
+     promo du menu (`card-booksm`) passaient avant les résultats
+     (`card-book` sous `section#content`) et les appelants n'en gardent
+     que 4 à 8, donc la recherche par titre ne lisait jamais un vrai
+     résultat ; cartes lues sous `#content`, le reste par Cheerio. 14
+     fiches et 6 pages d'offres identiques, 6 recherches sans les 26
+     promos ; `BARCODE_CACHE_VERSION` → canonical-v105 ;
    - liste des cartes carddass.fr de Bleach (`bleachscb/parse/
 carddassFr.ts`, copie Wayback dans `curated/`) : 80 lignes, identiques ;
    - jeu de cartes Naruto 2026 (`narutocardgame/`) : narutotcgcards, liste
@@ -639,10 +646,10 @@ relocateAliases.ts`, `narutocarddass/pipeline/index.ts` et
      `narutodatacarddass/pipeline/probeG8903.ts`,
      `naruto/shared/narutocardjp/parse.ts`,
      `narutoranks/parse/catalogues.ts` ;
-   - autres sources (2) : `canalbd/fetch.ts` et
-     `shared/bookshopStorefront.ts` (Furet du Nord…), deux lecteurs entiers
-     (recherche, titre, auteurs, attributs, prix), pas des restes d'une
-     regex comme écrit d'abord. Faits depuis (a4494e79) : Myludo,
+   - autres sources (1) : `shared/bookshopStorefront.ts` (Furet du
+     Nord…), lecteur entier (recherche, titre, attributs, prix), pas un
+     reste d'une regex comme écrit d'abord ; `canalbd/fetch.ts` fait depuis
+     (cca34c45). Faits depuis (a4494e79) : Myludo,
      HowLongToBeat, Back Market, The Cover Project, CDandLP, fiche carte
      Fusion World. Hors du point : `steam/fetch.ts` (`supported_languages`
      de l'API JSON) et `dragonball/dbscg/harvest/mastersFacts.ts` (texte des

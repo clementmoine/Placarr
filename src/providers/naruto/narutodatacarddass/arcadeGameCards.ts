@@ -2,6 +2,7 @@
  * ArcadeGameCards — Narutimate Ninja Fight (Data Carddass singles).
  * SKU boutique `DNI1-08` → ref imprimée `DN-008T`.
  */
+import { load } from "cheerio";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
@@ -52,35 +53,51 @@ export function arcadeNormalizeFaceUrl(
   return m[1]!.replace(/^http:\/\//i, "https://");
 }
 
+const PRODUCT_HREF = /^(?:https?:\/\/www\.arcadegamecards\.com)?\/product\//i;
+const NARUTIMATE_IMAGE = /^https?:\/\/\S*narutimate\S+\.(?:jpe?g|png|webp)/i;
+const IMAGE_ATTRS = new Set(["data-src", "data-large_image", "src"]);
+
 export function parseArcadeDcdListing(html: string): ArcadeDcdRow[] {
+  const $ = load(html);
   const rows: ArcadeDcdRow[] = [];
   const seen = new Set<string>();
-  for (const blockMatch of html.matchAll(
-    /<li[^>]*class="[^"]*product[^"]*"[\s\S]*?<\/li>/gi,
-  )) {
-    const block = blockMatch[0]!;
+  $('li[class*="product"]').each((_, li) => {
+    const block = $(li);
     const href =
-      /href="(https?:\/\/www\.arcadegamecards\.com\/product\/[^"]+|\/product\/[^"]+)"/i.exec(
-        block,
-      )?.[1] ?? null;
-    if (!href) continue;
+      block
+        .find("a[href]")
+        .toArray()
+        .map((a) => $(a).attr("href") ?? "")
+        .find((h) => PRODUCT_HREF.test(h)) ?? null;
+    if (!href) return;
     const title =
-      /<h2[^>]*class="[^"]*woocommerce-loop-product__title[^"]*"[^>]*>([^<]*)<\/h2>/i.exec(
-        block,
-      )?.[1] ??
-      /<h2[^>]*>([^<]*DNI?\d+-[A-Z0-9]+[^<]*)<\/h2>/i.exec(block)?.[1] ??
+      block.find("h2.woocommerce-loop-product__title").first().text() ||
+      block
+        .find("h2")
+        .toArray()
+        .map((h2) => $(h2).text())
+        .find((t) => /DNI?\d+-[A-Z0-9]+/i.test(t)) ||
       "";
     const skuM = /\b(DNI\d+-[A-Z0-9]+)\b/i.exec(`${title} ${href}`);
-    if (!skuM) continue;
+    if (!skuM) return;
     const sku = skuM[1]!.toUpperCase();
-    if (seen.has(sku)) continue;
+    if (seen.has(sku)) return;
     seen.add(sku);
     const printed = arcadeDniSkuToPrinted(sku);
-    if (!printed) continue;
-    const imgRaw =
-      /(?:data-src|data-large_image|src)="(https?:\/\/[^"]*narutimate[^"]+\.(?:jpe?g|png|webp)[^"]*)"/i.exec(
-        block,
-      )?.[1] ?? null;
+    if (!printed) return;
+    // Première image Narutimate de la tuile, dans l'ordre des attributs.
+    let imgRaw: string | null = null;
+    for (const el of block.find("*").toArray()) {
+      if (el.type !== "tag") continue;
+      const hit = Object.entries(el.attribs).find(
+        ([name, value]) =>
+          IMAGE_ATTRS.has(name) && NARUTIMATE_IMAGE.test(value),
+      );
+      if (hit) {
+        imgRaw = hit[1];
+        break;
+      }
+    }
     rows.push({
       sku,
       printed,
@@ -88,9 +105,11 @@ export function parseArcadeDcdListing(html: string): ArcadeDcdRow[] {
       href,
       imageUrl: arcadeNormalizeFaceUrl(imgRaw),
     });
-  }
+  });
   return rows;
 }
+
+const UPLOAD_FILE = /^narutimatedni(\d+)-(\d+)\.(?:jpe?g|png|webp)$/i;
 
 /**
  * WP uploads directory listing — full-size `narutimatedni1-08.jpg` only
@@ -103,11 +122,12 @@ export function parseArcadeUploadsListing(
   const rows: ArcadeDcdRow[] = [];
   const seen = new Set<string>();
   const base = uploadsBase.endsWith("/") ? uploadsBase : `${uploadsBase}/`;
-  for (const match of html.matchAll(
-    /href="(narutimatedni(\d+)-(\d+)\.(?:jpe?g|png|webp))"/gi,
-  )) {
-    const file = match[1]!;
-    const sku = `DNI${match[2]!}-${match[3]!}`.toUpperCase();
+  const $ = load(html);
+  for (const a of $("a[href]").toArray()) {
+    const file = $(a).attr("href") ?? "";
+    const match = UPLOAD_FILE.exec(file);
+    if (!match) continue;
+    const sku = `DNI${match[1]!}-${match[2]!}`.toUpperCase();
     if (seen.has(sku)) continue;
     seen.add(sku);
     const printed = arcadeDniSkuToPrinted(sku);

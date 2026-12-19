@@ -48,6 +48,21 @@ import {
         },
       ]);
     });
+
+    it("lit un titre dont le texte est dans un lien (adresse en dn1-, pas dni1-)", () => {
+      // La regex lisait le <h2> vide puis cherchait la référence dans
+      // l'adresse (« dn1-61 ») : 9 cartes sur 14 disparaissaient.
+      const html = `
+        <li class="product type-product">
+          <a href="https://www.arcadegamecards.com/product/naruto-narutimate-ninja-fight-dn1-61-choji-akimichi/">
+            <img data-src="https://www.arcadegamecards.com/wp-content/uploads/2021/03/narutimatedni1-61-600x860.jpg">
+          </a>
+          <h2 class="woocommerce-loop-product__title"><a href="/product/x">DNI1-61 Choji Akimichi</a></h2>
+        </li>`;
+      expect(parseArcadeDcdListing(html).map((r) => [r.sku, r.title])).toEqual([
+        ["DNI1-61", "DNI1-61 Choji Akimichi"],
+      ]);
+    });
   });
 
   describe("parseArcadeUploadsListing", () => {

@@ -196,14 +196,6 @@ export function parseGoatCataloguePage(
   return rows;
 }
 
-/** Last page number the pager exposes for a catalogue id. */
-export function goatLastPage(html: string, catalogId: number | string): number {
-  const pages = [
-    ...html.matchAll(new RegExp(`href="[^"]*${catalogId}\\?page=(\\d+)`, "g")),
-  ].map((m) => Number(m[1]));
-  return pages.length ? Math.max(...pages) : 1;
-}
-
 // ─── parseGoatEnCcg ──────────────────────────────────────────────────────────
 
 /**

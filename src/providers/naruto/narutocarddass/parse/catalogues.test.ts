@@ -15,7 +15,6 @@ import type { NarutoPrintRow, NarutoTitleRow } from "../indexStore";
 import { goatEnCcgSetsToScrape } from "../scrape/catalogues";
 import { pickTitleForNumber, titlesForPrints } from "../sources/titles";
 import {
-  goatLastPage,
   parseGoatCataloguePage,
   parseGoatProductName,
   mergeGoatEnCcgCardsIntoIndex,
@@ -156,14 +155,6 @@ const ledger = readNarutoCarddassSyncedSource("nikita-nrt.json");
       const rows = parseGoatCataloguePage(HTML);
       expect(rows.map((r) => r.printedRef)).toEqual(["M-004", "N-041"]);
       expect(rows[1]?.name).toBe("Rock Lee & Guy");
-    });
-  });
-
-  describe("goatLastPage", () => {
-    it("takes the highest page the pager exposes", () => {
-      const html = `<a href="/catalog/x/3877?page=2">2</a><a href="/catalog/x/3877?page=5">5</a>`;
-      expect(goatLastPage(html, 3877)).toBe(5);
-      expect(goatLastPage("<a>no pager</a>", 3877)).toBe(1);
     });
   });
 }

@@ -445,11 +445,17 @@ source, sous les tests existants.
    le relevé déjà fait reste dans le ledger. Sans page réelle à comparer,
    le lecteur n'est pas migré.
 
-   **Sans appelant dans `narutocarddass/parse/catalogues.ts`** :
-   `goatLastPage` et le groupe Hinokunian (`parseHinokunianPage`,
-   `parseHinokunianTable`, `parseHinokunianAlts`, `decodeHinokunianHtml`,
-   `hinokunianPageUrl`) ne sont appelés que par leurs tests ; à retirer ou
-   brancher, décision du propriétaire.
+   **Hinokunian (Naruto Carddass), lecteur sans moissonneur** :
+   `goatLastPage`, sans appelant, est retiré (19 décembre). Le groupe
+   Hinokunian (`parseHinokunianPage` et ses aides) n'a plus d'appelant
+   depuis le 12 décembre, quand `scrapeHinokunian` — jamais appelé par du
+   code, lancé une fois à la main le 20 août — est parti avec le code mort.
+   Or `data/naruto/carddass/facts-hinokunian.json` est toujours lu : DN/DT
+   de la checklist Data Carddass (`narutodatacarddass/harvest.ts`, dont le
+   commentaire dit à tort que la Sync le moissonne) et noms japonais de la
+   Sync Carddass (`hinokunianJaNames`). Ce lecteur est le seul moyen de le
+   refaire : à rebrancher dans la Sync ou à figer en `curated/`, décision
+   du propriétaire.
 
    **GameTDB, laissé tel quel (19 décembre)** : ses regex lisent les bases
    XML (`wiitdb.xml`, `dstdb.xml`…, plusieurs dizaines de Mo une fois

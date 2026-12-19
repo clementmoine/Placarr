@@ -16,7 +16,8 @@ l'admin (onglet Rafraîchir), et les contrôles des surfaces FR Naruto
 Carddass passent dans le journal de la Sync (étape `index`) ; la Sync Fusion World
 rejoue d'elle-même une étape du kit foil dont les fichiers ont disparu, et
 les offres Coleka sont récoltées par la Sync de chaque pack qui les déclare
-(ADR-056).
+(ADR-056) ; l'audit des sources sur des objets réels est un job lancé
+depuis l'admin (onglet Providers).
 
 ## Lancés par `package.json`
 
@@ -35,7 +36,6 @@ les offres Coleka sont récoltées par la Sync de chaque pack qui les déclare
 
 | Script                                | Rôle                                                                                                 |
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `providerItemAudit.ts`                | Audit des sources sur des objets réels de la collection                                              |
 | `measureFoilAccent.ts` (+ `…Page.ts`) | Règle les ajouts CSS Pokémon sur le shader du client (`CHROME_PATH`)                                 |
 | `pullApkFromDevice.ts`                | Récupère les APK installés sur un Android branché (`ADB_PATH`)                                       |
 | `narutocardjpBrowserFetch.py`         | Préchargement navigateur de naruto-card.jp (les Extract installent)                                  |

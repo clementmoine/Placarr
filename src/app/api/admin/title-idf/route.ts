@@ -1,32 +1,21 @@
 import { NextResponse } from "next/server";
 
 import { requireAdmin } from "@/lib/auth";
-import { prisma } from "@/lib/db/prisma";
-import {
-  BACKGROUND_WORK_KIND,
-  BACKGROUND_WORK_STATUS,
-  enqueueBackgroundWorkJob,
-} from "@/core/collect/jobs/workQueue";
+import { BACKGROUND_WORK_KIND } from "@/core/collect/jobs/workQueue";
 import { readTokenCorpusIndexSummary } from "@/core/enrich/titles/tokenCorpusRebuild";
+import {
+  enqueueSingletonJob,
+  openSingletonJob,
+} from "@/lib/admin/singletonJob";
 
 /** Index IDF des titres : état du fichier et du job de reconstruction. */
 export async function GET() {
   const auth = await requireAdmin();
   if (auth instanceof NextResponse) return auth;
 
-  const job = await prisma.backgroundWorkJob.findFirst({
-    where: {
-      kind: BACKGROUND_WORK_KIND.titleIdfRebuild,
-      status: {
-        in: [BACKGROUND_WORK_STATUS.pending, BACKGROUND_WORK_STATUS.running],
-      },
-    },
-    orderBy: { createdAt: "desc" },
-    select: { id: true, status: true },
-  });
   return NextResponse.json({
     index: readTokenCorpusIndexSummary(),
-    job: job ?? null,
+    job: await openSingletonJob(BACKGROUND_WORK_KIND.titleIdfRebuild),
   });
 }
 
@@ -35,14 +24,9 @@ export async function POST() {
   const auth = await requireAdmin();
   if (auth instanceof NextResponse) return auth;
 
-  const job = await enqueueBackgroundWorkJob({
-    kind: BACKGROUND_WORK_KIND.titleIdfRebuild,
-    payload: {},
-    userId: auth.user.id,
-    replaceOpenForKind: true,
-  });
-  return NextResponse.json(
-    { job: { id: job.id, status: job.status } },
-    { status: 202 },
+  const job = await enqueueSingletonJob(
+    BACKGROUND_WORK_KIND.titleIdfRebuild,
+    auth.user.id,
   );
+  return NextResponse.json({ job }, { status: 202 });
 }

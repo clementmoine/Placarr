@@ -12,6 +12,7 @@ import Header from "@/components/Header";
 import { CorpusPromotePanel } from "@/components/admin/CorpusPromotePanel";
 import { MetadataRefreshPanel } from "@/components/admin/MetadataRefreshPanel";
 import { TitleIdfPanel } from "@/components/admin/TitleIdfPanel";
+import { ProviderItemAuditPanel } from "@/components/admin/ProviderItemAuditPanel";
 import { ProviderAffinitiesPanel } from "@/components/admin/ProviderAffinitiesPanel";
 import { ShelfArtCatalogue } from "@/components/admin/ShelfArtCatalogue";
 import { GamesCataloguePanel } from "@/components/admin/GamesCataloguePanel";
@@ -264,6 +265,7 @@ function AdminDashboardComponent() {
               t={t}
               locale={locale}
             />
+            <ProviderItemAuditPanel />
           </TabsContent>
         </Tabs>
       </div>

@@ -63,6 +63,7 @@ const metadataRefreshLog = createLog("MetadataRefresh");
 const rawLog = createLog();
 const priceRefreshLog = createLog("PriceRefresh");
 const titleIdfLog = createLog("TitleIdf");
+const providerAuditLog = createLog("ProviderAudit");
 const pricesLog = createLog("Prices");
 const seriesBarcodesLog = createLog("SeriesBarcodes");
 
@@ -460,6 +461,11 @@ export async function executeBackgroundWorkJob(
     return;
   }
 
+  if (job.kind === BACKGROUND_WORK_KIND.providerItemAudit) {
+    await executeProviderItemAuditJob(job, options);
+    return;
+  }
+
   // Le registre ne se charge que pour une Sync (ou une sorte inconnue).
   const { catalogSyncPayloadOf } =
     await import("@/core/collect/jobs/legacyCatalogKinds");
@@ -625,6 +631,35 @@ async function executeCatalogProviderSyncJob(
     } else {
       await runJobCancellable(job, options, runRefresh);
     }
+  } finally {
+    clearInterval(heartbeat);
+  }
+}
+
+/**
+ * Audit des sources sur des objets réels : long (des centaines d'appels
+ * réseau), donc battement de verrou et annulation comme l'extract.
+ */
+async function executeProviderItemAuditJob(
+  job: BackgroundWorkJobRow,
+  options?: ExecuteBackgroundWorkOptions,
+): Promise<void> {
+  const heartbeat = setInterval(() => {
+    void touchBackgroundWorkJobLock(job.id);
+  }, FOIL_LOCK_HEARTBEAT_MS);
+  if (typeof heartbeat.unref === "function") heartbeat.unref();
+  try {
+    await runJobCancellable(job, options, async (signal) => {
+      const { runProviderItemAudit } =
+        await import("@/core/catalog/providerItemAudit");
+      const report = await runProviderItemAudit({
+        signal,
+        onProgress: (line) => providerAuditLog.info(line),
+      });
+      providerAuditLog.info(
+        `${report.items} objets, ${report.rows.length} appels, ${report.summary.length} sources`,
+      );
+    });
   } finally {
     clearInterval(heartbeat);
   }

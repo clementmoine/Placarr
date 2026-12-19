@@ -1096,6 +1096,29 @@
       "builtAt": "Rebuilt on {date}: {titles} titles, {tokens} words.",
       "missing": "No index yet: identification only compares titles within the current batch.",
       "unavailable": "Index status unavailable."
+    },
+    "providerAudit": {
+      "title": "Source audit on real items",
+      "description": "Each candidate source is called alone on two items per shelf, with the pipeline inputs. Slow: hundreds of network calls.",
+      "run": "Run the audit",
+      "pending": "Queued…",
+      "running": "Audit running…",
+      "queued": "Audit queued",
+      "failed": "Could not queue the audit: {error}",
+      "never": "No audit yet.",
+      "unavailable": "Audit status unavailable.",
+      "finished": "Last audit finished on {date}: {items} items, {calls} calls.",
+      "inProgress": "Audit started on {date}: {items} items, {calls} calls so far.",
+      "column": {
+        "provider": "Source",
+        "calls": "Calls",
+        "ok": "Answers",
+        "aligned": "Title aligned",
+        "empty": "Empty",
+        "error": "Errors",
+        "timeout": "Timeouts",
+        "medianMs": "Median (ms)"
+      }
     }
   },
   "home": {

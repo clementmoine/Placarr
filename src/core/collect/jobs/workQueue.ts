@@ -27,6 +27,8 @@ export const BACKGROUND_WORK_KIND = {
   catalogueExtract: "foilExtract",
   /** Index IDF des titres (`token-df.json`), relancé depuis l'admin. */
   titleIdfRebuild: "titleIdfRebuild",
+  /** Audit des sources sur des objets réels, relancé depuis l'admin. */
+  providerItemAudit: "providerItemAudit",
 } as const;
 
 export type BackgroundWorkKind =
@@ -45,6 +47,7 @@ export const INTERACTIVE_WORKER_KINDS: readonly BackgroundWorkKind[] = [
   BACKGROUND_WORK_KIND.apkStoreFetch,
   BACKGROUND_WORK_KIND.catalogProviderSync,
   BACKGROUND_WORK_KIND.titleIdfRebuild,
+  BACKGROUND_WORK_KIND.providerItemAudit,
 ];
 
 /** Local index / catalog crawl — dedicated process (`pnpm worker:catalog`). */
@@ -109,6 +112,8 @@ const CLAIM_RULES = {
   [BACKGROUND_WORK_KIND.catalogueExtract]: { rank: 3, maxRunning: 1 },
   // Lit toute la table des titres : passe après le travail interactif.
   [BACKGROUND_WORK_KIND.titleIdfRebuild]: { rank: 2, maxRunning: 1 },
+  // Des centaines d'appels réseau : le dernier servi, un seul à la fois.
+  [BACKGROUND_WORK_KIND.providerItemAudit]: { rank: 3, maxRunning: 1 },
 } satisfies Record<BackgroundWorkKind, ClaimRule>;
 
 const CLAIM_RULES_SQL = claimRulesSql(CLAIM_RULES, BACKGROUND_WORK_STATUS);

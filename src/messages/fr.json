@@ -1096,6 +1096,29 @@
       "builtAt": "Reconstruit le {date} : {titles} titres, {tokens} mots.",
       "missing": "Pas encore d'index : l'identification compare les titres du lot en cours seulement.",
       "unavailable": "État de l'index indisponible."
+    },
+    "providerAudit": {
+      "title": "Audit des sources sur des objets réels",
+      "description": "Chaque source candidate est appelée seule sur deux objets par étagère, avec les entrées du pipeline. Long : des centaines d'appels réseau.",
+      "run": "Lancer l'audit",
+      "pending": "En file…",
+      "running": "Audit en cours…",
+      "queued": "Audit mis en file",
+      "failed": "Échec de la mise en file : {error}",
+      "never": "Aucun audit encore.",
+      "unavailable": "État de l'audit indisponible.",
+      "finished": "Dernier audit terminé le {date} : {items} objets, {calls} appels.",
+      "inProgress": "Audit commencé le {date} : {items} objets, {calls} appels pour l'instant.",
+      "column": {
+        "provider": "Source",
+        "calls": "Appels",
+        "ok": "Réponses",
+        "aligned": "Titre aligné",
+        "empty": "Vides",
+        "error": "Erreurs",
+        "timeout": "Délais dépassés",
+        "medianMs": "Médiane (ms)"
+      }
     }
   },
   "home": {

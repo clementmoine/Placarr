@@ -609,8 +609,8 @@ relocateAliases.ts`, `narutocarddass/pipeline/index.ts` et
 
    **Reste au 19 décembre, recompté** (le compteur de `docs/backlog.md`
    était descendu à 2 en retirant des fichiers sans les recompter) :
-   21 fichiers lisent encore du HTML par regex (20 après le report du
-   site officiel Lorcana, ci-dessous).
+   21 fichiers lisent encore du HTML par regex (20 sans le site officiel
+   Lorcana, réécrit pour WordPress, ci-dessous).
 
    - part Naruto (7 ; `arcadeGameCards.ts` fait depuis) :
      `narutocarddass/parse/catalogues.ts` (lecteurs Nikita),
@@ -628,15 +628,24 @@ relocateAliases.ts`, `narutocarddass/pipeline/index.ts` et
      `dragonball/dbscg/harvest/mastersFacts.ts` (texte de cellule).
 
    **Site officiel Lorcana (`lorcana/lorcanatcg/scrape/officialSite.ts`),
-   pas fait (19 décembre)** : disneylorcana.com est passé sous WordPress. Le
-   menu Produits lie `https://disneylorcana.com/fr/product/<slug>/` (le
-   lecteur attend `href="/fr-FR/product/<slug>"` suivi d'un `<h1>`) : 0
-   produit lu, sur la page du jour comme sur celle en cache du 21 novembre.
-   Les images des fiches sont sur `i0.wp.com/disneylorcana.com/wp-content/…`
-   (le lecteur ne garde que `ravensburger.cloud`) : 0 packshot, 0 logo,
-   0 spoiler sur 11 fiches. Le ledger `data/lorcana/logs/official-site-pages.json`
-   a été réécrit vide le 17 décembre, `staging/official-site/packshots` est
-   vide. À réécrire contre le nouveau site (skill `source-research`).
+   fait (19 décembre)** : disneylorcana.com est passé sous WordPress ; le
+   lecteur est réécrit en Cheerio contre le nouveau site. Menu Produits
+   (tout lien vers `/<lang>/product/<slug>/`, libellé localisé) complété par
+   le sitemap Jetpack (`/en/sitemap.xml`, seul à lister les anciennes
+   extensions), images Jetpack `i0.wp.com/…?fit=` ramenées à l'original
+   `wp-content/uploads/…`, spoilers reconnus au format carte des images
+   (`width`/`height`), « Contents Include » / « Contenu : » lus bloc par
+   bloc. Garde `judgeOfficialSiteHarvest` : une moisson vide, sans image, ou
+   de moins de la moitié du ledger durable ne réécrit plus
+   `official-site-pages.json` et ne purge plus le staging. Fixtures : vraies
+   pages du jour (`scrape/fixtures/official-site/`). Moisson réelle dans un
+   dossier de données temporaire : 24 fiches × 4 langues (94 pages, 2
+   absentes en IT), 148 packshots, logos FR de 12 extensions ; une moisson
+   tronquée à 2 fiches par langue est refusée (8 pages contre 94). Le ledger
+   de `data/lorcana/` reste vide jusqu'à la prochaine Sync Lorcana, à lancer
+   par le propriétaire. Restent des promos croisées classées sur la fiche
+   qui les montre (le Trésor IQ3 sur Invasion épineuse, le coffret
+   Collection Starter sur Contrées inconnues), comme sur l'ancien site.
 
    **dbzcollection (Dragon Ball JCC et Lamincards), pas fait (19 décembre)** :
    le site a été refait. Toute page `/2v2/` (listings `cartes.php`, fiches

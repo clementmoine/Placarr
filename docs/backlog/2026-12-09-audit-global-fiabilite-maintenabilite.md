@@ -207,8 +207,8 @@ source, sous les tests existants.
    **Philibert**, **Planète BD**, **Freakxy**, **Games Database**,
    **iCollect**, les **tuiles Coleka**, **OGDB**, **BDphile**, **Gibert**,
    **Esprit Jeu**, **BDfugue**, **Fullset**, **HDJV**, **AbeBooks**,
-   **Smartoys**, **CDandLP**, **The Cover Project** et **Bédéthèque**.
-   Méthode
+   **Smartoys**, **CDandLP**, **The Cover Project**, **Bédéthèque** et
+   les **tuiles et fiches produit des sites \*cards.fr**. Méthode
    retenue :
 
    - les fixtures du dépôt sont trop petites (souvent écrites à la main) :
@@ -376,6 +376,12 @@ source, sous les tests existants.
      3 codes-barres faux retirés, 2 corrigés ; « <Collectif> » gardé ;
      un one-shot ne prend plus « Connexion » pour sous-titre.
      `BARCODE_CACHE_VERSION` → v103 ;
+   - sites \*cards.fr (`shared/tcgcards/tile.ts`, `parseProducts.ts`),
+     20 pages de liste de 12 sites (690 tuiles) et 6 pages de catégorie +
+     18 fiches produit de 5 sites : sortie identique. Chaque tuile est son
+     sous-arbre `div[data-item]` (plus de borne heuristique pour la
+     dernière) ; `elementLines` (dans `shared/jsonLdHtml.ts`) lit une
+     cellule sur plusieurs lignes ;
 
    Pièges vus en route :
 
@@ -420,6 +426,12 @@ source, sous les tests existants.
    commentaire, au milieu de l'article : aucun sous-arbre DOM n'y répond.
    Il faut d'abord décider, sur de vraies fiches, quels blocs portent les
    images du produit.
+
+   **Fiche carte \*cards.fr (`shared/tcgcards/cardPage.ts`), pas faite** :
+   `parseDbscardsCardPage` n'a aucun appelant hors de son test depuis son
+   ajout (15 août). La migrer coûterait un corpus sur un hôte qui ralentit
+   sous charge pour un code que rien n'exécute : à brancher ou à retirer,
+   décision du propriétaire.
 
    **GameTDB, laissé tel quel (19 décembre)** : ses regex lisent les bases
    XML (`wiitdb.xml`, `dstdb.xml`…, plusieurs dizaines de Mo une fois

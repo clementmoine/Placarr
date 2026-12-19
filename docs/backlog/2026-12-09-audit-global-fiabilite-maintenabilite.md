@@ -427,11 +427,11 @@ source, sous les tests existants.
    Il faut d'abord décider, sur de vraies fiches, quels blocs portent les
    images du produit.
 
-   **Fiche carte \*cards.fr (`shared/tcgcards/cardPage.ts`), pas faite** :
-   `parseDbscardsCardPage` n'a aucun appelant hors de son test depuis son
-   ajout (15 août). La migrer coûterait un corpus sur un hôte qui ralentit
-   sous charge pour un code que rien n'exécute : à brancher ou à retirer,
-   décision du propriétaire.
+   **Fiche carte \*cards.fr (`shared/tcgcards/cardPage.ts`), retirée le
+   19 décembre** : `parseDbscardsCardPage` n'avait aucun appelant hors de
+   son test depuis son ajout (15 août) ; supprimé sur décision du
+   propriétaire plutôt que migré. Il reste dans l'historique git si une
+   lecture des fiches carte devient utile.
 
    **GameTDB, laissé tel quel (19 décembre)** : ses regex lisent les bases
    XML (`wiitdb.xml`, `dstdb.xml`…, plusieurs dizaines de Mo une fois

@@ -12,7 +12,8 @@ const h = vi.hoisted(() => ({
     update: vi.fn(),
     delete: vi.fn(),
   },
-  item: { findMany: vi.fn(), count: vi.fn() },
+  item: { findMany: vi.fn(), count: vi.fn(), aggregate: vi.fn() },
+  metadata: { aggregate: vi.fn() },
   barcodeCache: { findMany: vi.fn() },
 }));
 
@@ -45,7 +46,12 @@ vi.mock("@/lib/auth", () => ({
   },
 }));
 vi.mock("@/lib/db/prisma", () => ({
-  prisma: { shelf: h.shelf, item: h.item, barcodeCache: h.barcodeCache },
+  prisma: {
+    shelf: h.shelf,
+    item: h.item,
+    metadata: h.metadata,
+    barcodeCache: h.barcodeCache,
+  },
 }));
 vi.mock("@/core/collect/present", () => ({
   itemListMetadataInclude: { select: { id: true } },
@@ -67,6 +73,7 @@ vi.mock("@/core/collect/searchFolded", () => ({
 }));
 
 import { GET, POST, PATCH, DELETE } from "./route";
+import { resetShelfBestItemsCache } from "@/lib/collect/shelfBestItems";
 
 const USER = { user: { id: "u1", role: "user" } };
 const ADMIN = { user: { id: "admin", role: "admin" } };
@@ -101,6 +108,10 @@ beforeEach(() => {
   h.barcodeCache.findMany.mockResolvedValue([]);
   h.item.findMany.mockResolvedValue([]);
   h.item.count.mockResolvedValue(0);
+  // Signature du choix du meilleur objet (cache, lib/collect/shelfBestItems).
+  h.item.aggregate.mockResolvedValue({ _count: { _all: 0 }, _max: {} });
+  h.metadata.aggregate.mockResolvedValue({ _max: {} });
+  resetShelfBestItemsCache();
   h.summarizeShelfItemPrices.mockResolvedValue(new Map());
   h.reconcileOrphanedMetadataRefreshesForUser.mockResolvedValue(0);
 });

@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { parseMetadataFactsJson } from "@/core/enrich/factsJson";
 import { Type } from "@/generated/prisma/browser";
 import { prisma } from "@/lib/db/prisma";
 
@@ -32,7 +31,6 @@ import {
   reconcileDuplicateShelfSlugs,
 } from "@/lib/routing/shelfSlug";
 import { buildItemSearchConditionsFolded } from "@/core/collect/searchFolded";
-import { bestRatingRatioFromFacts } from "@/core/collect/rating";
 import { summarizeShelfItemPrices } from "@/core/commerce/pricing/resolver";
 import {
   itemPricesContextFromPresentedShelfItem,
@@ -40,10 +38,10 @@ import {
 } from "@/core/commerce/pricing/itemDisplay";
 import { reconcileOrphanedMetadataRefreshesForUser } from "@/core/collect/jobs/metadataRefreshSession";
 import type { Locale } from "@/types/i18n";
-import type { ShelfBestItem } from "@/types/shelves";
 import { createLog } from "@/lib/log";
 import { canWriteOwnedRow } from "@/lib/auth/collectionOwner";
 import { internalServerError } from "@/lib/http/routeError";
+import { withBestItems } from "@/lib/collect/shelfBestItems";
 
 const apiShelvesLog = createLog("API Shelves");
 
@@ -148,66 +146,6 @@ async function formatShelfWithItemPrices<
     ...shelf,
     items,
   };
-}
-
-/** Highest parseable rating ratio (0..1) across an item's rating facts, or -1. */
-function bestRatingRatio(factsJson: string | null | undefined): number {
-  return bestRatingRatioFromFacts(parseMetadataFactsJson(factsJson)) ?? -1;
-}
-
-/**
- * Attach each shelf's `bestItem` — the cover + background of its highest-rated
- * item that actually has a background to show. One extra query for the whole
- * list; ratings live in metadata.facts (JSON) so the pick happens in JS.
- */
-async function withBestItems<T extends { id: string }>(
-  shelves: T[],
-): Promise<Array<T & { bestItem: ShelfBestItem | null }>> {
-  if (shelves.length === 0) {
-    return shelves.map((shelf) => ({ ...shelf, bestItem: null }));
-  }
-
-  const items = await prisma.item.findMany({
-    where: { shelfId: { in: shelves.map((shelf) => shelf.id) } },
-    select: {
-      shelfId: true,
-      imageUrl: true,
-      backgroundImageUrl: true,
-      metadata: {
-        select: { imageUrl: true, heroImageUrl: true, facts: true },
-      },
-    },
-  });
-
-  const bestByShelf = new Map<string, ShelfBestItem & { ratio: number }>();
-  for (const item of items) {
-    const background =
-      item.backgroundImageUrl ?? item.metadata?.heroImageUrl ?? null;
-    const image = item.imageUrl ?? item.metadata?.imageUrl ?? null;
-    if (!background && !image) continue;
-    const ratio = bestRatingRatio(item.metadata?.facts);
-    const current = bestByShelf.get(item.shelfId);
-    if (!current || ratio > current.ratio) {
-      bestByShelf.set(item.shelfId, {
-        ratio,
-        imageUrl: image,
-        backgroundImageUrl: background,
-      });
-    }
-  }
-
-  return shelves.map((shelf) => {
-    const best = bestByShelf.get(shelf.id);
-    return {
-      ...shelf,
-      bestItem: best
-        ? {
-            imageUrl: best.imageUrl,
-            backgroundImageUrl: best.backgroundImageUrl,
-          }
-        : null,
-    };
-  });
 }
 
 export async function GET(req: NextRequest) {

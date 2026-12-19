@@ -1161,15 +1161,35 @@ const CARD_FAMILY: Record<string, string> = {
 };
 
 /**
- * Famille d'une carte d'après son `card_type` (le préfixe du numéro). Un code
- * inconnu est rendu tel quel : mieux vaut « mus » qu'une famille inventée.
+ * Libellé d'une famille pour les numérotations sans libellé propre (`N-US`,
+ * `PR-US`, `COIN`…) : celui de sa numérotation de base dans `CARD_FAMILY`.
+ */
+const FAMILY_LABEL: Record<NarutoCollectorFamily, string> = {
+  ninja: CARD_FAMILY.n,
+  jutsu: CARD_FAMILY.j,
+  mission: CARD_FAMILY.m,
+  client: CARD_FAMILY.c,
+  knight: CARD_FAMILY.ki,
+  promo: CARD_FAMILY.pr,
+};
+
+/**
+ * Famille d'une carte d'après son `card_type` (le préfixe du numéro) :
+ * libellé propre (`CARD_FAMILY`), sinon celui de la famille que le pack
+ * déclare pour ce préfixe (`PREFIX_FAMILY`, lu sur le numéro imprimé :
+ * `N-US097` est une carte Ninja). Un code que le pack ne connaît pas est
+ * rendu tel quel : mieux vaut le code qu'une famille inventée.
  * Seule table du pack — la fiche, la recherche et le catalogue la lisent.
  */
 export function narutoCardFamily(
   cardType: string | null | undefined,
 ): string | null {
   if (!cardType) return null;
-  return CARD_FAMILY[cardType.toLowerCase()] ?? cardType;
+  const code = cardType.toLowerCase();
+  const own = CARD_FAMILY[code];
+  if (own) return own;
+  const declared = PREFIX_FAMILY.find(([prefix]) => prefix === code)?.[1];
+  return declared ? FAMILY_LABEL[declared] : cardType;
 }
 
 type SetsFile = {

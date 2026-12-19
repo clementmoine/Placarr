@@ -214,7 +214,9 @@ source, sous les tests existants.
    la **liste carddass.fr de Bleach**, **narutotcgcards**, **nindodb**,
    **narutocardguide**, **Narutopia**, **Suruga-ya** (Naruto), les
    **listes officielles Bandai** (bandaicg.com, carddas.com) et les
-   boutiques **Avalon**, **Fril** et **stop2shop** (Naruto Carddass).
+   boutiques **Avalon**, **Fril** et **stop2shop**, **Hinokunian**,
+   **Manga-News**, l'**index Apache de carddass.fr** et les **titres de
+   fiche Suruga-ya** (Naruto Carddass).
    Méthode
    retenue :
 
@@ -465,6 +467,8 @@ seriesIndex.ts`), liste réelle (251 séries) et 15 pages de série :
      Super Série, perdue par le découpage du HTML et retrouvée ;
    - listes Hatatoy (`dragonball/dbsjcc/harvest/hatatoy.ts`), 5 pages
      réelles : sortie identique ;
+   - liste officielle Dragon Ball Heroes (`dragonball/dbh/scrape/cardlist.ts`),
+     hub et 5 catégories (671 cartes) : sortie identique ;
    - liste des cartes carddass.fr de Bleach (`bleachscb/parse/
 carddassFr.ts`, copie Wayback dans `curated/`) : 80 lignes, identiques ;
    - jeu de cartes Naruto 2026 (`narutocardgame/`) : narutotcgcards, liste
@@ -554,6 +558,22 @@ carddassFr.ts`, copie Wayback dans `curated/`) : 80 lignes, identiques ;
      **l'URL de chaque annonce était fausse**. Prise au n-ième lien de la
      page alors que chaque tuile en porte deux, elle menait à une autre
      annonce. Chaque annonce prend maintenant son propre lien.
+
+   **Catalogue Carddass, suite (19 décembre)** :
+   - Hinokunian (`narutocarddass/parse/catalogues.ts`), les 53 pages du
+     relevé (1 808 cartes) : identiques ;
+   - Manga-News (même fichier), 6 pages de decks par le solveur (403 en
+     direct) : identiques ; le texte de page passe par `elementLines`
+     partagé au lieu d'une copie locale ;
+   - index Apache de carddass.fr (`pipeline/coverage.ts`), 8 pages
+     Wayback : identiques ;
+   - titres de fiche Suruga-ya (`scrape/titles.ts`) : **la regex ne lisait
+     rien** sur les pages rendues par le solveur, que ce module demande :
+     leur `<title>` garde « <中古> » en clair. Lus maintenant par
+     `surugaPageTitle` (lecteur Suruga-ya partagé), testé sur les deux
+     formes.
+     `catalogues.ts` garde ses lecteurs Nikita, en attente du lecteur
+     partagé `shared/nikita/cardlist.ts` : il reste au compteur.
 
    **Faux positifs du relevé (Naruto)** : `narutokayou/pipeline/
 relocateAliases.ts`, `narutocarddass/pipeline/index.ts` et

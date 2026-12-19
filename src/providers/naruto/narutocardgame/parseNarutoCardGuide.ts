@@ -1,6 +1,7 @@
 import { normalizePrintedRef } from "@/providers/naruto/narutocardgame/printedRef";
+import { load, type CheerioAPI } from "cheerio";
+
 import { absoluteUrlFromBase } from "@/providers/shared/jsonLdHtml";
-import { decodeHtmlEntities } from "@/lib/text/html";
 
 export type NarutoCardGuideCard = {
   id: string;
@@ -25,46 +26,50 @@ export function narutoCardGuideListingUrl(): string {
   return `${ORIGIN}/cards-list/`;
 }
 
-function decodeAttr(raw: string): string {
-  return decodeHtmlEntities(raw, "attribute").trim();
-}
+const FACE_PATH = /^\/Cards\/.+\.webp$/i;
 
-function attr(block: string, name: string): string {
-  const m = block.match(new RegExp(`data-${name}="([^"]*)"`, "i"));
-  return m ? decodeAttr(m[1] ?? "") : "";
+/** Face pleine taille : `data-image-src` d'abord, puis le `src` d'une image. */
+function facePathIn(
+  $: CheerioAPI,
+  tile: ReturnType<CheerioAPI>,
+): string | null {
+  const values = [
+    ...tile
+      .find("[data-image-src]")
+      .addBack("[data-image-src]")
+      .map((_, el) => $(el).attr("data-image-src") ?? "")
+      .get(),
+    ...tile
+      .find("[src]")
+      .addBack("[src]")
+      .map((_, el) => $(el).attr("src") ?? "")
+      .get(),
+  ];
+  return values.map((v) => v.trim()).find((v) => FACE_PATH.test(v)) ?? null;
 }
 
 /** Prefers full-size `/Cards/…/*.webp` from `data-image-src` then `<img src>`. */
 export function pickNarutoCardGuideFacePath(tileHtml: string): string | null {
-  const preview = tileHtml.match(
-    /data-image-src="(\/Cards\/[^"]+\.webp)"/i,
-  )?.[1];
-  if (preview) return preview;
-  const img = tileHtml.match(/src="(\/Cards\/[^"]+\.webp)"/i)?.[1];
-  return img ?? null;
+  const $ = load(tileHtml);
+  return facePathIn($, $("body").children());
 }
 
 export function parseNarutoCardGuideListing(
   html: string,
 ): NarutoCardGuideCard[] {
+  const $ = load(html);
   const out: NarutoCardGuideCard[] = [];
   const seen = new Set<string>();
-  const re = /<article\b[^>]*\bdata-card-item\b[^>]*>[\s\S]*?<\/article>/gi;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(html)) !== null) {
-    const tile = m[0] ?? "";
-    const id = attr(tile, "id").toLowerCase();
-    if (!id || seen.has(id)) continue;
-    const facePath = pickNarutoCardGuideFacePath(tile);
-    if (!facePath) continue;
+  $("article[data-card-item]").each((_, article) => {
+    const tile = $(article);
+    const attr = (name: string) => (tile.attr(`data-${name}`) ?? "").trim();
+    const id = attr("id").toLowerCase();
+    if (!id || seen.has(id)) return;
+    const facePath = facePathIn($, tile);
+    if (!facePath) return;
     seen.add(id);
-    out.push({
-      id,
-      name: attr(tile, "name") || id,
-      set: attr(tile, "set"),
-      facePath,
-    });
-  }
+    out.push({ id, name: attr("name") || id, set: attr("set"), facePath });
+  });
   return out;
 }
 

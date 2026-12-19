@@ -443,6 +443,19 @@ seriesIndex.ts`), liste réelle (251 séries) et 15 pages de série :
    - Redump (`redump/parse.ts`), dernière regex de balise (cellule
      « Barcode » découpée aux `<br>`) : `elementLines` ; 28 fiches, sortie
      identique ;
+   - ScanFlip (`shared/scanflip/client.ts`, Naruto Mythos et
+     Yu-Gi-Oh!) : **source cassée**. La tuile porte le code en
+     `<span title="KS-001">` et Naruto Mythos lie `/cards/` : la regex ne
+     lisait plus aucune carte Mythos, et `harvestScanflipCards`, voyant
+     0 carte en page 1, n'ouvrait aucune page suivante. Le ledger
+     `data/naruto/mythos/sources/scanflip-mythos.json` a été réécrit vide
+     le 17 décembre (`count: 0`), sans copie ailleurs. Tuiles lues par
+     Cheerio (Yu-Gi-Oh! : 20 cartes, noms imprimés ; Mythos : 0 → 7
+     codes). **Reste, moisson complète** : le serveur ne rend que
+     20 tuiles (sur 403 et 42 740), l'appel Telefunc des pages suivantes
+     répond 400, `?page=2` ne rend rien ; à rechercher (skill
+     `source-research`) avant toute nouvelle Extract Mythos, qui
+     réécrirait un ledger partiel ;
    - liste des cartes carddass.fr de Bleach (`bleachscb/parse/
 carddassFr.ts`, copie Wayback dans `curated/`) : 80 lignes, identiques ;
    - jeu de cartes Naruto 2026 (`narutocardgame/`) : narutotcgcards, liste

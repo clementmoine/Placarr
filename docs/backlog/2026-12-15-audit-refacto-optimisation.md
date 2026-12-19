@@ -93,8 +93,23 @@ de chaque point est dans les sections plus bas.
    les liens de fournisseurs (`enrichMetadataProviderLinks`, ~27 ms),
    applique des règles d'enrichissement (contradiction de titre) qu'on
    ne garde pas en cache sans preuve qu'elles ne dépendent que de leurs
-   entrées. Reste : la recherche par `pg_trgm` (migration, accord du
-   propriétaire).
+   entrées. **Recherche par `pg_trgm` : prête, non appliquée** — correctif
+   [2026-12-19-recherche-pg-trgm.patch](2026-12-19-recherche-pg-trgm.patch)
+   (migration `20261219120000_item_search_trgm` : extension, un index
+   trigramme sur le texte replié de `Item` et un sur celui de `Metadata` ;
+   requête de `searchFolded.ts` réécrite en deux sous-requêtes par jeton,
+   seule forme qui prend les index). Vérifié le 19 décembre : sur une base
+   jetable (47 migrations appliquées, 30 000 objets synthétiques),
+   résultats identiques et recherche 3 à 8 fois plus rapide (sauf jeton de
+   deux caractères, un peu plus lent) ; sur la vraie base, en lecture
+   seule, résultats identiques pour sept recherches. **Pas commité** :
+   sans les index, la nouvelle forme est deux fois plus lente (42 → 90 ms
+   sur les 4 500 objets), et les conteneurs appliquent les migrations au
+   démarrage. À la taille actuelle, le gain attendu se compte en dizaines
+   de millisecondes. Pour l'appliquer : `git apply` du correctif, puis
+   `pnpm prisma migrate deploy` après un `pnpm db:backup`. Prisma ne
+   décrit pas ces index d'expression : retirer tout `DROP INDEX` de ces
+   deux index d'une future `prisma migrate dev`.
 7. **Sync Lorcana** : 23 documents en échec sur 85, fichiers de staging
    absents du disque.
 8. **Build Docker** : un build complet jamais prouvé, puis `pnpm build` à

@@ -474,6 +474,11 @@ seriesIndex.ts`), liste réelle (251 séries) et 15 pages de série :
    - libellés du filtre Type des sites \*cards.fr
      (`shared/tcgcards/parseCommonBacks.ts`), 23 pages de 15 sites :
      sortie identique ;
+   - dernières regex de balise de Myludo (meta), HowLongToBeat et Back
+     Market (script JSON), The Cover Project et CDandLP (`elementLines`),
+     fiche carte Fusion World (nœuds texte) : jeton, charge, 24 pages de
+     jeu, 8 recherches et 7 fiches réelles identiques ; HowLongToBeat sans
+     page réelle (défi client, même par le solveur) ;
    - liste des cartes carddass.fr de Bleach (`bleachscb/parse/
 carddassFr.ts`, copie Wayback dans `curated/`) : 80 lignes, identiques ;
    - jeu de cartes Naruto 2026 (`narutocardgame/`) : narutotcgcards, liste
@@ -631,13 +636,15 @@ relocateAliases.ts`, `narutocarddass/pipeline/index.ts` et
      `narutodatacarddass/pipeline/probeG8903.ts`,
      `naruto/shared/narutocardjp/parse.ts`, `narutoultra/sources/faces.ts`,
      `narutoranks/parse/catalogues.ts` ;
-   - autres sources (10), une seule regex restante
-     dans `myludo/fetch.ts` (meta), `howlongtobeat/fetch.ts` et
-     `backmarket/fetch.ts` (script JSON), `canalbd/fetch.ts` (h1),
-     `steam/fetch.ts`, `coverproject/search.ts` et `cdandlp/parse.ts`
-     (découpe sur `<br>`), `shared/bookshopStorefront.ts` (title),
-     `dragonball/dbsfw/parse/cardDetail.ts` et
-     `dragonball/dbscg/harvest/mastersFacts.ts` (texte de cellule).
+   - autres sources (2) : `canalbd/fetch.ts` et
+     `shared/bookshopStorefront.ts` (Furet du Nord…), deux lecteurs entiers
+     (recherche, titre, auteurs, attributs, prix), pas des restes d'une
+     regex comme écrit d'abord. Faits depuis (a4494e79) : Myludo,
+     HowLongToBeat, Back Market, The Cover Project, CDandLP, fiche carte
+     Fusion World. Hors du point : `steam/fetch.ts` (`supported_languages`
+     de l'API JSON) et `dragonball/dbscg/harvest/mastersFacts.ts` (texte des
+     cartes d'un dépôt JSON) nettoient des fragments HTML rangés dans du
+     JSON, pas des pages.
 
    **Site officiel Lorcana (`lorcana/lorcanatcg/scrape/officialSite.ts`),
    pas fait (19 décembre)** : disneylorcana.com est passé sous WordPress. Le

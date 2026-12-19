@@ -423,6 +423,8 @@ source, sous les tests existants.
      liste Coleka Disney du même fichier (`parseColekaListingHtml`, appelée
      seulement par son `main`) ne lit plus rien : plus de
      `product-title` sur la page ;
+   - article d'annonce Leclerc (`leclerc/ledgerSync.ts`, dates et seuil
+     d'une opération), 8 articles réels : sortie identique ;
 
    Pièges vus en route :
 

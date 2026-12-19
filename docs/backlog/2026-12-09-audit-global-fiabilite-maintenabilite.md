@@ -433,6 +433,13 @@ seriesIndex.ts`), liste réelle (251 séries) et 15 pages de série :
    - feuilles Simey (`pokemon/live/foil/simeySheet.ts`), deux dépôts
      réels : identiques ; `pageStylesheets` (index.html) par Cheerio,
      `cardLayers` reste une lecture du source `Card.svelte` (pas du HTML) ;
+   - fiches Lorcana de Play-In (`playin/tcgCards.ts`), 4 recherches et
+     20 fiches : l'édition venait du premier « … Chapitre N » du texte,
+     scripts compris (menu « Booster Hyperia City Chapitre 14 » du JSON,
+     « Premier Chapitre » d'une autre édition) : 10 éditions fausses, la
+     carte ne correspondait plus à son printKey. Elle vient de l'option
+     choisie du sélecteur d'édition ; prix lus dans le texte visible
+     (2 faux prix « neuf » tirés du JSON retirés) ;
    - liste des cartes carddass.fr de Bleach (`bleachscb/parse/
 carddassFr.ts`, copie Wayback dans `curated/`) : 80 lignes, identiques ;
    - jeu de cartes Naruto 2026 (`narutocardgame/`) : narutotcgcards, liste

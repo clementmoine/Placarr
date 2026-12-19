@@ -1,4 +1,8 @@
 import { describe, expect, it } from "vitest";
+import {
+  surugaUsedPriceYen,
+  surugaYenAmount,
+} from "@/providers/naruto/shared/surugaSearchPage";
 import { narutoDiskCardId } from "../identity";
 import {
   avalonFullImageUrl,
@@ -29,8 +33,6 @@ import {
   parseSurugaCarddassSearchHtml,
   parseSurugaProductDetailHtml,
   parseSurugaCarddassCharacterName,
-  parseSurugaUsedPriceYen,
-  parseSurugaYenAmount,
   surugaCarddassFaceUrl,
   surugaPrintedToDiskId,
 } from "./marketplace";
@@ -582,17 +584,17 @@ const ledger_parseSurugaCarddass = readNarutoCarddassSyncedSource(
     });
   });
 
-  describe("parseSurugaYenAmount", () => {
+  describe("surugaYenAmount", () => {
     it("prefers 税込 when both bare and tax-in are shown", () => {
-      expect(parseSurugaYenAmount("40円(税込44円)")).toBe(44);
-      expect(parseSurugaYenAmount("中古 2,180円 (税込)")).toBe(2180);
+      expect(surugaYenAmount("40円(税込44円)")).toBe(44);
+      expect(surugaYenAmount("中古 2,180円 (税込)")).toBe(2180);
     });
   });
 
-  describe("parseSurugaUsedPriceYen", () => {
+  describe("surugaUsedPriceYen", () => {
     it("reads 中古 price-buy on a product page", () => {
       expect(
-        parseSurugaUsedPriceYen(`
+        surugaUsedPriceYen(`
           <div class="item-price">
             <div class="mgnB0 d-block" data-label="中古">
               <span class="price-buy">980円 (税込)</span>

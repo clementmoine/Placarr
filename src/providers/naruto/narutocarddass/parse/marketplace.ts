@@ -2,11 +2,13 @@
  * Naruto Carddass marketplace parsers.
  */
 
+import { load } from "cheerio";
 import { mintNarutoPrintKey, narutoDiskCardId } from "../identity";
 import {
-  parseSurugaUsedPriceYen,
-  parseSurugaYenAmount,
-} from "@/providers/naruto/shared/surugaYenPrices";
+  surugaProductTiles,
+  surugaScriptItems,
+  surugaUsedPriceYen,
+} from "@/providers/naruto/shared/surugaSearchPage";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,11 +20,6 @@ import {
 } from "@/lib/text/html";
 
 const universe = readNarutoCarddassSyncedSource("cardcheckbox-jp.json");
-
-export {
-  parseSurugaYenAmount,
-  parseSurugaUsedPriceYen,
-} from "@/providers/naruto/shared/surugaYenPrices";
 
 // ─── shared helpers ─────────────────────────────────────────────────────
 
@@ -589,7 +586,7 @@ const LISTINGS_TSV = path.join(
 );
 
 const PRODUCT_HREF =
-  /href="https:\/\/www\.suruga-ya\.jp\/product\/detail\/([A-Za-z0-9]+)"/gi;
+  /^https:\/\/www\.suruga-ya\.jp\/product\/detail\/([A-Za-z0-9]+)$/i;
 
 const PRINTED_RE =
   /(PR[-]?忍|PR[-]?術|PR[-]?作|PR[-]?依|PR[-]?騎|OP忍|COIN|[忍術作依騎])-(\d{1,4})(?:-([A-Za-z0-9]+))?/;
@@ -677,57 +674,35 @@ export function surugaPrintedToDiskId(printed: string): string | null {
   return narutoDiskCardId(folded);
 }
 
-const DOM_ITEM_RE =
-  /<a[^>]*href="[^"]*\/product\/detail\/([A-Za-z0-9]+)[^"]*"[^>]*>[\s\S]*?<h3 class="product-name">([^<]+)<\/h3>/gi;
-
-const surugaCarddass_ITEM_RE =
-  /item_id:\s*(?:common\.htmlDecode\(\s*)?['"]([A-Za-z0-9]+)['"]\s*\)?\s*,\s*item_name:\s*(?:common\.htmlDecode\(\s*)?['"]([^'"]+)['"]/gi;
-
 export function parseSurugaCarddassSearchHtml(
   html: string,
 ): SurugaCarddassListing[] {
   const seen = new Set<string>();
   const out: SurugaCarddassListing[] = [];
-
-  DOM_ITEM_RE.lastIndex = 0;
-  let m: RegExpExecArray | null;
-  while ((m = DOM_ITEM_RE.exec(html))) {
-    const id = m[1]!.toUpperCase();
+  // Tuiles d'abord, puis le script d'analytique (mêmes produits, ordre gardé).
+  for (const item of [
+    ...surugaProductTiles(html),
+    ...surugaScriptItems(html),
+  ]) {
+    const id = item.id.toUpperCase();
     if (seen.has(id)) continue;
-    const title = decodeSurugaHtmlEntities(m[2]!);
-    const printed = parseSurugaCarddassPrinted(title);
-    if (!printed || DATA_CARDDASS_RE.test(title)) continue;
-    seen.add(id);
-    const slice = html.slice(m.index, m.index + 800);
-    const priceYen = parseSurugaYenAmount(slice);
-    out.push({
-      id,
-      printed,
-      ...(priceYen != null ? { priceYen } : {}),
-    });
-  }
-
-  surugaCarddass_ITEM_RE.lastIndex = 0;
-  while ((m = surugaCarddass_ITEM_RE.exec(html))) {
-    const id = m[1]!.toUpperCase();
-    if (seen.has(id)) continue;
-    const title = decodeSurugaHtmlEntities(m[2]!);
-    const printed = parseSurugaCarddassPrinted(title);
-    if (!printed || DATA_CARDDASS_RE.test(title)) continue;
+    const printed = parseSurugaCarddassPrinted(item.title);
+    if (!printed || DATA_CARDDASS_RE.test(item.title)) continue;
     seen.add(id);
     out.push({ id, printed });
   }
-
-  PRODUCT_HREF.lastIndex = 0;
-  while ((m = PRODUCT_HREF.exec(html))) {
-    const id = m[1]!.toUpperCase();
-    if (seen.has(id)) continue;
-    const slice = html.slice(m.index, m.index + 2500);
-    const printed = parseSurugaCarddassPrinted(slice);
-    if (isDataCarddassSlice(slice, printed) || !printed) continue;
+  // Liens de fiche hors tuile (listes collées, anciennes pages) : le numéro
+  // se lit dans le texte du lien.
+  const $ = load(html);
+  $("a[href]").each((_, a) => {
+    const id = PRODUCT_HREF.exec($(a).attr("href") ?? "")?.[1]?.toUpperCase();
+    if (!id || seen.has(id)) return;
+    const text = $(a).text();
+    const printed = parseSurugaCarddassPrinted(text);
+    if (isDataCarddassSlice(text, printed) || !printed) return;
     seen.add(id);
     out.push({ id, printed });
-  }
+  });
   return out;
 }
 
@@ -745,7 +720,7 @@ export function parseSurugaProductDetailHtml(
   if (!printed) return null;
   if (isDataCarddassSlice(html, printed)) return null;
   if (/^NM-|^DN-/i.test(printed)) return null;
-  const priceYen = parseSurugaUsedPriceYen(html);
+  const priceYen = surugaUsedPriceYen(html);
   return {
     id: productId.toUpperCase(),
     printed,

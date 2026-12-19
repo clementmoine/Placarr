@@ -38,11 +38,12 @@ import { parseSurugaDataCarddassListingsTsv } from "../parse/catalogues";
       );
       const tsvPath = path.join(tmp, "listings.tsv");
       writeFileSync(tsvPath, "# productId\tprinted\n", "utf8");
-      const html = `
+      // Un <tr> hors <table> disparaît au parseur HTML5 : la page réelle l'y met.
+      const html = `<table>
         <tr class="listap">
           <td><input type="hidden" name="shinaban" value="GL344283"></td>
           <td><h3 class="product-name">NF-151[N]：うずまきナルト(疾風伝)</h3></td>
-        </tr>
+        </tr></table>
       `;
       const report = mergeSurugaHtmlIntoListingsTsv(html, tsvPath);
       expect(report.added).toBe(1);

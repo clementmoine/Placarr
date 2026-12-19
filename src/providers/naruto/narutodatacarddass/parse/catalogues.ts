@@ -6,6 +6,12 @@
  * parseSurugaDataCarddass.
  */
 
+import {
+  surugaDataInfoItems,
+  surugaKaitoriRows,
+  surugaProductTiles,
+  surugaScriptItems,
+} from "@/providers/naruto/shared/surugaSearchPage";
 import { readFileSync } from "node:fs";
 
 import { narutoDataCarddassSourcePath } from "../pack";
@@ -631,23 +637,6 @@ const LISTINGS_TSV = narutoDataCarddassSourcePath(
   "suruga-ya-data-carddass-listings.tsv",
 );
 
-const ITEM_RE =
-  /item_id:\s*(?:common\.htmlDecode\(\s*)?['"]([A-Za-z0-9]+)['"]\s*\)?\s*,\s*item_name:\s*(?:common\.htmlDecode\(\s*)?['"]([^'"]+)['"]/gi;
-
-/** Legacy EN category tiles: `data-info="{&quot;id&quot;:&quot;G…&quot;,&quot;name&quot;:&quot;NM - 031: …&quot;…}"`. */
-const DATA_INFO_RE = /data-info="(\{[^"]+\})"/gi;
-
-/** Modern DOM tiles on suruga-ya.jp: `<h3 class="product-name">...</h3>` */
-const DOM_ITEM_RE =
-  /<div class="item_detail">[\s\S]*?<a[^>]*href="[^"]*\/product\/detail\/([A-Za-z0-9]+)[^"]*"[^>]*>[\s\S]*?<h3 class="product-name">([^<]+)<\/h3>/gi;
-
-/**
- * Kaitori (`/kaitori/search_buy`) rows — shinaban + product-name h3.
- * Broader shelf than used-stock search (≈1100 vs ≈600 SKUs).
- */
-const KAITORI_ITEM_RE =
-  /name="shinaban"\s+value="([A-Za-z0-9]+)"[\s\S]*?<h3 class="product-name">([^<]+)<\/h3>/gi;
-
 /** Boutique titles may space the hyphen (`NM - 031`, `DN - 035 T`). Handles fullwidth letters. */
 const PRINTED_IN_TITLE =
   /(?:[\b\s]|^)((?:NFP|NFM|NFC|NFF|NXPF|NX-CAM|NXCAM|NX-MAC|VJCF|NXP|DNP|DMP|CAN|DN|DT|NM|NC|NF|NX|ＮＦM|ＮＦF|ＮＦP|ＮＦ|ＮＭ|ＤＮ)\s*-?\s*\d+\s*[A-Za-z]?)(?:[\b\s：:\[\]]|$)/i;
@@ -721,28 +710,12 @@ export function parseSurugaDataCarddassCategoryHtml(
 ): SurugaDataCarddassListing[] {
   const seen = new Set<string>();
   const out: SurugaDataCarddassListing[] = [];
-  DOM_ITEM_RE.lastIndex = 0;
-  let match: RegExpExecArray | null;
-  while ((match = DOM_ITEM_RE.exec(html))) {
-    pushListing(out, seen, match[1]!, match[2]!);
-  }
-  ITEM_RE.lastIndex = 0;
-  while ((match = ITEM_RE.exec(html))) {
-    pushListing(out, seen, match[1]!, match[2]!);
-  }
-  DATA_INFO_RE.lastIndex = 0;
-  while ((match = DATA_INFO_RE.exec(html))) {
-    let payload: { id?: string; name?: string };
-    try {
-      payload = JSON.parse(decodeHtmlEntities(match[1]!)) as {
-        id?: string;
-        name?: string;
-      };
-    } catch {
-      continue;
-    }
-    if (!payload.id || !payload.name) continue;
-    pushListing(out, seen, payload.id, payload.name);
+  for (const item of [
+    ...surugaProductTiles(html),
+    ...surugaScriptItems(html),
+    ...surugaDataInfoItems(html),
+  ]) {
+    pushListing(out, seen, item.id, item.title);
   }
   return out;
 }
@@ -753,10 +726,8 @@ export function parseSurugaDataCarddassKaitoriHtml(
 ): SurugaDataCarddassListing[] {
   const seen = new Set<string>();
   const out: SurugaDataCarddassListing[] = [];
-  KAITORI_ITEM_RE.lastIndex = 0;
-  let match: RegExpExecArray | null;
-  while ((match = KAITORI_ITEM_RE.exec(html))) {
-    pushListing(out, seen, match[1]!, match[2]!);
+  for (const item of surugaKaitoriRows(html)) {
+    pushListing(out, seen, item.id, item.title);
   }
   return out;
 }

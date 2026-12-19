@@ -212,7 +212,7 @@ source, sous les tests existants.
    Carddass), les **listes officielles Dragon Ball Masters et Fusion
    World**, **Booknode** (réparé), **Paninimania**, **galeries et checklists TCDB de Leclerc**,
    la **liste carddass.fr de Bleach**, **narutotcgcards**, **nindodb**,
-   **narutocardguide** et **Narutopia**.
+   **narutocardguide**, **Narutopia** et **Suruga-ya** (Naruto).
    Méthode
    retenue :
 
@@ -503,14 +503,19 @@ carddassFr.ts`, copie Wayback dans `curated/`) : 80 lignes, identiques ;
    propriétaire plutôt que migré. Il reste dans l'historique git si une
    lecture des fiches carte devient utile.
 
-   **Suruga-ya (Naruto Carddass, 疾風伝, Data Carddass), pas fait
-   (19 décembre)** : trois lecteurs presque identiques
-   (`narutocarddass/parse/marketplace.ts`, `narutoshippuden/parse/
-suruga.ts`, `narutodatacarddass/parse/catalogues.ts`, plus
-   `naruto/shared/surugaYenPrices.ts`) à réunir en un lecteur partagé.
-   Le site est derrière Cloudflare : Byparr ne tournait pas en local et le
-   défi ne passe pas dans le navigateur intégré. À reprendre avec Byparr
-   (`recheck`).
+   **Suruga-ya (Naruto Carddass, 疾風伝, Data Carddass), fait le
+   19 décembre** par le solveur local (`127.0.0.1:8192`, compatible
+   FlareSolverr). Les trois copies passent par un lecteur partagé
+   (`naruto/shared/surugaSearchPage.ts`). 23 vraies pages : 疾風伝,
+   catégorie Data Carddass et prix d'occasion identiques. **Deux
+   rattachements faux corrigés** : en recherche Carddass, 9 cartes sur 23
+   recevaient le titre d'une autre tuile (un lien de fiche sans titre
+   faisait partir la regex trop tôt) ; en rachat Data Carddass, le second
+   champ `shinaban` (panier) décalait chaque titre d'une ligne et en
+   perdait une. Les listes déjà enregistrées (`suruga-ya-*-listings.tsv`)
+   ont les bons couples pour les identifiants vérifiés : le défaut aurait
+   touché les prochaines moissons. Le prix lu dans les tuiles Carddass,
+   jamais rempli, est retiré.
 
    **Faux positifs du relevé (Naruto)** : `narutokayou/pipeline/
 relocateAliases.ts`, `narutocarddass/pipeline/index.ts` et

@@ -6,6 +6,7 @@
  * candidate `art.carddas.*` ; `print_assets` cite l'instantané. Le pack
  * Carddass ne les installe plus (familles shi/mju/msa = 疾風伝).
  */
+import { imageExtFromBytes } from "@/lib/media/imageBytes";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
@@ -34,13 +35,6 @@ export function loadCarddasJpMakuFaces(
     faces?: CarddasJpMakuFace[];
   }>(file);
   return raw.faces ?? [];
-}
-
-function imageExt(buf: Buffer): string | null {
-  if (buf.subarray(0, 3).toString("ascii") === "GIF") return ".gif";
-  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return ".jpg";
-  if (buf.subarray(1, 4).toString("ascii") === "PNG") return ".png";
-  return null;
 }
 
 async function fetchWaybackImage(url: string): Promise<Buffer | null> {
@@ -103,12 +97,12 @@ export async function installCarddasJpMakuFaces(
     let buf: Buffer | null = existsSync(cached) ? readFileSync(cached) : null;
     if (!buf && !opts.offline) {
       buf = await fetchImage(waybackRawUrl(face.timestamp, face.url));
-      if (buf && imageExt(buf)) {
+      if (buf && imageExtFromBytes(buf, { gif: true })) {
         mkdirSync(staging, { recursive: true });
         writeFileSync(cached, buf);
       }
     }
-    const ext = buf ? imageExt(buf) : null;
+    const ext = buf ? imageExtFromBytes(buf, { gif: true }) : null;
     if (!buf || !ext) {
       failed.push(`${diskId}:missing`);
       continue;

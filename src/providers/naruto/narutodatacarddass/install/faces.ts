@@ -2,6 +2,8 @@
  * Data Carddass host face installers — shared magic/write helpers + Fril,
  * eBay, Chitoroshop, TV Tokyo, Mercari, Suruga, reconstructed.
  */
+import { imageExtFromBytes } from "@/lib/media/imageBytes";
+import { writeHostArt } from "@/providers/shared/cardCatalogue/faceFiles";
 import {
   copyFileSync,
   existsSync,
@@ -132,50 +134,6 @@ function promoteDataCarddassStaging(input: {
 
 // ─── shared helpers ────────────────────────────────────────────────────────
 
-function extFromMagic(buf: Buffer, allowGif = false): string {
-  if (
-    buf.length >= 3 &&
-    buf[0] === 0xff &&
-    buf[1] === 0xd8 &&
-    buf[2] === 0xff
-  ) {
-    return ".jpg";
-  }
-  if (buf.length >= 8 && buf.subarray(1, 4).toString("ascii") === "PNG") {
-    return ".png";
-  }
-  if (buf.length >= 12 && buf.subarray(8, 12).toString("ascii") === "WEBP") {
-    return ".webp";
-  }
-  if (
-    allowGif &&
-    buf.length >= 6 &&
-    buf.subarray(0, 3).toString("ascii") === "GIF"
-  ) {
-    return ".gif";
-  }
-  return ".bin";
-}
-
-function writeHostArt(
-  cardDir: string,
-  host: string,
-  buf: Buffer,
-  allowGif = false,
-): string {
-  const ext = extFromMagic(buf, allowGif);
-  const destName = `art.${host}${ext === ".bin" ? ".bin" : ext}`;
-  const re = new RegExp(`^art\\.${host}\\.`, "i");
-  mkdirSync(cardDir, { recursive: true });
-  for (const name of readdirSync(cardDir)) {
-    if (re.test(name) && name !== destName) {
-      unlinkSync(path.join(cardDir, name));
-    }
-  }
-  writeFileSync(path.join(cardDir, destName), buf);
-  return destName;
-}
-
 async function downloadHostImage(
   url: string,
   opts: {
@@ -193,7 +151,7 @@ async function downloadHostImage(
       validateStatus: (status) => status === 200,
     });
     const buf = Buffer.from(res.data as ArrayBuffer);
-    if (extFromMagic(buf, opts.allowGif) === ".bin") return null;
+    if (!imageExtFromBytes(buf, { gif: opts.allowGif })) return null;
     return buf.byteLength >= opts.minBytes ? buf : null;
   } catch {
     return null;
@@ -430,7 +388,7 @@ export async function installDataCarddassChitoroshopFaces(
       failed.push(key);
       continue;
     }
-    const stagingName = `${parsed.set}-${parsed.number}${extFromMagic(buf)}`;
+    const stagingName = `${parsed.set}-${parsed.number}${imageExtFromBytes(buf) ?? ".bin"}`;
     writeFileSync(path.join(staging, stagingName), buf);
     const art = writeHostArt(cardDir, "chitoroshop", buf);
     assets.push({ printKey, lang: LANG, art, sourceUrl: row.url });
@@ -512,9 +470,9 @@ export async function installDataCarddassTvTokyoFaces(
       failed.push(key);
       continue;
     }
-    const stagingName = `${parsed.set}-${parsed.number}${extFromMagic(buf, true)}`;
+    const stagingName = `${parsed.set}-${parsed.number}${imageExtFromBytes(buf, { gif: true }) ?? ".bin"}`;
     writeFileSync(path.join(staging, stagingName), buf);
-    const art = writeHostArt(cardDir, "tvtokyo", buf, true);
+    const art = writeHostArt(cardDir, "tvtokyo", buf, { gif: true });
     assets.push({ printKey, lang: LANG, art, sourceUrl: row.url });
     written.push(key);
   }
@@ -612,7 +570,7 @@ export async function installDataCarddassMercariFaces(
     if (cropMatte) {
       buf = await cropStudioMatte(buf);
     }
-    const stageName = `${parsed.set}-${parsed.number}${extFromMagic(buf)}`;
+    const stageName = `${parsed.set}-${parsed.number}${imageExtFromBytes(buf) ?? ".bin"}`;
     writeFileSync(path.join(staging, stageName), buf);
     const art = writeHostArt(cardDir, "mercari", buf);
     assets.push({

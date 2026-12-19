@@ -588,6 +588,11 @@ carddassFr.ts`, copie Wayback dans `curated/`) : 80 lignes, identiques ;
      listes officielles DN, NM, NF et NX (43 pages du staging, 1 405
      cartes) et relevé du blog nao-yoshi (4 articles par le solveur, 746
      lignes) : identiques, ordre compris.
+   - prix narutocardgame.gg (`naruto/shared/gg/ggArchiveHarvest.ts`),
+     **source réparée** : vides depuis le 17 décembre, le site ayant
+     déplacé ses tables vers `/prices/<jeu>` (liens `/<jeu>/cards/…`,
+     pages de 100). Lus maintenant avec la pagination : 100 cartes par
+     page, 49 sur 49 pour Mythos, numéro lu pour 92 à 100 % des lignes.
 
    **Faux positifs du relevé (Naruto)** : `narutokayou/pipeline/
 relocateAliases.ts`, `narutocarddass/pipeline/index.ts` et
@@ -619,11 +624,11 @@ relocateAliases.ts`, `narutocarddass/pipeline/index.ts` et
    21 fichiers lisent encore du HTML par regex (20 après le report du
    site officiel Lorcana, ci-dessous).
 
-   - part Naruto (6 ; `arcadeGameCards.ts` et
-     `narutodatacarddass/parse/catalogues.ts` faits depuis) :
+   - part Naruto (5 ; `arcadeGameCards.ts`,
+     `narutodatacarddass/parse/catalogues.ts` et `ggArchiveHarvest.ts`
+     faits depuis) :
      `narutocarddass/parse/catalogues.ts` (lecteurs Nikita),
      `narutodatacarddass/pipeline/probeG8903.ts`,
-     `naruto/shared/gg/ggArchiveHarvest.ts`,
      `naruto/shared/narutocardjp/parse.ts`, `narutoultra/sources/faces.ts`,
      `narutoranks/parse/catalogues.ts` ;
    - autres sources (10), une seule regex restante

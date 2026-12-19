@@ -425,6 +425,9 @@ source, sous les tests existants.
      `product-title` sur la page ;
    - article d'annonce Leclerc (`leclerc/ledgerSync.ts`, dates et seuil
      d'une opération), 8 articles réels : sortie identique ;
+   - index des séries Pokécardex (`pokemon/tcgdex/scrape/pokecardex/
+seriesIndex.ts`), liste réelle (251 séries) et 15 pages de série :
+     sortie identique ;
 
    Pièges vus en route :
 

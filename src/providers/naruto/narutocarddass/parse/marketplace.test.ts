@@ -344,6 +344,25 @@ const ledger_parseSurugaCarddass = readNarutoCarddassSyncedSource(
         },
       ]);
     });
+
+    it("chaque annonce garde son propre lien, même doublé dans la tuile", () => {
+      // La page met deux liens par tuile (image et titre) : apparier les
+      // annonces au n-ième lien de la page les décalait toutes.
+      const tile = (hash: string, id: string, ref: string) => `
+        <div class="item"><a href="https://item.fril.jp/${hash}" class="link_search_image"
+          data-rat-itemid="1/${id}" data-rat-item_name="NARUTO カードゲーム ${ref}" data-rat-price="500">
+          <img data-original="https://img.fril.jp/img/${id}/m/x.jpg"></a>
+        <a href="https://item.fril.jp/${hash}">titre</a></div>`;
+      const html =
+        tile("a".repeat(32), "111", "忍-10") +
+        tile("b".repeat(32), "222", "忍-11");
+      expect(
+        parseFrilSearch(html).items.map((i) => [i.listingId, i.itemUrl]),
+      ).toEqual([
+        ["111", `https://item.fril.jp/${"a".repeat(32)}`],
+        ["222", `https://item.fril.jp/${"b".repeat(32)}`],
+      ]);
+    });
   });
 
   describe("frilLargeImage / frilSearchUrl", () => {

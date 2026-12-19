@@ -389,7 +389,28 @@ _GlobalReducedMotionSetting` (`SwSecret.frag:111`), un nom que rien n'écrit
     le menu entier étant une seule scène : l'accélération y est bornée par la
     durée de la scène, pas absente. L'instance
     (`level1`, objet `GameManager`, active, gardée entre les scènes) porte
-    `0 → 0`, `1 → 0,5`, `2 → 1` et une vitesse de 1 au départ. Non vu : un client en marche, l'APK.
+    `0 → 0`, `1 → 0,5`, `2 → 1` et une vitesse de 1 au départ. Non vu : un client en marche.
+  - **Revérifié le 2026-12-18, macOS et Android 1.45.1.** Aucun facteur caché :
+    - **macOS** (`TPCI.RainierClient.dll`, IL relu) : `HolofoilAnimManager`
+      n'a pas d'autre écriture du temps que `Awake` et `Update`.
+      `SetCurrentSpeedForFoilSetting` ne fait que `Max(0, table[option])` et
+      désactive le composant sur `OFF`.
+    - **Shaders et matériaux** : aucun shader ne déclare
+      `_GlobalHolofoilAnimTime` dans ses propriétés (`m_PropInfo`), aucun
+      matériau ne le sauve (`m_SavedProperties`). `_CustomSpeedMultiplier`
+      (`Cosmos`, `AceFoil`) et `_Test_Speed` (`Cosmos`) sont des restes
+      qu'aucun fragment 1.45.1 ne lit.
+    - **Moteur** : pipeline intégré (ni URP ni HDRP), donc `_Time` est posé
+      par Unity seul.
+    - **Android** : APK 1.45.1 (versionCode 1340455) tiré du téléphone par
+      `adb` et rangé dans `data/pokemon/staging/apks/`. `libil2cpp.so`
+      compile `Update` (`0x4a9d838`) en
+      `fmodf(cumul + Time.deltaTime × vitesse, 800)` puis `SetGlobalFloat`.
+      Les seuls appels à `Shader.SetGlobalFloatImpl` sont `Awake` et `Update`,
+      et l'APK ne relie aucun `SetGlobalVector`. `global-metadata.dat` n'a pas
+      de littéral `_Time` ni `_GlobalReducedMotionSetting`.
+    - **Bilan** : le code client donne la même loi que notre moteur. Reste à
+      voir un client en marche.
   - **Échantillonneurs numérotés** (`_Sampler5779`…) : leur nom change à chaque
     version du client, qui ne leur donne ni propriété, ni texture. Plus aucun
     n'est cité ni lié dans le pack : le fragment n'en lit qu'un point (une

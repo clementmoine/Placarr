@@ -192,10 +192,75 @@ describe("Booknode provider", () => {
     ]);
   });
 
+  it("lit les prix des liens d'achat relatifs de la fiche actuelle (2026-12-19)", () => {
+    const html = `
+      <div class="main-bloc-right hidden-xs row-buylinks">
+        <h4>Achat Neuf</h4>
+        <a target="_blank" href="/modules/buylink_redirect.php?idstore=2&amp;idbook=849&amp;state=1&amp;context=bookpage" class="buylink amazon" data-state="new" data-hasprice="1">
+          <span class="price">7.48 €</span> <span class="brand"><small class="text-one-line">Amazon </small></span>
+        </a>
+        <h4>Achat Occasion</h4>
+        <a target="_blank" href="/modules/buylink_redirect.php?idstore=5&amp;idbook=849&amp;state=0&amp;context=bookpage" class="buylink rakuten" data-state="old" data-hasprice="1">
+          <span class="price">2,10 €</span> <span class="brand"><small class="text-one-line">Rakuten </small></span>
+        </a>
+        <a target="_blank" href="/modules/buylink_redirect.php?idstore=9&amp;idbook=849&amp;state=-1&amp;context=bookpage" class="buylink" data-hasprice="0">
+          <span class="brand">Voir les prix</span>
+        </a>
+      </div>`;
+    expect(parseBooknodePriceOffers(html)).toEqual([
+      {
+        retailer: "Rakuten",
+        priceCents: 210,
+        condition: "used",
+        url: "https://booknode.com/modules/buylink_redirect.php?idstore=5&idbook=849&state=0&context=bookpage",
+      },
+      {
+        retailer: "Amazon",
+        priceCents: 748,
+        condition: "new",
+        url: "https://booknode.com/modules/buylink_redirect.php?idstore=2&idbook=849&state=1&context=bookpage",
+      },
+    ]);
+  });
+
+  it("lit la recherche rapide JSON et écarte les pages d'aide", () => {
+    const json = JSON.stringify({
+      search: "le petit prince",
+      book: [
+        {
+          idbook: 849,
+          name: "Le Petit Prince",
+          href: "https://booknode.com/le_petit_prince_0849",
+          authors: [{ nom: "Antoine De Saint-Exupéry" }],
+        },
+        {
+          idbook: 123470,
+          name: "Le Petit Prince",
+          href: "https://booknode.com/le_petit_prince_0123470",
+        },
+      ],
+    });
+    expect(parseBooknodeSearchCandidates(json)).toEqual([
+      {
+        title: "Le Petit Prince",
+        url: "https://booknode.com/le_petit_prince_0849",
+      },
+      {
+        title: "Le Petit Prince",
+        url: "https://booknode.com/le_petit_prince_0123470",
+      },
+    ]);
+    expect(
+      parseBooknodeSearchCandidates(
+        `<a href="https://booknode.com/aide/route_1">Introduction à Booknode</a>`,
+      ),
+    ).toEqual([]);
+  });
+
   it("parcourt la recherche par nom et retient le numero exact demande", async () => {
     const bookPageGets: string[] = [];
     mockedGet.mockImplementation(async (url: string) => {
-      if (url.includes("/search?")) {
+      if (url.includes("/qsearch/ajax_quicksearch.php?")) {
         return {
           status: 200,
           data: `
@@ -233,7 +298,7 @@ describe("Booknode provider", () => {
   it("ne charge qu'une fiche meme quand plusieurs titres SearchYield sont alignes", async () => {
     const bookPageGets: string[] = [];
     mockedGet.mockImplementation(async (url: string) => {
-      if (url.includes("/search?")) {
+      if (url.includes("/qsearch/ajax_quicksearch.php?")) {
         return {
           status: 200,
           data: `
@@ -312,7 +377,7 @@ describe("Booknode provider", () => {
       },
     ]);
     mockedGet.mockImplementation(async (url: string) => {
-      if (url.includes("/search?")) {
+      if (url.includes("/qsearch/ajax_quicksearch.php?")) {
         throw new Error(`Should not fetch search: ${url}`);
       }
       if (url.includes("/covers")) {
@@ -338,7 +403,7 @@ describe("Booknode provider", () => {
 
   it("promotes SearchYield after a live search GET", async () => {
     mockedGet.mockImplementation(async (url: string) => {
-      if (url.includes("/search?")) {
+      if (url.includes("/qsearch/ajax_quicksearch.php?")) {
         return {
           status: 200,
           data: `
@@ -364,7 +429,7 @@ describe("Booknode provider", () => {
 
     await fetchBooknodeMetadata("Tintin au Tibet");
     expect(promoteBooknodeSearchEvidence).toHaveBeenCalledWith(
-      "https://booknode.com/search?q=Tintin%20au%20Tibet",
+      "https://booknode.com/qsearch/ajax_quicksearch.php?search=Tintin%20au%20Tibet",
       expect.arrayContaining([
         expect.objectContaining({
           title: "Tintin au Tibet",
@@ -411,7 +476,7 @@ describe("Booknode provider", () => {
   it("ne relance pas la recherche sous d'autres graphies quand le site a répondu", async () => {
     const searches: string[] = [];
     mockedGet.mockImplementation(async (url: string) => {
-      if (url.includes("/search?")) {
+      if (url.includes("/qsearch/ajax_quicksearch.php?")) {
         searches.push(url);
         return {
           status: 200,
@@ -425,7 +490,7 @@ describe("Booknode provider", () => {
       fetchBooknodeMetadata("Super Picsou Geant n°179"),
     ).resolves.toBeNull();
     expect(searches).toEqual([
-      "https://booknode.com/search?q=Super%20Picsou%20Geant%20n%C2%B0179",
+      "https://booknode.com/qsearch/ajax_quicksearch.php?search=Super%20Picsou%20Geant%20n%C2%B0179",
     ]);
   });
 

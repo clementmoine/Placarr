@@ -110,8 +110,14 @@ const SOURCES: Source[] = [
     id: "booknode",
     read: booknode.booknodeSearchEvidence.read,
     promote: booknode.booknodeSearchEvidence.promote,
-    accepted: ["https://booknode.com/search?q=x", "/search?q=x"],
-    refused: ["https://booknode.com/search?q=", "/search/?q=x"],
+    accepted: [
+      "https://booknode.com/qsearch/ajax_quicksearch.php?search=x",
+      "/qsearch/ajax_quicksearch.php?search=x",
+    ],
+    refused: [
+      "https://booknode.com/qsearch/ajax_quicksearch.php?search=",
+      "https://booknode.com/search?q=x",
+    ],
     row: { title: "", url: "/l" },
     badFields: [{ title: null }, { url: " " }],
   },

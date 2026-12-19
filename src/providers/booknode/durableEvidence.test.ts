@@ -29,7 +29,7 @@ describe("booknode durableEvidence", () => {
     ];
     getFreshProviderEvidence.mockResolvedValueOnce({
       providerId: "booknode",
-      url: "https://booknode.com/search?q=asterix",
+      url: "https://booknode.com/qsearch/ajax_quicksearch.php?search=asterix",
       kind: "search",
       yieldJson: hits,
       fetchedAt: new Date(),
@@ -37,17 +37,19 @@ describe("booknode durableEvidence", () => {
     });
 
     await expect(
-      booknodeSearchEvidence.read("https://booknode.com/search?q=asterix"),
+      booknodeSearchEvidence.read(
+        "https://booknode.com/qsearch/ajax_quicksearch.php?search=asterix",
+      ),
     ).resolves.toEqual(hits);
 
     putProviderEvidence.mockResolvedValueOnce(undefined);
     await booknodeSearchEvidence.promote(
-      "https://booknode.com/search?q=asterix",
+      "https://booknode.com/qsearch/ajax_quicksearch.php?search=asterix",
       hits,
     );
     expect(putProviderEvidence).toHaveBeenCalledWith({
       providerId: "booknode",
-      url: "https://booknode.com/search?q=asterix",
+      url: "https://booknode.com/qsearch/ajax_quicksearch.php?search=asterix",
       kind: "search",
       yieldJson: hits,
       ttlMs: 30 * 60 * 1000,

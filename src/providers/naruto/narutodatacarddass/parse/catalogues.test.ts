@@ -212,32 +212,33 @@ import {
     });
 
     it("lit une ligne Mission NM", () => {
-      const html = `
+      // Dans une <table> : un <td> isolé disparaît au parseur HTML5.
+      const html = `<table><tr>
         <td rowspan="5" bgcolor="#006DB8" class="s_font_wb" nowrap>NM-049</td>
         <td rowspan="3" bgcolor="#EEFFFF" nowrap><strong><a href="javascript:;">うちはイタチ</a></strong></td>
-      `;
+      </tr></table>`;
       expect(parseMissionCardlistHtml(html)).toEqual([
         { printed: "NM-049", nameJa: "うちはイタチ" },
       ]);
     });
 
     it("lit une ligne Formation NF sans tiret", () => {
-      const html = `
+      const html = `<table><tr>
         <td rowspan="4" nowrap="nowrap" class="cardNum s_font_b">NF141</td>
         <td rowspan="4" nowrap="nowrap" class="m_font_b"><a href="javascript:;">うちはイタチ<br>(疾風伝)</a></td>
-      `;
+      </tr></table>`;
       expect(parseFormationCardlistHtml(html)).toEqual([
         { printed: "NF-141", nameJa: "うちはイタチ" },
       ]);
     });
 
     it("lit une ligne Cross NX / NXP / NXpf", () => {
-      const html = `
+      const html = `<table><tr>
         <td rowspan="3" class="card_name_num">NX-002</td>
         <td nowrap="nowrap" class="card_name_num"><a href="javascript:;">うずまきナルト</a></td>
         <td rowspan="3" class="card_name_num">NXpf-001</td>
         <td nowrap="nowrap" class="card_name_num"><a href="javascript:;">うずまきナルト</a></td>
-      `;
+      </tr></table>`;
       expect(parseCrossCardlistHtml(html)).toEqual([
         { printed: "NX-002", nameJa: "うずまきナルト" },
         { printed: "NXPF-001", nameJa: "うずまきナルト" },
@@ -418,7 +419,7 @@ import {
 describe("parseBattleCardHtml", () => {
   // carddass.com/naruto/mission/cardlist/battle_card.shtml (Wayback 2016) :
   // le tableau DN est dans la page ; le CSV qu'elle propose n'est pas archivé.
-  const html = `
+  const html = `<table>
     <tr>
       <td align="center" nowrap="nowrap" bgcolor="#EEFFFF">DN-001T</td>
 
@@ -428,7 +429,7 @@ describe("parseBattleCardHtml", () => {
     <tr>
       <td align="center" nowrap="nowrap" bgcolor="#EEFFFF">DNP-003</td>
       <td align="left" nowrap="nowrap" bgcolor="#EEFFFF">うちはサスケ&amp;イタチ</td>
-    </tr>`;
+    </tr></table>`;
 
   it("reads printed numbers and names from the DN table", () => {
     expect(parseBattleCardHtml(html)).toEqual([

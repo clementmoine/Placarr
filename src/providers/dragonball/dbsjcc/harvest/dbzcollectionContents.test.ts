@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { normalizeDbzcDistributionChannel } from "./dbzcollectionContents";
+import {
+  mergeDbzcContentCards,
+  normalizeDbzcDistributionChannel,
+} from "./dbzcollectionContents";
 
 describe("normalizeDbzcDistributionChannel", () => {
   it("maps booster / shared / themed decks", () => {
@@ -37,5 +40,41 @@ describe("normalizeDbzcDistributionChannel", () => {
     expect(normalizeDbzcDistributionChannel("Deck résistence", "part5")).toBe(
       "deck:resistance:part5",
     );
+  });
+});
+
+describe("mergeDbzcContentCards", () => {
+  const row = (setCode: string, cardId: string, otherInfo: string) => ({
+    cardId,
+    setCode,
+    printed: null,
+    number: null,
+    printKey: null,
+    name: null,
+    rarity: null,
+    otherInfo,
+    channel: normalizeDbzcDistributionChannel(otherInfo, setCode),
+  });
+
+  it("replaces re-read sets and keeps the others", () => {
+    const merged = mergeDbzcContentCards(
+      [row("part1", "51", "Booster"), row("part2", "300", "Deck")],
+      [row("part1", "51", "Booster"), row("part1", "52", "Booster")],
+    );
+    expect(merged.cards.map((c) => `${c.setCode}:${c.cardId}`)).toEqual([
+      "part2:300",
+      "part1:51",
+      "part1:52",
+    ]);
+    expect(merged.otherInfoCounts).toEqual({ Deck: 1, Booster: 2 });
+    expect(merged.channelCounts).toEqual({
+      "deck:shared:part2": 1,
+      booster: 2,
+    });
+  });
+
+  it("keeps the whole ledger when nothing was re-read", () => {
+    const previous = [row("part1", "51", "Booster")];
+    expect(mergeDbzcContentCards(previous, []).cards).toEqual(previous);
   });
 });

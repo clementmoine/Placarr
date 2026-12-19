@@ -20,8 +20,8 @@ les nouvelles fonctions ensuite.
    World, Booknode (réparé), Paninimania, galeries et checklists TCDB, article d'annonce de Leclerc, index Pokécardex, feuilles Simey, fiches Lorcana de Play-In (réparées), liste carddass.fr de Bleach, narutotcgcards, nindodb, narutocardguide, Narutopia, Suruga-ya (Naruto), listes Bandai, Avalon, Fril et stop2shop faits les 18 et 19 décembre (fiche carte sans appelant retirée ;
    iCollect, GameTDB et le manifeste Fusion World sont du XML), 5
    fichiers à suivre (méthode, pièges et liste dans
-   l'audit, lot D, point 6 ; Nautiljon, Chasse aux livres, Chocobonplan et
-   dbzcollection (site refait)
+   l'audit, lot D, point 6 ; dbzcollection réécrit contre le nouveau
+   catalogue le 19 décembre ; Nautiljon, Chasse aux livres et Chocobonplan
    reportés, GameTDB (XML, pas du HTML) écarté, avec leur raison).
 2. ~~**Rôles des images de chaque source**~~ — fait le 10 décembre
    (vocabulaire `imageRole`, verrou ESLint, `pnpm images:audit`, étape du

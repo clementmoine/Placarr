@@ -1,23 +1,25 @@
 /**
- * Ledger des noms FR dbzcollection (champ « Nom » des fiches AJAX).
- * Certaines cartes n'ont pas de Nom (ex. Part 2 D-127) — absentes du ledger.
+ * Ledger des noms FR dbzcollection (champ « Nom » de chaque carte, lu sur
+ * la page série du catalogue). Certaines cartes n'ont pas de Nom (ex.
+ * Part 2 D-127) — absentes du ledger.
  */
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 
-import { fetchDbzcText } from "@/providers/dragonball/shared/dbzcollection/site";
+import {
+  DBZC_ORIGIN,
+  loadDbzcListingHtml,
+} from "@/providers/dragonball/shared/dbzcollection/site";
 import { packStagingDir } from "@/lib/packPaths";
 
 import { DBS_JCC_PACK_ID, dbsJccSyncedSourcePath } from "../pack";
 import {
-  dbzcCardInfoUrl,
-  dbzcSetListingUrl,
-  parseDbzcCardDetail,
+  dbzcSerieUrl,
   parseDbzcollectionListing,
 } from "../parse/dbzcollection";
+import { dbzcDetailForTile } from "./dbzcollectionArchive";
 import { parseDbsjccNumber } from "../printKey";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
-import { sleep } from "@/lib/async";
 
 export type DbzcollectionNameRow = {
   setCode: string;
@@ -83,29 +85,22 @@ export async function harvestDbzcollectionNames(opts?: {
 
   for (const set of loadSets()) {
     if (want && !want.has(set.setCode)) continue;
-    const listingUrl = dbzcSetListingUrl(set.ids);
-    const html = await fetchDbzcText(listingUrl, { minLength: 400 });
+    // `listing_<set>.html` = capture du site 2v2 : gardée telle quelle.
+    const html = await loadDbzcListingHtml({
+      listingUrl: dbzcSerieUrl(set.ids),
+      dest: path.join(
+        packStagingDir(DBS_JCC_PACK_ID),
+        "dbzcollection-names",
+        `serie_${set.setCode}.html`,
+      ),
+      force: true,
+      delayMs,
+    });
     if (!html) continue;
-    // Keep a staging copy for resume / offline re-parse.
-    const listingDest = path.join(
-      packStagingDir(DBS_JCC_PACK_ID),
-      "dbzcollection-names",
-      `listing_${set.setCode}.html`,
-    );
-    mkdirSync(path.dirname(listingDest), { recursive: true });
-    writeFileSync(listingDest, html, "utf8");
     const { cards } = parseDbzcollectionListing(html);
     for (const card of cards) {
       if (prevByCardId.has(card.cardId)) continue;
-      const detailHtml = await fetchDbzcText(dbzcCardInfoUrl(card.cardId), {
-        minLength: 50,
-      });
-      if (delayMs > 0) await sleep(delayMs);
-      if (!detailHtml) {
-        missingNom += 1;
-        continue;
-      }
-      const detail = parseDbzcCardDetail(detailHtml, card.cardId);
+      const detail = dbzcDetailForTile(set.setCode, card);
       const name = detail.name?.trim() || "";
       if (!name) {
         missingNom += 1;
@@ -150,8 +145,8 @@ function writeNamesLedger(
     source: "dbzcollection.fr card detail Nom",
     lang: "fr",
     observed: new Date().toISOString().slice(0, 10),
-    url: "http://www.dbzcollection.fr/2v2/",
-    note: "Only cards whose AJAX detail exposes a Nom field. Missing Nom ≠ unknown card.",
+    url: `${DBZC_ORIGIN}/catalogue/`,
+    note: "Only cards whose series page exposes a Nom. Missing Nom ≠ unknown card.",
     missingNomSampleHint:
       "Part 2 D-127 has no Nom on dbzcollection — use carddass.fr / Part 1 same number.",
     missingNom,

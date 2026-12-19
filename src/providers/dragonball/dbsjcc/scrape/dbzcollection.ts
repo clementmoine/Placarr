@@ -1,8 +1,9 @@
 /**
  * Moisson dbzcollection.fr — Dragon Ball Cartes À Jouer Et À Collectionner (Bandai France 2005-2009).
  *
- * HTTP CMS : `shared/dbzcollection/site`. Ici : 12 parts (idc=1), HD h3000,
- * fiches TCG, groupings pouvoir caché, install prints + scellés.
+ * Page série : `shared/dbzcollection/site`. Ici : 12 parts (idc=1), HD h3000,
+ * stats TCG et groupings pouvoir caché tirés des fiches 2v2 archivées
+ * (`harvest/dbzcollectionArchive`), install prints + scellés.
  */
 import {
   copyFileSync,
@@ -27,7 +28,6 @@ import {
 } from "@/providers/shared/catalogIngestLedger";
 import {
   downloadDbzcImage,
-  fetchDbzcText,
   loadDbzcListingHtml,
 } from "@/providers/dragonball/shared/dbzcollection/site";
 import type { SealedKind } from "@/providers/shared/sealedProducts/kinds";
@@ -39,18 +39,14 @@ import { sealedSlugHostId } from "@/providers/shared/sealedProducts/rewrite";
 
 import { DBS_JCC_PACK_ID, dbsJccSyncedSourcePath } from "../pack";
 import {
-  DBZC_COLLECTION_IDC,
   dbzcAbsoluteUrl,
-  dbzcCardInfoUrl,
-  dbzcPackInfoUrl,
-  dbzcSetListingUrl,
-  parseDbzcCardDetail,
+  dbzcSerieUrl,
   parseDbzcollectionListing,
-  parseDbzcPackDetail,
   type DbzcCardDetail,
   type DbzcCardTile,
-  type DbzcPackDetail,
 } from "../parse/dbzcollection";
+import { dbzcDetailForTile } from "../harvest/dbzcollectionArchive";
+import pinnedGroupingsLedger from "../curated/sources/dbzcollection-groupings.json";
 import {
   buildDbsjccCanonicalMap,
   preferredFaceFile,
@@ -158,12 +154,27 @@ function rarityToSlug(rarity: string | null): string {
 }
 
 /**
+ * Groupings fixés par les fiches 2v2 sans archive locale (Super JCC) :
+ * `curated/sources/dbzcollection-groupings.json`, cardId → grouping.
+ */
+export function dbzcPinnedGroupings(setCode: string): Map<string, string> {
+  const code = setCode.trim().toLowerCase();
+  return new Map(
+    pinnedGroupingsLedger.groupings
+      .filter((row) => row.setCode === code)
+      .map((row) => [row.cardId, row.grouping]),
+  );
+}
+
+/**
  * Attribue à chaque carte du set un `grouping` unique et déterministe.
+ * Grouping épinglé (`pinned`) → repris tel quel.
  * Singleton avec pouvoir caché → grouping quand même (`-kaio` / `-main`…).
  * Doublons → pouvoir / rareté / caractéristique pour les distinguer.
  */
 export function assignCardGroupings(
   cards: Array<DbzcCardTile & { detail?: DbzcCardDetail | null }>,
+  pinned: ReadonlyMap<string, string> = new Map(),
 ): Map<string, string | null> {
   const out = new Map<string, string | null>();
   const byNumber = new Map<
@@ -179,8 +190,17 @@ export function assignCardGroupings(
     byNumber.set(key, list);
   }
 
-  for (const [, group] of byNumber) {
-    if (group.length === 1) {
+  for (const [, all] of byNumber) {
+    const seenSlugs = new Set<string>();
+    for (const card of all) {
+      const slug = pinned.get(card.cardId);
+      if (!slug) continue;
+      out.set(card.cardId, slug);
+      seenSlugs.add(slug);
+    }
+    const group = all.filter((card) => !pinned.has(card.cardId));
+    if (!group.length) continue;
+    if (all.length === 1) {
       const card = group[0]!;
       const pc = card.detail?.pouvoirCache?.trim();
       const slug = pc ? normalizeGrouping(powerToGroupingSlug(pc)) : null;
@@ -190,7 +210,6 @@ export function assignCardGroupings(
 
     // Duplicate numbers exist within the set
     const candidates = new Map<string, string>();
-    const seenSlugs = new Set<string>();
 
     for (const card of group) {
       const pc = card.detail?.pouvoirCache?.trim();
@@ -288,9 +307,10 @@ export async function harvestSet(
 }> {
   const staging = setStagingDir(set.setCode, opts.stagingRoot);
   mkdirSync(staging, { recursive: true });
-  const idc = ledger.collectionIdc || DBZC_COLLECTION_IDC;
-  const listingUrl = dbzcSetListingUrl(set.ids, idc);
-  const listingDest = path.join(staging, "listing.html");
+  const idc = ledger.collectionIdc;
+  const listingUrl = dbzcSerieUrl(set.ids);
+  // `listing.html` = capture du site 2v2 : gardée telle quelle.
+  const listingDest = path.join(staging, "serie.html");
   const html = await loadDbzcListingHtml({
     listingUrl,
     dest: listingDest,
@@ -301,36 +321,21 @@ export async function harvestSet(
 
   const parsed = parseDbzcollectionListing(html);
 
-  // 1. Fetch details for each card
+  // 1. Fiche de chaque carte : page série + archive 2v2 (stats TCG).
   const cardsWithDetails: Array<
     DbzcCardTile & { detail?: DbzcCardDetail | null }
-  > = [];
-
-  for (const card of parsed.cards) {
-    const detailDest = path.join(staging, `detail_${card.cardId}.json`);
-    let detail: DbzcCardDetail | null = null;
-    if (!opts.force && existsSync(detailDest)) {
-      try {
-        detail = readJsonFile<DbzcCardDetail>(detailDest);
-      } catch {
-        detail = null;
-      }
-    }
-    if (!detail) {
-      const ajaxHtml = await fetchDbzcText(dbzcCardInfoUrl(card.cardId), {
-        minLength: 50,
-      });
-      await sleep(DELAY_MS);
-      if (ajaxHtml) {
-        detail = parseDbzcCardDetail(ajaxHtml, card.cardId);
-        writeJsonFile(detailDest, detail);
-      }
-    }
-    cardsWithDetails.push({ ...card, detail });
-  }
+  > = parsed.cards.map((card) => ({
+    ...card,
+    detail: dbzcDetailForTile(set.setCode, card, {
+      ownCache: path.join(staging, `detail_${card.cardId}.json`),
+    }),
+  }));
 
   // 2. Assign unique grouping to duplicate card numbers
-  const groupings = assignCardGroupings(cardsWithDetails);
+  const groupings = assignCardGroupings(
+    cardsWithDetails,
+    dbzcPinnedGroupings(set.setCode),
+  );
 
   // 3. Write cards manifest
   writeJsonFile(path.join(staging, "cards.json"), {
@@ -376,10 +381,10 @@ export async function harvestSet(
 
     if (opts.force || !hasFace) {
       // Try HD version first
-      const hdUrl = card.detail?.hdPath
-        ? dbzcAbsoluteUrl(card.detail.hdPath)
-        : dbzcAbsoluteUrl(card.hdFacePath);
-      buf = await downloadDbzcImage(hdUrl, listingUrl);
+      buf = await downloadDbzcImage(
+        dbzcAbsoluteUrl(card.hdFacePath),
+        listingUrl,
+      );
       if (!buf) {
         // Fallback to standard 400px version
         chosenFacePath = card.facePath;
@@ -439,22 +444,10 @@ export async function harvestSet(
       continue;
     }
 
-    let detail: DbzcPackDetail | null = null;
-    const packAjax = await fetchDbzcText(dbzcPackInfoUrl(pack.packId), {
-      minLength: 30,
-    });
-    await sleep(DELAY_MS);
-    if (packAjax) {
-      detail = parseDbzcPackDetail(packAjax, pack.packId);
-    }
-
     let buf: Buffer | null = null;
     let chosenPath = pack.hdFacePath;
 
-    const hdUrl = detail?.hdPath
-      ? dbzcAbsoluteUrl(detail.hdPath)
-      : dbzcAbsoluteUrl(pack.hdFacePath);
-    buf = await downloadDbzcImage(hdUrl, listingUrl);
+    buf = await downloadDbzcImage(dbzcAbsoluteUrl(pack.hdFacePath), listingUrl);
     if (!buf) {
       chosenPath = pack.facePath;
       buf = await downloadDbzcImage(dbzcAbsoluteUrl(pack.facePath), listingUrl);
@@ -472,7 +465,7 @@ export async function harvestSet(
       slug,
       packId: pack.packId,
       label: pack.label,
-      otherInfo: detail?.otherInfo ?? null,
+      otherInfo: pack.otherInfo,
       faceUrl: dbzcAbsoluteUrl(chosenPath),
       listingUrl,
     });
@@ -991,8 +984,7 @@ export function ingestDbzcollectionSealedProducts(
         releaseDate: set.releaseDate ?? null,
         declaredCardCount: null,
         cardsPerPack,
-        path:
-          row.listingUrl || dbzcSetListingUrl(set.ids, ledger.collectionIdc),
+        path: row.listingUrl || dbzcSerieUrl(set.ids),
         artPath,
       });
     }

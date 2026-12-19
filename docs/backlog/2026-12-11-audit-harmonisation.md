@@ -144,20 +144,25 @@ exports,types`, puis retirer ce qu'ESLint signale inutilisé.
   `shopPageFacts` (`productPage.ts`).
 - **Offre neuve d'une fiche** (Esprit Jeu, Philibert, Play-In) :
   `newPriceOffers` (`productPage.ts`), preuve durable comprise.
+- **Fiche de librairie** (BD Fugue, Furet du Nord, Gibert) :
+  `bookshopMetadata` (`productPage.ts`, 9683176b) met en forme titre
+  français, auteurs, éditeur, couverture, EAN sous l'id de la source et
+  observations. Faits, confiances et rapprochement des prix restent à
+  chaque source. Decitre attend la décision sur son retrait (site fermé).
 
 **Reste** :
 
-| Famille                      | Fichiers                                                           | Lignes | Piste                                               |
-| ---------------------------- | ------------------------------------------------------------------ | ------ | --------------------------------------------------- |
-| Librairies                   | bdfugue, decitre, furet, gibert, canalbd (`index`, `fetch`)        | ~150   | une fabrique « librairie » dans `providers/shared/` |
-| Boutiques de jeux de société | ~~philibert, okkazeo, espritjeu, playin~~                          | —      | fait le 19 décembre (résolveur commun)              |
-| Plateformes e-commerce       | ~~prestashop ↔ shopify (`resolver`, `fetch`)~~                     | —      | fait le 19 décembre (fabrique)                      |
-| Liseuses                     | izneo ↔ vivlio                                                     | ~20    | —                                                   |
-| Dragon Ball                  | dbscg ↔ dbsfw (`search`), dbsjcc ↔ dbslamincards (`dbzcollection`) | ~85    | ADR-049 (convergence des packs)                     |
-| Rendu 3D                     | `Cartridge3D` ↔ `Console3D`                                        | ~50    | boucle de rendu commune du moteur (ADR-048)         |
-| Index d'empreintes           | `core/identify/cardEmbeddingIndex` ↔ `productEmbeddingIndex`       | ~50    | un index générique, deux spécialisations            |
-| Pages d'étagères             | `app/shelves/page`, `[shelfId]/page`, `ScannerButton`              | ~50    | composant de barre d'outils partagé                 |
-| API objets                   | `api/items/route` ↔ `api/items/batch/route`                        | ~20    | même validation partagée                            |
+| Famille                      | Fichiers                                                           | Lignes | Piste                                       |
+| ---------------------------- | ------------------------------------------------------------------ | ------ | ------------------------------------------- |
+| Librairies                   | ~~bdfugue, furet, gibert~~ ; decitre (site fermé)                  | —      | fait le 19 décembre (`bookshopMetadata`)    |
+| Boutiques de jeux de société | ~~philibert, okkazeo, espritjeu, playin~~                          | —      | fait le 19 décembre (résolveur commun)      |
+| Plateformes e-commerce       | ~~prestashop ↔ shopify (`resolver`, `fetch`)~~                     | —      | fait le 19 décembre (fabrique)              |
+| Liseuses                     | izneo ↔ vivlio                                                     | ~20    | —                                           |
+| Dragon Ball                  | dbscg ↔ dbsfw (`search`), dbsjcc ↔ dbslamincards (`dbzcollection`) | ~85    | ADR-049 (convergence des packs)             |
+| Rendu 3D                     | `Cartridge3D` ↔ `Console3D`                                        | ~50    | boucle de rendu commune du moteur (ADR-048) |
+| Index d'empreintes           | `core/identify/cardEmbeddingIndex` ↔ `productEmbeddingIndex`       | ~50    | un index générique, deux spécialisations    |
+| Pages d'étagères             | `app/shelves/page`, `[shelfId]/page`, `ScannerButton`              | ~50    | composant de barre d'outils partagé         |
+| API objets                   | `api/items/route` ↔ `api/items/batch/route`                        | ~20    | même validation partagée                    |
 
 Le reste (une soixantaine de blocs) est intra-fichier ou sous 20 lignes.
 

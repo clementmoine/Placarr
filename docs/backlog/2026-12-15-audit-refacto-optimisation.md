@@ -68,8 +68,13 @@ de chaque point est dans les sections plus bas.
    la main~~ — `internalServerError` (`lib/http/routeError.ts`) remplace
    26 blocs identiques dans 16 routes le 19 décembre (5fdf79b6) ; les
    erreurs métier (400 / 404), les abandons et l'inscription gardent leur
-   réponse. Reste : services `createItem` / `updateItem` (écritures, à
-   vérifier sur la base de test).
+   réponse. ~~Services `createItem` / `updateItem`~~ — faits le
+   19 décembre (537e1170) : `createItemFromBody` et `updateItemFromBody`
+   (`lib/collect/`), déplacés sans changement de logique, `route.ts`
+   1 099 → 362 lignes ; `presenceEventRow` pour cinq écritures
+   d'événement (99212e25). Vérifiés par les tests seulement (choix du
+   propriétaire) : à voir dans l'app à la prochaine création et
+   modification d'objet.
 6. **Lectures d'étagères** : réconciliations hors de la lecture, tuile
    allégée, recherche par `pg_trgm`.
 7. **Sync Lorcana** : 23 documents en échec sur 85, fichiers de staging

@@ -32,8 +32,7 @@ const base = {
   logScope: "Librairie",
   baseUrl: BASE_URL,
   search: { path: "/chercher", param: "mot" },
-  productSections: ["livres"],
-  editionSuffix: "[A-Z0-9]+",
+  productPath: /^\/livres\/.+-(\d{10,13})(?:_[A-Z0-9]+)*\.html$/,
   titleSuffix: "La Librairie",
   coverImageBase: "https://images.example/image/",
   evidence: defineSearchHitsEvidence<BookshopSearchHit>({
@@ -46,9 +45,8 @@ const base = {
 const shop = createBookshopStorefront(base);
 const richShop = createBookshopStorefront({
   ...base,
-  productSections: ["livres", "ebooks"],
-  editionSuffix: "\\d+",
-  titleFallback: /class="product-title">([^<]+)/i,
+  productPath: /^\/(?:livres|ebooks)\/.+-(\d{10,13})(?:_\d+)*\.html$/,
+  titleSelector: "h1.product-title",
   extraFields: ({ attribute, isbn }) => ({
     isbn,
     format: attribute("Format"),
@@ -81,13 +79,13 @@ describe("createBookshopStorefront", () => {
   it("ne lit que les rayons et suffixes d'édition déclarés", () => {
     const html = `
       <a href="/livres/un-${EAN}_LO_2.html">Un</a>
-      <a href="/ebooks/deux-${EAN}_3.html"><img></a>
+      <a href="/ebooks/deux-${EAN}_3.html"><img alt="Deux"></a>
       <a href="/livres/trois-${EAN}.html">Tout voir</a>`;
     expect(shop.parseSearchHits(html).map((hit) => hit.title)).toEqual(["Un"]);
-    // Sans texte dans le lien, le titre vient du slug.
+    // Sans texte dans le lien, le titre vient de l'alt de la vignette.
     expect(richShop.parseSearchHits(html)).toEqual([
       {
-        title: "deux",
+        title: "Deux",
         productUrl: `${BASE_URL}/ebooks/deux-${EAN}_3.html`,
         barcode: EAN,
       },

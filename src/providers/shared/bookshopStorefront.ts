@@ -1,12 +1,15 @@
 /**
  * Librairie en ligne « fiche JSON-LD + attributs légendés » : recherche HTML
  * dont les liens portent l'EAN, fiche lue par schema.org puis par les lignes
- * `<span class="caption title">EAN</span><span …>978…</span>`.
+ * légendées (`<span class="caption title">EAN</span><span …>978…</span>` ou
+ * `<p class="libelle">EAN</p><p class="info">978…</p>`).
  *
  * La source déclare son hôte, ses chemins, ses formats d'URL et ses champs en
  * plus ; la lecture, la preuve de recherche durable et la résolution par
  * code-barres ou par titre sont les mêmes pour toutes.
  */
+import { load, type CheerioAPI } from "cheerio";
+
 import { resolveRetailerProduct } from "@/core/commerce/retailer/productLookup";
 import {
   retailerProductBarcodeConfirmed,
@@ -25,6 +28,7 @@ import { escapeRegExp } from "@/lib/text/regex";
 import {
   absoluteUrlFromBase,
   cleanHtmlText,
+  elementLine,
   firstSchemaStringValue,
   schemaNames,
   schemaOfType,
@@ -60,14 +64,19 @@ export type BookshopStorefrontSpec<Extra extends object> = {
   logScope: string;
   baseUrl: string;
   search: { path: string; param: string };
-  /** Premiers segments d'URL des fiches (`livres`, `ebooks`…). */
-  productSections: readonly string[];
-  /** Motif (source d'expression régulière) d'un suffixe `_…` après l'EAN. */
-  editionSuffix: string;
+  /** Chemin d'une fiche, l'EAN en groupe 1 (`/livre/978…-titre/`). */
+  productPath: RegExp;
+  /**
+   * Liens de la page de recherche qui désignent un résultat (défaut : tous).
+   * Une carte peut lier d'autres éditions par leur seul format et prix.
+   */
+  searchLinks?: string;
   /** Nom du site à la fin de `<title>`, retiré du titre. */
   titleSuffix: string;
-  /** Titre dans le gabarit (groupe 1) quand JSON-LD et `<title>` manquent. */
-  titleFallback?: RegExp;
+  /** Titre dans le gabarit, lu quand le JSON-LD n'en donne pas. */
+  titleSelector?: string;
+  /** Liens auteur un par un, quand le JSON-LD les joint en un seul nom. */
+  authorSelector?: string;
   /** Début d'URL des couvertures, cherché quand le JSON-LD n'en donne pas. */
   coverImageBase: string;
   /** Champs de la fiche propres à cette source. */
@@ -80,18 +89,26 @@ export type BookshopStorefrontSpec<Extra extends object> = {
   evidence: Pick<SearchEvidence<BookshopSearchHit[]>, "readOrSearch">;
 };
 
-/** Ligne d'attribut : `<span class="caption title">EAN</span><span …>978…</span>`. */
+/**
+ * Ligne d'attribut légendée : la légende (`.caption.title` ou `p.libelle`)
+ * porte le libellé, l'élément qui la suit la valeur.
+ */
+function attributeValue($: CheerioAPI, label: string): string | undefined {
+  const wanted = label.trim().toLowerCase();
+  for (const node of $(".caption.title, p.libelle").toArray()) {
+    const caption = $(node);
+    if (elementLine(caption)?.toLowerCase() !== wanted) continue;
+    const value = elementLine(caption.next());
+    if (value) return value;
+  }
+  return undefined;
+}
+
 export function captionedAttributeValue(
   html: string,
   label: string,
 ): string | undefined {
-  const match = html.match(
-    new RegExp(
-      `caption\\s+title[^>]*>\\s*${escapeRegExp(label)}\\s*<\\/span>\\s*<span[^>]*>\\s*([^<]+)`,
-      "i",
-    ),
-  );
-  return cleanHtmlText(match?.[1]);
+  return attributeValue(load(html), label);
 }
 
 /** `JJ/MM/AAAA` → `AAAA-MM-JJ` ; autre écriture rendue telle quelle. */
@@ -107,14 +124,15 @@ export function createBookshopStorefront<Extra extends object = object>(
 
   const log = createLog(spec.logScope);
   const headers = browserHeaders("html");
-  const sections = spec.productSections.map(escapeRegExp).join("|");
-  const eanInUrl = `-(\\d{10,13})(?:_${spec.editionSuffix})*\\.html`;
-  const productUrlBarcode = new RegExp(`${eanInUrl}(?:[?#]|$)`, "i");
-  const productLink = new RegExp(
-    `<a[^>]+href=["']([^"']*\\/(?:${sections})\\/[^"']*${eanInUrl})["'][^>]*>([\\s\\S]*?)<\\/a>`,
-    "gi",
-  );
-  const productSlug = new RegExp(`\\/(?:${sections})\\/(.+)-\\d{10,13}`, "i");
+  /** EAN d'une URL de fiche, d'après le chemin déclaré. */
+  function productUrlBarcode(url: string): string | undefined {
+    try {
+      const path = new URL(url).pathname.replace(/\/{2,}/g, "/");
+      return path.match(spec.productPath)?.[1];
+    } catch {
+      return undefined;
+    }
+  }
   const titleSuffix = new RegExp(
     `\\s*[|\\-–—]\\s*${escapeRegExp(spec.titleSuffix)}\\s*$`,
     "i",
@@ -130,17 +148,22 @@ export function createBookshopStorefront<Extra extends object = object>(
   }
 
   function parseSearchHits(html: string): BookshopSearchHit[] {
+    const $ = load(html);
     const hits: BookshopSearchHit[] = [];
     const seen = new Set<string>();
 
-    for (const match of html.matchAll(productLink)) {
-      const productUrl = absoluteUrlFromBase(spec.baseUrl, match[1]);
-      const barcode = normalizeProductBarcode(match[2]) || undefined;
+    for (const node of $(spec.searchLinks ?? "a[href]").toArray()) {
+      const link = $(node);
+      const productUrl = absoluteUrlFromBase(spec.baseUrl, link.attr("href"));
       if (!productUrl || seen.has(productUrl)) continue;
+      const ean = productUrlBarcode(productUrl);
+      if (!ean) continue;
+      const barcode = normalizeProductBarcode(ean) || undefined;
 
+      // Un lien image (vignette) porte le titre dans son `alt`.
       const title =
-        cleanHtmlText(match[3].replace(/<[^>]+>/g, " ")) ||
-        cleanHtmlText(match[1].match(productSlug)?.[1]?.replace(/-/g, " "));
+        elementLine(link) ||
+        cleanHtmlText(link.find("img[alt]").first().attr("alt"));
       if (!title || title.length < 2) continue;
       // Liens de navigation, pas des fiches.
       if (/^(tout voir|types de|accueil)$/i.test(title)) continue;
@@ -153,28 +176,25 @@ export function createBookshopStorefront<Extra extends object = object>(
   }
 
   function parseProductPage(html: string, sourceUrl: string): Product | null {
+    const $ = load(html);
     const schema = schemaOfType(html);
-    const attribute = (label: string) => captionedAttributeValue(html, label);
+    const attribute = (label: string) => attributeValue($, label);
     const productUrl =
       absoluteUrlFromBase(spec.baseUrl, sourceUrl) || sourceUrl;
 
     const title =
       firstSchemaStringValue(schema?.name) ||
-      cleanHtmlText(
-        html
-          .match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]
-          ?.replace(titleSuffix, ""),
-      ) ||
-      (spec.titleFallback
-        ? cleanHtmlText(html.match(spec.titleFallback)?.[1])
-        : undefined);
+      (spec.titleSelector
+        ? elementLine($(spec.titleSelector).first())
+        : undefined) ||
+      cleanHtmlText($("title").first().text().replace(titleSuffix, ""));
     if (!title) return null;
 
     const isbn = firstSchemaStringValue(schema?.isbn) || attribute("ISBN");
     const barcode =
       normalizeProductBarcode(attribute("EAN")) ||
       normalizeProductBarcode(isbn) ||
-      normalizeProductBarcode(productUrl.match(productUrlBarcode)?.[1]);
+      normalizeProductBarcode(productUrlBarcode(productUrl));
 
     const pageCount = Number.parseInt(
       (
@@ -184,6 +204,14 @@ export function createBookshopStorefront<Extra extends object = object>(
       ).replace(/\D+/g, ""),
       10,
     );
+
+    const listedAuthors: string[] = [];
+    if (spec.authorSelector) {
+      for (const node of $(spec.authorSelector).toArray()) {
+        const name = elementLine($(node));
+        if (name && !listedAuthors.includes(name)) listedAuthors.push(name);
+      }
+    }
 
     const offer =
       schema?.offers && typeof schema.offers === "object"
@@ -199,7 +227,9 @@ export function createBookshopStorefront<Extra extends object = object>(
         spec.baseUrl,
         firstSchemaStringValue(schema?.image) || html.match(coverImage)?.[0],
       ),
-      authors: schemaNames(schema?.author),
+      authors: listedAuthors.length
+        ? listedAuthors
+        : schemaNames(schema?.author),
       publisher:
         firstSchemaStringValue(
           schema?.publisher && typeof schema.publisher === "object"

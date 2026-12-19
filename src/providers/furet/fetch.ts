@@ -13,11 +13,17 @@ const storefront = createBookshopStorefront({
   logScope: "Furet",
   baseUrl: "https://www.furet.com",
   search: { path: "/rechercher/result", param: "q" },
-  productSections: ["livres"],
-  editionSuffix: "[A-Z0-9]+",
+  // Gabarit ePagine depuis fin 2026 : `/livre/<EAN>-<titre-auteurs>/` (les
+  // anciennes URL `/livres/…-<EAN>.html` y redirigent).
+  productPath: /^\/livre\/(\d{13})-[^/]+\/?$/,
+  // Vignette et titre de chaque carte ; les liens « format – prix » d'une
+  // carte mènent aussi à d'autres éditions.
+  searchLinks: "#liste_livres .zone_image a, #liste_livres .livre_titre a",
   titleSuffix: "Furet du Nord",
-  titleFallback: /class=["'][^"']*product-title[^"']*["'][^>]*>([^<]+)/i,
-  coverImageBase: "https://products-images.di-static.com/image/",
+  titleSelector: "h1.titre",
+  // Le JSON-LD joint les auteurs en un nom (« Fabcaro, Didier Conrad »).
+  authorSelector: "h2.livre_auteur a",
+  coverImageBase: "https://images.epagine.fr/",
   evidence: furetSearchEvidence,
 });
 

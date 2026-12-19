@@ -728,7 +728,10 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 //   `bp_prix`, souvent une suggestion), pages décodées en Windows-1252.
 // v105: Canal BD ne lit plus les ~30 promos du menu comme résultats de
 //   recherche (elles passaient avant les vrais résultats, coupés à 4–8).
-export const BARCODE_CACHE_VERSION = "canonical-v105";
+// v106: Furet du Nord suit son passage sous ePagine (fiches
+//   `/livre/<EAN>-…/`) : recherche réparée (0 résultat depuis), auteurs un
+//   par un, nombre de pages lu.
+export const BARCODE_CACHE_VERSION = "canonical-v106";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

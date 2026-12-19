@@ -16,8 +16,9 @@ les nouvelles fonctions ensuite.
    Coleka (lecteur partagé, Leclerc et Bleach compris), OGDB, BDphile,
    Gibert, Esprit Jeu, BDfugue, HDJV, AbeBooks, CDandLP et Bédéthèque
    (réparés), Fullset, Smartoys, The Cover Project, tuiles et fiches
-   produit \*cards.fr, Goat (Naruto) faits les 18 et 19 décembre (fiche
-   carte sans appelant retirée), 36 fichiers à suivre (méthode, pièges et liste dans
+   produit \*cards.fr, Goat (Naruto), liste Dragon Ball Masters faits les
+   18 et 19 décembre (fiche carte sans appelant retirée), 35 fichiers à
+   suivre (méthode, pièges et liste dans
    l'audit, lot D, point 6 ; Nautiljon, Chasse aux livres et Chocobonplan
    reportés, GameTDB (XML, pas du HTML) écarté, avec leur raison).
 2. ~~**Rôles des images de chaque source**~~ — fait le 10 décembre

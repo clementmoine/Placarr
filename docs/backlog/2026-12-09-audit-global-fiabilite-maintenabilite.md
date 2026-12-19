@@ -209,7 +209,7 @@ source, sous les tests existants.
    **Esprit Jeu**, **BDfugue**, **Fullset**, **HDJV**, **AbeBooks**,
    **Smartoys**, **CDandLP**, **The Cover Project**, **Bédéthèque** et
    les **tuiles et fiches produit des sites \*cards.fr**, **Goat** (Naruto
-   Carddass). Méthode
+   Carddass), la **liste officielle Dragon Ball Masters**. Méthode
    retenue :
 
    - les fixtures du dépôt sont trop petites (souvent écrites à la main) :
@@ -388,6 +388,10 @@ source, sous les tests existants.
      `data-name` du formulaire d'achat, absent d'un produit en rupture ; le
      `h4.name` de chaque tuile `li.product` est lu en plus : 136 variantes
      (291 → 427) et 9 raretés gagnées ;
+   - liste officielle Dragon Ball Masters (`dbscg/parse/cardlist.ts`),
+     13 recherches réelles (8 séries FR, 5 EN : 2 301 cartes, dont 162
+     Leaders recto-verso) et les deux index : sortie identique. Le message
+     du commit 3d92930e annonce par erreur 2 361 cartes et 177 Leaders ;
 
    Pièges vus en route :
 
@@ -625,8 +629,17 @@ Reste, à décider :
   Faces du CCG Naruto vintage : même migration, les anciens ids d'image
   sont morts, mais chaque carte garde son ancien numéro (`old_id` = le
   `ccg-NNNNNN` de Vintage Naruto) et son image (`default_variant_id.image_file`
-  → `/assets/{uuid}`) : 4 417 / 4 417 cartes `naruto-ccg`. À reprendre
-  dans `narutocarddass/parse/catalogues.ts` une fois ce fichier libéré.
+  → `/assets/{uuid}`) : 4 417 / 4 417 cartes `naruto-ccg`. Fait le même
+  jour : l'Extract Carddass relie chaque carte Vintage à son image api2
+  (`shared/ccgtrader/cardImages.ts`, une requête pour tout le jeu), y
+  compris le registre `staging/vintage-naruto-ccg/cards.json` d'avant la
+  migration. Contrôle sur ce registre : 4 283 / 4 362 cartes ont une face
+  (3 899 / 3 942 reliées à nos numéros) ; les 79 autres (surtout
+  Foretold Prophecy) n'ont pas d'`old_id` correspondant et restent sans
+  face. Effet visible après un Extract Carddass. À noter pour le
+  propriétaire : `data/naruto/carddass/sources/vintage-naruto-ccg.json` est
+  une copie figée du registre versionné que rien ne réécrit, et elle passe
+  devant lui à la lecture.
 - ~~**`date-fns`**~~ — retiré le 13 décembre. Les dates lues dans les
   sources passent par un module commun, `lib/text/dates.ts` (testé) : noms
   de mois tirés d'`Intl`, calcul en UTC, date impossible refusée. BD Fugue,

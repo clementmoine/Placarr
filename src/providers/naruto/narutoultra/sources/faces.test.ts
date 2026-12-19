@@ -57,7 +57,8 @@ import {
     return root;
   }
 
-  const FIXTURE = `
+  // Les <td> vivent dans une <table> : hors table, le parseur HTML5 les jette.
+  const FIXTURE = `<table><tr>
   <td class="bloc_carte"><a name="c9771"></a>
   <div class="bc_cadre" style="padding-bottom:1px;">
   	<div class="bc_cadre_numero" title="Normal" style="background:transparent url(images/titres_cartes/orange.jpg) repeat-x;"><div class="bc_texte_numero">01</div></div>
@@ -76,13 +77,27 @@ import {
   	<div class="bc_cadre_carte"><img id="img_9877" src="cartes/113/254/h100_9877_carte.jpg" /></div>
   </div>
   </td>
-  `;
+  </tr></table>`;
 
   describe("parseAnimeCollectionUltraFaces", () => {
     it("mappe le numéro imprimé à l’acId et ignore la checklist", () => {
       expect(parseAnimeCollectionUltraFaces(FIXTURE)).toEqual([
         { printed: "1", number: "0001", acId: "9771" },
         { printed: "2", number: "0002", acId: "9772" },
+      ]);
+    });
+
+    it("prend l’image du bloc de la carte, pas celle du suivant", () => {
+      const html = `<table><tr>
+        <td class="bloc_carte"><div class="bc_cadre">
+          <div class="bc_cadre_numero" title="Normal"><div class="bc_texte_numero">05</div></div>
+          <div class="bc_cadre_carte"></div></div></td>
+        <td class="bloc_carte"><div class="bc_cadre">
+          <div class="bc_cadre_numero" title="Normal"><div class="bc_texte_numero">06</div></div>
+          <div class="bc_cadre_carte"><img src="cartes/113/254/h100_9776_carte.jpg" /></div></div></td>
+      </tr></table>`;
+      expect(parseAnimeCollectionUltraFaces(html)).toEqual([
+        { printed: "6", number: "0006", acId: "9776" },
       ]);
     });
   });

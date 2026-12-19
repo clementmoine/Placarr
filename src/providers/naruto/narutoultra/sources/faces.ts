@@ -12,6 +12,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
+import { load } from "cheerio";
 import { DatabaseSync } from "node:sqlite";
 
 import { httpGet } from "@/lib/http/httpClient";
@@ -118,22 +119,29 @@ export function animeCollectionStagingFile(
 export function parseAnimeCollectionUltraFaces(
   html: string,
 ): AnimeCollectionFaceRow[] {
-  const re =
-    /title="[^"]*"[^>]*>\s*<div class="bc_texte_numero">(\d+)<\/div>.*?h100_(\d+)_carte/gs;
+  const $ = load(html);
   const out: AnimeCollectionFaceRow[] = [];
   const seen = new Set<number>();
-  for (const match of html.matchAll(re)) {
-    const printed = Number.parseInt(match[1]!, 10);
-    const acId = match[2]!;
-    if (!Number.isFinite(printed) || printed < 1 || printed > 100) continue;
-    if (seen.has(printed)) continue;
+  $(".bc_texte_numero").each((_, el) => {
+    const label = $(el).text().trim();
+    if (!/^\d+$/.test(label)) return;
+    const printed = Number.parseInt(label, 10);
+    if (printed < 1 || printed > 100 || seen.has(printed)) return;
+    // L'image vignette du même bloc carte (`h100_{acId}_carte`).
+    const src = $(el)
+      .closest(".bc_cadre")
+      .find('img[src*="h100_"]')
+      .first()
+      .attr("src");
+    const acId = /h100_(\d+)_carte/.exec(src ?? "")?.[1];
+    if (!acId) return;
     seen.add(printed);
     out.push({
       printed: String(printed),
       number: String(printed).padStart(4, "0"),
       acId,
     });
-  }
+  });
   return out.sort(
     (a, b) => Number.parseInt(a.number, 10) - Number.parseInt(b.number, 10),
   );

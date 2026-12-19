@@ -129,13 +129,29 @@ exports,types`, puis retirer ce qu'ESLint signale inutilisé.
   `@graph` et le JSON échappé. Restent à part : achatmoinscher (parcourt
   plusieurs produits pour l'EAN) et les pages tcgcards.
 
+**Fait le 19 décembre** (8 bis, côté sources ; 67f0ab01) :
+
+- **Résolveur de catalogue** : Okkazeo et MyLudo passent par
+  `createRetailerCatalogueResolver` (`core/commerce/retailer`), qu'Esprit
+  Jeu et Play-In utilisaient déjà. Il prend la mise en forme de la source
+  (`map`) et `barcodeSearchConfirms` (MyLudo n'affiche pas de code-barres,
+  sa recherche par code-barres ne rend que ce jeu). Okkazeo cherche aussi
+  par le seul code-barres quand l'objet n'a pas de nom. Philibert garde
+  son parcours (passe code-barres seule, puis titres, image de fond).
+- **PrestaShop, Shopify** : recherche par code-barres construite par la
+  fabrique (`barcodeHitFromSearch`, `scrapeCatalogModuleFactory.ts`) à
+  partir de `searchProduct` ; lien et prix au nom de la boutique par
+  `shopPageFacts` (`productPage.ts`).
+- **Offre neuve d'une fiche** (Esprit Jeu, Philibert, Play-In) :
+  `newPriceOffers` (`productPage.ts`), preuve durable comprise.
+
 **Reste** :
 
 | Famille                      | Fichiers                                                           | Lignes | Piste                                               |
 | ---------------------------- | ------------------------------------------------------------------ | ------ | --------------------------------------------------- |
 | Librairies                   | bdfugue, decitre, furet, gibert, canalbd (`index`, `fetch`)        | ~150   | une fabrique « librairie » dans `providers/shared/` |
-| Boutiques de jeux de société | philibert, okkazeo, espritjeu, playin                              | ~110   | idem, « boutique de jeux »                          |
-| Plateformes e-commerce       | prestashop ↔ shopify (`resolver`, `fetch`)                         | ~50    | résolveur de boutique commun                        |
+| Boutiques de jeux de société | ~~philibert, okkazeo, espritjeu, playin~~                          | —      | fait le 19 décembre (résolveur commun)              |
+| Plateformes e-commerce       | ~~prestashop ↔ shopify (`resolver`, `fetch`)~~                     | —      | fait le 19 décembre (fabrique)                      |
 | Liseuses                     | izneo ↔ vivlio                                                     | ~20    | —                                                   |
 | Dragon Ball                  | dbscg ↔ dbsfw (`search`), dbsjcc ↔ dbslamincards (`dbzcollection`) | ~85    | ADR-049 (convergence des packs)                     |
 | Rendu 3D                     | `Cartridge3D` ↔ `Console3D`                                        | ~50    | boucle de rendu commune du moteur (ADR-048)         |

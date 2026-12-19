@@ -314,6 +314,107 @@ async function downloadImage(url: string): Promise<Buffer | null> {
   });
 }
 
+/**
+ * Récolte d'un ledger eBay : image de chaque variation (relue par l'API
+ * Browse si absente ou forcée), posée en staging. Rend les compteurs et les
+ * lignes à réécrire (URL d'image retenue).
+ */
+export async function harvestEbayLedgerFaces(
+  ledger: EbayDisney25FacesLedger,
+  opts: { staging: string; force?: boolean },
+): Promise<{
+  ok: number;
+  skip: number;
+  fail: number;
+  variations: EbayDisney25Variation[];
+}> {
+  let ok = 0;
+  let skip = 0;
+  let fail = 0;
+  const variations: EbayDisney25Variation[] = [];
+
+  for (const row of ledger.variations) {
+    let imageUrl = row.imageUrl?.trim() || "";
+    if (!imageUrl || opts.force) {
+      const itemId = ebayBrowseItemId(ledger.legacyItemId, row.variationId);
+      const item = await fetchEbayBrowseItem(itemId, {
+        marketplaceId: ledger.marketplaceId,
+      });
+      imageUrl = bestEbayCoverUrl(item?.imageUrls?.[0]) || imageUrl || "";
+      await sleep(120);
+    }
+    if (!imageUrl) {
+      fail += 1;
+      variations.push(row);
+      continue;
+    }
+    const dest = path.join(
+      opts.staging,
+      ebayFaceStagingFile(row.number, imageUrl),
+    );
+    if (!opts.force && existsSync(dest)) {
+      skip += 1;
+      variations.push({ ...row, imageUrl });
+      continue;
+    }
+    const buf = await downloadImage(imageUrl);
+    if (!buf) {
+      fail += 1;
+      variations.push({ ...row, imageUrl });
+      continue;
+    }
+    writeFileSync(dest, buf);
+    ok += 1;
+    variations.push({ ...row, imageUrl });
+  }
+
+  return { ok, skip, fail, variations };
+}
+
+/**
+ * Pose la face staging d'une variation dans le dossier de sa carte
+ * (`art.<source>.<ext>`) : carte recadrée (fond studio), Fixeez copié tel
+ * quel. `null` quand l'image, la clé ou le fichier de staging manque.
+ */
+export async function installEbayCardFace(input: {
+  staging: string;
+  packId: string;
+  set: string;
+  lang: string;
+  sourceId: string;
+  row: EbayDisney25Variation;
+  card: string;
+  crop?: Parameters<typeof cropEbayDisney25CardSides>[1];
+}): Promise<{ printKey: string; art: string; destDir: string } | null> {
+  const imageUrl = input.row.imageUrl?.trim();
+  if (!imageUrl) return null;
+  const src = path.join(
+    input.staging,
+    ebayFaceStagingFile(input.row.number, imageUrl),
+  );
+  const printKey = leclercPrintKey(input.set, input.card);
+  if (!printKey || !existsSync(src)) return null;
+  const ext = path.extname(src).toLowerCase() || ".jpg";
+  const art = `art.${input.sourceId}${ext}`;
+  const destDir = packCardDir(input.packId, {
+    set: input.set,
+    lang: input.lang,
+    card: input.card,
+  });
+  mkdirSync(destDir, { recursive: true });
+  const dest = path.join(destDir, art);
+  if (isEbayDisney25CardNumber(input.card)) {
+    const cropped = await cropEbayDisney25CardSides(
+      readFileSync(src),
+      input.crop,
+    );
+    writeFileSync(dest, cropped);
+  } else {
+    copyFileSync(src, dest);
+  }
+  return { printKey, art, destDir };
+}
+
 export type EbayDisney25Harvest = {
   cards: number;
   ok: number;
@@ -344,47 +445,21 @@ export async function harvestEbayDisney25Faces(
   for (const ledger of ledgers) {
     if (!ledger.variations.length) continue;
     cards += ledger.variations.length;
-    const updated: EbayDisney25Variation[] = [];
-
-    for (const row of ledger.variations) {
-      const itemId = ebayBrowseItemId(ledger.legacyItemId, row.variationId);
-      let imageUrl = row.imageUrl?.trim() || "";
-      if (!imageUrl || opts.force) {
-        const item = await fetchEbayBrowseItem(itemId, {
-          marketplaceId: ledger.marketplaceId,
-        });
-        imageUrl = bestEbayCoverUrl(item?.imageUrls?.[0]) || imageUrl || "";
-        await sleep(120);
-      }
-      if (!imageUrl) {
-        fail += 1;
-        updated.push(row);
-        continue;
-      }
-      const dest = path.join(
-        staging,
-        ebayFaceStagingFile(row.number, imageUrl),
-      );
-      if (!opts.force && existsSync(dest)) {
-        skip += 1;
-        updated.push({ ...row, imageUrl });
-        continue;
-      }
-      const buf = await downloadImage(imageUrl);
-      if (!buf) {
-        fail += 1;
-        updated.push({ ...row, imageUrl });
-        continue;
-      }
-      writeFileSync(dest, buf);
-      ok += 1;
-      updated.push({ ...row, imageUrl });
-    }
+    const run = await harvestEbayLedgerFaces(ledger, {
+      staging,
+      force: opts.force,
+    });
+    ok += run.ok;
+    skip += run.skip;
+    fail += run.fail;
 
     if (ledger.variations.every((row) => row.number.startsWith("f"))) {
-      writeEbayDisney25FixeezFacesLedger({ ...ledger, variations: updated });
+      writeEbayDisney25FixeezFacesLedger({
+        ...ledger,
+        variations: run.variations,
+      });
     } else {
-      writeEbayDisney25FacesLedger({ ...ledger, variations: updated });
+      writeEbayDisney25FacesLedger({ ...ledger, variations: run.variations });
     }
   }
 
@@ -427,41 +502,29 @@ export async function installEbayDisney25Faces(
     for (const row of ledger.variations) {
       // Le fichier de staging garde le numéro du vendeur ; la carte suit le nom.
       const card = cardNumbers.get(row.number);
-      const imageUrl = row.imageUrl?.trim();
       if (!card) {
         missing.push(row.number);
         continue;
       }
-      if (!imageUrl) {
-        missing.push(row.number);
-        continue;
-      }
-      const src = path.join(staging, ebayFaceStagingFile(row.number, imageUrl));
-      const printKey = leclercPrintKey("disney25", card);
-      if (!printKey || !existsSync(src)) {
-        missing.push(row.number);
-        continue;
-      }
-      const ext = path.extname(src).toLowerCase() || ".jpg";
-      const art = `art.${sourceId}${ext}`;
-      const destDir = packCardDir(packId, {
+      const face = await installEbayCardFace({
+        staging,
+        packId,
         set: "disney25",
         lang,
+        sourceId,
+        row,
         card,
       });
-      mkdirSync(destDir, { recursive: true });
-      const dest = path.join(destDir, art);
-      if (isEbayDisney25CardNumber(card)) {
-        const cropped = await cropEbayDisney25CardSides(readFileSync(src));
-        writeFileSync(dest, cropped);
-      } else {
-        copyFileSync(src, dest);
+      if (!face) {
+        missing.push(row.number);
+        continue;
       }
+      const { printKey, art } = face;
       assets.push({
         printKey,
         lang,
         art,
-        sourceUrl: `${ledger.listingUrl}?var=${row.variationId}` || imageUrl,
+        sourceUrl: `${ledger.listingUrl}?var=${row.variationId}`,
       });
     }
   }

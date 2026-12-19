@@ -47,7 +47,12 @@ de chaque point est dans les sections plus bas.
    (`core/identify/`) la forme compacte des entrées ; format disque figé
    par test. Les cartes gardent leur budget mémoire et leur repli par
    numéro de collection.
-3. **Naruto Carddass** : `scrape/catalogues.ts` et `parse/catalogues.ts`.
+3. **Naruto Carddass** : ~~`scrape/catalogues.ts` et `parse/catalogues.ts`~~
+   — découpés le 19 décembre en un module par site (7297195c,
+   `parse/<site>.ts` + `scrape/<site>.ts`, `scrape/common.ts`). Reste :
+   leurs lectures HTTP écrites à la main (`httpGet` par site) à passer par
+   `lib/http/htmlPage.ts`, site par site avec relecture en vrai (repli
+   anti-robot, nouvelles tentatives).
    ~~Environ 580 cartes dont la recherche affiche le préfixe de famille
    brut~~ — fait le 19 décembre (008fa56f) : la famille vient de
    `PREFIX_FAMILY`, que le pack déclare d'après le numéro imprimé
@@ -250,8 +255,9 @@ ne se voient pas à cette taille de collection. Le vrai point lent était la
   - la recherche de **cartes** de `playin` : elle rend le titre mais ne garde
     que l'URL et l'id, donc promeut autre chose que ce qu'elle rend ;
   - `chocobonplan` : déjà porté par `shared/algolia.ts`.
-- **`narutocarddass`** : `scrape/catalogues.ts` et `parse/catalogues.ts`
-  concatènent une dizaine de sites, chacun avec son propre `fetch` ;
+- **`narutocarddass`** : ~~`scrape/catalogues.ts` et `parse/catalogues.ts`
+  concatènent une dizaine de sites~~ (un module par site depuis le
+  19 décembre), chacun avec son propre `fetch` ;
   ~~`NARUTO_SEALED_SKUS` (766 lignes) est une table de données en TypeScript
   (ADR-006 : `curated/`)~~ (fait le 16 décembre 2026 : 59 SKU dans
   `curated/sources/sealed-skus.json`, 21 displays EN toujours déduits) ; ~~`CARD_FAMILY` est défini deux fois~~ (une seule table depuis le 15 décembre, `narutoCardFamily`).

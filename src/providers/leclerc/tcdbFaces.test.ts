@@ -578,3 +578,24 @@ describe("installTcdbLeclercFaces", () => {
     });
   });
 });
+
+describe("parseTcdbGalleryHtml — galerie du 2026-12-19", () => {
+  it("garde le nom entier quand le slug porte une apostrophe, accents compris", () => {
+    const spec = TCDB_LECLERC_SETS.find((set) => set.sid === "470099")!;
+    const href =
+      "/ViewCard.cfm/sid/470099/cid/26748380/2020-Leclerc-Marvel-Deviens-un-H-ros-1-Bienvenue-dans-L'Univers-Marvel!";
+    const html = `<table>
+      <tr bgcolor="#F7F9F9"><td colspan="2"><h3 class="site" align="center"><a href="${href}" style="text-decoration:none">1</a> - Bienvenue dans L'Univers Marvel! <font size="2"><em></em></font> </h3> <div align="center"><em>Gamora</em></div><br></td></tr>
+      <tr bgcolor="#F7F9F9"><td colspan="2"><div class="row"><div class="col-sm-6"><div align="center"> <a href="${href}" style="text-decoration:none"><img loading="lazy" class="img-fluid bshadow" src="/Images/Cards/Non-Sport/470099/470099-26748380Fr.jpg" alt="2020 Leclerc Marvel: Deviens un Héros #1 Bienvenue dans L'Univers Marvel! Front"></a></div></div><div class="col-sm-6"><div align="center"><a href="${href}"><img src="/Images/Cards/Non-Sport/470099/470099-26748380Bk.jpg" alt="Back"></a></div></div></div></td></tr>
+    </table>`;
+    expect(parseTcdbGalleryHtml(html, spec)).toEqual([
+      {
+        cid: "26748380",
+        tcdbNumber: "1",
+        name: "Bienvenue dans L'Univers Marvel!",
+        front: true,
+        back: true,
+      },
+    ]);
+  });
+});

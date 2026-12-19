@@ -28,9 +28,11 @@ import {
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
+import { load, type CheerioAPI } from "cheerio";
 import sharp from "sharp";
 
 import { packCardDir, packStagingDir } from "@/lib/packPaths";
+import { elementLine } from "@/providers/shared/jsonLdHtml";
 import { fetchTextWithFlareFallback } from "@/lib/http/scrapeFetch";
 import { flareSolverrDownloadImages } from "@/lib/http/flareSolverr";
 import { sharedStockBackHash } from "@/providers/shared/cardCatalogue/discoverDistinctBacks";
@@ -209,74 +211,82 @@ function tcdbSlugName(slug: string): string {
   return decodeTcdbText(slug).replace(/-/g, " ").replace(/\s+/g, " ").trim();
 }
 
+type Row = ReturnType<CheerioAPI>;
+
+/**
+ * Nom de la carte dans sa ligne : le personnage lié, sinon le `title` du lien,
+ * sinon son texte (s'il n'est pas qu'un numéro), sinon le texte du titre
+ * `<h3>` après le numéro (« 1 - Bienvenue dans L'Univers Marvel! »), qui garde
+ * apostrophes et accents que le slug perd.
+ */
 function tcdbCardName(
-  row: string,
-  anchor: string,
+  $: CheerioAPI,
+  row: Row,
+  anchor: Row,
   anchorText: string,
 ): string | null {
-  const person = row.match(
-    /href=["'][^"']*\/Person\.cfm\/[^"']*["'][^>]*>([^<]+)<\/a>/i,
-  )?.[1];
-  if (person?.trim()) return decodeTcdbText(person).trim();
-  const title = anchor.match(/\btitle=(["'])(.*?)\1/i)?.[2];
-  if (title?.trim()) return decodeTcdbText(title).trim();
-  if (anchorText && !/^(?:\d+|view\s*card|details?)$/i.test(anchorText)) {
-    return decodeTcdbText(anchorText);
+  const person = row.find('a[href*="/Person.cfm/"]').first().text().trim();
+  if (person) return person;
+  const title = anchor.attr("title")?.trim();
+  if (title) return title;
+  if (anchorText && !/^(?:\d+|[A-H]|view\s*card|details?)$/i.test(anchorText)) {
+    return anchorText;
+  }
+  const heading = row.find("h3").first();
+  if (heading.length) {
+    const own = heading.clone();
+    own.find("font, em, div").remove();
+    const text = (elementLine(own) ?? "").match(
+      /^\s*(?:\d+|[A-H])\s*-\s*(.+?)\s*$/i,
+    )?.[1];
+    if (text) return text;
   }
   return null;
 }
+
+const VIEW_CARD = /\/ViewCard\.cfm\/sid\/(\d+)\/cid\/(\d+)\/([^?#]+)/i;
 
 /** Extrait les cartes d'une page de galerie TCDB, sans inventer les faces absentes. */
 export function parseTcdbGalleryHtml(
   html: string,
   spec: TcdbLeclercSet,
 ): TcdbGalleryCard[] {
-  const hrefRe =
-    /href=["']([^"']*\/ViewCard\.cfm\/sid\/(\d+)\/cid\/(\d+)\/([^"'?#]+))/gi;
+  const $ = load(html);
   const numberPattern = spec.numbering.letters ? "(\\d+|[A-H])" : "(\\d+)";
   const cardSuffix = new RegExp(`^.*-${numberPattern}-(.+)$`, "i");
   const byCid = new Map<string, TcdbGalleryCard>();
-  const rows = html.match(/<tr\b[\s\S]*?<\/tr>/gi) ?? [html];
-  for (const row of rows) {
-    for (const match of row.matchAll(hrefRe)) {
-      if (match[2] !== spec.sid) continue;
-      const cid = match[3]!;
-      const slug = decodeTcdbText(match[4]!);
-      const numberName = slug.match(cardSuffix);
-      if (!numberName) continue;
-      const hrefIndex = match.index ?? 0;
-      const anchorStart = row.lastIndexOf("<a", hrefIndex);
-      const anchorEnd = row.indexOf(">", hrefIndex);
-      const anchor =
-        anchorStart >= 0 && anchorEnd >= 0
-          ? row.slice(anchorStart, anchorEnd + 1)
-          : "";
-      const anchorText =
-        row
-          .slice(anchorEnd + 1)
-          .match(/^([\s\S]*?)<\/a>/)?.[1]
-          ?.replace(/<[^>]+>/g, " ")
-          .replace(/\s+/g, " ")
-          .trim() ?? "";
-      const existing = byCid.get(cid);
-      const rowName = tcdbCardName(row, anchor, anchorText);
-      const printedNumber = /^\s*(\d+|[A-H])\s*$/i.exec(anchorText)?.[1];
-      byCid.set(cid, {
-        cid,
-        tcdbNumber: printedNumber ?? existing?.tcdbNumber ?? numberName[1]!,
-        name: rowName ?? existing?.name ?? tcdbSlugName(numberName[2]!),
-        front:
-          Boolean(existing?.front) ||
-          new RegExp(`Images/Cards/[^"']*${spec.sid}-${cid}Fr\\.jpg`, "i").test(
-            row,
-          ),
-        back:
-          Boolean(existing?.back) ||
-          new RegExp(`Images/Cards/[^"']*${spec.sid}-${cid}Bk\\.jpg`, "i").test(
-            row,
-          ),
-      });
-    }
+  for (const link of $('a[href*="/ViewCard.cfm/"]').toArray()) {
+    const anchor = $(link);
+    const match = anchor.attr("href")?.match(VIEW_CARD);
+    if (!match || match[1] !== spec.sid) continue;
+    const cid = match[2]!;
+    const slug = decodeTcdbText(match[3]!);
+    const numberName = slug.match(cardSuffix);
+    if (!numberName) continue;
+    const row = anchor.closest("tr");
+    // Sans tableau, la page entière fait une seule ligne (comme avant).
+    const scope = row.length ? row : $.root();
+    const anchorText = elementLine(anchor) ?? "";
+    const existing = byCid.get(cid);
+    const rowName = tcdbCardName($, scope, anchor, anchorText);
+    const printedNumber = /^\s*(\d+|[A-H])\s*$/i.exec(anchorText)?.[1];
+    const hasImage = (side: "Fr" | "Bk") =>
+      scope
+        .find("img[src]")
+        .toArray()
+        .some((img) =>
+          new RegExp(
+            `Images/Cards/.*${spec.sid}-${cid}${side}\\.jpg`,
+            "i",
+          ).test($(img).attr("src") ?? ""),
+        );
+    byCid.set(cid, {
+      cid,
+      tcdbNumber: printedNumber ?? existing?.tcdbNumber ?? numberName[1]!,
+      name: rowName ?? existing?.name ?? tcdbSlugName(numberName[2]!),
+      front: Boolean(existing?.front) || hasImage("Fr"),
+      back: Boolean(existing?.back) || hasImage("Bk"),
+    });
   }
   return [...byCid.values()];
 }

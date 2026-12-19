@@ -453,17 +453,19 @@ source, sous les tests existants.
    le relevé déjà fait reste dans le ledger. Sans page réelle à comparer,
    le lecteur n'est pas migré.
 
-   **Hinokunian (Naruto Carddass), lecteur sans moissonneur** :
-   `goatLastPage`, sans appelant, est retiré (19 décembre). Le groupe
-   Hinokunian (`parseHinokunianPage` et ses aides) n'a plus d'appelant
-   depuis le 12 décembre, quand `scrapeHinokunian` — jamais appelé par du
-   code, lancé une fois à la main le 20 août — est parti avec le code mort.
-   Or `data/naruto/carddass/facts-hinokunian.json` est toujours lu : DN/DT
-   de la checklist Data Carddass (`narutodatacarddass/harvest.ts`, dont le
-   commentaire dit à tort que la Sync le moissonne) et noms japonais de la
-   Sync Carddass (`hinokunianJaNames`). Ce lecteur est le seul moyen de le
-   refaire : à rebrancher dans la Sync ou à figer en `curated/`, décision
-   du propriétaire.
+   ~~**Hinokunian (Naruto Carddass), lecteur sans moissonneur**~~ —
+   rebranché le 19 décembre (option « rebrancher », retenue par les deux
+   sessions avec l'accord du propriétaire ; « figer en `curated/` »
+   écartée : le site est vivant et `data/` doit rester re-dérivable).
+   `goatLastPage`, sans appelant, est retiré. `scrapeHinokunian` revient
+   dans `narutocarddass/scrape/catalogues.ts` et l'Extract Carddass
+   l'appelle (étape japonaise, à côté des relevés Nikita) : 53 pages à
+   900 ms, lecture SHIFT_JIS par `httpGet`. Une page sans réponse garde le
+   relevé précédent entier, pour ne pas retirer de sorties à la checklist
+   Data Carddass ni de noms japonais. Le commentaire de
+   `narutodatacarddass/harvest.ts` dit maintenant qui moissonne. Contrôle
+   en direct sur les trois pages `cardbattle` : 50, 42 et 41 cartes,
+   comme le relevé du 20 août.
 
    **iCollect (`icollect/indexStore.ts`) et Fusion World
    (`dbsfw/cdn/gus.ts`), hors du point** : sitemaps XML pour l'un,

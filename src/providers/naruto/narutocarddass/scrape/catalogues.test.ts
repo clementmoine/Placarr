@@ -5,6 +5,8 @@ import path from "node:path";
 import type { NikitaCardFacts } from "../parse/catalogues";
 import {
   hinokunianPages,
+  loadHinokunianFacts,
+  scrapeHinokunian,
   CARDGAMECLUB_IT_FACE_GIVE_UP_AFTER,
   cardgameclubItShouldAbortFaceDownloads,
   mergeGgClassicTitlesIntoIndex,
@@ -34,6 +36,63 @@ import {
 
     it("ne déclare jamais deux fois le même chemin", () => {
       expect(new Set(pages.map((p) => p.path)).size).toBe(pages.length);
+    });
+  });
+
+  describe("scrapeHinokunian", () => {
+    const PAGE = `
+    <img src="a.gif" alt="DN-001T うずまきナルト -影分身の術-【ノーマル】" width="43" height="64">
+    <img src="b.gif" alt="DN-004T うずまきナルト -螺旋丸-【爆レア】" width="43" height="64">`;
+    const dirs: string[] = [];
+    const tmpRoot = () => {
+      const dir = mkdtempSync(path.join(os.tmpdir(), "hinokunian-"));
+      dirs.push(dir);
+      return dir;
+    };
+    afterEach(() => {
+      for (const dir of dirs.splice(0)) {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
+
+    it("écrit le relevé quand toutes les pages répondent", async () => {
+      const root = tmpRoot();
+      const seen: string[] = [];
+      const result = await scrapeHinokunian({
+        root,
+        limit: 2,
+        delayMs: 0,
+        fetchPage: async (url) => {
+          seen.push(url);
+          return PAGE;
+        },
+      });
+      expect(seen).toHaveLength(2);
+      expect(seen[0]).toMatch(/^https:\/\/hinokunian\.konohashigure\.com\//);
+      expect(result).toMatchObject({ releases: 2, cards: 4, failed: 0 });
+      const facts = loadHinokunianFacts(root);
+      expect(facts?.releaseCount).toBe(2);
+      expect(facts?.releases[0]?.cards[0]?.printed).toBe("DN-001T");
+    });
+
+    it("garde le relevé précédent si une page ne répond pas", async () => {
+      const root = tmpRoot();
+      await scrapeHinokunian({
+        root,
+        limit: 2,
+        delayMs: 0,
+        fetchPage: async () => PAGE,
+      });
+      let calls = 0;
+      const result = await scrapeHinokunian({
+        root,
+        limit: 2,
+        delayMs: 0,
+        fetchPage: async () => (calls++ === 0 ? null : PAGE),
+      });
+      expect(result.failed).toBe(1);
+      expect(result.written).toBe(false);
+      expect(loadHinokunianFacts(root)?.releaseCount).toBe(2);
     });
   });
 }

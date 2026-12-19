@@ -33,7 +33,7 @@ import { scrapeNarutoCardsCaTitles } from "./scrape/catalogues";
 import { scrapeNarutoCardsNetTitles } from "./scrape/catalogues";
 import { scrapeCollectorsCometTitles } from "./scrape/catalogues";
 import { scrapeNarutoZabuzaPromo } from "./scrape/catalogues";
-import { scrapeNikitaNrtCards } from "./scrape/catalogues";
+import { scrapeHinokunian, scrapeNikitaNrtCards } from "./scrape/catalogues";
 import { scrapeSurugaCarddassCards } from "./scrape/marketplace";
 import { scrapeNarutoChitoroshopCards } from "./scrape/marketplace";
 import { scrapeUltrajeuxS5Holes } from "./scrape/marketplace";
@@ -523,6 +523,7 @@ async function runScrape(argv: readonly string[]): Promise<void> {
         );
       }
       await scrapeNikitaCardlistFacts({});
+      await scrapeHinokunian({ limit: shared.limit });
       await scrapeNikitaShippudenFaces({});
       await scrapeFrilNarutoFaces({
         force: shared.force,

@@ -45,6 +45,9 @@ import {
   type CollectorsCometCard,
   mergeCollectorsCometIntoIndex,
   type HinokunianCard,
+  decodeHinokunianHtml,
+  hinokunianPageUrl,
+  parseHinokunianPage,
   rememberGoatEnCcgCard,
   cardgameclubItCuratedCards,
   mergeCardgameclubItCardsIntoIndex,
@@ -796,8 +799,13 @@ export async function scrapeCollectorsCometTitles(
  * avec la corroboration des autres relevés.
  *
  * Le site est un site perso servi en SHIFT_JIS ; la cadence reste basse.
+ * Lancé par l'Extract Carddass (étape japonaise). Une page sans réponse
+ * garde le relevé précédent entier : un relevé partiel ferait disparaître
+ * des sorties du catalogue Data Carddass et des noms japonais.
  */
 export const HINOKUNIAN_FACTS_FILE = "facts-hinokunian.json";
+
+const hinokunian_DEFAULT_DELAY_MS = 900;
 
 export type HinokunianRelease = {
   path: string;
@@ -868,6 +876,103 @@ export function hinokunianJaNames(
     }
   }
   return out;
+}
+
+async function fetchHinokunianPage(url: string): Promise<string | null> {
+  try {
+    const res = await httpGet<ArrayBuffer>(url, {
+      headers: {
+        "User-Agent": SAFARI_USER_AGENT,
+        Accept: "text/html,*/*",
+        "Accept-Language": "ja,en;q=0.8",
+        Referer: "https://hinokunian.konohashigure.com/cardseal.html",
+      },
+      responseType: "arraybuffer",
+      timeout: 25_000,
+      validateStatus: (status) => status === 200,
+    });
+    return res.data
+      ? decodeHinokunianHtml(new Uint8Array(res.data as ArrayBuffer))
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function scrapeHinokunian(
+  opts: {
+    root?: string;
+    delayMs?: number;
+    limit?: number;
+    /** Lecture d'une page (tests) ; par défaut, le site en SHIFT_JIS. */
+    fetchPage?: (url: string) => Promise<string | null>;
+  } = {},
+): Promise<{
+  releases: number;
+  cards: number;
+  failed: number;
+  written: boolean;
+  file: string;
+}> {
+  const delayMs = opts.delayMs ?? hinokunian_DEFAULT_DELAY_MS;
+  const fetchPage = opts.fetchPage ?? fetchHinokunianPage;
+  let pages = hinokunianPages();
+  if (opts.limit && opts.limit > 0) pages = pages.slice(0, opts.limit);
+
+  rawLog.info(`── 火の国庵 : ${pages.length} page(s) à lire`);
+  const releases: HinokunianRelease[] = [];
+  let failed = 0;
+  for (const [index, page] of pages.entries()) {
+    if (index > 0 && delayMs > 0) await sleep(delayMs);
+    const html = await fetchPage(hinokunianPageUrl(page.path));
+    if (!html) {
+      failed += 1;
+      rawLog.warn(`   ${page.label} : pas de réponse`);
+      continue;
+    }
+    const cards = parseHinokunianPage(html);
+    releases.push({ path: page.path, label: page.label, cards });
+    rawLog.info(
+      `   ${String(index + 1).padStart(2)}/${pages.length} ${page.label} → ${cards.length} cartes`,
+    );
+  }
+
+  const cardCount = releases.reduce((sum, r) => sum + r.cards.length, 0);
+  const dest = hinokunianFactsPath(opts.root);
+  const written = failed === 0 && releases.length > 0;
+  if (written) {
+    const file: HinokunianFactsFile = {
+      version: 1,
+      source: "https://hinokunian.konohashigure.com/",
+      lang: "ja",
+      capturedAt: new Date().toISOString(),
+      releaseCount: releases.length,
+      cardCount,
+      releases,
+    };
+    mkdirSync(path.dirname(dest), { recursive: true });
+    writeJsonFile(dest, file);
+  } else {
+    rawLog.warn(
+      `── 火の国庵 : ${failed} page(s) sans réponse, relevé précédent gardé`,
+    );
+  }
+  rawLog.info(
+    JSON.stringify({
+      hinokunian: true,
+      releases: releases.length,
+      cards: cardCount,
+      failed,
+      written,
+    }),
+  );
+  return {
+    releases: releases.length,
+    cards: cardCount,
+    failed,
+    written,
+    file: dest,
+  };
 }
 
 // ─── scrapeCardgameclubIt ──────────────────────────────────────────────────────────

@@ -55,4 +55,40 @@ describe("parseNarutopiaChecklistHtml", () => {
       widgetId: "NR-001-NARUTO",
     });
   });
+
+  it("une image sans srcset garde sa propre face (NRZ08 après un srcset)", () => {
+    const html = `
+      <img data-src="https://narutopia.fr/wp-content/uploads/2023/08/HR-200-213x300.webp"
+        data-srcset="https://narutopia.fr/wp-content/uploads/2023/08/HR-200.webp 320w" />
+      <div data-id="aaa" id="HR-200" data-widget_type="html.default"></div>
+      <h2 class="elementor-heading-title">HR-200</h2>
+      <img src="data:image/svg+xml;base64,AA=="
+        data-src="https://narutopia.fr/wp-content/uploads/2026/04/NRZ08-HR-001.webp" />
+      <div data-id="bbb" id="NRZ08-HR-001" data-widget_type="html.default"></div>
+      <h2 class="elementor-heading-title">NRZ08-HR-001</h2>
+      <h2 class="elementor-heading-title">VERSION NOBLE</h2>`;
+    expect(
+      parseNarutopiaChecklistHtml(html).map((r) => [
+        r.heading,
+        r.faceUrl,
+        r.widgetId,
+      ]),
+    ).toEqual([
+      [
+        "HR-200",
+        "https://narutopia.fr/wp-content/uploads/2023/08/HR-200.webp",
+        "aaa",
+      ],
+      [
+        "NRZ08-HR-001",
+        "https://narutopia.fr/wp-content/uploads/2026/04/NRZ08-HR-001.webp",
+        "bbb",
+      ],
+      [
+        "VERSION NOBLE",
+        "https://narutopia.fr/wp-content/uploads/2026/04/NRZ08-HR-001.webp",
+        "bbb",
+      ],
+    ]);
+  });
 });

@@ -2,7 +2,14 @@
  * Parse Narutopia.fr Elementor checklist pages (Kayou / Mythos / Heritage).
  *
  * Pattern: image (lazy data-src / srcset) → checkbox → heading (code ± name).
+ * La page est lue dans l'ordre du document : chaque titre prend la face de la
+ * dernière image vue et le widget HTML (Elementor `data-id`) qui la suit ;
+ * deux titres sous la même image (code puis « VERSION NOBLE ») la partagent.
  */
+import { load } from "cheerio";
+
+import { elementLine } from "@/providers/shared/jsonLdHtml";
+
 export type NarutopiaChecklistEntry = {
   heading: string;
   /** Printed / collector label when detectable. */
@@ -13,8 +20,10 @@ export type NarutopiaChecklistEntry = {
   widgetId: string | null;
 };
 
-const HEADING_RE =
-  /<h([234])[^>]*class="[^"]*elementor-heading-title[^"]*"[^>]*>([^<]+)<\/h\1>/gi;
+const HEADING_SELECTOR =
+  "h2.elementor-heading-title, h3.elementor-heading-title, h4.elementor-heading-title";
+const UPLOAD_IMAGE =
+  /^https:\/\/narutopia\.fr\/wp-content\/uploads\/.+\.(?:webp|jpg|jpeg|png)$/i;
 
 function preferFullWebp(urls: readonly string[]): string | null {
   if (!urls.length) return null;
@@ -25,32 +34,21 @@ function preferFullWebp(urls: readonly string[]): string | null {
   return urls[urls.length - 1]!;
 }
 
-function pickFaceFromWindow(windowHtml: string): string | null {
-  const srcsets = [...windowHtml.matchAll(/data-srcset="([^"]+)"/gi)].map(
-    (m) => m[1]!,
-  );
-  for (let i = srcsets.length - 1; i >= 0; i -= 1) {
-    const urls = srcsets[i]!.split(",")
+/** Face d'une image : son `data-srcset` (pleine taille), sinon son `data-src`. */
+function faceOfImage(
+  srcset: string | undefined,
+  dataSrc: string | undefined,
+): string | null {
+  if (srcset) {
+    const urls = srcset
+      .split(",")
       .map((p) => p.trim().split(/\s+/)[0]!)
       .filter(Boolean);
     const hit = preferFullWebp(urls);
     if (hit) return hit;
   }
-  const dataSrcs = [
-    ...windowHtml.matchAll(
-      /data-src="(https:\/\/narutopia\.fr\/wp-content\/uploads\/[^"]+\.(?:webp|jpg|jpeg|png))"/gi,
-    ),
-  ].map((m) => m[1]!);
-  return preferFullWebp(dataSrcs) ?? dataSrcs.at(-1) ?? null;
-}
-
-function pickWidgetId(windowHtml: string): string | null {
-  const ids = [
-    ...windowHtml.matchAll(
-      /id="([^"]+)"[^>]*data-widget_type="html\.default"/gi,
-    ),
-  ].map((m) => m[1]!);
-  return ids.at(-1) ?? null;
+  const src = dataSrc?.trim();
+  return src && UPLOAD_IMAGE.test(src) ? src : null;
 }
 
 /** Split `SSR-001-NARUTO` / `C-001` / `R-104 A` / `Mythos - 113 V`. */
@@ -90,11 +88,28 @@ export function splitNarutopiaHeading(heading: string): {
 export function parseNarutopiaChecklistHtml(
   html: string,
 ): NarutopiaChecklistEntry[] {
+  const $ = load(html);
   const out: NarutopiaChecklistEntry[] = [];
   const seen = new Set<string>();
-  for (const match of html.matchAll(HEADING_RE)) {
-    const heading = match[2]!.trim();
-    if (!heading || heading.length > 120) continue;
+  let faceUrl: string | null = null;
+  let widgetId: string | null = null;
+  $("*").each((_, el) => {
+    const node = $(el);
+    const face = faceOfImage(node.attr("data-srcset"), node.attr("data-src"));
+    if (face) {
+      // Nouvelle image : nouvelle carte, le widget précédent ne vaut plus.
+      faceUrl = face;
+      widgetId = null;
+    }
+    // Identifiant Elementor (`data-id`) ; à défaut l'`id` du widget.
+    const elementorId = node.attr("data-id") ?? node.attr("id");
+    if (node.attr("data-widget_type") === "html.default" && elementorId) {
+      widgetId = elementorId;
+    }
+    if (!node.is(HEADING_SELECTOR)) return;
+    const heading = elementLine(node) ?? "";
+    const headingWidget = widgetId;
+    if (!heading || heading.length > 120) return;
     const lower = heading.toLowerCase();
     if (
       lower.includes("cochez") ||
@@ -102,22 +117,13 @@ export function parseNarutopiaChecklistHtml(
       lower.includes("votre collection") ||
       lower.startsWith("- cartes")
     ) {
-      continue;
+      return;
     }
-    const start = match.index ?? 0;
-    const windowHtml = html.slice(Math.max(0, start - 5000), start);
-    const faceUrl = pickFaceFromWindow(windowHtml);
     const { code, name } = splitNarutopiaHeading(heading);
     const key = `${code ?? heading}|${faceUrl ?? ""}`;
-    if (seen.has(key)) continue;
+    if (seen.has(key)) return;
     seen.add(key);
-    out.push({
-      heading,
-      code,
-      name,
-      faceUrl,
-      widgetId: pickWidgetId(windowHtml),
-    });
-  }
+    out.push({ heading, code, name, faceUrl, widgetId: headingWidget });
+  });
   return out;
 }

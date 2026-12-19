@@ -7,45 +7,43 @@ l'app, sauf le worker et ses aides. Lancer un script TypeScript avec
 `console`, contrairement à `src/`.
 
 Classement établi le 9 décembre 2026 (lot G de
-`docs/backlog/2026-12-09-audit-global-fiabilite-maintenabilite.md`).
+`docs/backlog/2026-12-09-audit-global-fiabilite-maintenabilite.md`), revu le
+19 décembre : les outils déjà couverts par une Sync, un Extract ou l'admin
+sont supprimés (identification, faces papier Pokémon, index Naruto, kit foil
+Fusion World, scellés, signature APK, cartes sans image, faces
+naruto-card.jp).
 
 ## Lancés par `package.json`
 
-| Script                                              | Commande                                 |
-| --------------------------------------------------- | ---------------------------------------- |
-| `backgroundWorker.ts`                               | `pnpm worker`, `pnpm worker:catalog`     |
-| `superviseDevWorker.ts` (+ `…Logic`, `workerDrain`) | `pnpm worker:dev`, `pnpm dev`            |
-| `with-dev-node.sh`                                  | `pnpm dev` (Node 26 épinglé)             |
-| `copy-ort-wasm.mjs`                                 | `pnpm models:ort` (avant `dev`, `build`) |
-| `record-all-barcode-fixtures.ts`                    | `pnpm test:record:all`                   |
-| `providerMappingAudit.ts`                           | `pnpm providers:audit:mapping`           |
+| Script                                              | Commande                                               |
+| --------------------------------------------------- | ------------------------------------------------------ |
+| `backgroundWorker.ts`                               | `pnpm worker`, `pnpm worker:catalog`                   |
+| `superviseDevWorker.ts` (+ `…Logic`, `workerDrain`) | `pnpm worker:dev`, `pnpm dev`                          |
+| `with-dev-node.sh`                                  | `pnpm dev` (Node 26 épinglé)                           |
+| `copy-ort-wasm.mjs`                                 | `pnpm models:ort` (avant `dev`, `build`)               |
+| `record-all-barcode-fixtures.ts`                    | `pnpm test:record:all`                                 |
+| `providerMappingAudit.ts`                           | `pnpm providers:audit:mapping`                         |
+| `auditImageRoles.ts`                                | `pnpm images:audit`                                    |
+| `db/backup.ts`, `db/restore.ts`, `dev-testdb.sh`    | `pnpm db:backup`, `pnpm db:restore`, `pnpm dev:testdb` |
 
 ## Outils récurrents (à la demande)
 
-| Script                                                        | Rôle                                                                  |
-| ------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `providerItemAudit.ts`                                        | Audit des sources sur des objets réels de la collection               |
-| `auditCatalogueMissingArt.ts`                                 | Cartes du catalogue sans face locale (admin « sans image »)           |
-| `measureFoilAccent.ts` (+ `…Page.ts`)                         | Règle les ajouts CSS Pokémon sur le shader du client (`CHROME_PATH`)  |
-| `auditFusionWorldFoilDump.ts`                                 | Plaques foil Fusion World présentes sur disque                        |
-| `auditNarutoCatalogueSurfaces.ts`                             | Promos et libellés erronés du catalogue Naruto Carddass               |
-| `auditNarutoFrPhantoms.ts`                                    | Numéros FR Carddass vus seulement sur le site, jamais imprimés        |
-| `buildTitleIdfIndex.ts`                                       | Reconstruit l'index IDF des titres                                    |
-| `runIdentifyRebuild.ts`                                       | Reconstruit les index d'identification visuelle d'un pack             |
-| `runPokemonPaperFaces.ts`                                     | Densifie les faces papier Pokémon                                     |
-| `rebuildNarutoIndex.ts`                                       | Reconstruit `data/naruto/carddass/catalog.sqlite` depuis le disque    |
-| `refreshSealedPackCompositions.ts`                            | Réinstalle les compositions de boosters scellés                       |
-| `refreshSealedPrices.ts`                                      | Remplit `priceCents` sur les index scellés                            |
-| `extractFusionWorld{Faces,FoilTextures,Masks,Shaders}.ts`     | Extraits Fusion World depuis le staging CDN                           |
-| `pullApkFromDevice.ts`                                        | Récupère les APK installés sur un Android branché (`ADB_PATH`)        |
-| `verifyApkSignature.ts`                                       | Vérifie la signature des APK sur disque                               |
-| `installNarutocardjpFaces.ts`                                 | Installe les faces naruto-card.jp après `narutocardjpBrowserFetch.py` |
-| `narutocardjpBrowserFetch.py`                                 | Préchargement navigateur de naruto-card.jp                            |
-| `facebookNarutoGroupDig.mjs`                                  | Fouille du groupe Facebook « Naruto Collection France »               |
-| `harvest-coleka-quotations.ts`, `harvest-coleka-tcg-deals.ts` | Cotes Coleka (`COLEKA_COOKIE`)                                        |
-| `render-naruto-fr-finishes-wip.ts`                            | Régénère `fr-finishes-wip.md`                                         |
-| `extractDonCardlist.py`                                       | Extrait la liste des cartes DON!! (One Piece)                         |
-| `deleteChecklistMissing.ts`                                   | Supprime les objets d'une check-list « non possédés » (destructif)    |
+| Script                                                        | Rôle                                                                 |
+| ------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `providerItemAudit.ts`                                        | Audit des sources sur des objets réels de la collection              |
+| `measureFoilAccent.ts` (+ `…Page.ts`)                         | Règle les ajouts CSS Pokémon sur le shader du client (`CHROME_PATH`) |
+| `auditFusionWorldFoilDump.ts`                                 | Plaques foil Fusion World présentes sur disque                       |
+| `auditNarutoCatalogueSurfaces.ts`                             | Promos et libellés erronés du catalogue Naruto Carddass              |
+| `auditNarutoFrPhantoms.ts`                                    | Numéros FR Carddass vus seulement sur le site, jamais imprimés       |
+| `buildTitleIdfIndex.ts`                                       | Reconstruit l'index IDF des titres                                   |
+| `pullApkFromDevice.ts`                                        | Récupère les APK installés sur un Android branché (`ADB_PATH`)       |
+| `narutocardjpBrowserFetch.py`                                 | Préchargement navigateur de naruto-card.jp (les Extract installent)  |
+| `facebookNarutoGroupDig.mjs`                                  | Fouille du groupe Facebook « Naruto Collection France »              |
+| `harvest-coleka-quotations.ts`, `harvest-coleka-tcg-deals.ts` | Cotes Coleka (`COLEKA_COOKIE`)                                       |
+| `render-naruto-fr-finishes-wip.ts`                            | Régénère `fr-finishes-wip.md`                                        |
+| `extractDonCardlist.py`                                       | Extrait la liste des cartes DON!! (One Piece)                        |
+| `surveyObjectPresentation.ts`                                 | Relevé du moteur de présentation (ADR-048), lecture seule            |
+| `deleteChecklistMissing.ts`                                   | Supprime les objets d'une check-list « non possédés » (destructif)   |
 
 ## Modèles 3D
 
@@ -53,6 +51,10 @@ Classement établi le 9 décembre 2026 (lot G de
 | -------------------------------- | --------------------------------------- |
 | `build-psvita-cartridge.mjs`     | Assemble le GLB de la cartouche PS Vita |
 | `export-cartouche-cartridges.gd` | Export Godot des modèles de cartouche   |
+| `export-cartouche-consoles.gd`   | Export Godot des modèles de consoles    |
+| `pack-console-models.mjs`        | Un GLB par console (textures intégrées) |
+| `render-console-thumbnails.gd`   | Rend les miniatures PNG des consoles    |
+| `console-thumbnails-webp.mjs`    | Miniatures PNG → WebP détourés          |
 
 ## Migrations et rattrapages ponctuels
 

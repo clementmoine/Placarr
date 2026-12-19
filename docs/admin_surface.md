@@ -29,13 +29,9 @@ Aucun alias npm n’expose un ingest catalogue « produit » hors worker/admin.
 
 ## `scripts/` — **dev-only** (pas surface utilisateur)
 
-One-shots migration / audit / harvest manuel. Exemples :
-
-- `refreshSealedPrices.ts`, `refreshSealedPackCompositions.ts`
-- `rebuildNarutoIndex.ts`, `migrate*.ts`, `backfill*.ts`
-- `harvest-coleka-*.ts`, `auditNaruto*.ts`
-- `buildTitleIdfIndex.ts` (pas d’alias npm — volontaire)
-- `pullApkFromDevice.ts`, `verifyApkSignature.ts`
+Outils de poste de dev et outils récurrents encore à intégrer : liste et
+classement dans `scripts/README.md`. Un script ponctuel est supprimé une
+fois passé ; un outil qui reste utile s'intègre dans l'admin et le worker.
 
 Lancer via `tsx scripts/…` uniquement en debug. Toute densification produit doit
 passer par **Catalogue Sync** (ou Refresh items).

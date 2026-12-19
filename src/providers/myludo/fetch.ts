@@ -1,3 +1,4 @@
+import { load } from "cheerio";
 import { httpGet } from "@/lib/http/httpClient";
 
 import { normalizeProductBarcode } from "@/core/identify/normalize";
@@ -76,10 +77,10 @@ function isMyLudoCommunityMediaUrl(url: string): boolean {
 let sessionPromise: Promise<MyLudoSession> | null = null;
 
 function parseCsrfToken(html: string): string | undefined {
-  const match = html.match(
-    /<meta[^>]+name=["']csrf-token["'][^>]+content=["']([^"']+)["']/i,
+  return (
+    load(html)('meta[name="csrf-token"]').first().attr("content")?.trim() ||
+    undefined
   );
-  return match?.[1]?.trim();
 }
 
 function parseSessionCookie(setCookie: string | string[] | undefined): string {

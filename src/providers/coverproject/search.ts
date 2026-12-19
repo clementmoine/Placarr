@@ -15,8 +15,7 @@ import {
 import { load } from "cheerio";
 
 import { fetchHtmlPage } from "@/lib/http/htmlPage";
-import { cleanHtmlLine } from "@/lib/text/html";
-import { elementLine } from "@/providers/shared/jsonLdHtml";
+import { elementLine, elementLines } from "@/providers/shared/jsonLdHtml";
 
 import {
   resolveCoverProjectPlatformKey,
@@ -143,8 +142,7 @@ export function parseCoverProjectGameCovers(
     const coverId = link.attr("href")?.match(/view\.php\?cover_id=(\d+)/)?.[1];
     if (!coverId) continue;
     // « Retail Cover<br /><span>Format…</span> » : le texte avant le saut.
-    const label =
-      cleanHtmlLine((link.html() ?? "").split(/<br\s*\/?>/i)[0] ?? "") ?? "";
+    const label = elementLines(link)[0] ?? "";
     const country =
       $(item)
         .find('img[src*="/images/flags/"]')

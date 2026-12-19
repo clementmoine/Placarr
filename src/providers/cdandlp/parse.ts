@@ -5,6 +5,7 @@ import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 import {
   absoluteUrlFromBase,
   elementLine,
+  elementLines,
   schemaOfType,
 } from "@/providers/shared/jsonLdHtml";
 
@@ -96,10 +97,7 @@ function cardListingTitle(
 ): string | undefined {
   const link = card.find("a.listingTitle").first();
   if (!link.length) return undefined;
-  const parts = (link.html() ?? "")
-    .split(/<br\s*\/?>/i)
-    .map((part) => cleanText(part))
-    .filter(Boolean);
+  const parts = elementLines(link);
   return parts.length > 0 ? parts.join(" - ") : undefined;
 }
 

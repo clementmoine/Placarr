@@ -611,6 +611,9 @@ carddassFr.ts`, copie Wayback dans `curated/`) : 80 lignes, identiques ;
    - listing Arcade Game Cards des Ninja Ranks
      (`narutoranks/parse/catalogues.ts`) : 78 cartes et 3 refus sur les
      trois pages réelles, identiques avant et après.
+   - cardlists Nikita du Carddass (`narutocarddass/parse/catalogues.ts`) :
+     428 cartes, 13 et 393 faces, identiques champ par champ avant et
+     après ; les entités sont maintenant décodées.
 
    **Faux positifs du relevé (Naruto)** : `narutokayou/pipeline/
 relocateAliases.ts`, `narutocarddass/pipeline/index.ts` et
@@ -642,13 +645,14 @@ relocateAliases.ts`, `narutocarddass/pipeline/index.ts` et
    21 fichiers lisent encore du HTML par regex (20 après le report du
    site officiel Lorcana, ci-dessous).
 
-   - part Naruto (3 ; `arcadeGameCards.ts`,
+   - part Naruto (2 ; `arcadeGameCards.ts`,
      `narutodatacarddass/parse/catalogues.ts`, `ggArchiveHarvest.ts`,
-     `narutoultra/sources/faces.ts` et `narutoranks/parse/catalogues.ts`
+     `narutoultra/sources/faces.ts`, `narutoranks/parse/catalogues.ts`
+     et les lecteurs Nikita de `narutocarddass/parse/catalogues.ts`
      faits depuis) :
-     `narutocarddass/parse/catalogues.ts` (lecteurs Nikita),
-     `narutodatacarddass/pipeline/probeG8903.ts`,
-     `naruto/shared/narutocardjp/parse.ts` ;
+     `narutodatacarddass/pipeline/probeG8903.ts` (sonde à usage unique
+     déjà passée, suppression soumise au propriétaire),
+     `naruto/shared/narutocardjp/parse.ts` (site en 429) ;
    - autres sources (1) : `shared/bookshopStorefront.ts` (Furet du
      Nord…), lecteur entier (recherche, titre, attributs, prix), pas un
      reste d'une regex comme écrit d'abord ; `canalbd/fetch.ts` fait depuis

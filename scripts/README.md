@@ -32,7 +32,7 @@ depuis l'admin (onglet Providers).
 | `auditImageRoles.ts`                                | `pnpm images:audit`                                    |
 | `db/backup.ts`, `db/restore.ts`, `dev-testdb.sh`    | `pnpm db:backup`, `pnpm db:restore`, `pnpm dev:testdb` |
 
-## Outils récurrents (à la demande)
+## Outils de poste de dev (à la demande, hors prod)
 
 | Script                                | Rôle                                                                                                 |
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------- |
@@ -44,7 +44,6 @@ depuis l'admin (onglet Providers).
 | `render-naruto-fr-finishes-wip.ts`    | Régénère `fr-finishes-wip.md`                                                                        |
 | `extractDonCardlist.py`               | Extrait la liste des cartes DON!! (One Piece)                                                        |
 | `surveyObjectPresentation.ts`         | Relevé du moteur de présentation (ADR-048), lecture seule                                            |
-| `deleteChecklistMissing.ts`           | Supprime les objets d'une check-list « non possédés » (destructif)                                   |
 
 ## Modèles 3D
 

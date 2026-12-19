@@ -636,6 +636,28 @@ Fait :
   sans rien gagner.
 - **`scripts/README.md`** classe les 49 scripts : lancés par `package.json`,
   outils récurrents, modèles 3D, migrations ponctuelles.
+- **Outils récurrents de `scripts/` (19 décembre)** : sur 22, plus aucun
+  n'attend d'intégration.
+  - 12 refaisaient ce qu'une Sync, un Extract ou l'admin font déjà ; ils
+    sont supprimés (`bf70aa95`).
+  - Intégrés :
+    - l'index IDF des titres, jamais construit jusque-là, devient un job
+      lancé depuis l'admin, onglet Rafraîchir (`fcc66d2a`) ;
+    - les contrôles des surfaces FR Naruto passent dans le journal de la
+      Sync (`1d1c3ee7`) ;
+    - la Sync Fusion World rejoue une étape du kit foil dont les fichiers
+      ont disparu (`d9cf4c2e`) ;
+    - les prix Coleka sont déclarés par chaque provider et récoltés par
+      la Sync commune (ADR-056, `2291302f`) ;
+    - l'audit des sources sur des objets réels devient un job lancé
+      depuis l'admin, onglet Providers (`4dc97405`).
+  - `deleteChecklistMissing.ts`, nettoyage ponctuel de Naruto Carddass
+    datant d'octobre, est supprimé avec l'accord du propriétaire.
+  - Restent dans `scripts/` les outils de poste de dev (Chrome local,
+    appareil Android, navigateur, document de travail) et les cotes
+    premium Coleka, gardées hors de la Sync (POST `action=update`).
+    `extractDonCardlist.py` (PDF Bandai → extrait relu par l'Extract One
+    Piece) pourrait être porté dans l'Extract : décision du propriétaire.
 
 Reste, à décider :
 

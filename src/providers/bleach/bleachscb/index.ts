@@ -1,6 +1,7 @@
 /**
  * Bleach Soul Card Battle (Bandai Carddass) — local multilingual catalogue.
  */
+import { colekaBleachPrices } from "./harvest/colekaPrices";
 import { createEmptyLocalTcgProvider } from "@/providers/shared/cardCatalogue/createEmptyLocalTcgProvider";
 
 import {
@@ -61,4 +62,7 @@ const built = createEmptyLocalTcgProvider({
   },
 });
 
-export const bleachscbModule = built.module;
+export const bleachscbModule = {
+  ...built.module,
+  colekaPrices: colekaBleachPrices,
+};

@@ -4,12 +4,8 @@
  * Hub `_r4591` mixes series — never harvest it. Only leaves we can map 1:1
  * onto a catalogue `setCode` (argento / oro / platino / fr2008 / fror).
  */
-import {
-  harvestColekaDealsForPack,
-  writeColekaPriceLedger,
-  type ColekaDealsRubriqueTarget,
-  type ColekaPriceLedger,
-} from "@/providers/shared/coleka/dealsHarvest";
+import { type ColekaDealsRubriqueTarget } from "@/providers/shared/coleka/dealsHarvest";
+import type { ProviderColekaPrices } from "@/types/providerModule";
 import { packColekaPricesPath } from "@/lib/packPaths";
 
 import { DBS_LAMINCARDS_PACK_ID } from "../pack";
@@ -103,17 +99,9 @@ export function colekaLamincardsDealsTargets(): ColekaDealsRubriqueTarget[] {
   });
 }
 
-export async function harvestColekaLamincardsPrices(
-  opts: { signal?: AbortSignal } = {},
-): Promise<{ ledger: ColekaPriceLedger; outPath: string }> {
-  const ledger = await harvestColekaDealsForPack(
-    DBS_LAMINCARDS_PACK_ID,
-    colekaLamincardsDealsTargets(),
-    opts,
-  );
-  const outPath = writeColekaPriceLedger(
-    colekaLamincardsPriceLedgerPath(),
-    ledger,
-  );
-  return { ledger, outPath };
-}
+/** Prix Coleka du pack, récoltés par la Sync commune (ADR-056). */
+export const colekaLamincardsPrices: ProviderColekaPrices = {
+  ledgerPack: DBS_LAMINCARDS_PACK_ID,
+  ledgerPath: colekaLamincardsPriceLedgerPath,
+  targets: colekaLamincardsDealsTargets,
+};

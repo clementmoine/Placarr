@@ -54,7 +54,6 @@ import {
 import { NARUTO_PACK_ID } from "./identity";
 import { harvestGgArchivePrices } from "@/providers/naruto/shared/gg/ggArchiveHarvest";
 import { scrapeNarutoCardGameGgCards } from "./scrape/catalogues";
-import { harvestColekaCarddassPrices } from "./harvest/colekaPrices";
 import { harvestSurugaCarddassPrices } from "./harvest/surugaPrices";
 import { harvestCarddasVol1Faces } from "./harvest";
 import { probeSurugaVol1Listings } from "./pipeline/suruga";
@@ -372,16 +371,6 @@ async function runScrape(argv: readonly string[]): Promise<void> {
       } catch (err) {
         rawLog.warn(
           `── narutocardgame.gg prices — ${err instanceof Error ? err.message : err}`,
-        );
-      }
-      try {
-        const colekaPrices = await harvestColekaCarddassPrices();
-        rawLog.info(
-          `── Coleka deals prices — ${colekaPrices.ledger.withPrintKey}/${colekaPrices.ledger.uniqueItems} printKey (cote ${colekaPrices.ledger.withQuotation})`,
-        );
-      } catch (err) {
-        rawLog.warn(
-          `── Coleka deals prices — ${err instanceof Error ? err.message : err}`,
         );
       }
       try {

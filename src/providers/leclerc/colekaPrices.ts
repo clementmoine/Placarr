@@ -1,12 +1,8 @@
 /**
  * Coleka deals prices for E.Leclerc supermarché ops (marvel21–24, disney25–26).
  */
-import {
-  harvestColekaDealsForPack,
-  writeColekaPriceLedger,
-  type ColekaDealsRubriqueTarget,
-  type ColekaPriceLedger,
-} from "@/providers/shared/coleka/dealsHarvest";
+import { type ColekaDealsRubriqueTarget } from "@/providers/shared/coleka/dealsHarvest";
+import type { ProviderColekaPrices } from "@/types/providerModule";
 import { packColekaPricesPath } from "@/lib/packPaths";
 import type { ColekaDealOffer } from "@/providers/shared/coleka/deals";
 import { leclercFixeezLookupForSet } from "./buildFromLedgers";
@@ -96,17 +92,9 @@ export function colekaLeclercDealsTargets(
   });
 }
 
-export async function harvestColekaLeclercPrices(
-  opts: { signal?: AbortSignal } = {},
-): Promise<{ ledger: ColekaPriceLedger; outPath: string }> {
-  const ledger = await harvestColekaDealsForPack(
-    LECLERC_COLEKA_PRICE_PACK_ID,
-    colekaLeclercDealsTargets(),
-    opts,
-  );
-  const outPath = writeColekaPriceLedger(
-    colekaLeclercPriceLedgerPath(),
-    ledger,
-  );
-  return { ledger, outPath };
-}
+/** Prix Coleka du pack, récoltés par la Sync commune (ADR-056). */
+export const colekaLeclercPrices: ProviderColekaPrices = {
+  ledgerPack: LECLERC_COLEKA_PRICE_PACK_ID,
+  ledgerPath: colekaLeclercPriceLedgerPath,
+  targets: () => colekaLeclercDealsTargets(),
+};

@@ -2,6 +2,7 @@
  * Naruto CCG (Bandai) — local closed catalogue under `data/naruto/carddass/`.
  * Provider id `narutocarddass`; printKey game slug stays `naruto`.
  */
+import { colekaCarddassPrices } from "./harvest/colekaPrices";
 import { existsSync } from "node:fs";
 
 import { NARUTO_CARDDASS_EFFECT_PACK_ID } from "@/effects/narutocarddass";
@@ -238,6 +239,7 @@ function resolveFromLocal(ctx: MetadataAdapterContext): MetadataResult | null {
 }
 
 export const narutocarddassModule = defineProvider({
+  colekaPrices: colekaCarddassPrices,
   info: {
     id: PROVIDER_ID,
     label: PROVIDER_LABEL,

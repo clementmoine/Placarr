@@ -65,7 +65,7 @@ export async function runBleachScbPackPipeline(
   if (steps.includes("seed")) {
     const harvested = await harvestBleachScbLedgers();
     rawLog.info(
-      `── Bleach SCB ledgers — FR ${harvested.fr}, JA ${harvested.ja} (nikita), Coleka ${harvested.coleka}, deals ${harvested.colekaPrices}` +
+      `── Bleach SCB ledgers — FR ${harvested.fr}, JA ${harvested.ja} (nikita), Coleka ${harvested.coleka}` +
         (harvested.promosCopied || harvested.promosMissing
           ? `, promos +${harvested.promosCopied} (pending ${harvested.promosMissing})`
           : ""),

@@ -1,13 +1,9 @@
 /**
- * Pack → synced Coleka deals price ledger under `data/<pack>/`.
- * Used by Catalogue browse as fallback when no *cards.fr pricer hits.
- *
- * Paths only — no `@/providers/<franchise>` imports (shared stays sibling-blind).
+ * Pack du catalogue → registres de prix Coleka déclarés par ses modules
+ * (`ProviderModule.colekaPrices`, ADR-056), écrits par la Sync sous `data/`.
+ * Lu par le catalogue en repli quand aucune boutique *cards.fr ne répond.
  */
-import {
-  packColekaMcdoPricesPath,
-  packColekaPricesPath,
-} from "@/lib/packPaths";
+import { providerModulesForPack } from "@/providers/shared/packOwner";
 
 import {
   colekaPriceCentsByPrintKey,
@@ -18,29 +14,12 @@ export type ColekaCataloguePriceQuote = {
   priceCents: number;
 };
 
-/** Absolute ledger paths per catalogue pack id (synced under `data/`). */
+/** Chemins des registres déclarés par les modules de ce pack. */
 export function colekaPriceLedgerPathsForPack(packId: string): string[] {
-  switch (packId) {
-    case "bleach/scb":
-      return [packColekaPricesPath("bleach/scb")];
-    case "naruto/carddass":
-    case "naruto/en-ccg":
-      return [packColekaPricesPath("naruto/carddass")];
-    case "naruto/ultra-challenge":
-      return [packColekaPricesPath("naruto/ultra-challenge")];
-    case "naruto/ninja-ranks":
-      return [packColekaPricesPath("naruto/ninja-ranks")];
-    case "dragonball/lamincards":
-      return [packColekaPricesPath("dragonball/lamincards")];
-    case "pokemon":
-      return [packColekaMcdoPricesPath()];
-    default:
-      if (packId.startsWith("leclerc/")) {
-        // One family-wide deals dump for all E.Leclerc ops lines.
-        return [packColekaPricesPath("leclerc")];
-      }
-      return [];
-  }
+  const paths = providerModulesForPack(packId)
+    .map((mdl) => mdl.colekaPrices?.ledgerPath())
+    .filter((file): file is string => Boolean(file));
+  return [...new Set(paths)];
 }
 
 export function catalogueColekaPriceQuoteByPrintKey(

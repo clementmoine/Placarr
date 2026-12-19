@@ -1,12 +1,8 @@
 /**
  * Coleka deals prices for Naruto Ninja Ranks (`_r25928`).
  */
-import {
-  harvestColekaDealsForPack,
-  writeColekaPriceLedger,
-  type ColekaDealsRubriqueTarget,
-  type ColekaPriceLedger,
-} from "@/providers/shared/coleka/dealsHarvest";
+import { type ColekaDealsRubriqueTarget } from "@/providers/shared/coleka/dealsHarvest";
+import type { ProviderColekaPrices } from "@/types/providerModule";
 import { packColekaPricesPath } from "@/lib/packPaths";
 
 import { parseColekaPrintedRef } from "../parse/catalogues";
@@ -36,14 +32,9 @@ function ranksTargets(): ColekaDealsRubriqueTarget[] {
   ];
 }
 
-export async function harvestColekaRanksPrices(
-  opts: { signal?: AbortSignal } = {},
-): Promise<{ ledger: ColekaPriceLedger; outPath: string }> {
-  const ledger = await harvestColekaDealsForPack(
-    NARUTO_RANKS_PACK_ID,
-    ranksTargets(),
-    opts,
-  );
-  const outPath = writeColekaPriceLedger(colekaRanksPriceLedgerPath(), ledger);
-  return { ledger, outPath };
-}
+/** Prix Coleka du pack, récoltés par la Sync commune (ADR-056). */
+export const colekaRanksPrices: ProviderColekaPrices = {
+  ledgerPack: NARUTO_RANKS_PACK_ID,
+  ledgerPath: colekaRanksPriceLedgerPath,
+  targets: ranksTargets,
+};

@@ -14,7 +14,9 @@ Fusion World, scellés, signature APK, cartes sans image, faces
 naruto-card.jp), l'index IDF des titres devient un job lancé depuis
 l'admin (onglet Rafraîchir), et les contrôles des surfaces FR Naruto
 Carddass passent dans le journal de la Sync (étape `index`) ; la Sync Fusion World
-rejoue d'elle-même une étape du kit foil dont les fichiers ont disparu.
+rejoue d'elle-même une étape du kit foil dont les fichiers ont disparu, et
+les offres Coleka sont récoltées par la Sync de chaque pack qui les déclare
+(ADR-056).
 
 ## Lancés par `package.json`
 
@@ -31,18 +33,18 @@ rejoue d'elle-même une étape du kit foil dont les fichiers ont disparu.
 
 ## Outils récurrents (à la demande)
 
-| Script                                                        | Rôle                                                                 |
-| ------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `providerItemAudit.ts`                                        | Audit des sources sur des objets réels de la collection              |
-| `measureFoilAccent.ts` (+ `…Page.ts`)                         | Règle les ajouts CSS Pokémon sur le shader du client (`CHROME_PATH`) |
-| `pullApkFromDevice.ts`                                        | Récupère les APK installés sur un Android branché (`ADB_PATH`)       |
-| `narutocardjpBrowserFetch.py`                                 | Préchargement navigateur de naruto-card.jp (les Extract installent)  |
-| `facebookNarutoGroupDig.mjs`                                  | Fouille du groupe Facebook « Naruto Collection France »              |
-| `harvest-coleka-quotations.ts`, `harvest-coleka-tcg-deals.ts` | Cotes Coleka (`COLEKA_COOKIE`)                                       |
-| `render-naruto-fr-finishes-wip.ts`                            | Régénère `fr-finishes-wip.md`                                        |
-| `extractDonCardlist.py`                                       | Extrait la liste des cartes DON!! (One Piece)                        |
-| `surveyObjectPresentation.ts`                                 | Relevé du moteur de présentation (ADR-048), lecture seule            |
-| `deleteChecklistMissing.ts`                                   | Supprime les objets d'une check-list « non possédés » (destructif)   |
+| Script                                | Rôle                                                                                                 |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `providerItemAudit.ts`                | Audit des sources sur des objets réels de la collection                                              |
+| `measureFoilAccent.ts` (+ `…Page.ts`) | Règle les ajouts CSS Pokémon sur le shader du client (`CHROME_PATH`)                                 |
+| `pullApkFromDevice.ts`                | Récupère les APK installés sur un Android branché (`ADB_PATH`)                                       |
+| `narutocardjpBrowserFetch.py`         | Préchargement navigateur de naruto-card.jp (les Extract installent)                                  |
+| `facebookNarutoGroupDig.mjs`          | Fouille du groupe Facebook « Naruto Collection France »                                              |
+| `harvest-coleka-quotations.ts`        | Cotes premium Coleka de Naruto Carddass (`COLEKA_COOKIE`, POST `action=update` : hors Sync, ADR-056) |
+| `render-naruto-fr-finishes-wip.ts`    | Régénère `fr-finishes-wip.md`                                                                        |
+| `extractDonCardlist.py`               | Extrait la liste des cartes DON!! (One Piece)                                                        |
+| `surveyObjectPresentation.ts`         | Relevé du moteur de présentation (ADR-048), lecture seule                                            |
+| `deleteChecklistMissing.ts`           | Supprime les objets d'une check-list « non possédés » (destructif)                                   |
 
 ## Modèles 3D
 

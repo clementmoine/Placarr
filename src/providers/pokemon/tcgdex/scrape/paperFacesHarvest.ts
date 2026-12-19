@@ -17,7 +17,6 @@ import { rebuildPokemonCardsIndex } from "@/providers/pokemon/live/pipeline/rebu
 import { syncTcgdexPrintAssetsFromDisk } from "@/providers/pokemon/tcgdex/indexStore";
 
 import { harvestColekaMcdoFaces } from "./coleka/scrapeColekaPokemonFaces";
-import { harvestColekaMcdoPrices } from "./coleka/colekaPrices";
 import { harvestTcgdexMcdoPrices } from "./tcgdexMcdoPrices";
 import {
   fillMcdnGalleryFaces,
@@ -181,16 +180,6 @@ export async function runPokemonPaperFacesHarvest(
   for (const row of coleka) {
     rawLog.info(
       `   Coleka ${row.branch}: ${row.written} écrites / ${row.skipped} skip / ${row.failed} fail (${row.cards} cartes, ${row.pages} pages)`,
-    );
-  }
-  try {
-    const colekaPrices = await harvestColekaMcdoPrices();
-    rawLog.info(
-      `   Coleka deals prices: ${colekaPrices.ledger.withPrintKey} printKey (cote ${colekaPrices.ledger.withQuotation})`,
-    );
-  } catch (err) {
-    rawLog.warn(
-      `   Coleka deals prices: ${err instanceof Error ? err.message : err}`,
     );
   }
   try {

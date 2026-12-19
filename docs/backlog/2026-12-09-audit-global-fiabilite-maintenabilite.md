@@ -574,6 +574,11 @@ carddassFr.ts`, copie Wayback dans `curated/`) : 80 lignes, identiques ;
      formes.
      `catalogues.ts` garde ses lecteurs Nikita, en attente du lecteur
      partagé `shared/nikita/cardlist.ts` : il reste au compteur.
+   - arcadegamecards (`narutodatacarddass/arcadeGameCards.ts`), catégorie
+     et index des envois par le solveur : **14 cartes au lieu de 5**. Le
+     titre `<h2>` met son texte dans un lien, que la regex lisait vide ;
+     la référence cherchée ensuite dans l'adresse (« dn1-08 », pas
+     « dni1-08 ») manquait, et la carte disparaissait.
 
    **Faux positifs du relevé (Naruto)** : `narutokayou/pipeline/
 relocateAliases.ts`, `narutocarddass/pipeline/index.ts` et

@@ -23,7 +23,10 @@ import fansetEnTitles from "../curated/sources/fanset-en-titles.json";
 import tcdbLedger from "../curated/sources/tcdb-en-ccg.json";
 import path from "node:path";
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
+import { load, type CheerioAPI } from "cheerio";
+
 import { decodeHtmlEntities, decodeHtmlLine } from "@/lib/text/html";
+import { elementLine } from "@/providers/shared/jsonLdHtml";
 import { foldCompatMarks } from "@/lib/text/fold";
 
 const driveLedger = readNarutoCarddassSyncedSource("naruto-ccg-drive.json");
@@ -82,7 +85,6 @@ export type GoatCatalogueRow = {
   raw: string;
 };
 
-const goatCatalogue_DATA_NAME_RE = /data-name="([^"]+)"/g;
 const goatCatalogue_REF_RE = /^((?:N|J|M|C|PR)-(?:US-?)?\d{1,4})$/i;
 
 const goatCatalogue_RARITY = new Set([
@@ -168,13 +170,25 @@ export function parseGoatProductName(raw: string): GoatCatalogueRow | null {
   return row;
 }
 
-export function parseGoatCataloguePage(html: string): GoatCatalogueRow[] {
+/**
+ * Every product the page lists, by its full name
+ * (`name - ref - rarity - edition - finish`). The add-to-cart form carries it
+ * only while the product is in stock; the product tile's `h4.name` carries it
+ * always, so an out-of-stock printing is still read.
+ */
+export function parseGoatCataloguePage(
+  html: string | CheerioAPI,
+): GoatCatalogueRow[] {
+  const $ = typeof html === "string" ? load(html) : html;
   const seen = new Set<string>();
   const rows: GoatCatalogueRow[] = [];
-  goatCatalogue_DATA_NAME_RE.lastIndex = 0;
-  for (const m of html.matchAll(goatCatalogue_DATA_NAME_RE)) {
-    const raw = m[1] ?? "";
-    if (seen.has(raw)) continue;
+  const names = [
+    ...$("li.product h4.name").map((_, node) => elementLine($(node)) ?? ""),
+    ...$("[data-name]").map((_, node) => $(node).attr("data-name") ?? ""),
+  ];
+  for (const name of names) {
+    const raw = name.replace(/\s+/g, " ").trim();
+    if (!raw || seen.has(raw)) continue;
     seen.add(raw);
     const row = parseGoatProductName(raw);
     if (row) rows.push(row);
@@ -228,7 +242,6 @@ function sameVariant(a: GoatEnCcgVariant, b: GoatEnCcgVariant): boolean {
   );
 }
 
-const goatEnCcg_TITLE_RE = />([^<]{1,80}?)\s*-\s*([NJMC])-(\d{1,4})\s*-/g;
 const ALT_RE = /^([^<]{1,80}?)\s*-\s*([NJMC])-(\d{1,4})\s*-/i;
 
 function remember(
@@ -284,23 +297,27 @@ export function parseGoatEnCcgListing(
   html: string,
   setCode: string,
 ): GoatEnCcgCard[] {
+  const $ = load(html);
   const byNumber = new Map<string, GoatEnCcgCard>();
-  for (const match of html.matchAll(goatEnCcg_TITLE_RE)) {
-    const row = cardFromTitle(match[1]!, match[2]!, match[3]!, setCode);
+  // Product names as the shop prints them, on its links and tile headings.
+  for (const node of $("a, h4").toArray()) {
+    const title = ALT_RE.exec(elementLine($(node)) ?? "");
+    if (!title) continue;
+    const row = cardFromTitle(title[1]!, title[2]!, title[3]!, setCode);
     if (row) remember(byNumber, row);
   }
-  for (const tag of html.matchAll(/<img\b[^>]*>/gi)) {
-    const src = /src="(https:\/\/crystalcommerce-assets[^"]+)"/i.exec(tag[0]);
-    const alt = /alt="([^"]+)"/i.exec(tag[0]);
-    if (!src || !alt) continue;
-    const title = ALT_RE.exec(alt[1]!);
+  for (const img of $(
+    'img[src^="https://crystalcommerce-assets"][alt]',
+  ).toArray()) {
+    const src = $(img).attr("src")!;
+    const title = ALT_RE.exec($(img).attr("alt") ?? "");
     if (!title) continue;
     const row = cardFromTitle(
       title[1]!,
       title[2]!,
       title[3]!,
       setCode,
-      goatCdnOriginal(src[1]!),
+      goatCdnOriginal(src),
     );
     if (row) remember(byNumber, row);
   }
@@ -309,7 +326,7 @@ export function parseGoatEnCcgListing(
     is strictly richer than the link titles read above. Same numbers, extra
     columns — merged onto whatever the title pass already found.
   */
-  for (const product of parseGoatCataloguePage(html)) {
+  for (const product of parseGoatCataloguePage($)) {
     const ref = /^([NJMC])-(?:US-?)?(\d{1,4})$/i.exec(product.printedRef);
     if (!ref) continue;
     const row = cardFromTitle(product.name, ref[1]!, ref[2]!, setCode);

@@ -209,6 +209,57 @@ const ledger = readNarutoCarddassSyncedSource("nikita-nrt.json");
     });
   });
 
+  describe("parseGoatEnCcgListing — page du 2026-12-19", () => {
+    const product = (title: string, image: string, inStock: boolean) => `
+      <li class="product" itemscope itemtype="http://schema.org/Product" data-catalog-id="203636">
+        <div class="image">
+          <a href="/catalog/naruto_ccg_singles-lineage_of_legends/x/1" itemprop="url" title="${title}">
+            <img loading="lazy" src="${image}" alt="${title}" itemprop="image">
+          </a>
+        </div>
+        <div class="meta">
+          <a href="/catalog/naruto_ccg_singles-lineage_of_legends/x/1" itemprop="url">
+            <h4 class="name small-12 medium-4" itemprop="name" title="${title}">${title}</h4>
+          </a>
+          ${
+            inStock
+              ? `<form class="add-to-cart-form" data-name="${title}" data-variant="NM/LP"></form>`
+              : `<div class="variant-row no-stock">Out of stock</div>`
+          }
+        </div>
+      </li>`;
+
+    it("lit l'édition et la finition d'un produit en rupture (sans formulaire)", () => {
+      const html = `<ul class="products">
+        ${product(
+          "Kakashi Hatake - N-123 - Rare - 1st Edition",
+          "https://crystalcommerce-assets.cdn.crystalcommerce.com/photos/1/medium/a.jpg",
+          true,
+        )}
+        ${product(
+          "Kakashi Hatake - N-123 - Rare - Unlimited Edition - Diamond Foil",
+          "https://crystalcommerce-assets.cdn.crystalcommerce.com/photos/2/medium/b.jpg",
+          false,
+        )}
+      </ul>`;
+      expect(parseGoatEnCcgListing(html, "s10")).toEqual([
+        {
+          number: "n123",
+          cardType: "n",
+          name: "Kakashi Hatake",
+          setCode: "s10",
+          faceUrl:
+            "https://crystalcommerce-assets.cdn.crystalcommerce.com/photos/1/a.jpg",
+          rarity: "Rare",
+          variants: [
+            { edition: "1st Edition", finish: null },
+            { edition: "Unlimited Edition", finish: "Diamond Foil" },
+          ],
+        },
+      ]);
+    });
+  });
+
   describe("goatEnCcgSetsToScrape", () => {
     it("covers s1–s27 as fill after official Bandai lists, skipping Storm 3 and the s8 reprints drawer", () => {
       const sets = goatEnCcgSetsToScrape();

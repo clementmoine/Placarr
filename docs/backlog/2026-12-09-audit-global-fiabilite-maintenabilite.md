@@ -598,6 +598,9 @@ carddassFr.ts`, copie Wayback dans `curated/`) : 80 lignes, identiques ;
      déplacé ses tables vers `/prices/<jeu>` (liens `/<jeu>/cards/…`,
      pages de 100). Lus maintenant avec la pagination : 100 cartes par
      page, 49 sur 49 pour Mythos, numéro lu pour 92 à 100 % des lignes.
+   - faces Ultra Anime Collection (`narutoultra/sources/faces.ts`) :
+     100 lignes sur la page set réelle, identiques avant et après et au
+     registre installé.
 
    **Faux positifs du relevé (Naruto)** : `narutokayou/pipeline/
 relocateAliases.ts`, `narutocarddass/pipeline/index.ts` et
@@ -629,12 +632,12 @@ relocateAliases.ts`, `narutocarddass/pipeline/index.ts` et
    21 fichiers lisent encore du HTML par regex (20 après le report du
    site officiel Lorcana, ci-dessous).
 
-   - part Naruto (5 ; `arcadeGameCards.ts`,
-     `narutodatacarddass/parse/catalogues.ts` et `ggArchiveHarvest.ts`
-     faits depuis) :
+   - part Naruto (4 ; `arcadeGameCards.ts`,
+     `narutodatacarddass/parse/catalogues.ts`, `ggArchiveHarvest.ts` et
+     `narutoultra/sources/faces.ts` faits depuis) :
      `narutocarddass/parse/catalogues.ts` (lecteurs Nikita),
      `narutodatacarddass/pipeline/probeG8903.ts`,
-     `naruto/shared/narutocardjp/parse.ts`, `narutoultra/sources/faces.ts`,
+     `naruto/shared/narutocardjp/parse.ts`,
      `narutoranks/parse/catalogues.ts` ;
    - autres sources (2) : `canalbd/fetch.ts` et
      `shared/bookshopStorefront.ts` (Furet du Nord…), deux lecteurs entiers

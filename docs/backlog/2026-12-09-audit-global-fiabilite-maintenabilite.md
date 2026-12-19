@@ -610,9 +610,9 @@ relocateAliases.ts`, `narutocarddass/pipeline/index.ts` et
    21 fichiers lisent encore du HTML par regex (20 après le report du
    site officiel Lorcana, ci-dessous).
 
-   - part Naruto (8) : `narutocarddass/parse/catalogues.ts` (lecteurs
-     Nikita), `narutodatacarddass/parse/catalogues.ts`,
-     `narutodatacarddass/arcadeGameCards.ts`,
+   - part Naruto (7 ; `arcadeGameCards.ts` fait depuis) :
+     `narutocarddass/parse/catalogues.ts` (lecteurs Nikita),
+     `narutodatacarddass/parse/catalogues.ts`,
      `narutodatacarddass/pipeline/probeG8903.ts`,
      `naruto/shared/gg/ggArchiveHarvest.ts`,
      `naruto/shared/narutocardjp/parse.ts`, `narutoultra/sources/faces.ts`,

@@ -27,6 +27,7 @@ import { narutoCatalogueLineForCard } from "./packs";
 import { belongsOnNarutoPromoChecklist } from "./sources/promos";
 import { readNarutoCarddassSyncedSource } from "./syncedSources";
 import { hubPack } from "./cataloguePack";
+import { matchPrintsAssetRestFor } from "@/lib/media/printsAssetRest";
 
 const ledgerDoubleIllustrations = readNarutoCarddassSyncedSource(
   "carddas-jp-double-illustrations.json",
@@ -321,9 +322,6 @@ export function resolveNarutoPrintFace(opts: {
   return null;
 }
 
-const PRINT_ROLE = /^(face|thumb|face-b)$/;
-const LANG_SEGMENT = /^[a-z]{2}([a-z]{2})?$/i;
-
 function safeSegment(value: string): boolean {
   return Boolean(value) && !value.includes("..") && !value.includes("/");
 }
@@ -352,20 +350,6 @@ function printKeyFromShelfStemHead(head: string): string | null {
 }
 
 /** `s1-cl0001-fr` / `cdf-te0030-fr` → printKey + lang (shelf stem without finish). */
-function matchShelfStylePrintStem(stem: string): {
-  printKey: string;
-  lang: string;
-} | null {
-  const m = /^(.+)-([a-z]{2})$/i.exec(stem.trim());
-  if (!m) return null;
-  const head = m[1]!.trim().toLowerCase();
-  const lang = m[2]!.toLowerCase();
-  if (!LANG_SEGMENT.test(lang)) return null;
-  const printKey = printKeyFromShelfStemHead(head);
-  if (!printKey) return null;
-  return { printKey, lang };
-}
-
 /**
  * Preferred: `prints / {set}-{id}-{lang} / face|thumb|face-b`
  * (same stem as `/shelves/…/s1-cl0001-fr-normal`, without the finish).
@@ -380,63 +364,9 @@ export function matchNarutoPrintsAssetRest(rest: readonly string[]): {
   lang: string;
   role: "face" | "thumb" | "face-b";
 } | null {
-  if (rest[0] !== "prints") return null;
-
-  // Preferred: prints/{s1-cl0001-fr}/role
-  if (rest.length === 3) {
-    const stem = decodeURIComponent(rest[1] ?? "").trim();
-    const roleRaw = (rest[2] ?? "").trim().toLowerCase();
-    if (!PRINT_ROLE.test(roleRaw)) return null;
-    const hit = matchShelfStylePrintStem(stem);
-    if (!hit) return null;
-    return { ...hit, role: roleRaw as "face" | "thumb" | "face-b" };
-  }
-
-  // Legacy: prints/{lang}/{set}/{card}/role
-  if (rest.length === 5) {
-    const lang = decodeURIComponent(rest[1] ?? "")
-      .trim()
-      .toLowerCase();
-    const set = decodeURIComponent(rest[2] ?? "")
-      .trim()
-      .toLowerCase();
-    const card = decodeURIComponent(rest[3] ?? "")
-      .trim()
-      .toLowerCase();
-    const roleRaw = (rest[4] ?? "").trim().toLowerCase();
-    if (!LANG_SEGMENT.test(lang) || !PRINT_ROLE.test(roleRaw)) return null;
-    if (
-      !safeSegment(set) ||
-      !safeSegment(card) ||
-      set.includes(":") ||
-      card.includes(":")
-    ) {
-      return null;
-    }
-    return {
-      printKey: `naruto:${set}-${card}`,
-      lang,
-      role: roleRaw as "face" | "thumb" | "face-b",
-    };
-  }
-
-  if (rest.length !== 4) return null;
-  const a = decodeURIComponent(rest[1] ?? "").trim();
-  const b = decodeURIComponent(rest[2] ?? "").trim();
-  const roleRaw = (rest[3] ?? "").trim().toLowerCase();
-  if (!a || !b || !PRINT_ROLE.test(roleRaw)) return null;
-  const role = roleRaw as "face" | "thumb" | "face-b";
-
-  // Legacy: prints/{lang}/{set-card}/role
-  if (LANG_SEGMENT.test(a) && !/^naruto:/i.test(b) && safeSegment(b)) {
-    const printKey = b.includes(":") ? b : `naruto:${b}`;
-    if (!/^naruto:/i.test(printKey)) return null;
-    return { printKey, lang: a.toLowerCase(), role };
-  }
-
-  // Legacy: prints/{printKey}/{lang}/role
-  if (/^naruto:/i.test(a) && LANG_SEGMENT.test(b)) {
-    return { printKey: a, lang: b.toLowerCase(), role };
-  }
-  return null;
+  return matchPrintsAssetRestFor(rest, {
+    game: "naruto",
+    printKeyFromStemHead: printKeyFromShelfStemHead,
+    bareCardInLangPath: true,
+  });
 }

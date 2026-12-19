@@ -212,7 +212,9 @@ source, sous les tests existants.
    Carddass), les **listes officielles Dragon Ball Masters et Fusion
    World**, **Booknode** (réparé), **Paninimania**, **galeries et checklists TCDB de Leclerc**,
    la **liste carddass.fr de Bleach**, **narutotcgcards**, **nindodb**,
-   **narutocardguide**, **Narutopia** et **Suruga-ya** (Naruto).
+   **narutocardguide**, **Narutopia**, **Suruga-ya** (Naruto), les
+   **listes officielles Bandai** (bandaicg.com, carddas.com) et les
+   boutiques **Avalon**, **Fril** et **stop2shop** (Naruto Carddass).
    Méthode
    retenue :
 
@@ -532,6 +534,19 @@ carddassFr.ts`, copie Wayback dans `curated/`) : 80 lignes, identiques ;
    ont les bons couples pour les identifiants vérifiés : le défaut aurait
    touché les prochaines moissons. Le prix lu dans les tuiles Carddass,
    jamais rempli, est retiré.
+
+   **Listes officielles Bandai et boutiques (Naruto Carddass, 19 décembre)** :
+   - `narutocarddass/parse/bandai.ts`, pages Wayback du staging (14
+     anglaises, 1 752 lignes ; 23 japonaises, 1 317 lignes) : japonais
+     identique ; 7 noms anglais corrigés, que la regex coupait au premier
+     `<br>` (« Evil Illusion: » pour Evil Illusion: Death Mirage Jutsu)
+     ou gardait avec `&quot;`. Titres anglais mis à jour à la prochaine
+     Sync (étape checklists) ;
+   - `narutocarddass/parse/marketplace.ts` : Avalon (EUC-JP, 39 cartes) et
+     stop2shop (120 cartes, 12 fiches) identiques ; Fril, 7 recherches :
+     **l'URL de chaque annonce était fausse**. Prise au n-ième lien de la
+     page alors que chaque tuile en porte deux, elle menait à une autre
+     annonce. Chaque annonce prend maintenant son propre lien.
 
    **Faux positifs du relevé (Naruto)** : `narutokayou/pipeline/
 relocateAliases.ts`, `narutocarddass/pipeline/index.ts` et

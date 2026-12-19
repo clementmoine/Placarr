@@ -1,13 +1,12 @@
 /**
  * Harvest Coleka Bleach Serie 1 FR (`_r37171`) → curated ledger + face install.
  */
+import { readColekaListingPages } from "@/providers/shared/coleka/listingFetch";
 import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 
 import { packCardDir, packStagingDir } from "@/lib/packPaths";
 import { installCardFace } from "@/providers/shared/cardCatalogue/faceInstall";
-import { fetchColekaListingHtml } from "@/providers/shared/coleka/listingFetch";
-import { colekaListingUrlsFromFirstPage } from "@/providers/shared/coleka/listingItems";
 import type {
   LocalPrintAssetWrite,
   LocalPrintsIndex,
@@ -64,19 +63,12 @@ export async function harvestColekaBleachS1(
 ): Promise<{ cards: ColekaBleachCard[]; outPath: string }> {
   const staging = colekaBleachStagingDir();
   mkdirSync(staging, { recursive: true });
-  const pageCards: ColekaBleachCard[][] = [];
-  let urls = colekaBleachS1ListingPageUrls();
-  for (let i = 0; i < urls.length; i += 1) {
-    const dest = path.join(staging, `listing-${i}.html`);
-    const html = await fetchColekaListingHtml(
-      urls[i]!,
-      dest,
-      opts.force === true,
-    );
-    if (!html) continue;
-    if (i === 0) urls = colekaListingUrlsFromFirstPage(html, urls);
-    pageCards.push(parseColekaBleachListing(html).cards);
-  }
+  const listing = await readColekaListingPages(
+    colekaBleachS1ListingPageUrls(),
+    staging,
+    opts.force === true,
+  );
+  const pageCards = listing.map((html) => parseColekaBleachListing(html).cards);
 
   const cards = mergeByPrinted(...pageCards);
   const outPath = colekaBleachLedgerPath();

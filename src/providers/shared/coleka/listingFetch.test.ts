@@ -9,7 +9,11 @@ vi.mock("@/lib/http/scrapeFetch", () => ({
 
 import { fetchTextWithFlareFallback } from "@/lib/http/scrapeFetch";
 
-import { fetchColekaListingHtml, keepStagedListingCards } from "./listingFetch";
+import {
+  fetchColekaListingHtml,
+  keepStagedListingCards,
+  readColekaListingPages,
+} from "./listingFetch";
 
 const mockedFetchText = vi.mocked(fetchTextWithFlareFallback);
 
@@ -87,5 +91,47 @@ describe("keepStagedListingCards", () => {
     const byNumber = new Map([["001", { number: "001", name: "relu" }]]);
     keepStagedListingCards(byNumber, "/nope/cards.json", 2);
     expect([...byNumber.keys()]).toEqual(["001"]);
+  });
+});
+
+describe("readColekaListingPages", () => {
+  const filler = "<p>tuile</p>".repeat(60);
+
+  it("lit chaque page en cache et prend la liste des pages sur la première", async () => {
+    mockedFetchText.mockReset();
+    const staging = mkdtempSync(path.join(os.tmpdir(), "coleka-pages-"));
+    writeFileSync(
+      path.join(staging, "listing-0.html"),
+      `<div>Page 1 sur 2</div>${filler}`,
+    );
+    writeFileSync(
+      path.join(staging, "listing-1.html"),
+      `<div>p2</div>${filler}`,
+    );
+    const pages = await readColekaListingPages(
+      ["https://www.coleka.com/fr/x"],
+      staging,
+      false,
+    );
+    expect(pages.map((html) => html.slice(0, 14))).toEqual([
+      "<div>Page 1 su",
+      "<div>p2</div><",
+    ]);
+    expect(mockedFetchText).not.toHaveBeenCalled();
+  });
+
+  it("saute une page illisible sans arrêter la lecture", async () => {
+    mockedFetchText.mockReset().mockResolvedValue(null);
+    const staging = mkdtempSync(path.join(os.tmpdir(), "coleka-pages-"));
+    writeFileSync(
+      path.join(staging, "listing-1.html"),
+      `<div>p2</div>${filler}`,
+    );
+    const pages = await readColekaListingPages(
+      ["https://www.coleka.com/fr/x", "https://www.coleka.com/fr/x?p=1"],
+      staging,
+      false,
+    );
+    expect(pages).toHaveLength(1);
   });
 });

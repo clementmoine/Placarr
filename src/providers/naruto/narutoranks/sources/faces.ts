@@ -3,6 +3,8 @@
  * Inkworks samples, Blogger rip, Imadoki sheets, arcadegamecards).
  */
 
+import { readColekaListingPages } from "@/providers/shared/coleka/listingFetch";
+import { downloadCardFaceBytes } from "@/providers/shared/cardCatalogue/faceInstall";
 import {
   animeCollectionBackImageUrl,
   animeCollectionCardDetailUrl,
@@ -57,8 +59,6 @@ import {
   ebayBrowseItemId,
   fetchEbayBrowseItem,
 } from "@/providers/commerce/ebay/browseItem";
-import { fetchColekaListingHtml } from "@/providers/shared/coleka/listingFetch";
-import { colekaListingUrlsFromFirstPage } from "@/providers/shared/coleka/listingItems";
 import {
   writeLocalSealedProducts,
   type LocalSealedWrite,
@@ -786,23 +786,11 @@ export function colekaBackOnlyStagingFile(
   return `${number}-back${ext || ".webp"}`;
 }
 
-async function downloadColekaImage(url: string): Promise<Buffer | null> {
-  try {
-    const res = await httpGet<ArrayBuffer>(url, {
-      headers: {
-        "User-Agent": CHROME_USER_AGENT,
-        Referer: COLEKA_NINJA_RANKS_REFERER,
-      },
-      responseType: "arraybuffer",
-      timeout: 40_000,
-      validateStatus: (status: number) => status === 200,
-    });
-    const data = res.data;
-    if (!data || data.byteLength < 500) return null;
-    return Buffer.from(data);
-  } catch {
-    return null;
-  }
+function downloadColekaImage(url: string): Promise<Buffer | null> {
+  return downloadCardFaceBytes(url, {
+    referer: COLEKA_NINJA_RANKS_REFERER,
+    minBytes: 500,
+  });
 }
 
 /** Essaie `-001` puis `-002` ; refuse un octet identique au recto. */
@@ -842,18 +830,15 @@ export async function harvestColekaNinjaRanks(
   const ledger = readColekaNinjaRanksLedger();
   const seen = new Map<string, ColekaNinjaRanksCard>();
   const rejected: ColekaNinjaRanksHarvest["rejected"] = [];
-  let pages = 0;
-
-  let pageUrls = colekaNinjaRanksListingPageUrls();
-  for (let i = 0; i < pageUrls.length; i += 1) {
-    const url = pageUrls[i]!;
-    const dest = path.join(staging, `listing-${i}.html`);
-    const html = await fetchColekaListingHtml(url, dest, Boolean(opts.force));
-    // Une page derrière le mur rend `null` : on s'arrête là plutôt que de
-    // compter comme vide une page qu'on n'a pas lue.
-    if (!html) continue;
-    pages += 1;
-    if (i === 0) pageUrls = colekaListingUrlsFromFirstPage(html, pageUrls);
+  // Une page derrière le mur n'est pas lue : elle n'est pas comptée comme
+  // une page vide.
+  const listing = await readColekaListingPages(
+    colekaNinjaRanksListingPageUrls(),
+    staging,
+    Boolean(opts.force),
+  );
+  const pages = listing.length;
+  for (const html of listing) {
     const parsed = parseColekaNinjaRanksListing(html);
     for (const card of parsed.cards) {
       const key = colekaNinjaRanksCardKey(card);

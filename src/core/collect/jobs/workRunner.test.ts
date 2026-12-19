@@ -13,6 +13,7 @@ const h = vi.hoisted(() => ({
   prismaItemFindUnique: vi.fn(),
   prismaItemUpdate: vi.fn(),
   catalogModuleForLegacyWorkKind: vi.fn(),
+  rebuildTokenCorpusIndex: vi.fn(),
 }));
 
 vi.mock("@/core/catalog/catalog", () => ({
@@ -24,9 +25,14 @@ vi.mock("@/core/collect/jobs/workQueue", () => ({
     metadataRefresh: "metadataRefresh",
     priceRefresh: "priceRefresh",
     catalogueExtract: "foilExtract",
+    titleIdfRebuild: "titleIdfRebuild",
   },
   enqueueBackgroundWorkJob: h.enqueueBackgroundWorkJob,
   isBackgroundWorkJobCancelled: h.isBackgroundWorkJobCancelled,
+}));
+
+vi.mock("@/core/enrich/titles/tokenCorpusRebuild", () => ({
+  rebuildTokenCorpusIndex: h.rebuildTokenCorpusIndex,
 }));
 
 vi.mock("@/lib/admin/catalogueExtractRunner", () => ({
@@ -405,6 +411,23 @@ describe("executePriceRefreshJob", () => {
 });
 
 describe("executeBackgroundWorkJob", () => {
+  it("reconstruit l'index IDF des titres", async () => {
+    h.rebuildTokenCorpusIndex.mockResolvedValue({
+      docCount: 3,
+      tokenCount: 7,
+      filePath: "/tmp/token-df.json",
+      top: [{ token: "tome", df: 3 }],
+    });
+
+    await executeBackgroundWorkJob({
+      id: "job-idf",
+      kind: "titleIdfRebuild",
+      payload: {},
+    } as unknown as BackgroundWorkJobRow);
+
+    expect(h.rebuildTokenCorpusIndex).toHaveBeenCalledTimes(1);
+  });
+
   // Les sortes historiques déclarées : `legacyCatalogKinds.test.ts`.
   it("une sorte qu'aucun module ne déclare reste une erreur", async () => {
     h.catalogModuleForLegacyWorkKind.mockReturnValue(undefined);

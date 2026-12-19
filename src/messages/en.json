@@ -1084,6 +1084,18 @@
       "label": "Pause fetching",
       "paused": "Paused: metadata and price refreshes already running finish, no new one starts.",
       "running": "Metadata and price refreshes are running."
+    },
+    "titleIdf": {
+      "title": "Title IDF index",
+      "description": "Identification reads which words of a title are rare from it. Rebuild it when the collection has changed a lot.",
+      "rebuild": "Rebuild",
+      "pending": "Queued…",
+      "running": "Rebuilding…",
+      "queued": "Rebuild queued",
+      "failed": "Could not queue the rebuild: {error}",
+      "builtAt": "Rebuilt on {date}: {titles} titles, {tokens} words.",
+      "missing": "No index yet: identification only compares titles within the current batch.",
+      "unavailable": "Index status unavailable."
     }
   },
   "home": {

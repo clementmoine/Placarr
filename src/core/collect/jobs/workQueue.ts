@@ -25,6 +25,8 @@ export const BACKGROUND_WORK_KIND = {
     reads; the value is a wire format, and changing it needs a migration.
   */
   catalogueExtract: "foilExtract",
+  /** Index IDF des titres (`token-df.json`), relancé depuis l'admin. */
+  titleIdfRebuild: "titleIdfRebuild",
 } as const;
 
 export type BackgroundWorkKind =
@@ -42,6 +44,7 @@ export const INTERACTIVE_WORKER_KINDS: readonly BackgroundWorkKind[] = [
   // Same pool as the extract it feeds — a fresh APK enqueues its foilExtract.
   BACKGROUND_WORK_KIND.apkStoreFetch,
   BACKGROUND_WORK_KIND.catalogProviderSync,
+  BACKGROUND_WORK_KIND.titleIdfRebuild,
 ];
 
 /** Local index / catalog crawl — dedicated process (`pnpm worker:catalog`). */
@@ -104,6 +107,8 @@ const CLAIM_RULES = {
   [BACKGROUND_WORK_KIND.catalogProviderSync]: { rank: 1 },
   // Long et bavard sur le CDN : un seul à la fois.
   [BACKGROUND_WORK_KIND.catalogueExtract]: { rank: 3, maxRunning: 1 },
+  // Lit toute la table des titres : passe après le travail interactif.
+  [BACKGROUND_WORK_KIND.titleIdfRebuild]: { rank: 2, maxRunning: 1 },
 } satisfies Record<BackgroundWorkKind, ClaimRule>;
 
 const CLAIM_RULES_SQL = claimRulesSql(CLAIM_RULES, BACKGROUND_WORK_STATUS);

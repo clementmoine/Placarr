@@ -11,7 +11,8 @@ Classement établi le 9 décembre 2026 (lot G de
 19 décembre : les outils déjà couverts par une Sync, un Extract ou l'admin
 sont supprimés (identification, faces papier Pokémon, index Naruto, kit foil
 Fusion World, scellés, signature APK, cartes sans image, faces
-naruto-card.jp).
+naruto-card.jp), et l'index IDF des titres devient un job lancé depuis
+l'admin (onglet Rafraîchir).
 
 ## Lancés par `package.json`
 
@@ -35,7 +36,6 @@ naruto-card.jp).
 | `auditFusionWorldFoilDump.ts`                                 | Plaques foil Fusion World présentes sur disque                       |
 | `auditNarutoCatalogueSurfaces.ts`                             | Promos et libellés erronés du catalogue Naruto Carddass              |
 | `auditNarutoFrPhantoms.ts`                                    | Numéros FR Carddass vus seulement sur le site, jamais imprimés       |
-| `buildTitleIdfIndex.ts`                                       | Reconstruit l'index IDF des titres                                   |
 | `pullApkFromDevice.ts`                                        | Récupère les APK installés sur un Android branché (`ADB_PATH`)       |
 | `narutocardjpBrowserFetch.py`                                 | Préchargement navigateur de naruto-card.jp (les Extract installent)  |
 | `facebookNarutoGroupDig.mjs`                                  | Fouille du groupe Facebook « Naruto Collection France »              |

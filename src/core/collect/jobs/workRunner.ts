@@ -62,6 +62,7 @@ const catalogProviderSyncLog = createLog("catalogProviderSync");
 const metadataRefreshLog = createLog("MetadataRefresh");
 const rawLog = createLog();
 const priceRefreshLog = createLog("PriceRefresh");
+const titleIdfLog = createLog("TitleIdf");
 const pricesLog = createLog("Prices");
 const seriesBarcodesLog = createLog("SeriesBarcodes");
 
@@ -444,6 +445,17 @@ export async function executeBackgroundWorkJob(
       job,
       payload as ApkStoreFetchJobPayload,
       options,
+    );
+    return;
+  }
+
+  if (job.kind === BACKGROUND_WORK_KIND.titleIdfRebuild) {
+    const { rebuildTokenCorpusIndex } =
+      await import("@/core/enrich/titles/tokenCorpusRebuild");
+    const result = await rebuildTokenCorpusIndex();
+    const top = result.top.map(({ token, df }) => `${token}:${df}`).join(", ");
+    titleIdfLog.info(
+      `${result.docCount} titres, ${result.tokenCount} jetons → ${result.filePath}${top ? ` (${top})` : ""}`,
     );
     return;
   }

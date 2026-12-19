@@ -516,3 +516,21 @@ migration) ; `faceFinish` pose alors le brillant maison sur la face avant.
     rien à faire.
   - onglet **Rendus** par catalogue de jeux vidéo dans l'admin (tâche
     nouvelle décidée avec E1 + E4) : à cadrer (contenu, place dans l'admin).
+
+## À faire — sens de lecture du livre (remonté le 19 décembre)
+
+Le propriétaire signale que les mangas se lisent dans l'autre sens que
+les livres traditionnels : le modèle 3D d'un manga doit s'ouvrir du côté
+opposé (dos à droite, plat avant qui pivote vers la droite).
+
+Aujourd'hui rien ne porte le sens de lecture : `Book3D` et
+`core/render/bookGeometry.ts` (`bookCoverOpenAngle`, `bookOpenShift`)
+ouvrent toujours le livre du même côté. À cadrer avant d'écrire :
+
+- où vit le sens (une propriété de l'objet décrite par `describeObject`,
+  déduite d'un fait attesté par une source, sans liste de mots ni règle
+  par source) et sa valeur par défaut quand rien ne l'atteste ;
+- ce qui change avec lui : côté du dos, sens de l'ouverture et du
+  décalage, tranche montrée au repos, et la rotation contrainte (E6) ;
+- la miniature, la fiche et le zoom, qui suivent la même description
+  (ADR-033 / ADR-048).

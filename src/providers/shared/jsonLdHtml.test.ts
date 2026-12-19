@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import { load } from "cheerio";
+
 import {
+  elementLines,
   firstSchemaStringValue,
   htmlAttribute,
   metaContent,
@@ -74,5 +77,20 @@ describe("JSON-LD", () => {
     expect(parseJsonLdBlocks(markup)).toEqual([
       { "@type": "Book", name: "A & B" },
     ]);
+  });
+});
+
+describe("elementLines", () => {
+  it("coupe aux <br> et aux fins de bloc, décode et retire les lignes vides", () => {
+    const $ = load(
+      `<table><tr><td>
+        <a href="?color=1">Rouge</a><br/>
+        <div>Bleu &amp; vert</div>
+        <span>   </span>
+        Noir
+      </td></tr></table>`,
+    );
+    expect(elementLines($("td"))).toEqual(["Rouge", "Bleu & vert", "Noir"]);
+    expect(elementLines($("th"))).toEqual([]);
   });
 });

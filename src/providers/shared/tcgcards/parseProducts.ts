@@ -13,7 +13,9 @@
  * Displays stay listing-only. Boosters are opened for the site's own
  * 15-tile preview (« un bref aperçu ») — that grid is not the pack.
  */
-import { decodeHtmlEntities } from "@/lib/text/html";
+import { load, type CheerioAPI } from "cheerio";
+
+import { elementLines, parseJsonLdBlocks } from "@/providers/shared/jsonLdHtml";
 
 import { mergeSealedBarcodes } from "@/providers/shared/sealedProducts/barcodes";
 
@@ -76,10 +78,10 @@ export type DbscardsProductPage = {
   barcodes?: string[];
 };
 
-const PRODUCT_HREF = /href="(\/products\/([a-z0-9-]+)\/([^"?#]+))"/gi;
+/** `/products/{category}/{slug}`, query and hash dropped. */
+const PRODUCT_PATH = /^(\/products\/[a-z0-9-]+\/[^"?#]+)/i;
 const ITEM_LIST_URL = /"url"\s*:\s*"(\/products\/[^"]+)"/g;
-const DATA_SRC_PRODUCT =
-  /data-src="(https:\/\/static\.[^"]+\/products\/[^"]+\.webp)"/gi;
+const DATA_SRC_PRODUCT = /^https:\/\/static\.[^"]+\/products\/[^"]+\.webp$/i;
 /** `og:image` prints `/products/FR/…`; Apache 404s that, `/fr/` is the file. */
 const STATIC_LOCALE_FOLDER = /(\/products\/)([A-Za-z]{2})(\/)/;
 
@@ -94,24 +96,20 @@ export function tcgCardsStaticProductImage(
   );
 }
 
-const H1 = /<h1[^>]*>([\s\S]*?)<\/h1>/i;
-const OG_IMAGE = /<meta[^>]+property="og:image"[^>]+content="([^"]+)"/i;
-const LD_JSON = /<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi;
-const TABLE = /<table[^>]*>([\s\S]*?)<\/table>/gi;
-const CAPTION = /<caption[^>]*>([\s\S]*?)<\/caption>/i;
-const ROW = /<tr[^>]*>([\s\S]*?)<\/tr>/gi;
-const TH = /<th[^>]*>([\s\S]*?)<\/th>/i;
-const TD = /<td[^>]*>([\s\S]*?)<\/td>/i;
+function asDocument(html: string | CheerioAPI): CheerioAPI {
+  return typeof html === "string" ? load(html) : html;
+}
 
-function textOf(html: string): string {
-  const broken = html
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<\/(?:p|div|li|tr|h[1-6])>/gi, "\n");
-  return decodeHtmlEntities(broken.replace(/<[^>]+>/g, ""))
-    .split("\n")
-    .map((line) => line.replace(/\s+/g, " ").trim())
-    .filter(Boolean)
-    .join("\n");
+/** Every `/products/…` href of the page, in page order. */
+function productHrefs($: CheerioAPI): string[] {
+  return $('[href^="/products/"]')
+    .toArray()
+    .map((node) => $(node).attr("href")?.match(PRODUCT_PATH)?.[1])
+    .filter((path): path is string => Boolean(path));
+}
+
+function textOf(node: { html(): string | null }): string {
+  return elementLines(node).join("\n");
 }
 
 /**
@@ -163,10 +161,12 @@ export function dbscardsListingRowFromPath(
   };
 }
 
-function listingImages(html: string): Map<string, string> {
+function listingImages($: CheerioAPI): Map<string, string> {
   const out = new Map<string, string>();
-  for (const match of html.matchAll(DATA_SRC_PRODUCT)) {
-    const url = tcgCardsStaticProductImage(match[1]!);
+  for (const node of $("[data-src]").toArray()) {
+    const src = $(node).attr("data-src")?.trim();
+    if (!src || !DATA_SRC_PRODUCT.test(src)) continue;
+    const url = tcgCardsStaticProductImage(src);
     if (!url) continue;
     const file = url
       .split("/")
@@ -202,7 +202,8 @@ export function parseDbscardsProductListing(
   html: string,
   category: string,
 ): DbscardsProductListingRow[] {
-  const images = listingImages(html);
+  const $ = load(html);
+  const images = listingImages($);
   const paths: string[] = [];
   const seen = new Set<string>();
   const consider = (path: string) => {
@@ -214,7 +215,7 @@ export function parseDbscardsProductListing(
     paths.push(path);
   };
   for (const match of html.matchAll(ITEM_LIST_URL)) consider(match[1]!);
-  for (const match of html.matchAll(PRODUCT_HREF)) consider(match[1]!);
+  for (const path of productHrefs($)) consider(path);
 
   return paths.map((path) => {
     const slug = path.replace(/\/$/, "").split("/").pop()!;
@@ -230,48 +231,35 @@ export function parseDbscardsProductListing(
   });
 }
 
-function parseTables(html: string): Record<string, Record<string, string[]>> {
+/** Captioned tables as `caption → label → values`, one value per line. */
+function parseTables($: CheerioAPI): Record<string, Record<string, string[]>> {
   const out: Record<string, Record<string, string[]>> = {};
-  for (const table of html.matchAll(TABLE)) {
-    const body = table[1] ?? "";
-    const caption = CAPTION.exec(body);
-    if (!caption) continue;
+  for (const table of $("table").toArray()) {
+    const caption = $(table).children("caption").first();
+    if (!caption.length) continue;
     const fields: Record<string, string[]> = {};
-    for (const row of body.matchAll(ROW)) {
-      const cells = row[1] ?? "";
-      const label = TH.exec(cells);
-      const value = TD.exec(cells);
-      if (!label || !value) continue;
-      const key = textOf(label[1] ?? "");
-      const values = textOf(value[1] ?? "")
-        .split("\n")
-        .map((line) => line.trim())
-        .filter(Boolean);
-      if (key) fields[key] = values;
+    const rows = $(table)
+      .find("tr")
+      .filter((_, row) => $(row).closest("table").is(table));
+    for (const row of rows.toArray()) {
+      const label = $(row).children("th").first();
+      const value = $(row).children("td").first();
+      if (!label.length || !value.length) continue;
+      const key = textOf(label);
+      if (key) fields[key] = elementLines(value);
     }
     if (Object.keys(fields).length > 0) {
-      out[textOf(caption[1] ?? "")] = fields;
+      out[textOf(caption)] = fields;
     }
   }
   return out;
 }
 
-function jsonLdProduct(html: string): Record<string, unknown> | null {
-  for (const match of html.matchAll(LD_JSON)) {
-    try {
-      const data: unknown = JSON.parse(match[1] ?? "");
-      if (
-        data &&
-        typeof data === "object" &&
-        (data as { "@type"?: string })["@type"] === "Product"
-      ) {
-        return data as Record<string, unknown>;
-      }
-    } catch {
-      // One broken block must not lose the fiche.
-    }
-  }
-  return null;
+function jsonLdProduct($: CheerioAPI): Record<string, unknown> | null {
+  // A broken block is skipped by the shared reader, never the whole fiche.
+  return (
+    parseJsonLdBlocks($).find((block) => block["@type"] === "Product") ?? null
+  );
 }
 
 function firstField(
@@ -362,10 +350,10 @@ function declaredCardCount(
   return Number.isFinite(n) ? n : null;
 }
 
-function printLinks(html: string): DbscardsProductPrintLink[] {
+function printLinks($: CheerioAPI): DbscardsProductPrintLink[] {
   const seen = new Set<string>();
   const out: DbscardsProductPrintLink[] = [];
-  for (const tile of parseDbscardsTiles(html) as DbscardsTile[]) {
+  for (const tile of parseDbscardsTiles($) as DbscardsTile[]) {
     if (!tile.slug || seen.has(tile.slug)) continue;
     seen.add(tile.slug);
     out.push({
@@ -380,11 +368,10 @@ function printLinks(html: string): DbscardsProductPrintLink[] {
   return out;
 }
 
-function relatedProducts(html: string, selfPath: string): string[] {
+function relatedProducts($: CheerioAPI, selfPath: string): string[] {
   const out: string[] = [];
   const seen = new Set<string>();
-  for (const match of html.matchAll(PRODUCT_HREF)) {
-    const path = match[1]!;
+  for (const path of productHrefs($)) {
     if (path === selfPath || seen.has(path)) continue;
     const slug = path.replace(/\/$/, "").split("/").pop() ?? "";
     if (!slug || /^\d+$/.test(slug)) continue;
@@ -398,45 +385,47 @@ function relatedProducts(html: string, selfPath: string): string[] {
  * Section « Composition du produit » — children with qty badges.
  * Stops at the next `<h2>` so associés / prix charts stay out.
  */
-const COMPOSITION_HEADING = /<h2[^>]*>\s*Composition du produit\s*<\/h2>/i;
-const NEXT_H2 = /<h2\b/i;
-/** Main tile link; qty badge lives inside the same `<a>` when present. */
-const COMPOSITION_CHILD =
-  /<a\b[^>]*\bhref="(\/products\/[a-z0-9-]+\/([^"?#]+))"[^>]*>([\s\S]*?)<\/a>/gi;
-const COMPOSITION_QTY = /item-image-multiple-number-value[^>]*>(\d+)/i;
+const COMPOSITION_HEADING = /^\s*Composition du produit\s*$/i;
+const COMPOSITION_HREF = /^(\/products\/[a-z0-9-]+\/([^"?#]+))/;
 
 /** @internal exported for unit tests */
 export function parseContainedProducts(
-  html: string,
+  html: string | CheerioAPI,
   selfPath: string,
 ): DbscardsContainedProduct[] {
-  const head = COMPOSITION_HEADING.exec(html);
-  if (!head || head.index == null) return [];
-  const from = head.index + head[0].length;
-  const rest = html.slice(from);
-  const next = NEXT_H2.exec(rest);
-  const section = next ? rest.slice(0, next.index) : rest;
-
+  const $ = asDocument(html);
   const out: DbscardsContainedProduct[] = [];
   const seen = new Set<string>();
-  for (const match of section.matchAll(COMPOSITION_CHILD)) {
+  // Page order: links count from the heading to the next `<h2>`.
+  let inSection = false;
+  for (const node of $("h2, a[href]").toArray()) {
+    if (node.tagName === "h2") {
+      if (inSection) break;
+      inSection = COMPOSITION_HEADING.test($(node).text());
+      continue;
+    }
+    if (!inSection) continue;
+    const link = $(node);
+    const match = link.attr("href")?.match(COMPOSITION_HREF);
+    if (!match) continue;
     const path = match[1]!;
     if (path === selfPath) continue;
     const slug = (match[2] ?? "").trim();
     if (!slug || /^\d+$/.test(slug) || seen.has(slug)) continue;
-    const body = match[3] ?? "";
     /*
       Only composition tiles carry the multiple badge (or a packshot).
-      Footer CardNexus links reuse `/products/`-less URLs — ignored by regex.
+      Footer CardNexus links reuse `/products/`-less URLs — ignored above.
     */
-    if (
-      !/item-image|item-main-link|lazyload/i.test(match[0]!) &&
-      !COMPOSITION_QTY.test(body)
-    ) {
-      continue;
-    }
-    const qtyRaw = COMPOSITION_QTY.exec(body)?.[1];
-    const qty = qtyRaw ? Number.parseInt(qtyRaw, 10) : 1;
+    const qtyText = link
+      .find(".item-image-multiple-number-value")
+      .first()
+      .text()
+      .match(/^\s*(\d+)/)?.[1];
+    const looksLikeTile =
+      /item-image|item-main-link|lazyload/i.test(link.attr("class") ?? "") ||
+      link.find('[class*="item-image"], [class*="lazyload"]').length > 0;
+    if (!looksLikeTile && !qtyText) continue;
+    const qty = qtyText ? Number.parseInt(qtyText, 10) : 1;
     if (!Number.isFinite(qty) || qty < 1) continue;
     seen.add(slug);
     out.push({ slug, path, qty });
@@ -450,18 +439,20 @@ export function parseDbscardsProductPage(
   category: string,
 ): DbscardsProductPage {
   const slug = path.replace(/\/$/, "").split("/").pop() ?? "";
-  const tables = parseTables(html);
-  const ld = jsonLdProduct(html);
+  const $ = load(html);
+  const tables = parseTables($);
+  const ld = jsonLdProduct($);
   const offer =
     ld?.offers && typeof ld.offers === "object"
       ? (ld.offers as Record<string, unknown>)
       : null;
-  const h1 = H1.exec(html);
-  const og = OG_IMAGE.exec(html);
-  const containsPrints = printLinks(html);
+  const h1 = $("h1").first();
+  const ogImage =
+    $('meta[property="og:image"]').first().attr("content")?.trim() || null;
+  const containsPrints = printLinks($);
   const declared = declaredCardCount(tables);
   const image = tcgCardsStaticProductImage(
-    (typeof ld?.image === "string" ? ld.image : null) || og?.[1] || null,
+    (typeof ld?.image === "string" ? ld.image : null) || ogImage,
   );
 
   const barcodes = extractProductPageBarcodes({ ld, tables });
@@ -470,7 +461,7 @@ export function parseDbscardsProductPage(
     slug,
     category,
     name:
-      (h1 ? textOf(h1[1] ?? "") : null) ||
+      (h1.length ? textOf(h1) : null) ||
       (typeof ld?.name === "string" ? ld.name : null),
     image,
     sku:
@@ -487,8 +478,8 @@ export function parseDbscardsProductPage(
     containsPrints,
     containsPrintsIsPreview:
       declared != null && containsPrints.length < declared,
-    relatedProducts: relatedProducts(html, path),
-    containedProducts: parseContainedProducts(html, path),
+    relatedProducts: relatedProducts($, path),
+    containedProducts: parseContainedProducts($, path),
     tables,
     ...(barcodes.length ? { barcodes } : {}),
   };

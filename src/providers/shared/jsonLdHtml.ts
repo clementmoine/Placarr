@@ -162,6 +162,22 @@ export function elementLine(node: {
   return cleanHtmlText(node.html());
 }
 
+/**
+ * Texte d'un élément Cheerio ligne par ligne : `<br>` et la fin d'un bloc
+ * (`p`, `div`, `li`, `tr`, titres) coupent la ligne, le reste des balises est
+ * retiré, les entités décodées et les lignes vides écartées. Pour une cellule
+ * qui liste plusieurs valeurs (« Rouge<br/>Bleu »).
+ */
+export function elementLines(node: { html(): string | null }): string[] {
+  const broken = (node.html() ?? "")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(?:p|div|li|tr|h[1-6])>/gi, "\n");
+  return decodeHtmlEntities(broken.replace(/<[^>]+>/g, ""))
+    .split("\n")
+    .map((line) => line.replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+}
+
 export function schemaNumber(value: unknown): number | undefined {
   if (typeof value === "number" && Number.isFinite(value)) return value;
   const text = cleanText(String(value || ""));

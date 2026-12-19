@@ -27,6 +27,40 @@ export type PrintCatalogueBrowsePageOptions = {
   incompleteOnly?: boolean;
 };
 
+/** Tirages, titres par langue et faces de la même langue (parcours admin). */
+export const PRINT_BROWSE_FROM = `prints p
+         JOIN print_titles t ON t.print_key = p.print_key
+         LEFT JOIN print_assets a
+                ON a.print_key = p.print_key AND a.lang = t.lang`;
+
+/**
+ * Recherche du parcours : clé, set, numéro, ou nom replié (accents, casse).
+ * `null` sans requête.
+ */
+export function printBrowseSearchClause(
+  query: string | null | undefined,
+): { sql: string; params: SQLInputValue[] } | null {
+  const q = query?.trim().toLowerCase();
+  if (!q) return null;
+  const like = `%${q}%`;
+  return {
+    sql: `(LOWER(p.print_key) LIKE ? OR LOWER(p.set_code) LIKE ? OR LOWER(p.number) LIKE ?
+        OR placarr_fold(COALESCE(t.full_name, '')) LIKE ?)`,
+    params: [like, like, like, foldedLikePattern(q)],
+  };
+}
+
+/** Nombre de lignes du parcours pour ces filtres. */
+export function countPrintBrowseRows(
+  db: DatabaseSync,
+  whereSql: string,
+  params: readonly SQLInputValue[],
+): { n: number } {
+  return db
+    .prepare(`SELECT COUNT(*) AS n FROM ${PRINT_BROWSE_FROM} WHERE ${whereSql}`)
+    .get(...params) as { n: number };
+}
+
 /** Paginated admin browse — SQL LIMIT/OFFSET (no full-language materialize). */
 export function listPrintCatalogueBrowsePage(
   db: DatabaseSync | null | undefined,
@@ -56,23 +90,14 @@ export function listPrintCatalogueBrowsePage(
     if (opts.missingArtOnly) where.push(missingArtSql);
     if (opts.missingNameOnly) where.push(missingNameSql);
   }
-  const q = opts.q?.trim().toLowerCase();
-  if (q) {
-    where.push(
-      `(LOWER(p.print_key) LIKE ? OR LOWER(p.set_code) LIKE ? OR LOWER(p.number) LIKE ?
-        OR placarr_fold(COALESCE(t.full_name, '')) LIKE ?)`,
-    );
-    const like = `%${q}%`;
-    params.push(like, like, like, foldedLikePattern(q));
+  const search = printBrowseSearchClause(opts.q);
+  if (search) {
+    where.push(search.sql);
+    params.push(...search.params);
   }
   const whereSql = where.join(" AND ");
-  const from = `prints p
-         JOIN print_titles t ON t.print_key = p.print_key
-         LEFT JOIN print_assets a
-                ON a.print_key = p.print_key AND a.lang = t.lang`;
-  const totalRow = db
-    .prepare(`SELECT COUNT(*) AS n FROM ${from} WHERE ${whereSql}`)
-    .get(...params) as { n: number };
+  const from = PRINT_BROWSE_FROM;
+  const totalRow = countPrintBrowseRows(db, whereSql, params);
   const rows = db
     .prepare(
       `SELECT p.print_key AS printKey, p.set_code AS setCode, p.number,

@@ -1,8 +1,9 @@
+import { load } from "cheerio";
+
 import { httpGet } from "@/lib/http/httpClient";
 
 import { dbhSyncedSourcePath } from "../pack";
 import { parseDbhPrinted } from "../printKey";
-import { decodeHtmlEntities as decodeEntities } from "@/lib/text/html";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { writeJsonFile } from "@/lib/fs/jsonFile";
 import { sleep } from "@/lib/async";
@@ -42,14 +43,18 @@ async function fetchHtml(url: string): Promise<string> {
 export function parseDbhCategories(
   html: string,
 ): Array<{ id: string; label: string }> {
+  const $ = load(html);
   const out: Array<{ id: string; label: string }> = [];
   const seen = new Set<string>();
-  const re =
-    /href="\/dbh\/cardlist\/\?search=true&category=(\d+)"[^>]*>([^<]+)</gi;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(html))) {
-    const id = m[1]!;
-    const label = decodeEntities(m[2]!).trim();
+  for (const link of $(
+    'a[href^="/dbh/cardlist/?search=true&category="]',
+  ).toArray()) {
+    const id = $(link)
+      .attr("href")
+      ?.match(/^\/dbh\/cardlist\/\?search=true&category=(\d+)$/)?.[1];
+    // Un lien de catégorie n'a que son libellé (les bannières portent une image).
+    if (!id || $(link).children().length > 0) continue;
+    const label = $(link).text().trim();
     if (seen.has(id) || !label) continue;
     seen.add(id);
     out.push({ id, label });
@@ -62,17 +67,28 @@ export function parseDbhCategoryCards(
   categoryId: string,
   categoryLabel: string,
 ): DbhCard[] {
+  const $ = load(html);
   const cards: DbhCard[] = [];
   const seen = new Set<string>();
-  // <li>H1-01</li><li>孫悟空</li> near dummys/H1-01.jpg and rare stars
-  const blockRe =
-    /dummys\/([^"']+\.(?:jpg|png))[^>]*>[\s\S]*?<div class="rare">([^<]*)<\/div>[\s\S]*?<li>([^<]+)<\/li>\s*<li>([^<]+)<\/li>/gi;
-  let m: RegExpExecArray | null;
-  while ((m = blockRe.exec(html))) {
-    const file = m[1]!;
-    const rarity = decodeEntities(m[2]!).trim();
-    const printedRaw = decodeEntities(m[3]!).trim();
-    const nameJa = decodeEntities(m[4]!).trim();
+  // Une carte : `div.card` → face `dummys/H1-01.jpg` + `.rare` (étoiles),
+  // puis `ul.prof` → `<li>H1-01</li><li>孫悟空</li>`.
+  for (const element of $("div.card").toArray()) {
+    const card = $(element);
+    const file = card
+      .find('img[src*="dummys/"]')
+      .toArray()
+      .map(
+        (img) =>
+          $(img)
+            .attr("src")
+            ?.match(/dummys\/([^"'/]+\.(?:jpg|png))$/i)?.[1],
+      )
+      .find(Boolean);
+    const items = card.find("ul.prof > li").toArray();
+    if (!file || items.length < 2) continue;
+    const rarity = card.find(".rare").first().text().trim();
+    const printedRaw = $(items[0]).text().trim();
+    const nameJa = $(items[1]).text().trim();
     const parsed = parseDbhPrinted(printedRaw);
     if (!parsed || !nameJa) continue;
     if (seen.has(parsed.printed)) continue;
@@ -88,25 +104,30 @@ export function parseDbhCategoryCards(
       faceUrl: `${ORIGIN}/dbh/image/cardlist/dummys/${file}`,
     });
   }
-  // Fallback looser: just <li>CODE</li><li>NAME</li>
+  // Repli : paires `<li>CODE</li><li>NOM</li>` sans tuile de carte.
   if (!cards.length) {
-    const loose =
-      /<li>([A-Z0-9][A-Z0-9-]*-[A-Z0-9]+)<\/li>\s*<li>([^<]{1,40})<\/li>/gi;
-    while ((m = loose.exec(html))) {
-      const printedRaw = m[1]!;
-      const nameJa = decodeEntities(m[2]!).trim();
-      const parsed = parseDbhPrinted(printedRaw);
-      if (!parsed || !nameJa || seen.has(parsed.printed)) continue;
-      seen.add(parsed.printed);
-      cards.push({
-        printed: parsed.printed,
-        set: parsed.set,
-        number: parsed.number,
-        nameJa,
-        categoryId,
-        categoryLabel,
-        faceUrl: `${ORIGIN}/dbh/image/cardlist/dummys/${parsed.printed}.jpg`,
-      });
+    for (const list of $("ul").toArray()) {
+      const items = $(list).children("li").toArray();
+      for (let i = 0; i + 1 < items.length; i += 1) {
+        const printedRaw = $(items[i]).text().trim();
+        if (!/^[A-Z0-9][A-Z0-9-]*-[A-Z0-9]+$/.test(printedRaw)) continue;
+        const nameJa = $(items[i + 1])
+          .text()
+          .trim();
+        if (!nameJa || nameJa.length > 40) continue;
+        const parsed = parseDbhPrinted(printedRaw);
+        if (!parsed || seen.has(parsed.printed)) continue;
+        seen.add(parsed.printed);
+        cards.push({
+          printed: parsed.printed,
+          set: parsed.set,
+          number: parsed.number,
+          nameJa,
+          categoryId,
+          categoryLabel,
+          faceUrl: `${ORIGIN}/dbh/image/cardlist/dummys/${parsed.printed}.jpg`,
+        });
+      }
     }
   }
   return cards;

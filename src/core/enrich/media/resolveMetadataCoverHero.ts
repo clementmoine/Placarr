@@ -25,7 +25,7 @@ export async function resolveMetadataCoverAndHero(input: {
   requestedPlatformKey?: string | null;
 }): Promise<{
   selectedImageUrl: string | null;
-  croppedImageUrl: string | null;
+  localCoverUrl: string | null;
   heroImageUrl: string | null;
   finalStorableAttachments: MetadataAttachment[];
 }> {
@@ -121,7 +121,7 @@ export async function resolveMetadataCoverAndHero(input: {
   return {
     selectedImageUrl: selectedImageUrl ?? null,
     // Named for the old crop step; it now carries the cover exactly as chosen.
-    croppedImageUrl: selectedImageUrl ?? null,
+    localCoverUrl: selectedImageUrl ?? null,
     heroImageUrl: heroImageUrl ?? null,
     finalStorableAttachments,
   };

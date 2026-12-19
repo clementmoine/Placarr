@@ -60,25 +60,25 @@ export function planCroppedCoverAttachmentSync(
     url: string;
     source: string | null;
   }>,
-  croppedImageUrl: string,
+  localCoverUrl: string,
   previousImageUrl?: string | null,
   selectedImageUrl?: string | null,
 ): CroppedCoverAttachmentSyncPlan[] {
-  if (!croppedImageUrl.startsWith("/uploads/")) return [{ action: "noop" }];
+  if (!localCoverUrl.startsWith("/uploads/")) return [{ action: "noop" }];
 
   const plans: CroppedCoverAttachmentSyncPlan[] = [];
   const sameImageAsPrevious =
     !!previousImageUrl &&
-    urlsReferToSameLocalizedImage(previousImageUrl, croppedImageUrl);
+    urlsReferToSameLocalizedImage(previousImageUrl, localCoverUrl);
 
   const matchSameImage = attachments.find((attachment) =>
-    urlsReferToSameLocalizedImage(attachment.url, croppedImageUrl),
+    urlsReferToSameLocalizedImage(attachment.url, localCoverUrl),
   );
-  if (matchSameImage && matchSameImage.url !== croppedImageUrl) {
+  if (matchSameImage && matchSameImage.url !== localCoverUrl) {
     plans.push({
       action: "update",
       attachmentId: matchSameImage.id,
-      url: croppedImageUrl,
+      url: localCoverUrl,
     });
   } else if (!matchSameImage) {
     // Prefer the URL the collector just picked (pre-download). Falling back to
@@ -87,22 +87,22 @@ export function planCroppedCoverAttachmentSync(
       attachments,
       selectedImageUrl,
     );
-    if (selectedMatch && selectedMatch.url !== croppedImageUrl) {
+    if (selectedMatch && selectedMatch.url !== localCoverUrl) {
       plans.push({
         action: "update",
         attachmentId: selectedMatch.id,
-        url: croppedImageUrl,
+        url: localCoverUrl,
       });
     } else if (sameImageAsPrevious && previousImageUrl) {
       const previousMatch = findAttachmentForCandidateUrl(
         attachments,
         previousImageUrl,
       );
-      if (previousMatch && previousMatch.url !== croppedImageUrl) {
+      if (previousMatch && previousMatch.url !== localCoverUrl) {
         plans.push({
           action: "update",
           attachmentId: previousMatch.id,
-          url: croppedImageUrl,
+          url: localCoverUrl,
         });
       }
     }
@@ -113,7 +113,7 @@ export function planCroppedCoverAttachmentSync(
   );
   if (existingUserPin) {
     if (
-      !urlsReferToSameLocalizedImage(existingUserPin.url, croppedImageUrl) &&
+      !urlsReferToSameLocalizedImage(existingUserPin.url, localCoverUrl) &&
       !plans.some(
         (plan) =>
           plan.action === "update" && plan.attachmentId === existingUserPin.id,
@@ -122,7 +122,7 @@ export function planCroppedCoverAttachmentSync(
       plans.push({
         action: "update",
         attachmentId: existingUserPin.id,
-        url: croppedImageUrl,
+        url: localCoverUrl,
       });
     }
   } else {
@@ -136,10 +136,10 @@ export function planCroppedCoverAttachmentSync(
     const providerAlreadyHoldsCrop = attachments.some(
       (attachment) =>
         attachment.source !== "user" &&
-        urlsReferToSameLocalizedImage(attachment.url, croppedImageUrl),
+        urlsReferToSameLocalizedImage(attachment.url, localCoverUrl),
     );
     if (!touchesProviderRow && !providerAlreadyHoldsCrop) {
-      plans.push({ action: "create-user", url: croppedImageUrl });
+      plans.push({ action: "create-user", url: localCoverUrl });
     }
   }
 
@@ -212,11 +212,11 @@ export function pickVisuallyMatchingCatalogCoverUrl(
 
 export async function syncCroppedCoverAttachment(
   metadataId: string,
-  croppedImageUrl: string,
+  localCoverUrl: string,
   previousImageUrl?: string | null,
   selectedImageUrl?: string | null,
 ): Promise<{ preferredImageUrl?: string }> {
-  if (!croppedImageUrl.startsWith("/uploads/")) return {};
+  if (!localCoverUrl.startsWith("/uploads/")) return {};
 
   const attachments = await prisma.attachment.findMany({
     where: { metadataId },
@@ -224,7 +224,7 @@ export async function syncCroppedCoverAttachment(
 
   const plans = planCroppedCoverAttachmentSync(
     attachments,
-    croppedImageUrl,
+    localCoverUrl,
     previousImageUrl,
     selectedImageUrl,
   );
@@ -382,7 +382,7 @@ export async function syncCroppedCoverAttachment(
   const userCropPin = galleryAfter.find(
     (attachment) =>
       attachment.source === "user" &&
-      urlsReferToSameLocalizedImage(attachment.url, croppedImageUrl),
+      urlsReferToSameLocalizedImage(attachment.url, localCoverUrl),
   );
   const remoteCatalogCovers = galleryAfter.filter(
     (attachment) =>
@@ -416,7 +416,7 @@ export async function syncCroppedCoverAttachment(
     await prisma.attachment.update({
       where: { id: remoteTwin.id },
       data: {
-        url: croppedImageUrl,
+        url: localCoverUrl,
         type: remoteTwin.type === "image" ? "cover" : remoteTwin.type,
         ...(inferredSource && !remoteTwin.source?.trim()
           ? { source: inferredSource }
@@ -424,7 +424,7 @@ export async function syncCroppedCoverAttachment(
       },
     });
     await prisma.attachment.delete({ where: { id: userCropPin.id } });
-    preferredImageUrl = croppedImageUrl;
+    preferredImageUrl = localCoverUrl;
     galleryAfter = await prisma.attachment.findMany({
       where: { metadataId },
     });
@@ -433,13 +433,13 @@ export async function syncCroppedCoverAttachment(
     const catalogHoldingCrop = galleryAfter.find(
       (attachment) =>
         attachment.source !== "user" &&
-        urlsReferToSameLocalizedImage(attachment.url, croppedImageUrl),
+        urlsReferToSameLocalizedImage(attachment.url, localCoverUrl),
     );
     if (catalogHoldingCrop) {
       for (const orphan of galleryAfter.filter(
         (attachment) =>
           attachment.source === "user" &&
-          urlsReferToSameLocalizedImage(attachment.url, croppedImageUrl),
+          urlsReferToSameLocalizedImage(attachment.url, localCoverUrl),
       )) {
         await prisma.attachment.delete({ where: { id: orphan.id } });
       }
@@ -465,10 +465,10 @@ export async function syncCroppedCoverAttachment(
     where: { id: metadataId },
     select: { imageUrl: true },
   });
-  const coverForMetadata = preferredImageUrl ?? croppedImageUrl;
+  const coverForMetadata = preferredImageUrl ?? localCoverUrl;
   if (
     metadata?.imageUrl &&
-    urlsReferToSameLocalizedImage(metadata.imageUrl, croppedImageUrl)
+    urlsReferToSameLocalizedImage(metadata.imageUrl, localCoverUrl)
   ) {
     await prisma.metadata.update({
       where: { id: metadataId },

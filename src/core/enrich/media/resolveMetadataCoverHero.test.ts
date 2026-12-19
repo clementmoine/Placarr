@@ -30,10 +30,10 @@ describe("resolveMetadataCoverAndHero — image partagée (ADR-042)", () => {
       url: "https://i.ebayimg.com/images/g/abc/s-l1600.jpg",
       source: "ebay",
     };
-    expect((await resolve([shared, photo])).croppedImageUrl).toBe(photo.url);
+    expect((await resolve([shared, photo])).localCoverUrl).toBe(photo.url);
   });
 
   it("préfère aucune couverture à l'image partagée, même ancienne", async () => {
-    expect((await resolve([shared], shared.url)).croppedImageUrl).toBeNull();
+    expect((await resolve([shared], shared.url)).localCoverUrl).toBeNull();
   });
 });

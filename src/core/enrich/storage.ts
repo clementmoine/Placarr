@@ -197,7 +197,7 @@ export async function storeMetadata(
   });
 
   const {
-    croppedImageUrl,
+    localCoverUrl,
     heroImageUrl,
     finalStorableAttachments: storableAttachments,
   } = await resolveMetadataCoverAndHero({
@@ -210,7 +210,7 @@ export async function storeMetadata(
     requestedPlatformKey,
   });
 
-  metadata.imageUrl = croppedImageUrl || undefined;
+  metadata.imageUrl = localCoverUrl || undefined;
   metadata.heroImageUrl = heroImageUrl || undefined;
 
   const mergedFacts = item?.metadata
@@ -232,7 +232,7 @@ export async function storeMetadata(
   const metadataData = {
     ...formattedMetadata,
     facts: mergedFactsJson,
-    imageUrl: croppedImageUrl,
+    imageUrl: localCoverUrl,
     heroImageUrl,
     lastFetched: now,
     enrichmentRevision: ENRICHMENT_REVISION,
@@ -353,7 +353,7 @@ export async function storeMetadata(
     metadata,
     type,
     name,
-    croppedImageUrl,
+    localCoverUrl,
     heroImageUrl,
     previousLocalCover,
     finalStorableAttachments: storableAttachments,

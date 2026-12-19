@@ -16,6 +16,7 @@ import {
   stripLeadingPublisherChrome,
   stripTrailingPublisherChrome,
 } from "@/core/identify/publisherChrome";
+import { createTtlCache } from "@/lib/cache";
 
 export { stripLegalMarkSymbols } from "@/lib/text/fold";
 
@@ -49,6 +50,7 @@ export function registerSearchSourceNames(names: Iterable<string>): void {
     changed = true;
   }
   if (!changed) return;
+  cleanedQueries.clear();
   // Bornes lettre/chiffre : « TestShop.fr » signe encore, « Testshops » non.
   const alternation = createTermMatcher([...SOURCE_NAMES], "iu").source;
   sourceTailRe = new RegExp(`\\s*[-–—|]\\s*.*?${alternation}.*$`, "iu");
@@ -114,7 +116,25 @@ function peelTrailingListingNoise(value: string): string {
   }
 }
 
+/**
+ * Requêtes déjà nettoyées. Le nettoyage ne dépend que du texte et des noms de
+ * sources enregistrés (le cache est vidé quand la liste change) ; il est relu
+ * pour chaque annonce de chaque objet à chaque calcul de prix d'étagère.
+ */
+const cleanedQueries = createTtlCache<string>({
+  ttlMs: 60 * 60_000,
+  max: 50_000,
+});
+
 export function cleanSearchQuery(name: string): string {
+  const hit = cleanedQueries.get(name);
+  if (hit !== undefined) return hit;
+  const cleaned = cleanSearchQueryUncached(name);
+  cleanedQueries.set(name, cleaned);
+  return cleaned;
+}
+
+function cleanSearchQueryUncached(name: string): string {
   let cleaned = stripLegalMarkSymbols(name);
   cleaned = cleaned.replace(/\b\d{12,13}\b/g, "");
   cleaned = stripLeadingPublisherChrome(cleaned.trim());

@@ -1,13 +1,10 @@
 "use client";
 
-import { z } from "zod";
 import Link from "next/link";
 import { toast } from "sonner";
-import { useForm } from "react-hook-form";
-import { useRouter, useSearchParams } from "next/navigation";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useRouter } from "next/navigation";
 import { Plus, Search, Scan } from "lucide-react";
-import { useCallback, useMemo, useState, useEffect, Suspense } from "react";
+import { useCallback, useMemo, useState, Suspense } from "react";
 import {
   useMutation,
   useQuery,
@@ -51,7 +48,6 @@ import {
   type BarcodeScannerResult,
 } from "@/components/BarcodeScannerView";
 
-import { useDebounce } from "@/lib/client/hooks/useDebounce";
 import { getShelves, saveShelf } from "@/lib/api/shelves";
 import { getItems, saveItem } from "@/lib/api/items";
 import { ItemCard } from "@/components/ItemCard";
@@ -64,32 +60,18 @@ import { compareTitlesForSort } from "@/core/enrich/titles/sort";
 import type { Shelf, Prisma } from "@/generated/prisma/browser";
 import type { MetadataResult } from "@/types/metadataProvider";
 
-import { replaceUrlQuietly, searchWithParam } from "@/lib/client/urlQuery";
 import { createLog } from "@/lib/log";
+import { ScannerViewfinder } from "@/components/ScannerViewfinder";
+import { useUrlSearchQuery } from "@/lib/client/hooks/useUrlSearchQuery";
 
 const shelvesLog = createLog("Shelves");
-const shelfSchema = z.object({
-  search: z.string(),
-});
-
-type FormValues = z.infer<typeof shelfSchema>;
-
-const defaultValues: FormValues = {
-  search: "",
-};
-
 /** Tuiles « ajouts récents » : seules celles-là sont demandées au serveur. */
 const RECENT_ITEMS_COUNT = 15;
 
 function ShelvesComponent() {
-  const form = useForm({
-    resolver: zodResolver(shelfSchema),
-    defaultValues,
-  });
-
+  const { form, searchQuery, handleSearch, handleSearchChange } =
+    useUrlSearchQuery();
   const router = useRouter();
-  const debounce = useDebounce();
-  const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const { isGuest, isAuthenticated } = useAccount();
   const { t } = useLocale();
@@ -114,9 +96,6 @@ function ShelvesComponent() {
       }
     | undefined
   >(undefined);
-
-  const q = searchParams.get("q") || "";
-  const [searchQuery, setSearchQuery] = useState(q);
 
   const { data: shelves, isLoading } = useQuery({
     queryKey: ["shelves", searchQuery],
@@ -172,21 +151,6 @@ function ShelvesComponent() {
     },
     [mutate],
   );
-
-  const handleSearch = (values: FormValues) => {
-    const value = values.search;
-    setSearchQuery(value);
-    router.replace(searchWithParam("q", value), { scroll: false });
-  };
-
-  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-    form.setValue("search", value);
-    debounce(() => {
-      setSearchQuery(value);
-      replaceUrlQuietly(searchWithParam("q", value));
-    });
-  };
 
   const handleModalOpen = useCallback((id?: Shelf["id"]) => {
     setModalVisible(true);
@@ -253,18 +217,6 @@ function ShelvesComponent() {
     }
   };
 
-  // L'état local suit le paramètre d'URL : ajusté pendant le render (pattern
-  // « adjust state when props change ») ; seule l'écriture du store externe
-  // react-hook-form reste dans un effect.
-  const [prevQ, setPrevQ] = useState(q);
-  if (prevQ !== q) {
-    setPrevQ(q);
-    setSearchQuery(q);
-  }
-  useEffect(() => {
-    form.setValue("search", q);
-  }, [q, form]);
-
   return (
     <div className="relative flex flex-col h-[100dvh] overflow-hidden bg-background text-foreground z-0">
       {/* Header */}
@@ -307,23 +259,7 @@ function ShelvesComponent() {
               />
             )}
 
-            <div className="absolute inset-0 pointer-events-none flex items-center justify-center z-10">
-              <div className="w-4/5 max-w-[280px] aspect-[1.3/1] relative overflow-hidden rounded-2xl border border-white/10 shadow-[0_0_0_9999px_rgba(0,0,0,0.65)]">
-                {/* Sci-fi scanner corners */}
-                <div className="absolute top-0 left-0 size-4 border-t-2 border-l-2 border-primary rounded-tl-lg" />
-                <div className="absolute top-0 right-0 size-4 border-t-2 border-r-2 border-primary rounded-tr-lg" />
-                <div className="absolute bottom-0 left-0 size-4 border-b-2 border-l-2 border-primary rounded-bl-lg" />
-                <div className="absolute bottom-0 right-0 size-4 border-b-2 border-r-2 border-primary rounded-br-lg" />
-
-                {/* Animated Laser Line */}
-                <div
-                  className="absolute left-0 right-0 h-0.5 bg-red-500 shadow-[0_0_8px_#ef4444,0_0_3px_#ef4444]"
-                  style={{
-                    animation: "scan-laser 2.5s ease-in-out infinite",
-                  }}
-                />
-              </div>
-            </div>
+            <ScannerViewfinder />
           </div>
 
           <div className="border-t border-border/60 p-4">

@@ -1,12 +1,9 @@
 "use client";
 
 import { useCollectionEventsConnected } from "@/core/collect/CollectionEventsProvider";
-import { z } from "zod";
 import { toast } from "sonner";
 import { useParams } from "next/navigation";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { Suspense, useCallback, useMemo, useState, useEffect } from "react";
+import { Suspense, useCallback, useMemo, useState } from "react";
 import {
   Plus,
   Wrench,
@@ -87,7 +84,6 @@ const ShelfModal = dynamic(
 );
 
 import { saveItem } from "@/lib/api/items";
-import { useDebounce } from "@/lib/client/hooks/useDebounce";
 import { useDocumentTitle } from "@/lib/client/hooks/useDocumentTitle";
 import { getShelf, saveShelf } from "@/lib/api/shelves";
 import { useAccount } from "@/lib/client/hooks/useAccount";
@@ -127,14 +123,8 @@ import {
 } from "@/core/identify/shelfLabels";
 import type { ItemWithMetadata } from "@/types/items";
 
-import { replaceUrlQuietly, searchWithParam } from "@/lib/client/urlQuery";
+import { useUrlSearchQuery } from "@/lib/client/hooks/useUrlSearchQuery";
 import { formatEuroCents } from "@/lib/money/formatEuros";
-const itemSearchSchema = z.object({
-  search: z.string(),
-});
-
-type FormValues = z.infer<typeof itemSearchSchema>;
-
 function ShelfComponent() {
   const params = useParams();
   const { isGuest, isAuthenticated, hasPermission } = useAccount();
@@ -154,21 +144,16 @@ function ShelfComponent() {
   );
 
   const router = useRouter();
-  const q = searchParams.get("q") || "";
-  const [searchQuery, setSearchQuery] = useState(q);
-
-  const form = useForm<FormValues>({
-    resolver: zodResolver(itemSearchSchema),
-    defaultValues: { search: q },
-  });
-
-  const debounce = useDebounce();
+  const {
+    q,
+    form,
+    searchQuery,
+    setSearchQuery,
+    handleSearch,
+    handleSearchChange,
+  } = useUrlSearchQuery();
 
   const queryClient = useQueryClient();
-
-  useEffect(() => {
-    form.setValue("search", q);
-  }, [q, form]);
 
   const replaceCollectionParams = useCallback(
     (updates: Record<string, string | null>) => {
@@ -501,21 +486,6 @@ function ShelfComponent() {
     },
     [itemMutate],
   );
-
-  const handleSearch = (values: FormValues) => {
-    const value = values.search;
-    setSearchQuery(value);
-    router.replace(searchWithParam("q", value), { scroll: false });
-  };
-
-  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-    form.setValue("search", value);
-    debounce(() => {
-      setSearchQuery(value);
-      replaceUrlQuietly(searchWithParam("q", value));
-    });
-  };
 
   const handleModalOpen = useCallback(
     (

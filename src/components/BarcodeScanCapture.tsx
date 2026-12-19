@@ -13,6 +13,7 @@ import { ManualBarcodeEntry } from "@/components/ManualBarcodeEntry";
 import { useLocale } from "@/lib/client/providers/LocaleProvider";
 import { cn } from "@/lib/shared/utils";
 import { useCameraAvailability } from "@/lib/client/hooks/useCameraAvailability";
+import { ScannerViewfinder } from "@/components/ScannerViewfinder";
 
 export function BarcodeScanCapture({
   active = true,
@@ -89,13 +90,6 @@ export function BarcodeScanCapture({
 
   return (
     <>
-      <style>{`
-        @keyframes scan-laser {
-          0%, 100% { top: 10%; opacity: 0.4; }
-          50% { top: 90%; opacity: 1; }
-        }
-      `}</style>
-
       <div className="flex flex-col gap-3">
         {renderCamera ? (
           <div
@@ -109,18 +103,7 @@ export function BarcodeScanCapture({
               onError={() => toast.error(t("scanner.error"))}
               paused={cameraPaused || !showCamera}
             />
-            <div className="absolute inset-0 pointer-events-none flex items-center justify-center z-10">
-              <div className="w-4/5 max-w-[280px] aspect-[1.3/1] relative overflow-hidden rounded-2xl border border-white/10 shadow-[0_0_0_9999px_rgba(0,0,0,0.65)]">
-                <div className="absolute top-0 left-0 size-4 border-t-2 border-l-2 border-primary rounded-tl-lg" />
-                <div className="absolute top-0 right-0 size-4 border-t-2 border-r-2 border-primary rounded-tr-lg" />
-                <div className="absolute bottom-0 left-0 size-4 border-b-2 border-l-2 border-primary rounded-bl-lg" />
-                <div className="absolute bottom-0 right-0 size-4 border-b-2 border-r-2 border-primary rounded-br-lg" />
-                <div
-                  className="absolute left-0 right-0 h-0.5 bg-red-500 shadow-[0_0_8px_#ef4444,0_0_3px_#ef4444]"
-                  style={{ animation: "scan-laser 2.5s ease-in-out infinite" }}
-                />
-              </div>
-            </div>
+            <ScannerViewfinder />
           </div>
         ) : (
           <p className="text-xs text-muted-foreground flex items-center gap-1.5">

@@ -24,7 +24,10 @@ import {
 } from "@/lib/admin/localeSpecificFaces";
 import { assetsCardUrl } from "@/lib/packAssetUrls";
 import { packCatalogDb } from "@/lib/packPaths";
-import { createLocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
+import {
+  createLocalPrintsIndex,
+  type LocalPrintSearchRow,
+} from "@/providers/shared/cardCatalogue/localPrintsIndex";
 import { printCardFolder } from "@/core/identify/printKey";
 
 type Cache = { mtimeMs: number; rows: CatalogueCardRow[] };
@@ -37,6 +40,55 @@ function sqliteMtimeMs(file: string): number {
   } catch {
     return 0;
   }
+}
+
+/**
+ * Ligne de face du navigateur de catalogue, une fois l'image résolue (langue
+ * empruntée comprise) : libellé « set · carte — nom », vignette à part si
+ * elle diffère de l'image, rareté, imprimée ou non. Partagée par le
+ * parcours complet et la page SQL.
+ */
+export function catalogueFaceRow(input: {
+  pack: CataloguePackId;
+  row: LocalPrintSearchRow;
+  set: string;
+  diskCard: string;
+  artLang: string;
+  artUrl: string;
+  thumbFile: string;
+  missingArt: boolean;
+  languageSpecific: boolean;
+}): CatalogueCardRow {
+  const { pack, row, set, diskCard, artLang, artUrl, thumbFile } = input;
+  const name = row.fullName?.trim() || undefined;
+  const label = name
+    ? `${set} · ${diskCard} — ${name}`
+    : `${set} · ${diskCard}`;
+  return {
+    printKey: row.printKey,
+    set,
+    card: diskCard,
+    lang: row.lang,
+    artUrl,
+    ...(thumbFile
+      ? {
+          thumbUrl: assetsCardUrl(
+            pack,
+            { set, lang: artLang, card: diskCard },
+            thumbFile,
+          ),
+        }
+      : {}),
+    hasFoil: false,
+    label,
+    ...(name ? { name } : {}),
+    ...(row.rarity?.trim() ? { rarity: row.rarity.trim() } : {}),
+    ...(row.printed === 0 || row.printed === false ? { printed: false } : {}),
+    missingArt: input.missingArt,
+    ...(artLang !== row.lang && artUrl ? { artLocaleFrom: artLang } : {}),
+    languageSpecific: input.languageSpecific,
+    kind: "face",
+  };
 }
 
 function buildLocalPrintsBrowseRows(
@@ -95,37 +147,20 @@ function buildLocalPrintsBrowseRows(
       const artUrl = artFile
         ? assetsCardUrl(pack, { set, lang: artLang, card: diskCard }, artFile)
         : "";
-      const name = row.fullName?.trim() || undefined;
-      const label = name
-        ? `${set} · ${diskCard} — ${name}`
-        : `${set} · ${diskCard}`;
-      byKeyLang.set(`${row.printKey}\0${row.lang}`, {
-        printKey: row.printKey,
-        set,
-        card: diskCard,
-        lang: row.lang,
-        artUrl,
-        ...(thumbFile
-          ? {
-              thumbUrl: assetsCardUrl(
-                pack,
-                { set, lang: artLang, card: diskCard },
-                thumbFile,
-              ),
-            }
-          : {}),
-        hasFoil: false,
-        label,
-        ...(name ? { name } : {}),
-        ...(row.rarity?.trim() ? { rarity: row.rarity.trim() } : {}),
-        ...(row.printed === 0 || row.printed === false
-          ? { printed: false }
-          : {}),
-        missingArt: !artUrl,
-        ...(artLang !== row.lang && artUrl ? { artLocaleFrom: artLang } : {}),
-        languageSpecific,
-        kind: "face",
-      });
+      byKeyLang.set(
+        `${row.printKey}\0${row.lang}`,
+        catalogueFaceRow({
+          pack,
+          row,
+          set,
+          diskCard,
+          artLang,
+          artUrl,
+          thumbFile,
+          missingArt: !artUrl,
+          languageSpecific,
+        }),
+      );
     }
   }
   const rows = [...byKeyLang.values()].sort((a, b) => {

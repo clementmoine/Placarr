@@ -12,7 +12,12 @@ export type BooknodeSearchHit = {
 export const booknodeSearchEvidence =
   defineSearchHitsEvidence<BooknodeSearchHit>({
     providerId: "booknode",
-    searchUrl: { path: "/search", param: "q", fallbackText: "/search?" },
+    // Recherche rapide JSON : `/search?q=` ne porte plus de résultats.
+    searchUrl: {
+      path: "/qsearch/ajax_quicksearch.php",
+      param: "search",
+      fallbackText: "/qsearch/ajax_quicksearch.php?",
+    },
     hits: {
       required: { title: "string", url: "nonEmptyString" },
     },

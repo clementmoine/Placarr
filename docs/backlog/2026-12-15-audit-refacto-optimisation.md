@@ -41,22 +41,89 @@ de chaque point est dans les sections plus bas.
 ### Reste à faire, délégable
 
 1. **Récolte des faces** : fabrique pour les 96 fonctions `harvest*`.
-2. **Copies navigateur des index visuels** :
-   `lib/client/scan/{card,product}EmbeddingIndex.client.ts` et les formes
-   compactes `cardEmbeddingEntry.ts` ↔ `productEmbeddingEntry.ts`.
-3. **Naruto Carddass** : `scrape/catalogues.ts` et `parse/catalogues.ts` ;
-   environ 580 cartes dont la recherche affiche le préfixe de famille brut.
+   AnimeCollection et Coleka écrits deux fois : faits le 19 décembre
+   (`shared/animecollection/site.ts`, 8461afb1 ; `readColekaListingPages`
+   et `downloadCardFaceBytes`, 33dd8515). La fabrique elle-même reste à
+   faire.
+2. ~~**Copies navigateur des index visuels**~~ — fait le 19 décembre
+   (91062b89) : `searchEmbeddingShards` (`lib/client/scan/`) porte la
+   recherche des deux index du navigateur, `embeddingEntryCodec`
+   (`core/identify/`) la forme compacte des entrées ; format disque figé
+   par test. Les cartes gardent leur budget mémoire et leur repli par
+   numéro de collection.
+3. **Naruto Carddass** : ~~`scrape/catalogues.ts` et `parse/catalogues.ts`~~
+   — découpés le 19 décembre en un module par site (7297195c,
+   `parse/<site>.ts` + `scrape/<site>.ts`, `scrape/common.ts`). Reste :
+   leurs lectures HTTP écrites à la main (`httpGet` par site) à passer par
+   `lib/http/htmlPage.ts`, site par site avec relecture en vrai (repli
+   anti-robot, nouvelles tentatives).
+   ~~Environ 580 cartes dont la recherche affiche le préfixe de famille
+   brut~~ — fait le 19 décembre (008fa56f) : la famille vient de
+   `PREFIX_FAMILY`, que le pack déclare d'après le numéro imprimé
+   (`N-US097` est une carte Ninja), 0 carte au préfixe brut sur 582.
 4. **Sources hors de `readOrSearch`** (8) et preuves de `shopify` /
    `prestashop` : gardées à part pour une raison de fond, à ne reprendre que
    si le contrat s'étend à la réponse vide certifiée.
-5. **Rapport d'erreur des routes** : une quarantaine de `catch` écrits à la
-   main ; services `createItem` / `updateItem`.
-6. **Lectures d'étagères** : réconciliations hors de la lecture, tuile
-   allégée, recherche par `pg_trgm`.
+5. **Rapport d'erreur des routes** : ~~une quarantaine de `catch` écrits à
+   la main~~ — `internalServerError` (`lib/http/routeError.ts`) remplace
+   26 blocs identiques dans 16 routes le 19 décembre (5fdf79b6) ; les
+   erreurs métier (400 / 404), les abandons et l'inscription gardent leur
+   réponse. ~~Services `createItem` / `updateItem`~~ — faits le
+   19 décembre (537e1170) : `createItemFromBody` et `updateItemFromBody`
+   (`lib/collect/`), déplacés sans changement de logique, `route.ts`
+   1 099 → 362 lignes ; `presenceEventRow` pour cinq écritures
+   d'événement (99212e25). Vérifiés par les tests seulement (choix du
+   propriétaire) : à voir dans l'app à la prochaine création et
+   modification d'objet.
+6. **Lectures d'étagères** : ~~image de tuile de la liste~~ — fait le
+   19 décembre (73fc1885) : `withBestItems` lisait 22,7 Mo de faits
+   (4 526 objets) à chaque affichage de la liste ; son choix est gardé
+   sous une signature (nombre d'objets, dernières modifications des
+   objets et des fiches), 0,3 s → 0,02 s. ~~Détail d'une étagère~~ —
+   fait le 19 décembre (2517d549) : mesuré, les réconciliations ne
+   coûtent que 3 à 6 ms (les sortir de la lecture ne rapporte rien, on
+   les laisse) ; la présentation des objets dominait (455 ms pour les
+   69 jeux DS), et dans elle la détection de plateforme sur le texte de
+   chaque image, désormais gardée : route DS 0,64 → 0,37 s. ~~Prix du
+   détail~~ — `cleanSearchQuery` gardé (e609d956) : prix DS ~150 →
+   ~100 ms, réponse identique, gain de bout en bout dans le bruit du
+   serveur de dev. **Mise en forme des fiches : on s'arrête là** —
+   profilée le 19 décembre après ces deux caches : 85 ms pour les
+   69 jeux DS (1,2 ms par jeu), sans poste dominant ; le plus lourd,
+   les liens de fournisseurs (`enrichMetadataProviderLinks`, ~27 ms),
+   applique des règles d'enrichissement (contradiction de titre) qu'on
+   ne garde pas en cache sans preuve qu'elles ne dépendent que de leurs
+   entrées. **Recherche par `pg_trgm` : prête, non appliquée** — correctif
+   [2026-12-19-recherche-pg-trgm.patch](2026-12-19-recherche-pg-trgm.patch)
+   (migration `20261219120000_item_search_trgm` : extension, un index
+   trigramme sur le texte replié de `Item` et un sur celui de `Metadata` ;
+   requête de `searchFolded.ts` réécrite en deux sous-requêtes par jeton,
+   seule forme qui prend les index). Vérifié le 19 décembre : sur une base
+   jetable (47 migrations appliquées, 30 000 objets synthétiques),
+   résultats identiques et recherche 3 à 8 fois plus rapide (sauf jeton de
+   deux caractères, un peu plus lent) ; sur la vraie base, en lecture
+   seule, résultats identiques pour sept recherches. **Pas commité** :
+   sans les index, la nouvelle forme est deux fois plus lente (42 → 90 ms
+   sur les 4 500 objets), et les conteneurs appliquent les migrations au
+   démarrage. À la taille actuelle, le gain attendu se compte en dizaines
+   de millisecondes. Pour l'appliquer : `git apply` du correctif, puis
+   `pnpm prisma migrate deploy` après un `pnpm db:backup`. Prisma ne
+   décrit pas ces index d'expression : retirer tout `DROP INDEX` de ces
+   deux index d'une future `prisma migrate dev`.
 7. **Sync Lorcana** : 23 documents en échec sur 85, fichiers de staging
    absents du disque.
-8. **Build Docker** : un build complet jamais prouvé, puis `pnpm build` à
-   profiler.
+8. **Build Docker** : ~~`pnpm build` à profiler~~ — passé le 19 décembre
+   sur le Mac (serveur de dev arrêté) : 4 min 27 s (compilation 2,2 min,
+   TypeScript 62 s, 72 pages), **pic de mémoire 8,1 Go** (`/usr/bin/time
+-l`). Deux avertissements sans effet : `next.config.js` sans type de
+   module (`"type": "module"` dans `package.json` touche tout le dépôt,
+   non fait) et un `createRequire` illisible pour webpack dans
+   `admin/foil-deltas/_engine/scrollShaderClient.ts` (foil, non touché).
+   Reste le `docker build` complet : il tourne dans la machine virtuelle
+   de Docker Desktop (15,6 Go), celle de la vraie base Postgres. À lancer
+   après un redémarrage de Docker Desktop (`docker exec` ne répondait plus
+   le 19 décembre) et de préférence avec plus de mémoire, avec l'accord du
+   propriétaire.
 
 ### Sync automatique des catalogues (constat du 16 décembre)
 
@@ -217,9 +284,12 @@ ne se voient pas à cette taille de collection. Le vrai point lent était la
 ## Reste — providers (gain de lignes, risque faible à moyen)
 
 - **Récolte des faces** : 96 fonctions `harvest*` reprennent le même squelette
-  (registre, staging, téléchargement séquentiel, installation). AnimeCollection
-  et Coleka sont écrits deux fois. Piste : une fabrique « source de faces en
-  staging » dans `shared/cardCatalogue`.
+  (registre, staging, téléchargement séquentiel, installation). ~~AnimeCollection
+  et Coleka sont écrits deux fois~~ (fait le 19 décembre : lecture du site
+  AnimeCollection dans `shared/animecollection/site.ts`, pages de listing
+  Coleka par `readColekaListingPages`, images par `downloadCardFaceBytes`).
+  Piste : une fabrique « source de faces en staging » dans
+  `shared/cardCatalogue`.
 - ~~**Librairies** : `furet/fetch.ts` et `decitre/fetch.ts`~~ — fait le
   16 décembre : `shared/bookshopStorefront.ts` porte la lecture commune,
   chaque source ne déclare que son hôte, ses chemins et ses champs en plus.
@@ -240,8 +310,9 @@ ne se voient pas à cette taille de collection. Le vrai point lent était la
   - la recherche de **cartes** de `playin` : elle rend le titre mais ne garde
     que l'URL et l'id, donc promeut autre chose que ce qu'elle rend ;
   - `chocobonplan` : déjà porté par `shared/algolia.ts`.
-- **`narutocarddass`** : `scrape/catalogues.ts` et `parse/catalogues.ts`
-  concatènent une dizaine de sites, chacun avec son propre `fetch` ;
+- **`narutocarddass`** : ~~`scrape/catalogues.ts` et `parse/catalogues.ts`
+  concatènent une dizaine de sites~~ (un module par site depuis le
+  19 décembre), chacun avec son propre `fetch` ;
   ~~`NARUTO_SEALED_SKUS` (766 lignes) est une table de données en TypeScript
   (ADR-006 : `curated/`)~~ (fait le 16 décembre 2026 : 59 SKU dans
   `curated/sources/sealed-skus.json`, 21 displays EN toujours déduits) ; ~~`CARD_FAMILY` est défini deux fois~~ (une seule table depuis le 15 décembre, `narutoCardFamily`).
@@ -287,9 +358,12 @@ ne se voient pas à cette taille de collection. Le vrai point lent était la
 
 ## Non élucidé
 
-- **`pnpm build` à 16 Go de tas** : le graphe source (environ 1 500 modules)
-  ne l'explique pas. Piste : le traçage des 405 Mo d'images et de HTML sous
-  `src/providers` (310 Mo pour Naruto). Demande un build profilé.
+- **`pnpm build` à 16 Go de tas** : mesuré le 19 décembre, le build monte à
+  8,1 Go au plus (tous processus confondus). Les 16 Go de
+  `--max-old-space-size` sont un plafond, pas une consommation ; reste à
+  voir si le plafond par défaut (~4 Go) casse encore, comme l'écrit le
+  Dockerfile, et où passe la mémoire (traçage des images de
+  `src/providers` ?).
 - **Registre chargé partout** : `core/catalog/registry.ts` (103 imports) est
   dans la fermeture d'imports de la majorité des routes. Depuis l'ADR-050 il
   est chargé au démarrage ; le séparer en manifeste de données et en modules à
@@ -331,8 +405,8 @@ sont ceux du fichier ce jour-là.
    `core/collect/jobs` n'importe plus aucun provider nommé. Les trois noms
    de sorte, restés dans la file (priorités SQL, libellés du menu), en sont
    sortis le 16 décembre.
-3. **Renommage `croppedImageUrl`** (l. 536) : 43 occurrences dans 6 fichiers
-   de `core/enrich`, couche peu testée.
+3. ~~**Renommage `croppedImageUrl`**~~ — fait le 19 décembre (37822e8f) :
+   `localCoverUrl`, 43 occurrences dans 6 fichiers de `core/enrich`.
 4. ~~**`axios` nu** dans `lib/admin/apkStoreFetch.ts`~~ — fait le 15
    décembre : le téléchargement d'APK passe par `httpGet` en flux (un seul
    essai, pas de solveur de défi), et le garde `sharedClientGuard` couvre
@@ -347,12 +421,17 @@ sont ceux du fichier ce jour-là.
 6. **Recadrage d'étiquette NES décentrée** (l. 234) : commencer par un test
    sur fixture, deux correctifs postérieurs existent.
 7. **Étagère films** (l. 217) : préférer la jaquette de l'édition.
-8. **`facts-ja.json` Naruto** (l. 1075) : écrit par le scrape, lu par
-   personne.
-9. **Vue admin des fichiers non référencés de `data/uploads`** (l. 291),
-   liste seule.
+8. ~~**`facts-ja.json` Naruto** (l. 1075) : écrit par le scrape, lu par
+   personne~~ — entrée périmée, vérifié le 19 décembre : le document vit
+   dans `pack_documents.facts-ja`, et il est lu par `loadNarutoJaFacts`
+   pour les noms japonais du scrape (`scrapeCards.ts`) et par le rapport
+   de complétude (`pipeline/coverage.ts`). Reste une fonction, pas du code
+   mort : montrer les données de jeu japonaises sur les fiches.
+9. ~~**Vue admin des fichiers non référencés de `data/uploads`**~~ — fait
+   le 20 décembre (9a48a8be), liste seule : voir `docs/backlog.md`, P3
+   « Voir les données inutilisées dans data/ ».
 10. **Petits** : ~~`<html lang="en">` en dur~~ (fait le 15 décembre) ; ~~une
-    seule route valide son corps par zod~~ (fait le 16 décembre, ADR-052) ; ~~`CARD_FAMILY` défini deux fois~~ (fait le 15 décembre ; reste environ 580 cartes Carddass dont la recherche affiche le préfixe brut — `mus`, `jus`, `nus`, `coin`, `prus`, `nc`… — faute de nom de famille attesté)
+    seule route valide son corps par zod~~ (fait le 16 décembre, ADR-052) ; ~~`CARD_FAMILY` défini deux fois~~ (fait le 15 décembre ; les quelque 580 cartes Carddass au préfixe brut — `mus`, `jus`, `nus`, `coin`, `prus`, `nc`… — prennent depuis le 19 décembre la famille que le pack déclare pour leur numéro)
     (les deux tables diffèrent : celle d'`identity.ts` a trois clés
     japonaises de plus, à trancher avant de fusionner).
 11. **Construction Docker jamais prouvée** (l. 768) : pas de

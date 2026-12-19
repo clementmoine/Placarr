@@ -97,6 +97,55 @@ describe("gibert", () => {
     );
   });
 
+  it("lit la fiche Magento sans JSON-LD : titre, contributeurs, résumé, jaquette", () => {
+    // Fiche « Le ciel lui tombe sur la tête » / Zelda T.8 réduites (2026-12-18) :
+    // pas de JSON-LD, la balise <title> est un titre de référencement.
+    const page = (
+      contrib: string,
+      image: string,
+    ) => `<!DOCTYPE html><html><head>
+<title>Gibert.com - Astérix t.33 - Le ciel lui tombe sur la tête livre pas cher - Rene Goscinny - bd classiques</title>
+<meta property="og:image"
+      content="${image}" />
+</head><body>
+<h1 class="page-title"><span class="base" data-ui-id="page-title-wrapper">Astérix Tome 33 : le ciel lui tombe sur la tête</span></h1>
+<p class="product-contrib">${contrib}</p>
+<div id="product-options-wrapper"><label>Neuf - <span class="price">10,99\u00a0€</span></label></div>
+<div itemprop="offers"><meta itemprop="price" content="7.1" /></div>
+<div class="product attribute description"><div class="value">La tranquillité du village gaulois est perturbée.</div></div>
+<table><tbody>
+<tr><th class="col label" scope="row">EAN</th><td class="col data" data-th="EAN" itemprop="gtin">9782864971702</td></tr>
+<tr><th class="col label" scope="row">Éditeur</th><td class="col data" data-th="Éditeur" itemprop="brand">Albert René</td></tr>
+</tbody></table></body></html>`;
+    const product = parseGibertProductPage(
+      page(
+        '<a href="https://www.gibert.com/personne/Akira%20Himekawa/">Akira Himekawa</a> (Auteur principal), <a href="https://www.gibert.com/personne/Florent%20Gorges/">Florent Gorges</a> (Traducteur)',
+        "https://media.gibert.com/media/catalog/product/cache/b08b/c/_/c_9782864971702_1.jpg",
+      ),
+      "https://www.gibert.com/asterix-tome-33-le-ciel-lui-tombe-sur-la-tete-8569369.html",
+    );
+    expect(product).toMatchObject({
+      title: "Astérix Tome 33 : le ciel lui tombe sur la tête",
+      barcode: "9782864971702",
+      authors: ["Akira Himekawa"],
+      publisher: "Albert René",
+      description: "La tranquillité du village gaulois est perturbée.",
+      coverUrl:
+        "https://media.gibert.com/media/catalog/product/cache/b08b/c/_/c_9782864971702_1.jpg",
+      priceCents: 1099,
+      condition: "new",
+    });
+
+    const noImage = parseGibertProductPage(
+      page(
+        "",
+        "https://media.gibert.com/media/catalog/product/placeholder/default/no_image.png",
+      ),
+      "https://www.gibert.com/zelda-t-1-1.html",
+    );
+    expect(noImage?.coverUrl).toBeUndefined();
+  });
+
   it("guards empty search queries", async () => {
     await expect(searchGibertHits("")).resolves.toEqual([]);
     expect(gibertSearchUrl("")).toContain("q=");

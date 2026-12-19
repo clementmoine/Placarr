@@ -68,3 +68,16 @@ export function canReadOwnedRow(
   }
   return false;
 }
+
+/**
+ * Write access to a row (item, shelf): admin, or the row's owner. Guests and
+ * anonymous visitors (empty id) never write. The read side is
+ * {@link canReadOwnedRow}.
+ */
+export function canWriteOwnedRow(
+  user: { id?: string | null; role?: UserRole | string | null },
+  rowUserId: string,
+): boolean {
+  if (user.role === UserRole.admin || user.role === "admin") return true;
+  return Boolean(user.id) && user.id === rowUserId;
+}

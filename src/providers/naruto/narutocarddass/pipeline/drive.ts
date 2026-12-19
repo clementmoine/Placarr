@@ -16,7 +16,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { dataRoot } from "@/lib/runtimeData";
 import { NARUTO_STAGING_DRIVE, type DriveHarvestManifest } from "../harvest";
-import { driveHubHarvestRoots } from "../parse/catalogues";
+import { driveHubHarvestRoots } from "../parse/drive";
 import { NARUTO_PACK_ID } from "../identity";
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
 import { countFilesRecursive as countFiles } from "@/lib/fs/dirs";

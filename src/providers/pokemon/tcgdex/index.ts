@@ -1,4 +1,5 @@
 import type { FoilSheetStyle } from "@/core/render/foil/types";
+import { colekaMcdoPrices } from "./scrape/coleka/colekaPrices";
 import { simeyStyleForBundle } from "@/effects/pokemon/simeyStyle";
 import { type TcgdexSearchRow } from "./indexStore";
 import { tcgdexCatalog } from "./catalog";
@@ -722,6 +723,7 @@ export const tcgdexModule = defineProvider({
     referencePriceSource: true,
   },
   catalog: tcgdexCatalog,
+  colekaPrices: colekaMcdoPrices,
   evidence: {
     label: PROVIDER_LABEL,
     sourceWeight: 0.9,

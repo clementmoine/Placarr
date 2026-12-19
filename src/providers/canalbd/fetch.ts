@@ -1,3 +1,5 @@
+import { load, type CheerioAPI } from "cheerio";
+
 import {
   barcodesEquivalent,
   normalizeProductBarcode,
@@ -7,6 +9,7 @@ import { throwIfAborted } from "@/lib/http/abort";
 import { fetchHtmlDocument } from "@/lib/http/htmlPage";
 import {
   absoluteUrlFromBase,
+  elementLine,
   metaContent,
 } from "@/providers/shared/jsonLdHtml";
 
@@ -46,9 +49,17 @@ export type CanalbdArticle = {
   ratingCount?: number;
 };
 
-function listValue(html: string, label: string): string | undefined {
-  const re = new RegExp(`<li>\\s*${label}\\s*:\\s*([\\s\\S]*?)</li>`, "i");
-  return cleanText(html.match(re)?.[1]);
+/** Valeur d'une ligne « Libellé : valeur » de la fiche (`<li>`). */
+function listValue($: CheerioAPI, label: string): string | undefined {
+  const prefix = label.toLowerCase();
+  for (const node of $("li").toArray()) {
+    const line = elementLine($(node));
+    const colon = line?.indexOf(":") ?? -1;
+    if (!line || colon < 0) continue;
+    if (line.slice(0, colon).trim().toLowerCase() !== prefix) continue;
+    return cleanText(line.slice(colon + 1)) || undefined;
+  }
+  return undefined;
 }
 
 function articleIdFromUrl(url: string): string | undefined {
@@ -67,7 +78,7 @@ export function canalbdOffersUrl(articleId: string): string {
 export function looksLikeCanalbdArticlePage(html: string): boolean {
   return Boolean(
     metaContent(html, "isbn") ||
-    html.match(/itemprop=["']isbn["']/i) ||
+    load(html)('[itemprop="isbn"]').length > 0 ||
     (metaContent(html, "og:type") === "product" && html.match(/EAN13\s*:/i)),
   );
 }
@@ -75,33 +86,43 @@ export function looksLikeCanalbdArticlePage(html: string): boolean {
 export function parseCanalbdSearchHits(html: string): CanalbdSearchHit[] {
   if (looksLikeCanalbdArticlePage(html)) return [];
 
+  const $ = load(html);
   const hits: CanalbdSearchHit[] = [];
   const seen = new Set<string>();
 
-  for (const cls of ["card-booksm", "card-book"]) {
-    for (const match of html.matchAll(
-      new RegExp(`<article class="${cls}">([\\s\\S]*?)</article>`, "gi"),
-    )) {
-      const block = match[1];
-      const href = block.match(/href=["'](\/articles\/[^"'#]+)/i)?.[1];
-      const url = absoluteUrlFromBase(CANALBD_BASE_URL, href);
-      const id = href ? articleIdFromUrl(href) : undefined;
-      const title =
-        cleanText(
-          block.match(/class=["']title[^"']*["'][^>]*>([^<]+)/i)?.[1],
-        ) ||
-        cleanText(
-          block.match(
-            /alt=["'](?:couverture de '|Image de )?([^"']+?)(?:')?["']/i,
-          )?.[1],
-        );
-      const coverUrl = block.match(
-        /src=["'](https:\/\/canalbd\.b-cdn\.net[^"']+)["']/i,
-      )?.[1];
-      if (!id || !title || !url || seen.has(id)) continue;
-      seen.add(id);
-      hits.push({ id, title, url, coverUrl });
-    }
+  // Le menu du site porte ~30 cartes promo (`card-booksm`) avant les
+  // résultats, rangés sous `section#content` : on ne lit que celui-ci.
+  const within = $("#content").length ? "#content " : "";
+  const cards = $(`${within}article.card-booksm, ${within}article.card-book`);
+  for (const node of cards.toArray()) {
+    const card = $(node);
+    const href = card
+      .find('a[href^="/articles/"]')
+      .first()
+      .attr("href")
+      ?.split("#")[0];
+    const url = absoluteUrlFromBase(CANALBD_BASE_URL, href);
+    const id = href ? articleIdFromUrl(href) : undefined;
+    // Titre en clair dans la carte courte ; la carte longue le découpe en
+    // série + sous-titre, son alt « couverture de '…' » le porte entier.
+    const titleNode = card.find('[class^="title"]').first();
+    const alt = card
+      .find("img[alt]")
+      .first()
+      .attr("alt")
+      ?.replace(/^(?:couverture de '|Image de )/i, "")
+      .replace(/'$/, "");
+    const title =
+      (titleNode.children().length === 0
+        ? cleanText(titleNode.text())
+        : undefined) || cleanText(alt);
+    const coverUrl = card
+      .find('img[src^="https://canalbd.b-cdn.net"]')
+      .first()
+      .attr("src");
+    if (!id || !title || !url || seen.has(id)) continue;
+    seen.add(id);
+    hits.push({ id, title, url, coverUrl });
   }
 
   return hits;
@@ -115,28 +136,29 @@ export function parseCanalbdArticlePage(
     return null;
   }
 
+  const $ = load(html);
   const id =
     articleIdFromUrl(sourceUrl) ||
-    html.match(/id=["']product-(\d+)["']/i)?.[1] ||
+    $('[id^="product-"]')
+      .first()
+      .attr("id")
+      ?.match(/^product-(\d+)$/)?.[1] ||
     html.match(/\/articles\/view\/(\d+)\//i)?.[1];
   if (!id) return null;
 
-  const title =
-    cleanText(html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1]) ||
-    metaContent(html, "og:title");
+  const title = elementLine($("h1").first()) || metaContent(html, "og:title");
   if (!title) return null;
 
   const authors: string[] = [];
-  for (const match of html.matchAll(
-    /href=["']\/personnes\/[^"']+["'][^>]*>([^<]+)/gi,
-  )) {
-    const name = cleanText(match[1]);
+  for (const node of $('a[href^="/personnes/"]').toArray()) {
+    const name = elementLine($(node));
     if (name && !authors.includes(name)) authors.push(name);
   }
 
-  const seriesHref = html.match(/href=["'](\/series\/[^"']+)["']/i)?.[1];
+  const seriesLink = $('a[href^="/series/"]').first();
+  const seriesHref = seriesLink.attr("href");
   const seriesName =
-    cleanText(html.match(/href=["']\/series\/[^"']+["'][^>]*>([^<]+)/i)?.[1]) ||
+    elementLine(seriesLink) ||
     cleanText(
       seriesHref?.match(/\/series\/([^-/]+)/i)?.[1]?.replace(/-/g, " "),
     );
@@ -144,13 +166,13 @@ export function parseCanalbdArticlePage(
 
   const barcode = normalizeProductBarcode(
     metaContent(html, "isbn") ||
-      listValue(html, "EAN13") ||
+      listValue($, "EAN13") ||
       html.match(/EAN13\s*:\s*(\d{13})/i)?.[1] ||
       "",
   );
 
   const pageCountRaw =
-    metaContent(html, "numberOfPages") || listValue(html, "Nombre de pages");
+    metaContent(html, "numberOfPages") || listValue($, "Nombre de pages");
   const pageCount = pageCountRaw ? Number(pageCountRaw) : undefined;
 
   const ratingValueRaw = metaContent(html, "ratingValue");
@@ -165,12 +187,12 @@ export function parseCanalbdArticlePage(
     description: metaContent(html, "og:description"),
     imageUrl: metaContent(html, "og:image"),
     authors,
-    publisher: listValue(html, "Éditeur") || listValue(html, "Editeur"),
+    publisher: listValue($, "Éditeur") || listValue($, "Editeur"),
     seriesName,
     seriesUrl,
     barcode: barcode || undefined,
     releaseDate:
-      metaContent(html, "datePublished") || listValue(html, "Date de parution"),
+      metaContent(html, "datePublished") || listValue($, "Date de parution"),
     pageCount: pageCount && Number.isFinite(pageCount) ? pageCount : undefined,
     ratingValue:
       ratingValue && Number.isFinite(ratingValue) ? ratingValue : undefined,
@@ -181,7 +203,7 @@ export function parseCanalbdArticlePage(
 
 export function parseCanalbdOffersPrice(html: string): number | undefined {
   return parseEuroPriceCents(
-    html.match(/class=["']product-offer-price-value["'][^>]*>([^<]+)/i)?.[1] ||
+    elementLine(load(html)(".product-offer-price-value").first()) ||
       html.match(/Neuf\s*:[\s\S]{0,120}?(\d+[.,]\d{2}\s*€)/i)?.[1],
   );
 }

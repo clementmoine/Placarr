@@ -14,9 +14,9 @@ import {
   fitBoxWidth,
   HERO_FIT,
   TABS_GAP_PX,
-  usePhysicalRotation,
   VIEWER_FIT,
 } from "@/components/CaseBox3D";
+import { usePhysicalRotation } from "@/components/physicalRotation";
 import { SideTab } from "@/components/FlippableCard";
 import {
   bookCoverOpenAngle,
@@ -33,9 +33,9 @@ import { FaceFinishLayer } from "@/components/FaceFinishLayer";
 import type { FaceFinish } from "@/core/render/objectPresentation/finishes";
 import { subscribeFoilFrame } from "@/core/render/foil";
 import {
-  IDLE_RESUME_MS,
   idleSway,
   swayAmplitudeStep,
+  isRotationIdle,
   type TurnLimits,
 } from "@/core/render/physicalMotion";
 
@@ -170,9 +170,10 @@ export function Book3D({
     let angle = 0;
     // L'horloge commune des objets : un seul défilement d'images par page.
     return subscribeFoilFrame((t) => {
-      const idle =
-        dragPointerId.current === null &&
-        performance.now() - lastInteractAt.current > IDLE_RESUME_MS;
+      const idle = isRotationIdle(
+        { dragPointerId, lastInteractAt },
+        performance.now(),
+      );
       amp = swayAmplitudeStep(amp, idle);
       const s = idleSway(t);
       const lift = s.lift * heightRef.current * amp;

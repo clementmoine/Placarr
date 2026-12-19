@@ -3,6 +3,7 @@
  * Merged from: narutoCardPath.ts, faceChoice.ts, narutoCardDisk.ts, narutoFaceBytes.ts, carddasVol1Face.ts
  */
 
+import { imageExtFromBytes } from "@/lib/media/imageBytes";
 import {
   existsSync,
   mkdirSync,
@@ -508,22 +509,7 @@ export async function isMarketplacePaddedImage(buf: Buffer): Promise<boolean> {
 }
 
 export function extFromMagic(buf: Buffer): string {
-  if (
-    buf.length >= 3 &&
-    buf[0] === 0xff &&
-    buf[1] === 0xd8 &&
-    buf[2] === 0xff
-  ) {
-    return ".jpg";
-  }
-  if (buf.subarray(0, 4).toString("ascii") === "GIF8") return ".gif";
-  if (buf.length >= 8 && buf.subarray(1, 4).toString("ascii") === "PNG") {
-    return ".png";
-  }
-  if (buf.length >= 12 && buf.subarray(8, 12).toString("ascii") === "WEBP") {
-    return ".webp";
-  }
-  return ".bin";
+  return imageExtFromBytes(buf, { gif: true }) ?? ".bin";
 }
 
 function extForFaceFile(buf: Buffer): string {

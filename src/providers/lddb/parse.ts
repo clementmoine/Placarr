@@ -1,3 +1,5 @@
+import { load, type CheerioAPI } from "cheerio";
+
 import { resolveLocaleRegion } from "@/core/locale/preference";
 
 import { lddbCoverUrls, lddbRefFromPath } from "./coverUrl";
@@ -9,7 +11,10 @@ import {
 import { foldDiacritics } from "@/lib/text/fold";
 import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 import { escapeRegExp } from "@/lib/text/regex";
-import { absoluteUrlFromBase } from "@/providers/shared/jsonLdHtml";
+import {
+  absoluteUrlFromBase,
+  elementLine,
+} from "@/providers/shared/jsonLdHtml";
 
 const LDDB_ORIGIN = "https://www.lddb.com";
 
@@ -87,54 +92,52 @@ function titleFromLddbPath(href: string): string | undefined {
   }
 }
 
-function titleFromResultRow(html: string, id: string): string | undefined {
-  // UPC / title search rows: …<b>Toy Story</b><span id="year_33828">
-  const bold = new RegExp(
-    `<b>([^<]{2,120})<\\/b>\\s*<span[^>]*id=["']year_${id}["']`,
-    "i",
-  ).exec(html);
-  return cleanText(bold?.[1]);
+type Node = ReturnType<CheerioAPI>;
+
+/** Texte déjà décodé par Cheerio : espaces regroupés, vide → `undefined`. */
+function textLine(node: Node): string | undefined {
+  return node.text().replace(/\s+/g, " ").trim() || undefined;
 }
 
-function yearFromResultRow(html: string, id: string): number | undefined {
-  const match = new RegExp(
-    `id=["']year_${id}["'][^>]*>\\s*\\((\\d{4})\\)`,
-    "i",
-  ).exec(html);
-  return match?.[1] ? Number(match[1]) : undefined;
-}
-
-/** Enclosing `<tr>` for a search result id, when LDDb stamps `collwish_{id}`. */
-function resultRowHtml(html: string, id: string): string | undefined {
-  const marker = `collwish_${id}`;
-  let idx = html.indexOf(marker);
-  if (idx < 0) {
-    const yearMarker = `year_${id}`;
-    idx = html.indexOf(yearMarker);
-  }
-  if (idx < 0) return undefined;
-  const start = html.lastIndexOf("<tr", idx);
-  const end = html.indexOf("</tr>", idx);
-  if (start < 0 || end < 0 || end <= start) return undefined;
-  return html.slice(start, end + 5);
+/**
+ * Titre et année d'une ligne : `<b>Toy Story</b><span id="year_33828"> (1995)</span>`.
+ * Le titre en gras peut contenir le surlignage de la recherche
+ * (`<span class="found">`).
+ */
+function titleAndYearFromResultRow(row: Node): {
+  title?: string;
+  year?: number;
+} {
+  const yearSpan = row.find('span[id^="year_"]').first();
+  if (!yearSpan.length) return {};
+  const bold = yearSpan.prev("b");
+  const title = bold.length ? textLine(bold) : undefined;
+  const year = /^\s*\((\d{4})\)/.exec(yearSpan.text())?.[1];
+  return {
+    ...(title && title.length >= 2 && title.length <= 120 ? { title } : {}),
+    ...(year ? { year: Number(year) } : {}),
+  };
 }
 
 /** Release cell is literally `<b>Cancelled</b>` for unreleased LDDb SKUs. */
-function isCancelledResultRow(rowHtml: string): boolean {
-  return /<b>\s*Cancelled\s*<\/b>/i.test(rowHtml);
+function isCancelledResultRow($: CheerioAPI, row: Node): boolean {
+  return row
+    .find("b")
+    .toArray()
+    .some((bold) => /^cancelled$/i.test($(bold).text().trim()));
 }
 
-function countryFromResultRow(rowHtml: string): string | undefined {
+function countryFromResultRow($: CheerioAPI, row: Node): string | undefined {
   // … PAL | France | IMDb icons — country is a short locale-resolvable cell.
   // Skip video standards (PAL/NTSC) which `resolveLocaleRegion` may misread.
-  const cells = [
-    ...rowHtml.matchAll(/<td[^>]*>\s*([^<]{2,40})\s*<\/td>/gi),
-  ].map((m) => cleanText(m[1]));
-  for (const cell of cells) {
-    if (!cell) continue;
-    if (/^(?:cancelled|pal|ntsc|secam)$/i.test(cell)) continue;
-    if (/^\d{4}(?:-\d{2}-\d{2})?$/.test(cell)) continue;
-    if (resolveLocaleRegion(cell)) return cell;
+  for (const element of row.children("td")) {
+    const cell = $(element);
+    if (cell.children().length > 0) continue;
+    const text = textLine(cell);
+    if (!text || text.length < 2 || text.length > 40) continue;
+    if (/^(?:cancelled|pal|ntsc|secam)$/i.test(text)) continue;
+    if (/^\d{4}(?:-\d{2}-\d{2})?$/.test(text)) continue;
+    if (resolveLocaleRegion(text)) return text;
   }
   return undefined;
 }
@@ -162,39 +165,44 @@ export function parseLddbSearchHits(
 ): LddbSearchHit[] {
   if (!html || isLddbBlockedHtml(html)) return [];
 
+  const $ = load(html);
   const hits: LddbSearchHit[] = [];
   const seen = new Set<string>();
-
   const linkRe = new RegExp(
-    `<a[^>]+href=["']([^"']*\\/(${LDDB_PATH_SEGMENT_RE})\\/(\\d+)\\/[^"']+)["'][^>]*>([\\s\\S]*?)<\\/a>`,
-    "gi",
+    `\\/(${LDDB_PATH_SEGMENT_RE})\\/(\\d+)\\/[^"']+`,
+    "i",
   );
-  let match: RegExpExecArray | null;
-  while ((match = linkRe.exec(html)) !== null) {
-    const pathSeg = match[2];
-    const id = match[3];
+
+  for (const element of $("a[href]")) {
+    const anchor = $(element);
+    const rawHref = anchor.attr("href") ?? "";
+    const match = linkRe.exec(rawHref);
+    const pathSeg = match?.[1];
+    const id = match?.[2];
     if (!pathSeg || !id) continue;
-    if (new RegExp(`\\/${pathSeg}\\/shop\\/`, "i").test(match[1] || "")) {
-      continue;
-    }
+    if (new RegExp(`\\/${pathSeg}\\/shop\\/`, "i").test(rawHref)) continue;
     const ref = lddbRefFromPath(`/${pathSeg}/${id}/`);
     if (!ref) continue;
     const key = `${ref.format.id}:${id}`;
     if (seen.has(key)) continue;
-    const href = absoluteUrlFromBase(LDDB_ORIGIN, match[1]);
+    const href = absoluteUrlFromBase(LDDB_ORIGIN, rawHref);
     if (!href) continue;
     if (preferredFormat && ref.format.id !== preferredFormat.id) continue;
 
-    const anchorText = cleanText(match[4]) || "";
+    // La ligne du résultat est celle du lien : ses marqueurs (`year_7906`,
+    // `collwish_7906`) portent l'identifiant sans les zéros du lien (07906).
+    const row = anchor.closest("tr");
+    const fromRow = row.length ? titleAndYearFromResultRow(row) : {};
+    const anchorText = elementLine(anchor) || "";
     const title =
-      titleFromResultRow(html, id) ||
+      fromRow.title ||
       titleFromLddbPath(href) ||
       (!isCatalogReferenceLabel(anchorText) ? anchorText : undefined);
     if (!title || title.length < 2) continue;
     seen.add(key);
 
     const year =
-      yearFromResultRow(html, id) ||
+      fromRow.year ||
       (() => {
         const y = /\((\d{4})\)/.exec(anchorText);
         return y ? Number(y[1]) : undefined;
@@ -207,18 +215,12 @@ export function parseLddbSearchHits(
       `\\/cover\\/[^"'\\s]+\\/thumb\\/${id}(?:_back)?\\.jpg`,
       "i",
     ).test(html);
-    const rowHtml = resultRowHtml(html, id);
-    const cancelled = rowHtml ? isCancelledResultRow(rowHtml) : false;
-    // Prefer country from the full result row (France / USA / …); fall back to
-    // the legacy “cell after the link” heuristic for minimal fixtures.
-    let country = rowHtml ? countryFromResultRow(rowHtml) : undefined;
+    const cancelled = row.length ? isCancelledResultRow($, row) : false;
+    // Pays : une cellule courte de la ligne ; sinon la cellule qui suit
+    // celle du lien (fixtures minimales).
+    let country = row.length ? countryFromResultRow($, row) : undefined;
     if (!country) {
-      const afterLink = html.slice(match.index, match.index + 500);
-      const nextCell = cleanText(
-        /<\/a>[\s\S]*?<\/td>\s*<td[^>]*>\s*([^<]{2,40})\s*</i.exec(
-          afterLink,
-        )?.[1],
-      );
+      const nextCell = textLine(anchor.closest("td").next("td"));
       if (nextCell && resolveLocaleRegion(nextCell)) country = nextCell;
     }
     hits.push({
@@ -240,22 +242,29 @@ export function parseLddbSearchHits(
   return hits;
 }
 
-function fieldValue(html: string, fieldName: string): string | undefined {
-  const re = new RegExp(
-    `<td[^>]*class=["']field["'][^>]*>\\s*${fieldName}\\s*:?\\s*(?:&nbsp;)?\\s*</td>\\s*<td[^>]*class=["']data["'][^>]*>([\\s\\S]*?)</td>`,
-    "i",
-  );
-  const match = re.exec(html);
-  return cleanText(match?.[1]);
+/** Cellule `td.data` qui suit le libellé `td.field` « Nom&nbsp; ». */
+function fieldCell($: CheerioAPI, fieldName: string): Node {
+  const label = new RegExp(`^${fieldName}\\s*:?$`, "i");
+  return $('td[class="field"]')
+    .filter((_, cell) =>
+      label.test(
+        $(cell)
+          .text()
+          .replace(/\u00a0/g, " ")
+          .trim(),
+      ),
+    )
+    .first()
+    .next('td[class="data"]');
 }
 
-function fieldLinkHref(html: string, fieldName: string): string | undefined {
-  const re = new RegExp(
-    `<td[^>]*class=["']field["'][^>]*>\\s*${fieldName}\\s*:?\\s*(?:&nbsp;)?\\s*</td>\\s*<td[^>]*class=["']data["'][^>]*>[\\s\\S]*?href=["']([^"']+)["']`,
-    "i",
-  );
-  const match = re.exec(html);
-  return match?.[1] ? absoluteUrlFromBase(LDDB_ORIGIN, match[1]) : undefined;
+function fieldValue($: CheerioAPI, fieldName: string): string | undefined {
+  return elementLine(fieldCell($, fieldName));
+}
+
+function fieldLinkHref($: CheerioAPI, fieldName: string): string | undefined {
+  const href = fieldCell($, fieldName).find("[href]").first().attr("href");
+  return href ? absoluteUrlFromBase(LDDB_ORIGIN, href) : undefined;
 }
 
 /**
@@ -273,9 +282,8 @@ export function parseLddbTitlePage(
 
   let title: string | undefined;
   let year: number | undefined;
-  const h2 =
-    /<h2[^>]*class=["'][^"']*lddb[^"']*["'][^>]*>([\s\S]*?)<\/h2>/i.exec(html);
-  const heading = cleanText(h2?.[1]);
+  const $ = load(html);
+  const heading = elementLine($('h2[class*="lddb"]').first());
   if (heading) {
     const full = /^(.+?)\s*\((\d{4})\)\s*(?:\[[^\]]*\])?$/.exec(heading);
     if (full) {
@@ -287,27 +295,19 @@ export function parseLddbTitlePage(
   }
 
   if (!title) {
-    const og =
-      /<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i.exec(
-        html,
-      );
-    title = cleanText(og?.[1]);
+    title = cleanText($('meta[property="og:title"]').first().attr("content"));
   }
   if (!title) return null;
 
-  const reference =
-    fieldValue(html, "Reference") || fieldValue(html, "Cat\\. No");
-  const country = fieldValue(html, "Country");
-  const video = fieldValue(html, "Video");
-  const specs = fieldValue(html, "Specs") || fieldValue(html, "Sound");
-  const category = fieldValue(html, "Category");
+  const reference = fieldValue($, "Reference") || fieldValue($, "Cat\\. No");
+  const country = fieldValue($, "Country");
+  const video = fieldValue($, "Video");
+  const specs = fieldValue($, "Specs") || fieldValue($, "Sound");
+  const category = fieldValue($, "Category");
   const barcode =
-    fieldValue(html, "UPC") ||
-    fieldValue(html, "EAN") ||
-    fieldValue(html, "Barcode");
-  const released =
-    fieldValue(html, "Released") || fieldValue(html, "Release Date");
-  const status = fieldValue(html, "Status");
+    fieldValue($, "UPC") || fieldValue($, "EAN") || fieldValue($, "Barcode");
+  const released = fieldValue($, "Released") || fieldValue($, "Release Date");
+  const status = fieldValue($, "Status");
   // Detail pages for cancelled SKUs — refuse rather than ship a ghost sleeve.
   if (
     (released && /^cancelled$/i.test(released.trim())) ||
@@ -320,7 +320,7 @@ export function parseLddbTitlePage(
     if (y) year = Number(y[0]);
   }
 
-  const imdbHref = fieldLinkHref(html, "IMDb");
+  const imdbHref = fieldLinkHref($, "IMDb");
   const imdbId = imdbHref
     ? /(?:title\/)?(tt\d+)/i.exec(imdbHref)?.[1]
     : undefined;
@@ -328,23 +328,38 @@ export function parseLddbTitlePage(
   const covers = lddbCoverUrls(id, format);
   const coverPrefix = escapeRegExp(format.coverPrefix);
   const paddedId = String(Number.parseInt(id, 10) || id).padStart(5, "0");
+  // Le verso n'est pas dans le DOM : le script qui retourne la pochette le
+  // porte en HTML dans une chaîne (`verso:'<a …><img src="…_back.jpg">'`).
+  const sources = [
+    ...$("[src]")
+      .toArray()
+      .map((element) => $(element).attr("src") ?? ""),
+    ...$("script")
+      .toArray()
+      .flatMap((script) =>
+        [
+          ...$(script)
+            .text()
+            .matchAll(/\bsrc=["']([^"']+)["']/g),
+        ].map((match) => match[1]),
+      ),
+  ];
+  const coverSource = (pattern: string): string | undefined => {
+    const re = new RegExp(
+      `^[^"']*\\/cover\\/${coverPrefix}\\/${pattern}$`,
+      "i",
+    );
+    return sources.find((source) => re.test(source));
+  };
   // Prefer full-size covers — page HTML often lists `/thumb/` first.
-  const pageFront = new RegExp(
-    `src=["']([^"']*\\/cover\\/${coverPrefix}\\/(?!thumb\\/)[^"']*\\/${paddedId}\\.jpg)["']`,
-    "i",
-  ).exec(html)?.[1];
-  const pageBack = new RegExp(
-    `src=["']([^"']*\\/cover\\/${coverPrefix}\\/(?!thumb\\/)[^"']*\\/${paddedId}_back\\.jpg)["']`,
-    "i",
-  ).exec(html)?.[1];
-  const pageFrontThumb = new RegExp(
-    `src=["']([^"']*\\/cover\\/${coverPrefix}\\/[^"']*\\/thumb\\/${paddedId}\\.jpg)["']`,
-    "i",
-  ).test(html);
-  const pageBackThumb = new RegExp(
-    `src=["']([^"']*\\/cover\\/${coverPrefix}\\/[^"']*\\/thumb\\/${paddedId}_back\\.jpg)["']`,
-    "i",
-  ).test(html);
+  const pageFront = coverSource(`(?!thumb\\/)[^"']*\\/${paddedId}\\.jpg`);
+  const pageBack = coverSource(`(?!thumb\\/)[^"']*\\/${paddedId}_back\\.jpg`);
+  const pageFrontThumb = Boolean(
+    coverSource(`[^"']*\\/thumb\\/${paddedId}\\.jpg`),
+  );
+  const pageBackThumb = Boolean(
+    coverSource(`[^"']*\\/thumb\\/${paddedId}_back\\.jpg`),
+  );
 
   // Never invent cover URLs when the detail page shows no artwork — synthetic
   // `/cover/…/{id}.jpg` 404s and pollute Affiche as broken LDDb tiles.

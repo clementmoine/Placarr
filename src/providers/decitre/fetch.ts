@@ -19,8 +19,7 @@ const storefront = createBookshopStorefront<DecitreFields>({
   logScope: "Decitre",
   baseUrl: "https://www.decitre.fr",
   search: { path: "/search", param: "search" },
-  productSections: ["livres", "ebooks"],
-  editionSuffix: "\\d+",
+  productPath: /^\/(?:livres|ebooks)\/.+-(\d{10,13})(?:_\d+)*\.html$/,
   titleSuffix: "Decitre",
   coverImageBase: "https://products-images.di-static.com/image/",
   extraFields: ({ schema, attribute, isbn }) => {

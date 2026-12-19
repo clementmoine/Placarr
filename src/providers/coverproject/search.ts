@@ -12,8 +12,10 @@ import {
   coverRegionRoleFromReleaseSignals,
   regionRank,
 } from "@/core/locale/preference";
+import { load } from "cheerio";
+
 import { fetchHtmlPage } from "@/lib/http/htmlPage";
-import { decodeHtmlLine } from "@/lib/text/html";
+import { elementLine, elementLines } from "@/providers/shared/jsonLdHtml";
 
 import {
   resolveCoverProjectPlatformKey,
@@ -68,15 +70,18 @@ export function coverProjectGameUrl(gameId: string): string {
 export function parseCoverProjectSearchResults(
   html: string,
 ): CoverProjectSearchHit[] {
+  const $ = load(html);
   const hits: CoverProjectSearchHit[] = [];
   const seen = new Set<string>();
-  for (const match of html.matchAll(
-    /<a\s[^>]*href="[^"]*view\.php\?game_id=(\d+)"[^>]*>([^<]+)<\/a>/gi,
-  )) {
-    const [, gameId, rawLabel] = match;
-    if (seen.has(gameId)) continue;
+  for (const anchor of $('a[href*="view.php?game_id="]').toArray()) {
+    const gameId = $(anchor)
+      .attr("href")
+      ?.match(/view\.php\?game_id=(\d+)$/)?.[1];
+    // Un lien de jeu n'a que du texte (« Titre (Plateforme) »).
+    if (!gameId || $(anchor).children().length > 0) continue;
+    const label = elementLine($(anchor)) ?? "";
+    if (!label || seen.has(gameId)) continue;
     seen.add(gameId);
-    const label = decodeHtmlLine(rawLabel);
     const platform = label.match(/^(.*\S)\s*\(([^()]+)\)$/);
     hits.push({
       gameId,
@@ -119,26 +124,35 @@ export function pickCoverProjectGame(
 export function parseCoverProjectGameCovers(
   html: string,
 ): CoverProjectGameCover[] {
-  const start = html.indexOf('<div id="covers">');
-  if (start < 0) return [];
-  const end = html.indexOf("</ul>", start);
-  const list = html.slice(start, end < 0 ? undefined : end);
+  const $ = load(html);
   // La jaquette affichée n'a pas de `showThumb` : son image est celle du détail.
-  const selectedImage =
-    html.match(
-      /<img\s+src="(https:\/\/[^"]+)"[^>]*>\s*<h3>\s*Cover Details/i,
-    )?.[1] ?? null;
+  const detailsImage = $("h3")
+    .filter((_, heading) => /^\s*Cover Details/i.test($(heading).text()))
+    .first()
+    .prev("img")
+    .attr("src")
+    ?.trim();
+  const selectedImage = detailsImage?.startsWith("https://")
+    ? detailsImage
+    : null;
 
   const covers: CoverProjectGameCover[] = [];
-  for (const item of list.split(/<li\b/i).slice(1)) {
-    const coverId = item.match(/view\.php\?cover_id=(\d+)/)?.[1];
+  for (const item of $("#covers > ul > li").toArray()) {
+    const link = $(item).find('a[href*="cover_id="]').first();
+    const coverId = link.attr("href")?.match(/view\.php\?cover_id=(\d+)/)?.[1];
     if (!coverId) continue;
-    const label = decodeHtmlLine(item.match(/>([^<>]+)<br/i)?.[1] ?? "");
+    // « Retail Cover<br /><span>Format…</span> » : le texte avant le saut.
+    const label = elementLines(link)[0] ?? "";
     const country =
-      item.match(/\/images\/flags\/([a-z]{2,3})\.png/i)?.[1].toLowerCase() ??
-      null;
-    const thumb = item.match(/showThumb\(\s*'\d+'\s*,\s*'([^']+)'\s*\)/)?.[1];
-    const selected = /class="tabSelected"/i.test(item);
+      $(item)
+        .find('img[src*="/images/flags/"]')
+        .attr("src")
+        ?.match(/\/images\/flags\/([a-z]{2,3})\.png/i)?.[1]
+        .toLowerCase() ?? null;
+    const thumb = link
+      .attr("onmouseover")
+      ?.match(/showThumb\(\s*'\d+'\s*,\s*'([^']+)'\s*\)/)?.[1];
+    const selected = $(item).hasClass("tabSelected");
     covers.push({
       coverId,
       label,

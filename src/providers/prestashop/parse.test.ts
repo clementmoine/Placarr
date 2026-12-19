@@ -133,7 +133,7 @@ describe("parseIqitRenderedProducts", () => {
         id_product: 14324,
         name: "Star Wars Jedi Survivor XBOX SERIES X [NEUF]",
         link: "https://apriloshop.fr/jeux-xbox-one/star-wars-jedi-survivor",
-        price: "19,90&nbsp;€",
+        price: "19,90 €",
         price_amount: 19.9,
         cover: {
           bySize: {
@@ -170,7 +170,7 @@ describe("parseIqitRenderedProducts", () => {
         id_product: 2572,
         name: "Trine: Ultimate Collection",
         link: "https://www.chipweld.fr/jeux-playstation-4/2572-trine-ultimate-collection-5016488132497.html",
-        price: "19,99&nbsp;€",
+        price: "19,99 €",
         price_amount: 19.99,
         cover: {
           bySize: {
@@ -202,6 +202,13 @@ describe("parsePrestashopProductPageBarcode", () => {
 });
 
 describe("parsePrestashopProductPageDescription", () => {
+  it("lit une page minifiée, attribut de classe sans guillemets (BCD Jeux)", () => {
+    const html = `<div class=product-description><div class=rte-content><p>Découvrez <strong>7 Wonders : Cities</strong> de <strong>Repos production</strong>.</div></div>`;
+    expect(parsePrestashopProductPageDescription(html)).toBe(
+      "Découvrez 7 Wonders : Cities de Repos production .",
+    );
+  });
+
   it("reads the long product description of a PrestaShop product page", () => {
     // Extrait de la fiche NetGamesRetro (2026-11-29) : description courte vide,
     // le texte vit dans la description longue (onglet « Description »).

@@ -1,7 +1,11 @@
+import { load, type CheerioAPI } from "cheerio";
+
 import { foldDiacritics } from "@/lib/text/fold";
 import { cleanHtmlLine as cleanText } from "@/lib/text/html";
 import {
   absoluteUrlFromBase,
+  elementLine,
+  elementLines,
   schemaOfType,
 } from "@/providers/shared/jsonLdHtml";
 
@@ -70,57 +74,73 @@ export function isCdandlpBlockedHtml(html: string): boolean {
   );
 }
 
+const LISTING_HREF =
+  /^((?:https?:\/\/[^/]+)?\/(?:[a-z]{2}\/)?.+\/([a-z0-9-]+)\/r(\d+)\/?)$/i;
+
+const NOT_A_FORMAT =
+  /^(en|fr|es|de|it|jp|search|cart|account|sell|help|forum|blog)$/i;
+
+/** Photo de la carte : CDN ou photo du vendeur, pas l'icône de format du site. */
+function cardThumbUrl(src: string | undefined): string | undefined {
+  const url = absoluteUrlFromBase(CDANDLP_ORIGIN, src?.trim());
+  if (!url || !/^https?:\/\/[a-z0-9-]+\.cdandlp\.com\//i.test(url)) {
+    return undefined;
+  }
+  if (/^https?:\/\/www\.cdandlp\.com\//i.test(url)) return undefined;
+  return upgradeCdandlpImageUrl(url);
+}
+
+/** Titre texte de la carte (« artiste<br>titre ») quand la pochette n'a pas d'alt. */
+function cardListingTitle(
+  $: CheerioAPI,
+  card: ReturnType<CheerioAPI>,
+): string | undefined {
+  const link = card.find("a.listingTitle").first();
+  if (!link.length) return undefined;
+  const parts = elementLines(link);
+  return parts.length > 0 ? parts.join(" - ") : undefined;
+}
+
 /**
- * Parse search results: product links `…/{format}/r{id}/`.
+ * Parse search results: product links `…/{format}/r{id}/`, each read inside
+ * its own card (`.div_item_listing`) for the cover alt and photo.
  */
 export function parseCdandlpSearchHits(html: string): CdandlpSearchHit[] {
   if (!html || isCdandlpBlockedHtml(html)) return [];
 
+  const $ = load(html);
   const hits: CdandlpSearchHit[] = [];
   const seen = new Set<string>();
 
-  const linkRe =
-    /href=["']((?:https?:\/\/[^"']+)?\/(?:[a-z]{2}\/)?[^"']+\/([a-z0-9-]+)\/r(\d+)\/?)["']/gi;
-  let match: RegExpExecArray | null;
-  while ((match = linkRe.exec(html)) !== null) {
-    const hrefRaw = match[1];
-    const formatSlug = match[2]?.toLowerCase();
-    const id = match[3];
+  for (const anchor of $("a[href]").toArray()) {
+    const match = $(anchor).attr("href")?.trim().match(LISTING_HREF);
+    const hrefRaw = match?.[1];
+    const formatSlug = match?.[2]?.toLowerCase();
+    const id = match?.[3];
     if (!hrefRaw || !formatSlug || !id) continue;
     if (seen.has(id)) continue;
     // Skip nav / filter junk that isn't a listing format path.
-    if (
-      /^(en|fr|es|de|it|jp|search|cart|account|sell|help|forum|blog)$/i.test(
-        formatSlug,
-      )
-    ) {
-      continue;
-    }
+    if (NOT_A_FORMAT.test(formatSlug)) continue;
     const href = absoluteUrlFromBase(CDANDLP_ORIGIN, hrefRaw);
     if (!href) continue;
     seen.add(id);
 
-    // Prefer img alt / nearby listing title when present.
-    const around = html.slice(
-      Math.max(0, match.index - 80),
-      Math.min(html.length, match.index + 500),
-    );
-    const alt =
-      cleanText(
-        /<img[^>]+alt=["']([^"']+)["']/i.exec(around)?.[1] ||
-          /alt=["']([^"']+)["'][^>]*class=["'][^"']*afterload/i.exec(
-            around,
-          )?.[1],
-      ) || undefined;
-    const thumb = absoluteUrlFromBase(
-      CDANDLP_ORIGIN,
-      /src=["'](https?:\/\/img\.cdandlp\.com\/[^"']+)["']/i.exec(around)?.[1],
-    );
+    // La pochette est dans la zone photo de la carte (le reste de la carte
+    // porte d'autres images : note du vendeur, drapeaux).
+    const card = $(anchor).closest(".div_item_listing");
+    const photoZone = card.find(".listingImg_responsive");
+    const image = (photoZone.length ? photoZone : $(anchor))
+      .find("img[alt]")
+      .first();
+    const alt = cleanText(image.attr("alt")) || undefined;
+    const thumb = cardThumbUrl(image.attr("src"));
     const title =
       alt
         ?.replace(/\s*-\s*Laser Disc\s*$/i, "")
         .replace(/\s+/g, " ")
-        .trim() || `Item ${id}`;
+        .trim() ||
+      cardListingTitle($, card) ||
+      `Item ${id}`;
 
     hits.push({
       id,
@@ -128,7 +148,7 @@ export function parseCdandlpSearchHits(html: string): CdandlpSearchHit[] {
       formatLabel: formatLabelFromSlug(formatSlug),
       title,
       url: href.replace(/\/en\//i, "/").replace(/([^:]\/)\/+/g, "$1"),
-      thumbUrl: thumb ? upgradeCdandlpImageUrl(thumb) : undefined,
+      thumbUrl: thumb,
     });
   }
 
@@ -173,8 +193,27 @@ export function pickBestCdandlpHit(
   return bestScore > 0 ? best : (filtered[0] ?? null);
 }
 
-function parseJsonLdProduct(html: string): Record<string, unknown> | null {
-  return schemaOfType(html, ["product"]) ?? null;
+function parseJsonLdProduct($: CheerioAPI): Record<string, unknown> | null {
+  return schemaOfType($, ["product"]) ?? null;
+}
+
+function ogContent($: CheerioAPI, property: string): string | undefined {
+  return (
+    $(`meta[property="${property}"]`).first().attr("content")?.trim() ||
+    undefined
+  );
+}
+
+/** Valeur d'une ligne « titre_info / valeur_info » de la fiche (« Année »). */
+function infoValue($: CheerioAPI, labels: string[]): string | undefined {
+  const wanted = labels.map((label) => foldDiacritics(label).toLowerCase());
+  for (const title of $(".titre_info").toArray()) {
+    const label = foldDiacritics(elementLine($(title)) ?? "").toLowerCase();
+    if (!wanted.includes(label)) continue;
+    const value = elementLine($(title).nextAll(".valeur_info").first());
+    if (value) return value;
+  }
+  return undefined;
 }
 
 function propertyValue(
@@ -252,29 +291,13 @@ export function parseCdandlpProductPage(
 ): CdandlpListing | null {
   if (!html || isCdandlpBlockedHtml(html)) return null;
 
-  const product = parseJsonLdProduct(html);
-  const ogTitle = cleanText(
-    /<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i.exec(
-      html,
-    )?.[1] ||
-      /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:title["']/i.exec(
-        html,
-      )?.[1],
-  );
-  const ogImage = absoluteUrlFromBase(
-    CDANDLP_ORIGIN,
-    /<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i.exec(
-      html,
-    )?.[1] ||
-      /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i.exec(
-        html,
-      )?.[1],
-  );
+  const $ = load(html);
+  const product = parseJsonLdProduct($);
+  const ogTitle = cleanText(ogContent($, "og:title"));
+  const ogImage = absoluteUrlFromBase(CDANDLP_ORIGIN, ogContent($, "og:image"));
   const ogUrl = absoluteUrlFromBase(
     CDANDLP_ORIGIN,
-    /<meta[^>]+property=["']og:url["'][^>]+content=["']([^"']+)["']/i.exec(
-      html,
-    )?.[1] || sourceUrl,
+    ogContent($, "og:url") || sourceUrl,
   );
 
   const id =
@@ -321,12 +344,12 @@ export function parseCdandlpProductPage(
     }
   }
 
-  const yearMatch =
-    /\b(19|20)\d{2}\b/.exec(
-      cleanText(
-        typeof product?.description === "string" ? product.description : "",
-      ) || "",
-    ) || /\b(19|20)\d{2}\b/.exec(html.slice(0, 8000));
+  // Seul le champ « Année » de la fiche date le pressage : la description
+  // reprend le titre (« Montreux 1971 », « 1963-1983 ») et le haut de page
+  // porte l'espace de noms XHTML (« …/1999/xhtml »).
+  const yearMatch = /\b(?:19|20)\d{2}\b/.exec(
+    infoValue($, ["Année", "Year"]) ?? "",
+  );
 
   return {
     id,

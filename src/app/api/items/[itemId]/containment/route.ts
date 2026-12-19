@@ -8,7 +8,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
 import { buildPresenceEvent, countsAsOwned } from "@/core/collect/itemAbsence";
-import { presentItemFromStorage } from "@/core/collect/present";
 import type { SealedContentsSource } from "@/core/collect/sealedContentsTree";
 import { parseSealedSkuKey } from "@/core/collect/sealedOpen";
 import {
@@ -20,11 +19,13 @@ import {
 import { withRequestUiLocale } from "@/core/locale/serverPreference";
 import { readSession, requireOwner } from "@/lib/auth";
 import { loadSealedProductEntries } from "@/lib/collect/sealedProductsLoad";
-import { itemEventSnapshot } from "@/lib/collect/sealedLifecycle";
+import { itemEventSnapshot } from "@/lib/collect/presenceEventRow";
 import { prisma } from "@/lib/db/prisma";
 import { readJsonBody, requiredText } from "@/lib/http/requestBody";
 import { resolveItemId } from "@/lib/routing/resolveIds";
 import type { SealedProductEntry } from "@/providers/shared/sealedProducts/indexFormat";
+import { canWriteOwnedRow } from "@/lib/auth/collectionOwner";
+import { presentStoredItem } from "@/lib/collect/presentStoredItem";
 
 const attachBody = z.object({ parentId: requiredText("parentId required") });
 
@@ -97,7 +98,7 @@ export async function GET(
     if (!item) {
       return NextResponse.json({ error: "Item not found" }, { status: 404 });
     }
-    if (auth.user.role !== "admin" && item.userId !== auth.user.id) {
+    if (!canWriteOwnedRow(auth.user, item.userId)) {
       return NextResponse.json({ error: "Access denied" }, { status: 403 });
     }
 
@@ -210,7 +211,7 @@ export async function POST(
     if (!item) {
       return NextResponse.json({ error: "Item not found" }, { status: 404 });
     }
-    if (auth.user.role !== "admin" && item.userId !== auth.user.id) {
+    if (!canWriteOwnedRow(auth.user, item.userId)) {
       return NextResponse.json({ error: "Access denied" }, { status: 403 });
     }
     if (item.id === parentId) {
@@ -321,17 +322,9 @@ export async function POST(
       });
     });
 
-    const fresh = await prisma.item.findUnique({
-      where: { id: item.id },
-      include: {
-        shelf: true,
-        metadata: {
-          include: { attachments: true, authors: true, publishers: true },
-        },
-      },
-    });
+    const fresh = await presentStoredItem(item.id, uiLocale);
     return NextResponse.json({
-      item: fresh ? presentItemFromStorage(fresh, { uiLocale }) : null,
+      item: fresh,
       parentId: parent.id,
     });
   });
@@ -357,7 +350,7 @@ export async function DELETE(
     if (!item) {
       return NextResponse.json({ error: "Item not found" }, { status: 404 });
     }
-    if (auth.user.role !== "admin" && item.userId !== auth.user.id) {
+    if (!canWriteOwnedRow(auth.user, item.userId)) {
       return NextResponse.json({ error: "Access denied" }, { status: 403 });
     }
 
@@ -407,17 +400,9 @@ export async function DELETE(
       }
     });
 
-    const fresh = await prisma.item.findUnique({
-      where: { id: item.id },
-      include: {
-        shelf: true,
-        metadata: {
-          include: { attachments: true, authors: true, publishers: true },
-        },
-      },
-    });
+    const fresh = await presentStoredItem(item.id, uiLocale);
     return NextResponse.json({
-      item: fresh ? presentItemFromStorage(fresh, { uiLocale }) : null,
+      item: fresh,
       detachedFrom: link.parentId,
     });
   });

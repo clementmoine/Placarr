@@ -14,7 +14,10 @@ import { parseDbsjccNumber } from "../printKey";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { sleep } from "@/lib/async";
+import { load, type CheerioAPI } from "cheerio";
+
 import { decodeHtmlEntities } from "@/lib/text/html";
+import { elementLine } from "@/providers/shared/jsonLdHtml";
 
 export const DECKCARDMANIA_ORIGIN = "https://www.deckcardmania.com";
 export const DECKCARDMANIA_IDF = 3;
@@ -106,10 +109,32 @@ export function preferDeckcardmaniaBigImage(src: string): string {
     .replace(/(\/\d+)s\.(jpe?g|png|gif|webp)$/i, "$1b.$2");
 }
 
-function stripTags(html: string): string {
-  return decodeHtmlEntities(html.replace(/<[^>]+>/g, " "))
-    .replace(/\s+/g, " ")
-    .trim();
+type Nodes = ReturnType<CheerioAPI>;
+
+/** Texte d'un bloc, `<br>` lus comme `sep`, balises comme des espaces. */
+function blockText($: CheerioAPI, block: Nodes, sep = " "): string {
+  const own = block.clone();
+  own.find("br").replaceWith(sep);
+  return (elementLine(own) ?? "").replace(/\s+/g, " ").trim();
+}
+
+/** Les nœuds texte de la page, dans l'ordre du document. */
+function textNodesAfter($: CheerioAPI, start: Nodes): string[] {
+  const out: string[] = [];
+  let seen = start.length === 0;
+  const walk = (node: Nodes[number]) => {
+    if (start.length && node === start[0]) {
+      seen = true;
+      return;
+    }
+    if (node.type === "text") {
+      if (seen) out.push(decodeHtmlEntities(node.data));
+      return;
+    }
+    if ("children" in node) for (const child of node.children) walk(child);
+  };
+  for (const node of $.root().contents().toArray()) walk(node);
+  return out;
 }
 
 /**
@@ -295,25 +320,39 @@ export function parseDeckcardmaniaPrintedList(
  * Full Super Série pool from the fiche body (`DB001…` or `Liste des cartes:`).
  */
 export function extractDeckcardmaniaSuperSerieChecklist(
-  html: string,
+  html: string | CheerioAPI,
 ): string[] {
-  const liste = html.match(
+  const $ = typeof html === "string" ? load(html) : html;
+  // Le pool suit le bloc « Cartes Holographiques » : premier `div.g0` du
+  // `.d2` voisin. Il commence par « Liste des cartes », ou directement par
+  // les codes (`DB001…`) après une légende (« Carte :DB001 = 1 »).
+  const holoBlock = $("div.g0")
+    .filter((_, block) =>
+      /^\s*Cartes\s+Holographiques/i.test(
+        $(block).children("b").first().text(),
+      ),
+    )
+    .first();
+  // Le `.d2` suit le bloc lui-même ou son conteneur, selon la mise en page.
+  const sibling = holoBlock.nextAll(".d2").first();
+  const pool = (
+    sibling.length ? sibling : holoBlock.parent().nextAll(".d2").first()
+  )
+    .find("div.g0")
+    .first();
+  const text = pool.length ? blockText($, pool, ",") : "";
+  const liste = text.match(
     /Liste\s+des\s+cartes\s*:?\s*([\s\S]+?)(?:Exemple|Deck\s+de|Booster|Avis\s+des|$)/i,
   );
   let blob = liste?.[1] ?? "";
   if (!blob) {
-    const afterHolo = html.split(/Cartes\s+Holographiques/i)[1] ?? "";
-    // Drop the holo values line — SS3 writes holos as `DB403…`, which would
-    // otherwise steal the checklist start from the real pool (`DB256…`).
-    const afterHoloList = afterHolo.replace(/^[\s\S]*?<\/div>/i, "");
-    const dbStart = afterHoloList.search(/\bDB\s*[-_]?\s*\d/i);
-    const fromDb = dbStart >= 0 ? afterHoloList.slice(dbStart) : afterHoloList;
+    const dbStart = text.search(/\bDB\s*[-_]?\s*\d/i);
+    const fromDb = dbStart >= 0 ? text.slice(dbStart) : text;
     blob =
       fromDb.split(/Exemple\s+de|Avis\s+des|Deck\s+de|Booster\s+de/i)[0] ??
       fromDb;
   }
-  const text = stripTags(blob.replace(/<br\s*\/?>/gi, ","));
-  return parseDeckcardmaniaPrintedList(text, {
+  return parseDeckcardmaniaPrintedList(blob, {
     assumeDPrefix: true,
     allowArtVariants: true,
     expandRanges: true,
@@ -365,46 +404,70 @@ function classifyGalleryTitle(title: string): DeckcardmaniaGalleryKind {
   return "other";
 }
 
-function extractBandaiRange(html: string): string | null {
-  // Prefer post-title fiche body — meta description also contains "Bandaï : …".
-  const afterH1 = html.search(/<\/h1>/i);
-  const body = afterH1 >= 0 ? html.slice(afterH1) : html;
-  const m = body.match(
-    /(?:Banda[iïî]|Bandai|Carddass(?:\/Banda[iïî])?)\s*:\s*([^<\n]{2,60})/i,
-  );
-  if (!m) return null;
-  let text = stripTags(m[1]!).replace(/\s+/g, " ").trim();
-  // Cut meta bleed ("D1 à D134. Fiche N° …")
-  text = text.replace(/\.\s*Fiche\s*N.*$/i, "").trim();
-  if (
-    !text ||
-    /voir\s+(la\s+)?liste/i.test(text) ||
-    /voir\s+le\s+d[eé]tail/i.test(text) ||
-    /^BT\d/i.test(text)
-  ) {
-    return null;
+function extractBandaiRange($: CheerioAPI): string | null {
+  // Après le titre : la meta description dit aussi « Bandaï : … ».
+  for (const chunk of textNodesAfter($, $("h1").first())) {
+    const m = chunk.match(
+      /(?:Banda[iïî]|Bandai|Carddass(?:\/Banda[iïî])?)\s*:\s*([^\n]{2,60})/i,
+    );
+    if (!m) continue;
+    let text = m[1]!.replace(/\s+/g, " ").trim();
+    // Cut meta bleed ("D1 à D134. Fiche N° …")
+    text = text.replace(/\.\s*Fiche\s*N.*$/i, "").trim();
+    if (
+      !text ||
+      /voir\s+(la\s+)?liste/i.test(text) ||
+      /voir\s+le\s+d[eé]tail/i.test(text) ||
+      /^BT\d/i.test(text)
+    ) {
+      return null;
+    }
+    return text;
   }
-  return text;
+  return null;
 }
 
-function extractReleaseText(html: string): string | null {
-  const m = html.match(/Premi[eè]re\s+parution\s*:\s*<\/b>\s*([^<\n]+)/i);
-  return m ? stripTags(m[1]!).trim() || null : null;
+/**
+ * Valeur d'un libellé en gras : `<b>Première parution : </b>avril 2009` ou
+ * `<b>Cartes Rares </b><em>*rar</em><b> : </b>D545, …` — le premier texte
+ * après le libellé, le code en italique et le « : » en gras passés.
+ */
+function labeledText($: CheerioAPI, label: RegExp): string | null {
+  for (const node of $("b").toArray()) {
+    if (!new RegExp(`^\\s*${label.source}`, "i").test($(node).text())) {
+      continue;
+    }
+    let next = node.nextSibling;
+    while (next) {
+      if (next.type === "text") {
+        const value = decodeHtmlEntities(next.data).split("\n")[0]!.trim();
+        if (value) return value;
+      } else if (
+        next.type === "tag" &&
+        (next.name === "em" ||
+          (next.name === "b" && /^\s*:\s*$/.test($(next).text())))
+      ) {
+        // code italique, « : » en gras
+      } else {
+        break;
+      }
+      next = next.nextSibling;
+    }
+  }
+  return null;
+}
+
+function extractReleaseText($: CheerioAPI): string | null {
+  return labeledText($, /Premi[eè]re\s+parution\s*:/);
 }
 
 function extractLabeledList(
-  html: string,
+  $: CheerioAPI,
   label: RegExp,
   opts: ParseDeckcardmaniaPrintedListOpts,
 ): string[] {
-  const m = html.match(
-    new RegExp(
-      `${label.source}[^:]*:\\s*</b>\\s*([^<\\n]+)`,
-      label.flags.includes("i") ? "i" : "i",
-    ),
-  );
-  if (!m) return [];
-  return parseDeckcardmaniaPrintedList(stripTags(m[1]!), opts);
+  const value = labeledText($, label);
+  return value ? parseDeckcardmaniaPrintedList(value, opts) : [];
 }
 
 /**
@@ -414,8 +477,8 @@ export function parseDeckcardmaniaAlbumHtml(
   html: string,
   idm: number,
 ): DeckcardmaniaAlbum {
-  const h1 = html.match(/<h1>\s*([\s\S]*?)\s*<\/h1>/i);
-  const title = h1 ? stripTags(h1[1]!) : `Album ${idm}`;
+  const $ = load(html);
+  const title = elementLine($("h1").first()) || `Album ${idm}`;
   const { setHint, line } = extractSetHintFromDeckcardmaniaTitle(title);
   const assumeD =
     line === "jcc-serie" ||
@@ -428,14 +491,17 @@ export function parseDeckcardmaniaAlbumHtml(
     expandRanges: line === "super-serie",
   };
 
-  const packshotRel = html.match(
+  const fileRe = (suffix: string) =>
     new RegExp(
-      `(?:src|href)=["'](files/${DECKCARDMANIA_IDF}/${idm}b\\.(?:jpe?g|png|gif))["']`,
+      `^files/${DECKCARDMANIA_IDF}/${idm}${suffix}\\.(?:jpe?g|png|gif)$`,
       "i",
-    ),
-  );
+    );
+  const packshotRel = $("[src], [href]")
+    .toArray()
+    .map((node) => $(node).attr("src") ?? $(node).attr("href") ?? "")
+    .find((value) => fileRe("b").test(value.trim()));
   const packshotAbs = packshotRel
-    ? deckcardmaniaAbsoluteFileUrl(packshotRel[1]!)
+    ? deckcardmaniaAbsoluteFileUrl(packshotRel)
     : null;
   const packshotUrl = packshotAbs
     ? preferDeckcardmaniaBigImage(packshotAbs)
@@ -443,48 +509,42 @@ export function parseDeckcardmaniaAlbumHtml(
 
   const gallery: DeckcardmaniaGalleryImage[] = [];
   const seen = new Set<string>();
-  const linkRe = new RegExp(
-    `<a\\s+href=["'](files/${DECKCARDMANIA_IDF}/${idm}_i(\\d+)b\\.(?:jpe?g|png|gif))["'][^>]*title=["']([^"']*)["'][^>]*>\\s*<img[^>]*src=["'](files/${DECKCARDMANIA_IDF}/${idm}_i\\d+s\\.(?:jpe?g|png|gif))["']`,
-    "gi",
-  );
-  let m: RegExpExecArray | null;
-  while ((m = linkRe.exec(html)) !== null) {
-    const bigRaw = deckcardmaniaAbsoluteFileUrl(m[1]!);
+  const bigRe = fileRe("_i(\\d+)b");
+  const looseRe = fileRe("_i(\\d+)[sb]?");
+  const thumbRe = fileRe("_i\\d+s");
+  const pushImage = (href: string, titleAttr: string, thumb: string | null) => {
+    const bigRaw = deckcardmaniaAbsoluteFileUrl(href);
     const big = bigRaw ? preferDeckcardmaniaBigImage(bigRaw) : null;
-    if (!big || seen.has(big)) continue;
+    if (!big || seen.has(big)) return;
     seen.add(big);
-    const titleAttr = decodeHtmlEntities(m[3]!).trim();
     const named = extractNamedCardFromDeckcardmaniaTitle(titleAttr);
     gallery.push({
       title: titleAttr,
       url: big,
-      thumbUrl: deckcardmaniaAbsoluteFileUrl(m[4]!),
+      thumbUrl: thumb ? deckcardmaniaAbsoluteFileUrl(thumb) : null,
       kind: named ? "named" : classifyGalleryTitle(titleAttr),
       printed: named?.printed ?? null,
       number: named?.number ?? null,
     });
+  };
+  const links = $("a[href][title]").toArray();
+  // Lien vers la grande image, vignette dans le même `<a>`.
+  for (const link of links) {
+    const href = $(link).attr("href")!.trim();
+    if (!bigRe.test(href)) continue;
+    const thumb = $(link)
+      .children("img[src]")
+      .toArray()
+      .map((img) => $(img).attr("src")!.trim())
+      .find((src) => thumbRe.test(src));
+    if (!thumb) continue;
+    pushImage(href, $(link).attr("title")!.trim(), thumb);
   }
-
-  // Fallback: links without paired thumb in the same <a> (also upgrade any _iNs).
-  const looseRe = new RegExp(
-    `href=["'](files/${DECKCARDMANIA_IDF}/${idm}_i(\\d+)[sb]?\\.(?:jpe?g|png|gif))["'][^>]*title=["']([^"']*)["']`,
-    "gi",
-  );
-  while ((m = looseRe.exec(html)) !== null) {
-    const bigRaw = deckcardmaniaAbsoluteFileUrl(m[1]!);
-    const big = bigRaw ? preferDeckcardmaniaBigImage(bigRaw) : null;
-    if (!big || seen.has(big)) continue;
-    seen.add(big);
-    const titleAttr = decodeHtmlEntities(m[3]!).trim();
-    const named = extractNamedCardFromDeckcardmaniaTitle(titleAttr);
-    gallery.push({
-      title: titleAttr,
-      url: big,
-      thumbUrl: null,
-      kind: named ? "named" : classifyGalleryTitle(titleAttr),
-      printed: named?.printed ?? null,
-      number: named?.number ?? null,
-    });
+  // Repli : liens sans vignette appariée (`_iN`, `_iNs`, `_iNb`).
+  for (const link of links) {
+    const href = $(link).attr("href")!.trim();
+    if (!looseRe.test(href)) continue;
+    pushImage(href, $(link).attr("title")!.trim(), null);
   }
 
   gallery.sort((a, b) => a.url.localeCompare(b.url));
@@ -495,14 +555,12 @@ export function parseDeckcardmaniaAlbumHtml(
     albumUrl: deckcardmaniaAlbumUrl(idm),
     setHint,
     line,
-    bandaiRange: extractBandaiRange(html),
-    releaseText: extractReleaseText(html),
-    rares: extractLabeledList(html, /Cartes\s+Rares/i, listOpts),
-    holos: extractLabeledList(html, /Cartes\s+Holographiques/i, listOpts),
+    bandaiRange: extractBandaiRange($),
+    releaseText: extractReleaseText($),
+    rares: extractLabeledList($, /Cartes\s+Rares/i, listOpts),
+    holos: extractLabeledList($, /Cartes\s+Holographiques/i, listOpts),
     checklist:
-      line === "super-serie"
-        ? extractDeckcardmaniaSuperSerieChecklist(html)
-        : [],
+      line === "super-serie" ? extractDeckcardmaniaSuperSerieChecklist($) : [],
     packshotUrl,
     gallery,
   };

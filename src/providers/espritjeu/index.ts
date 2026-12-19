@@ -1,3 +1,4 @@
+import { newPriceOffers } from "@/providers/shared/productPage";
 import { metadataProbe } from "@/lib/dev/mappingProbe";
 import {
   mappingRawKeysFromFetch,
@@ -32,36 +33,6 @@ const BARCODE_TYPES: BarcodeLookupType[] = ["boardgames", "generic"];
 const ESPRITJEU_PROVIDER_KEY = "espritjeu";
 const PRICE_SOURCE = "Esprit Jeu";
 
-async function espritOffersFromPrice(input: {
-  title?: string | null;
-  priceCents: number;
-  productUrl?: string | null;
-  rawValue: unknown;
-  promote?: boolean;
-}) {
-  const offers = pricedOffers(PRICE_SOURCE, [
-    {
-      condition: "new",
-      priceCents: input.priceCents,
-      rawValue: input.rawValue,
-      extra: {
-        productName: input.title ?? undefined,
-        sourceUrl: input.productUrl ?? undefined,
-        totalCents: input.priceCents,
-      },
-    },
-  ]);
-  if (input.promote && input.productUrl) {
-    await promoteRetailPriceEvidence(ESPRITJEU_PROVIDER_KEY, {
-      priceCents: input.priceCents,
-      condition: "new",
-      productName: input.title ?? undefined,
-      sourceUrl: input.productUrl,
-    });
-  }
-  return offers;
-}
-
 async function refreshEspritJeuOffers(
   ctx: BarcodePriceRefreshContext,
 ): Promise<ReturnType<typeof pricedOffers>> {
@@ -80,7 +51,7 @@ async function refreshEspritJeuOffers(
       productUrl,
     );
     if (cached) {
-      return espritOffersFromPrice({
+      return newPriceOffers(PRICE_SOURCE, ESPRITJEU_PROVIDER_KEY, {
         title: cached.productName,
         priceCents: cached.priceCents,
         productUrl: cached.sourceUrl || productUrl,
@@ -90,7 +61,7 @@ async function refreshEspritJeuOffers(
 
     const product = await fetchEspritJeuProduct(productUrl);
     if (product.priceCents != null && product.priceCents > 0) {
-      return espritOffersFromPrice({
+      return newPriceOffers(PRICE_SOURCE, ESPRITJEU_PROVIDER_KEY, {
         title: product.title,
         priceCents: product.priceCents,
         productUrl: product.productUrl,
@@ -103,7 +74,7 @@ async function refreshEspritJeuOffers(
   if (ctx.cleanedBarcode) {
     const hit = await fetchEspritJeuBarcodeProduct(ctx.cleanedBarcode);
     if (hit?.priceCents != null && hit.priceCents > 0) {
-      return espritOffersFromPrice({
+      return newPriceOffers(PRICE_SOURCE, ESPRITJEU_PROVIDER_KEY, {
         title: hit.title,
         priceCents: hit.priceCents,
         productUrl: hit.productUrl,

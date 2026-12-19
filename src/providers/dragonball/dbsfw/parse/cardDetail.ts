@@ -1,3 +1,5 @@
+import { load } from "cheerio";
+
 import { decodeHtmlLine } from "@/lib/text/html";
 /**
  * Fusion World card detail — everything the listing page does not say.
@@ -29,15 +31,41 @@ export type DbsFwCardDetail = {
   skills: string[];
 };
 
-/** Tags out, entities decoded, one flat string per text node. */
+/** What the walk reads of a parsed node (text, element, root). */
+type Node = { type: string; data?: string; name?: string; children?: Node[] };
+
+/**
+ * Entities decoded, one flat string per run of text: a `<br>` joins the text
+ * around it with a space, any other tag ends the run. Scripts and styles out.
+ */
 function textNodes(html: string): string[] {
-  return html
-    .replace(/<script[\s\S]*?<\/script>/gi, " ")
-    .replace(/<style[\s\S]*?<\/style>/gi, " ")
-    .replace(/<br\s*\/?>/gi, " ")
-    .split(/<[^>]+>/)
-    .map((chunk) => decodeHtmlLine(chunk))
-    .filter(Boolean);
+  const out: string[] = [];
+  let run = "";
+  const flush = () => {
+    const line = decodeHtmlLine(run);
+    if (line) out.push(line);
+    run = "";
+  };
+  const walk = (node: Node) => {
+    if (node.type === "text") {
+      run += node.data ?? "";
+      return;
+    }
+    if (node.type !== "tag" && node.type !== "root") {
+      if (node.type === "script" || node.type === "style") flush();
+      return;
+    }
+    if (node.type === "tag" && node.name === "br") {
+      run += " ";
+      return;
+    }
+    flush();
+    for (const child of node.children ?? []) walk(child);
+    flush();
+  };
+  walk(load(html).root()[0] as unknown as Node);
+  flush();
+  return out;
 }
 
 const LABELS = new Set([

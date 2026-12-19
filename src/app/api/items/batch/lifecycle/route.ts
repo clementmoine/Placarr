@@ -16,6 +16,8 @@ import { readJsonBody } from "@/lib/http/requestBody";
 import { resolveItemId, resolveShelfId } from "@/lib/routing/resolveIds";
 import { idListField } from "@/lib/shared/idList";
 import { createLog } from "@/lib/log";
+import { canWriteOwnedRow } from "@/lib/auth/collectionOwner";
+import { internalServerError } from "@/lib/http/routeError";
 
 const apiItemsBatchLifecycleLog = createLog("API Items Batch Lifecycle");
 
@@ -101,7 +103,7 @@ export async function PATCH(req: NextRequest) {
     }
 
     for (const item of items) {
-      if (auth.user.role !== "admin" && item.userId !== auth.user.id) {
+      if (!canWriteOwnedRow(auth.user, item.userId)) {
         return NextResponse.json(
           { error: "You don't have permission to update one or more items" },
           { status: 403 },
@@ -203,10 +205,8 @@ export async function PATCH(req: NextRequest) {
       sourceShelfIds,
     });
   } catch (error) {
-    apiItemsBatchLifecycleLog.error("Error:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
+    return internalServerError(apiItemsBatchLifecycleLog, error, {
+      context: "Error:",
+    });
   }
 }

@@ -65,9 +65,49 @@ describe("foilKitStepFresh", () => {
       false,
     );
   });
+
+  it("rejoue une étape dont des fichiers ont disparu du disque", () => {
+    const withOutputs: FwClientStamp = {
+      ...stamp,
+      kit: { ...stamp.kit, outputs: { shadersOk: 9 } },
+    };
+    expect(
+      foilKitStepFresh(withOutputs, "shadersOk", { outputsOnDisk: 9 }),
+    ).toBe(true);
+    expect(
+      foilKitStepFresh(withOutputs, "shadersOk", { outputsOnDisk: 12 }),
+    ).toBe(true);
+    expect(
+      foilKitStepFresh(withOutputs, "shadersOk", { outputsOnDisk: 8 }),
+    ).toBe(false);
+  });
+
+  it("sans compte enregistré, rejoue seulement si le disque est vide", () => {
+    expect(foilKitStepFresh(stamp, "facesOk", { outputsOnDisk: 1 })).toBe(true);
+    expect(foilKitStepFresh(stamp, "facesOk", { outputsOnDisk: 0 })).toBe(
+      false,
+    );
+  });
 });
 
 describe("updateFwClientKit", () => {
+  it("fusionne les comptes de fichiers d'étape en étape", () => {
+    const root = mkdtempSync(join(tmpdir(), "fw-kit-"));
+    writeStamp(root, {
+      version: "97",
+      buildId: "build",
+      stem: "stem",
+      volumeCount: 3,
+      fetchedAt: "2026-01-01T00:00:00.000Z",
+    });
+    updateFwClientKit({ shadersOk: true, outputs: { shadersOk: 9 } }, root);
+    const next = updateFwClientKit(
+      { masksOk: true, outputs: { masksOk: 7153 } },
+      root,
+    );
+    expect(next?.kit?.outputs).toEqual({ shadersOk: 9, masksOk: 7153 });
+  });
+
   it("merges kit flags onto the CDN version stamp", () => {
     const root = mkdtempSync(join(tmpdir(), "fw-kit-"));
     writeStamp(root, {

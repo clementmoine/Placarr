@@ -11,6 +11,7 @@ import { localizeMaskImage } from "@/core/enrich/media/maskDownload";
 import { localizePrintMasks } from "@/core/enrich/media/localizePrintMasks";
 import { runWithConcurrency } from "@/lib/async";
 import { createLog } from "@/lib/log";
+import { internalServerError } from "@/lib/http/routeError";
 
 const getApiPrintsLog = createLog("GET /api/prints");
 
@@ -223,10 +224,6 @@ export async function GET(req: NextRequest) {
     if (isAbortError(error)) {
       return NextResponse.json({ supported: true, candidates: [] });
     }
-    getApiPrintsLog.error("", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
+    return internalServerError(getApiPrintsLog, error);
   }
 }

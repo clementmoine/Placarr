@@ -9,7 +9,10 @@ import { readFileSync } from "node:fs";
 import { narutoShippudenSyncedSourcePath } from "../assets";
 import { diskIdFromPrintedReference } from "../search";
 import { shippudenPrintKey } from "../pipeline/ledgers";
-import { decodeHtmlEntities as decodeSurugaHtmlEntities } from "@/lib/text/html";
+import {
+  surugaProductTiles,
+  surugaScriptItems,
+} from "@/providers/naruto/shared/surugaSearchPage";
 
 export const SURUGA_SHIPPUDEN_ORIGIN = "https://www.suruga-ya.jp";
 export const SURUGA_SHIPPUDEN_CDN =
@@ -18,12 +21,6 @@ export const SURUGA_SHIPPUDEN_CDN =
 const LISTINGS_TSV = narutoShippudenSyncedSourcePath(
   "suruga-ya-shippuden-listings.tsv",
 );
-
-const ITEM_RE =
-  /item_id:\s*(?:common\.htmlDecode\(\s*)?['"]([A-Za-z0-9]+)['"]\s*\)?\s*,\s*item_name:\s*(?:common\.htmlDecode\(\s*)?['"]([^'"]+)['"]/gi;
-
-const DOM_ITEM_RE =
-  /<a[^>]*href="[^"]*\/product\/detail\/([A-Za-z0-9]+)[^"]*"[^>]*>[\s\r\n]*<h3 class="product-name">([^<]+)<\/h3>/gi;
 
 const PRINTED_IN_TITLE =
   /(?:^|[^ァ-ヴーa-zA-Z0-9])(PR学\s*-?\s*\d+|PR作伝\s*-?\s*\d+|PR忍伝\s*-?\s*\d+|忍伝-学\s*-?\s*\d+|忍伝\s*-?\s*\d+|術伝\s*-?\s*\d+|作伝\s*-?\s*\d+)(?=[^0-9]|$)/i;
@@ -95,18 +92,11 @@ export function parseSurugaShippudenHtml(
   const out: SurugaShippudenListing[] = [];
   const seen = new Set<string>();
 
-  DOM_ITEM_RE.lastIndex = 0;
-  let domMatch: RegExpExecArray | null;
-  while ((domMatch = DOM_ITEM_RE.exec(html)) !== null) {
-    const [, id, rawTitle] = domMatch;
-    pushListing(out, seen, id!, decodeSurugaHtmlEntities(rawTitle!));
-  }
-
-  ITEM_RE.lastIndex = 0;
-  let scriptMatch: RegExpExecArray | null;
-  while ((scriptMatch = ITEM_RE.exec(html)) !== null) {
-    const [, id, rawTitle] = scriptMatch;
-    pushListing(out, seen, id!, decodeSurugaHtmlEntities(rawTitle!));
+  for (const item of [
+    ...surugaProductTiles(html),
+    ...surugaScriptItems(html),
+  ]) {
+    pushListing(out, seen, item.id, item.title);
   }
 
   return out;

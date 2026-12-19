@@ -3,7 +3,10 @@ import { pathToFileURL } from "node:url";
 
 import { isChallengePage } from "@/lib/http/challengeSolver";
 import { httpGet } from "@/lib/http/httpClient";
+import { load, type CheerioAPI } from "cheerio";
+
 import { decodeHtmlEntities as decodeEntities } from "@/lib/text/html";
+import { elementLine } from "@/providers/shared/jsonLdHtml";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 import { writeJsonFile } from "@/lib/fs/jsonFile";
 import { createLog } from "@/lib/log";
@@ -57,36 +60,66 @@ const TCDB_RARITY: Record<string, string> = {
   FOIL: "holographique",
 };
 
+const VIEW_CARD_HREF = /\/ViewCard\.cfm\/sid\/\d+\/cid\/\d+\/([^?#]+)/i;
+const RARITY_SUFFIX = /\s+(GOLD|GLIT|FOIL)$/i;
+
+/**
+ * Printed name and rarity of a checklist row: the description cell
+ * (`td[width="90%"]`, else the cell holding a character link), without its
+ * English caption (`<figcaption>`). « Courage +1 GLIT » → name + `pailletee`.
+ */
+function rowNameAndRarity(
+  $: CheerioAPI,
+  row: ReturnType<CheerioAPI>,
+): { name?: string; rarity?: string } {
+  let cell: ReturnType<CheerioAPI> = row.find('td[width="90%"]').first();
+  if (!cell.length) {
+    cell = row.find('a[href*="/Person.cfm/"]').first().closest("td");
+  }
+  if (!cell.length) return {};
+  const own = cell.clone();
+  own.find("figcaption").remove();
+  const text = elementLine(own) ?? "";
+  const rarityCode = text.match(RARITY_SUFFIX)?.[1]?.toUpperCase();
+  const name = text.replace(RARITY_SUFFIX, "").trim();
+  return {
+    name: name || undefined,
+    rarity: rarityCode ? TCDB_RARITY[rarityCode] : undefined,
+  };
+}
+
 /**
  * Parse TCDB checklist HTML (page 1 or 2).
- * Card identity comes from ViewCard slugs inside each `<tr>`:
- * `…/Set-Slug-{n}-{Name-With-Dashes}`.
- * Rarities sit after Person.cfm links in the same row: `</a> FOIL|GLIT|GOLD`.
+ * Card identity comes from the ViewCard slug of each `<tr>`
+ * (`…/Set-Slug-{n}-{Name}`); the printed name and the rarity (`FOIL`,
+ * `GLIT`, `GOLD`) from the row's description cell, the slug name staying the
+ * fallback.
  */
 export function parseTcdbChecklistHtml(html: string): HarvestedCard[] {
+  const $ = load(html);
   const byNum = new Map<string, HarvestedCard>();
-  const rows = html.split(/<tr\b/i);
 
-  for (const row of rows) {
-    const slugMatch = row.match(
-      /href=["']([^"']*\/ViewCard\.cfm\/sid\/\d+\/cid\/\d+\/([^"?]+))/i,
-    );
-    if (!slugMatch) continue;
-    const href = decodeEntities(slugMatch[1] ?? "");
-    const slug = decodeEntities(slugMatch[2] ?? "");
+  for (const element of $("tr").toArray()) {
+    const row = $(element);
+    const link = row.find('a[href*="/ViewCard.cfm/"]').first();
+    // Lien de la carte, sans la page de liste (`?PageIndex=1`) d'où on vient.
+    const rawHref = link.attr("href")?.trim().split(/[?#]/)[0];
+    const slug = rawHref?.match(VIEW_CARD_HREF)?.[1];
+    if (!rawHref || !slug) continue;
     const cardMatch = slug.match(/-(\d+)-([A-Za-z].*)$/);
     if (!cardMatch) continue;
     const number = String(Number(cardMatch[1])).padStart(3, "0");
-    const name = cardMatch[2].replace(/-/g, " ").replace(/\s+/g, " ").trim();
+    const slugName = cardMatch[2]!
+      .replace(/-/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    const printed = rowNameAndRarity($, row);
+    const name = printed.name ?? slugName;
     if (!name || /^nbsp$/i.test(name)) continue;
-
-    let rarity: string | undefined;
-    const rarityMatch = row.match(
-      /\/Person\.cfm\/[^"]+">[^<]*<\/a>\s*(GOLD|GLIT|FOIL)\b/i,
-    );
-    if (rarityMatch) {
-      rarity = TCDB_RARITY[(rarityMatch[1] ?? "").toUpperCase()];
-    }
+    const rarity = printed.rarity;
+    const href = rawHref.startsWith("http")
+      ? rawHref
+      : `https://www.tcdb.com${rawHref}`;
 
     const prev = byNum.get(number);
     if (!prev || name.length >= prev.name.length) {
@@ -94,16 +127,10 @@ export function parseTcdbChecklistHtml(html: string): HarvestedCard[] {
         number,
         name,
         rarity: rarity ?? prev?.rarity,
-        href: href.startsWith("http") ? href : `https://www.tcdb.com${href}`,
+        href,
       });
     } else if (rarity && !prev.rarity) {
-      byNum.set(number, {
-        ...prev,
-        rarity,
-        href:
-          prev.href ??
-          (href.startsWith("http") ? href : `https://www.tcdb.com${href}`),
-      });
+      byNum.set(number, { ...prev, rarity, href: prev.href ?? href });
     }
   }
 

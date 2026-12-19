@@ -22,9 +22,9 @@
  */
 import { cosineToDistance } from "@/core/identify/embedMath";
 import {
-  shortlistPacksByCentroid,
-  topKMilliDistances,
-} from "@/core/identify/cardEmbeddingSearch";
+  bestPerKey,
+  searchEmbeddingShards,
+} from "./embeddingShardSearch.client";
 import {
   expandEmbeddingEntry,
   type CardEmbeddingIndexEntry,
@@ -346,34 +346,6 @@ export type ClientEmbedHit = {
   method: "embed";
 };
 
-function hitsFromPack(
-  query: Float32Array,
-  pack: ClientLoadedPack,
-  limit: number,
-  maxDistance: number,
-): ClientEmbedHit[] {
-  const rows = pack.meta.entries.length;
-  const top = topKMilliDistances(query, pack.matrix, rows, {
-    limit,
-    maxDistance,
-    dim: pack.meta.dim || clientEmbedDim(),
-  });
-  const out: ClientEmbedHit[] = [];
-  for (const h of top) {
-    const entry = pack.meta.entries.find((e) => e.row === h.row);
-    if (!entry) continue;
-    out.push({
-      printKey: entry.printKey,
-      lang: entry.lang,
-      distance: h.distance,
-      artRel: entry.artRel,
-      packId: pack.meta.packId,
-      method: "embed",
-    });
-  }
-  return out;
-}
-
 /**
  * NN across loaded packs (centroid shortlist when ≥2 packs).
  */
@@ -388,30 +360,20 @@ export function matchClientEmbeddings(
 ): ClientEmbedHit[] {
   const limit = opts?.limit ?? 5;
   const maxDistance = opts?.maxDistance ?? 320;
-  if (!packs.length) return [];
-
-  let active = [...packs];
-  if (packs.length > 1) {
-    const centroids = packs.map((p) => ({
-      packId: p.meta.packId,
-      centroid: p.centroid,
-    }));
-    const short = shortlistPacksByCentroid(query, centroids, {
-      minPacks: Math.min(4, packs.length),
-      margin: 200,
-    });
-    if (short.length) {
-      const allow = new Set(short.map((s) => s.packId));
-      active = packs.filter((p) => allow.has(p.meta.packId));
-    }
-  }
-
-  let hits: ClientEmbedHit[] = [];
-  for (const pack of active) {
-    hits.push(...hitsFromPack(query, pack, limit * 2, maxDistance));
-  }
-  hits.sort((a, b) => a.distance - b.distance);
-  hits = dedupePrintKey(hits).slice(0, limit);
+  let hits = searchEmbeddingShards(query, packs, {
+    limit,
+    maxDistance,
+    margin: 200,
+    keyOf: (hit: ClientEmbedHit) => hit.printKey,
+    toHit: (entry, distance, packId): ClientEmbedHit => ({
+      printKey: entry.printKey,
+      lang: entry.lang,
+      distance,
+      artRel: entry.artRel,
+      packId,
+      method: "embed",
+    }),
+  });
 
   const hint = opts?.ocrText ? parseCollectorNumberHint(opts.ocrText) : null;
   if (hint && (!hits.length || shouldBreakGlass(hits, hint))) {
@@ -472,10 +434,10 @@ function matchByCollectorHint(
       });
     }
   }
-  scored.sort((a, b) => a.distance - b.distance);
-  return dedupePrintKey(scored).slice(0, opts.limit);
+  return bestPerKey(scored, (hit) => hit.printKey).slice(0, opts.limit);
 }
 
+/** Premier vu par carte : la fusion garde les résultats du numéro en tête. */
 function dedupePrintKey(hits: ClientEmbedHit[]): ClientEmbedHit[] {
   const seen = new Set<string>();
   const out: ClientEmbedHit[] = [];

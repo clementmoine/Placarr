@@ -6,6 +6,7 @@
 import { colekaListingItems } from "@/providers/shared/coleka/listingItems";
 import { foldDiacritics } from "@/lib/text/fold";
 import { decodeHtmlLine } from "@/lib/text/html";
+import { load, type CheerioAPI } from "cheerio";
 
 // ─── Coleka Ninja Ranks ──────────────────────────────────────────────────
 
@@ -495,9 +496,6 @@ export type ArcadeParse = {
   rejected: { printed: string; name: string; reason: string }[];
 };
 
-const PRODUCT_RE = /<li[^>]*class="[^"]*\bproduct\b[^"]*"[\s\S]*?<\/li>/g;
-/** Legacy flat title text (pre-2026 AGC short-card markup). */
-const TITLE_RE = /woocommerce-loop-product__title[^>]*>([^<]+)</;
 /**
  * Prefer full-size JPG when present; else any naruto2002panini*.jpg (incl.
  * WooCommerce `-600x837` thumbs).
@@ -507,8 +505,7 @@ const IMAGE_RE =
 /** `Naruto 2002 Panini Card 02 Group 7 Naruto Sakura` → `02` + le reste. */
 const REFERENCE_RE = /Card\s+([A-Za-z]{0,2}\d{1,3})\s+(.+)$/i;
 /** AGC short title after site redesign: `#02 Group 7 Naruto Sakura`. */
-const SHORT_CARD_NAME_RE =
-  /agc-card-name[^>]*>\s*#?\s*([A-Za-z]{0,2}\d{1,3})\s+([^<]+)</i;
+const SHORT_CARD_NAME_RE = /^#?\s*([A-Za-z]{0,2}\d{1,3})\s+(.+)$/i;
 
 function decodeArcadeEntities(raw: string): string {
   // Guillemets et apostrophes typographiques ramenés au guillemet droit,
@@ -597,31 +594,45 @@ export function arcadeListingUrls(): string[] {
 }
 
 /**
- * Full vendor title for REFERENCE_RE — legacy flat h2, img alt / aria-label,
- * or AGC short `#NN Name` span (post-2026 markup).
+ * Full vendor title for REFERENCE_RE — img alt, aria-label, AGC short
+ * `#NN Name` span (post-2026 markup), or the legacy flat h2.
  */
-export function arcadeProductTitle(block: string): string | null {
-  const alt = block.match(/\balt="([^"]+)"/i);
+function arcadeProductTitle(block: ReturnType<CheerioAPI>): string | null {
+  const alt = block.find("[alt]").first().attr("alt");
   if (alt) {
-    const decoded = decodeArcadeEntities(alt[1]!);
+    const decoded = decodeArcadeEntities(alt);
     if (REFERENCE_RE.test(decoded)) return decoded;
   }
-  const aria = block.match(/\baria-label="([^"]+)"/i);
+  const aria = block.find("[aria-label]").first().attr("aria-label");
   if (aria) {
-    const decoded = decodeArcadeEntities(aria[1]!)
+    const decoded = decodeArcadeEntities(aria)
       .replace(/^Read more about\s+/i, "")
       .replace(/^["“«]+|["”»]+$/g, "")
       .trim();
     if (REFERENCE_RE.test(decoded)) return decoded;
   }
-  const short = block.match(SHORT_CARD_NAME_RE);
+  const short = SHORT_CARD_NAME_RE.exec(
+    block.find(".agc-card-name").first().text().trim(),
+  );
   if (short) {
     return `Naruto 2002 Panini Card ${short[1]!.trim()} ${decodeArcadeEntities(short[2]!.trim())}`;
   }
-  const title = block.match(TITLE_RE);
-  const flat = title?.[1]?.trim() ? decodeArcadeEntities(title[1]) : "";
+  const flat = decodeArcadeEntities(
+    block.find(".woocommerce-loop-product__title").first().text(),
+  ).trim();
   if (flat && REFERENCE_RE.test(flat)) return flat;
   return flat || null;
+}
+
+/** Première image `naruto2002panini…jpg` du bloc, dans l'ordre des attributs. */
+function arcadeProductImage(block: ReturnType<CheerioAPI>): string | null {
+  for (const el of block.find("img").toArray()) {
+    for (const value of Object.values(el.attribs)) {
+      const image = IMAGE_RE.exec(value);
+      if (image) return image[1] || image[2]!;
+    }
+  }
+  return null;
 }
 
 export function parseArcadeListing(
@@ -631,15 +642,17 @@ export function parseArcadeListing(
   const cards = new Map<string, ArcadeCard>();
   const rejected: ArcadeParse["rejected"] = [];
 
-  for (const block of html.match(PRODUCT_RE) ?? []) {
+  const $ = load(html);
+  for (const li of $("li.product").toArray()) {
+    const block = $(li);
     // Skip nav/menu taxonomy items that also carry `product` in class names.
-    if (!/\btype-product\b/.test(block) && !/\bproduct-type-/.test(block)) {
+    const classes = block.attr("class") ?? "";
+    if (!/\btype-product\b/.test(classes) && !/\bproduct-type-/.test(classes)) {
       continue;
     }
-    const image = block.match(IMAGE_RE);
+    const imageUrl = arcadeProductImage(block);
     const full = arcadeProductTitle(block);
-    if (!full || !image) continue;
-    const imageUrl = image[1] || image[2]!;
+    if (!full || !imageUrl) continue;
     const ref = REFERENCE_RE.exec(full);
     if (!ref) continue;
     const printed = ref[1]!;

@@ -85,6 +85,58 @@ describe("parseEspritJeuProductHtml", () => {
   });
 });
 
+describe("Esprit Jeu, mise en page actuelle (2026-12-18)", () => {
+  it("trouve les tuiles de recherche hors /jeu-de-societe/", () => {
+    // Recherche « catan » réduite : les fiches sont rangées par catégorie.
+    const html = `<div class="product_box column"><div class="bp_footer">
+<h3 class="bp_designation">
+<a href="https://www.espritjeu.com/jeux-de-strategie/catan-duel.html">
+Catan Duel
+</a>
+</h3></div></div>`;
+    expect(parseEspritJeuSearchHits(html)).toEqual([
+      {
+        url: "https://www.espritjeu.com/jeux-de-strategie/catan-duel.html",
+        title: "Catan Duel",
+      },
+    ]);
+  });
+
+  it("lit le Product JSON-LD, pas le prix d'une suggestion", () => {
+    // Fiche Catan réduite : une tuile suggérée (15,80 €) précède le prix,
+    // le JSON-LD porte le nom, le GTIN, l'offre et la galerie.
+    const html = `<html><head>
+<meta property="og:title" content="Catan (Les Colons de Catane) - Jeu de soci&eacute;t&eacute; - Acheter sur Espritjeu.com" />
+<meta property="product:price:amount" content="38.5" />
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","name":"405 - Stock ESPRIT JEU"},{"@type":"Product","name":"Catan","gtin13":"3558380126133","image":["https://www.espritjeu.com/upload/image/catan-p-image-106398-grande.jpg","https://www.espritjeu.com/upload/image/catan-p-image-106399-grande.jpg"],"description":"Catan est un jeu de plateau.","offers":{"@type":"Offer","price":"38.50","priceCurrency":"EUR"}}]}</script>
+</head><body>
+<div class="product_box"><div class="bp_prix"><div class="d-inline-block">15,80 &euro;</div></div>
+<a href="https://www.espritjeu.com/upload/image/-image-86525-grande.jpg"></a></div>
+</body></html>`;
+    expect(parseEspritJeuProductHtml(html, PRODUCT_URL)).toMatchObject({
+      title: "Catan",
+      barcode: "3558380126133",
+      priceCents: 3850,
+      description: "Catan est un jeu de plateau.",
+      imageUrl:
+        "https://www.espritjeu.com/upload/image/catan-p-image-106398-grande.jpg",
+      images: [
+        "https://www.espritjeu.com/upload/image/catan-p-image-106398-grande.jpg",
+        "https://www.espritjeu.com/upload/image/catan-p-image-106399-grande.jpg",
+      ],
+    });
+  });
+
+  it("ne prend pas le prix ni les images d'une tuile suggérée", () => {
+    const html = `<div class="product_box"><div class="bp_prix">15,80 &euro;</div>
+<a href="https://www.espritjeu.com/upload/image/autre-jeu-p-image-1-grande.jpg"></a></div>`;
+    expect(parseEspritJeuProductHtml(html, PRODUCT_URL)).toMatchObject({
+      priceCents: undefined,
+      images: undefined,
+    });
+  });
+});
+
 describe("parseEspritJeuProductImages", () => {
   it("ignores promotional banner assets", () => {
     const html = `

@@ -6,7 +6,12 @@
  */
 import { canonicalNarutoCardgameCollector } from "./canonicalCollector";
 import { normalizePrintedRef } from "@/providers/naruto/narutocardgame/printedRef";
-import { absoluteUrlFromBase } from "@/providers/shared/jsonLdHtml";
+import { load } from "cheerio";
+
+import {
+  absoluteUrlFromBase,
+  elementLine,
+} from "@/providers/shared/jsonLdHtml";
 
 export type NarutoTcgCardsEntry = {
   slug: string;
@@ -79,17 +84,18 @@ export function narutoTcgCardsDetailUrl(slug: string): string {
   return `${ORIGIN}/cards/${slug}`;
 }
 
+const LISTING_HREF = /^\/cards\/([A-Za-z0-9._-]+)$/;
+
 export function parseNarutoTcgCardsListingSlugs(html: string): string[] {
+  const $ = load(html);
   const out: string[] = [];
   const seen = new Set<string>();
-  const re = /href="\/cards\/([A-Za-z0-9._-]+)"/g;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(html)) !== null) {
-    const slug = (m[1] ?? "").trim();
-    if (!slug || SKIP_SLUGS.has(slug) || seen.has(slug)) continue;
+  $("a[href]").each((_, a) => {
+    const slug = LISTING_HREF.exec($(a).attr("href") ?? "")?.[1];
+    if (!slug || SKIP_SLUGS.has(slug) || seen.has(slug)) return;
     seen.add(slug);
     out.push(slug);
-  }
+  });
   return out;
 }
 
@@ -97,10 +103,12 @@ export function parseNarutoTcgCardsDetail(
   html: string,
   slug: string,
 ): NarutoTcgCardsEntry | null {
-  const h1 = html.match(/<h1[^>]*>([^<]+)<\/h1>/i)?.[1]?.trim();
-  const title = html.match(/<title>([^<]+)<\/title>/i)?.[1]?.trim() ?? "";
+  const $ = load(html);
+  const h1 = elementLine($("h1").first());
+  const title = $("title").first().text().trim();
   const name = h1 || title.replace(/\s*[—|].*$/, "").trim() || slug;
-  const og = html.match(/property="og:image"\s+content="([^"]+)"/i)?.[1];
+  const og = $('meta[property="og:image"]').attr("content");
+  // Chemins de face cherchés dans toute la page (srcset, données du rendu).
   const imgPaths = [
     ...(og ? [og.replace(ORIGIN, "")] : []),
     ...Array.from(html.matchAll(/\/images\/cards\/[A-Za-z0-9._-]+\.webp/g)).map(

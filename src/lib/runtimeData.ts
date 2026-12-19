@@ -16,6 +16,11 @@ export function dataRoot(): string {
   return path.join(process.cwd(), "data");
 }
 
+/** Relevés de diagnostic écrits par l'app : `data/diagnostics`. */
+export function diagnosticsDir(): string {
+  return path.join(dataRoot(), "diagnostics");
+}
+
 export function uploadsDir(): string {
   return path.join(dataRoot(), "uploads");
 }

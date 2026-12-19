@@ -40,8 +40,8 @@ import {
   MANGA_NEWS_DECKS,
   htmlToChecklistText,
   parseMangaNewsChecklistText,
-} from "../parse/catalogues";
-import type { MangaNewsChecklistLine } from "../parse/catalogues";
+  type MangaNewsChecklistLine,
+} from "../parse/mangaNews";
 import { canonicalizeCarddassUrl, downloadRaw } from "../scrape/scrapeCards";
 import {
   decodeHtmlEntities as decodeEntities,

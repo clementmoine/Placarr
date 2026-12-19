@@ -62,6 +62,26 @@ describe("colekaListingItems", () => {
     ]);
   });
 
+  it("reads legacy tiles without a ref line and browser-dump attributes", () => {
+    // Dump navigateur disney25 / sw19 : `lib_has_1_lines` n'a pas de « Ref. »,
+    // et le titre porte un attribut ajouté (`data-cursor-ref`).
+    const html = `<ul><li class="col-md-4">
+      <a class="lib_has_1_lines" data-id="863544" href="/fr/sw19/j-01-18_i863544" data-cursor-ref="e20">
+        <img src="https://thumbs.coleka.com/media/item/202102/23/sw19-j-01-18-001_250x250.webp" alt="J 01/18">
+        <span class="lib"><h3 class="product-title" data-cursor-ref="e191">J 01/18</h3><span></span></span>
+      </a></li></ul>`;
+    expect(colekaListingItems(html)).toEqual([
+      {
+        id: "863544",
+        href: "/fr/sw19/j-01-18_i863544",
+        title: "J 01/18",
+        ref: null,
+        thumbUrl:
+          "https://thumbs.coleka.com/media/item/202102/23/sw19-j-01-18-001_250x250.webp",
+      },
+    ]);
+  });
+
   it("reads a page mixing both (one tile each)", () => {
     expect(colekaListingItems(LEGACY + K5).map((i) => i.ref)).toEqual([
       "JU-895",

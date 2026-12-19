@@ -1,3 +1,4 @@
+import { load } from "cheerio";
 import { comparisonKeySimilarity } from "@/core/enrich/titles/keySimilarity";
 import type { MetadataFact, MetadataResult } from "@/types/metadataProvider";
 import { isMetadataTitleAligned } from "@/core/enrich/titleMatching";
@@ -519,13 +520,11 @@ export async function searchHowLongToBeat(
 }
 
 function extractDetailData(html: string): HLTBDetailData | null {
-  const match = html.match(
-    /<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/,
-  );
-  if (!match?.[1]) return null;
+  const payload = load(html)("script#__NEXT_DATA__").first().html();
+  if (!payload) return null;
 
   try {
-    const nextData = JSON.parse(match[1]);
+    const nextData = JSON.parse(payload);
     return nextData?.props?.pageProps?.game?.data || null;
   } catch {
     return null;

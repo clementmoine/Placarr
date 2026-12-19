@@ -3,10 +3,6 @@
  * Separate IDB from card shards — same packId can publish both.
  */
 import {
-  shortlistPacksByCentroid,
-  topKMilliDistances,
-} from "@/core/identify/cardEmbeddingSearch";
-import {
   expandProductEmbeddingEntry,
   type ProductEmbeddingIndexEntry,
 } from "@/core/identify/productEmbeddingEntry";
@@ -22,6 +18,7 @@ import {
   createClientEmbeddingShardLoader,
   type ClientEmbeddingShard,
 } from "./embeddingShardLoader.client";
+import { searchEmbeddingShards } from "./embeddingShardSearch.client";
 
 export type ClientProductMeta = {
   version: 1;
@@ -88,72 +85,24 @@ export const ensureProductPackResident = shards.ensure;
 export const prefetchClientProductEmbeddingPacks = shards.prefetch;
 export const prioritizeProductPack = shards.prioritize;
 
-function dedupeProductKey(hits: ClientProductHit[]): ClientProductHit[] {
-  const best = new Map<string, ClientProductHit>();
-  for (const hit of hits) {
-    const prev = best.get(hit.productKey);
-    if (!prev || hit.distance < prev.distance) best.set(hit.productKey, hit);
-  }
-  return [...best.values()].sort((a, b) => a.distance - b.distance);
-}
-
-function hitsFromPack(
-  query: Float32Array,
-  pack: ClientLoadedProductPack,
-  limit: number,
-  maxDistance: number,
-): ClientProductHit[] {
-  const rows = pack.meta.entries.length;
-  const top = topKMilliDistances(query, pack.matrix, rows, {
-    limit,
-    maxDistance,
-    dim: pack.meta.dim || clientEmbedDim(),
-  });
-  const out: ClientProductHit[] = [];
-  for (const h of top) {
-    const entry =
-      pack.meta.entries[h.row]?.row === h.row
-        ? pack.meta.entries[h.row]
-        : pack.meta.entries.find((entry) => entry.row === h.row);
-    if (!entry) continue;
-    out.push({
-      productKey: entry.productKey,
-      lang: entry.lang,
-      slug: entry.slug,
-      distance: h.distance,
-      artRel: entry.artRel,
-      packId: pack.meta.packId,
-      method: "embed",
-    });
-  }
-  return out;
-}
-
 export function matchClientProductEmbeddings(
   query: Float32Array,
   packs: readonly ClientLoadedProductPack[],
   opts?: { limit?: number; maxDistance?: number },
 ): ClientProductHit[] {
-  const limit = opts?.limit ?? 5;
-  const maxDistance = opts?.maxDistance ?? 450;
-  if (!packs.length) return [];
-
-  let active = [...packs];
-  if (packs.length > 1) {
-    const short = shortlistPacksByCentroid(
-      query,
-      packs.map((p) => ({ packId: p.meta.packId, centroid: p.centroid })),
-      { minPacks: Math.min(4, packs.length), margin: 140 },
-    );
-    if (short.length) {
-      const allow = new Set(short.map((s) => s.packId));
-      active = packs.filter((p) => allow.has(p.meta.packId));
-    }
-  }
-
-  const hits: ClientProductHit[] = [];
-  for (const pack of active) {
-    hits.push(...hitsFromPack(query, pack, limit * 2, maxDistance));
-  }
-  return dedupeProductKey(hits).slice(0, limit);
+  return searchEmbeddingShards(query, packs, {
+    limit: opts?.limit ?? 5,
+    maxDistance: opts?.maxDistance ?? 450,
+    margin: 140,
+    keyOf: (hit: ClientProductHit) => hit.productKey,
+    toHit: (entry, distance, packId): ClientProductHit => ({
+      productKey: entry.productKey,
+      lang: entry.lang,
+      slug: entry.slug,
+      distance,
+      artRel: entry.artRel,
+      packId,
+      method: "embed",
+    }),
+  });
 }

@@ -65,6 +65,7 @@ import {
   recognizeCollectorBandServer,
 } from "@/lib/server/ocr/paddleCollectorOcr";
 import { createLog } from "@/lib/log";
+import { internalServerError } from "@/lib/http/routeError";
 
 const postApiIdentifyCardImageLog = createLog("POST /api/identify/card-image");
 
@@ -566,10 +567,6 @@ export async function POST(req: NextRequest) {
       ambiguous: fused.confidence !== "sure",
     });
   } catch (error) {
-    postApiIdentifyCardImageLog.error("", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
+    return internalServerError(postApiIdentifyCardImageLog, error);
   }
 }

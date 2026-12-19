@@ -6,6 +6,7 @@
  * pochette (upscales Figma + dump Coleka), titres laststicker, faces
  * AnimeCollection (h400).
  */
+import { colekaUltraPrices } from "./harvest/colekaPrices";
 import { cardCatalogueHooks } from "@/providers/shared/cardCatalogue/pipeline";
 import { createLocalTcgLine } from "@/providers/shared/cardCatalogue/localTcgLine";
 
@@ -53,4 +54,7 @@ const hooks = cardCatalogueHooks({
   },
 });
 
-export const narutoultraModule = line.attachCatalog(hooks);
+export const narutoultraModule = {
+  ...line.attachCatalog(hooks),
+  colekaPrices: colekaUltraPrices,
+};

@@ -12,6 +12,8 @@ import { httpGet, httpPost } from "@/lib/http/httpClient";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { sleep } from "@/lib/async";
 
+import { load } from "cheerio";
+
 export const SCANFLIP_ORIGIN = "https://www.scanflip.fr";
 
 /** Explorer d'un jeu sur ScanFlip — défini par le provider appelant. */
@@ -120,25 +122,42 @@ export function scanflipFaceUrl(card: ScanflipCardRow): string | null {
   return card.imageCdn?.trim() || card.imageLowResCdn?.trim() || null;
 }
 
+const CARD_CODE = /^[A-Z0-9]+-[A-Z0-9]+$/;
+const CARD_HREF = /^\/fr\/[^/]+\/cards?\/([^/?#]+)/;
+
 /**
  * ScanFlip moved off `application/json` pageContext to RSC + SSR HTML tiles.
- * Parse watermarked `media.scanflip.fr` + printed code + card slug from markup.
+ * Each tile (`[data-sf-tile]`) carries the watermarked `media.scanflip.fr`
+ * face, the printed code (`<span title="KS-001">`), the card link
+ * (`/fr/<jeu>/card/…` or `/cards/…`) and the printed name (`[title]`).
  */
 export function parseScanflipExplorerHtml(
   html: string,
   page = 1,
 ): ScanflipPageResult {
+  const $ = load(html);
   const cards: ScanflipCardRow[] = [];
   const seen = new Set<string>();
-  const tileRe =
-    /<img[^>]+src="(https:\/\/media\.scanflip\.fr\/[^"]+)"[\s\S]{0,500}?font-bold">([A-Z0-9-]+)<\/span>[\s\S]{0,240}?href="(\/fr\/[^"]+\/card\/([^"]+))"/gi;
-  let match: RegExpExecArray | null;
-  while ((match = tileRe.exec(html))) {
-    const image = match[1]!;
-    const code = match[2]!;
-    const slug = match[4]!;
+  for (const img of $('img[src^="https://media.scanflip.fr/"]').toArray()) {
+    const tile = $(img).closest("[data-sf-tile]");
+    const scope = tile.length ? tile : $.root();
+    const image = $(img).attr("src")!;
+    const code = scope
+      .find("span")
+      .toArray()
+      .map((span) => $(span).text().trim())
+      .find((text) => CARD_CODE.test(text));
+    const slug = scope
+      .find("a[href]")
+      .toArray()
+      .map((link) => $(link).attr("href")?.match(CARD_HREF)?.[1])
+      .find(Boolean);
     if (!code || !slug || seen.has(code)) continue;
     seen.add(code);
+    const printedName = tile.length
+      ? tile.find("div[title]").first().attr("title")?.trim() ||
+        $(img).attr("alt")?.trim()
+      : undefined;
     const nameGuess = slug
       .replace(/^[a-z0-9-]+?-(?:[cur]|scr|ur|sr|r|c|u)-?/i, "")
       .replace(/-/g, " ")
@@ -147,7 +166,7 @@ export function parseScanflipExplorerHtml(
       id: slug,
       slug,
       code,
-      name: nameGuess || code,
+      name: printedName || nameGuess || code,
       imageCdn: image,
       imageLowResCdn: image,
       expansionName: null,

@@ -10,7 +10,7 @@ import {
   isNarutoFrUnpublishedHtmlNumber,
   isNarutoLangPrinted,
 } from "./identity";
-import { isNarutoFansetCollector } from "./parse/catalogues";
+import { isNarutoFansetCollector } from "./parse/fanset";
 import { isNarutoS6FrPrintedNumber } from "./sources/titles";
 
 export function resolveNarutoLocalePrinted(opts: {

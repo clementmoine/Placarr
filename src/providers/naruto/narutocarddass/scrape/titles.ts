@@ -2,6 +2,7 @@
  * Naruto Carddass listing-title scrapers — eBay / Suruga resolve + Suruga merge.
  */
 
+import { surugaPageTitle } from "@/providers/naruto/shared/surugaSearchPage";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -81,7 +82,6 @@ export type SurugaResolvedListing = {
   printed: string | null;
 };
 
-const TITLE_RE = /<title>([^<]+)<\/title>/;
 const DATA_CARDDASS_RE = /データカードダス|\bDN-|\bNM-/i;
 
 export async function resolveSurugaListingTitles(
@@ -103,7 +103,7 @@ export async function resolveSurugaListingTitles(
   for (const id of ids) {
     const url = surugaCarddassProductUrl(id);
     const html = await flareSolverrRequestGet(url);
-    const title = html ? (TITLE_RE.exec(html)?.[1] ?? null) : null;
+    const title = html ? surugaPageTitle(html) : null;
     const printed =
       title && !DATA_CARDDASS_RE.test(title)
         ? parseSurugaCarddassPrinted(title)

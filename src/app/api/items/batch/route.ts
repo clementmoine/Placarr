@@ -29,6 +29,9 @@ import {
 import { shelfPrintSearchScope } from "@/lib/collect/shelfPrintSearchScope";
 import { idListField } from "@/lib/shared/idList";
 import { createLog } from "@/lib/log";
+import { canWriteOwnedRow } from "@/lib/auth/collectionOwner";
+import { loadShelfForNewItems } from "@/lib/collect/shelfForNewItems";
+import { internalServerError } from "@/lib/http/routeError";
 
 const apiItemsBatchDeleteLog = createLog("API Items Batch Delete");
 const apiItemsBatchLog = createLog("API Items Batch");
@@ -122,7 +125,7 @@ async function resolveBatchItems(
   }
 
   for (const item of items) {
-    if (role !== "admin" && item.userId !== userId) {
+    if (!canWriteOwnedRow({ id: userId, role }, item.userId)) {
       return {
         error: NextResponse.json(
           { error: "You don't have permission to update one or more items" },
@@ -335,22 +338,9 @@ export async function POST(req: NextRequest) {
     if (body instanceof NextResponse) return body;
     const { shelfId, names, condition } = body;
 
-    const resolvedShelfId = await resolveShelfId(shelfId, auth.user.id);
-    const shelf = await prisma.shelf.findUnique({
-      where: { id: resolvedShelfId },
-      select: { type: true, userId: true, name: true },
-    });
-
-    if (!shelf) {
-      return NextResponse.json({ error: "Shelf not found" }, { status: 404 });
-    }
-
-    if (auth.user.role !== "admin" && shelf.userId !== auth.user.id) {
-      return NextResponse.json(
-        { error: "You don't have permission to add items to this shelf" },
-        { status: 403 },
-      );
-    }
+    const shelf = await loadShelfForNewItems(shelfId, auth.user);
+    if (shelf instanceof NextResponse) return shelf;
+    const resolvedShelfId = shelf.id;
 
     const ownedOnShelf = supportsPrintSearch(shelf.type)
       ? await prisma.item.findMany({
@@ -382,16 +372,12 @@ export async function POST(req: NextRequest) {
         itemId: item.id,
         lookupQuery: createRows[index]?.lookupQuery ?? item.name,
       })),
-      shelf,
+      { type: shelf.type, name: shelf.name },
     );
 
     return NextResponse.json({ count: createdItems.length });
   } catch (error) {
-    apiItemsBatchLog.error("Error:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
+    return internalServerError(apiItemsBatchLog, error, { context: "Error:" });
   }
 }
 
@@ -428,7 +414,7 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ error: "Shelf not found" }, { status: 404 });
     }
 
-    if (auth.user.role !== "admin" && targetShelf.userId !== auth.user.id) {
+    if (!canWriteOwnedRow(auth.user, targetShelf.userId)) {
       return NextResponse.json(
         { error: "You don't have permission to move items to this shelf" },
         { status: 403 },
@@ -462,7 +448,7 @@ export async function PATCH(req: NextRequest) {
     }
 
     for (const item of items) {
-      if (auth.user.role !== "admin" && item.userId !== auth.user.id) {
+      if (!canWriteOwnedRow(auth.user, item.userId)) {
         return NextResponse.json(
           { error: "You don't have permission to move one or more items" },
           { status: 403 },
@@ -531,11 +517,9 @@ export async function PATCH(req: NextRequest) {
       sourceShelfIds,
     });
   } catch (error) {
-    apiItemsBatchMoveLog.error("Error:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
+    return internalServerError(apiItemsBatchMoveLog, error, {
+      context: "Error:",
+    });
   }
 }
 
@@ -579,11 +563,9 @@ export async function DELETE(req: NextRequest) {
       sourceShelfIds,
     });
   } catch (error) {
-    apiItemsBatchDeleteLog.error("Error:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
+    return internalServerError(apiItemsBatchDeleteLog, error, {
+      context: "Error:",
+    });
   }
 }
 
@@ -620,10 +602,8 @@ export async function PUT(req: NextRequest) {
 
     return NextResponse.json({ count: items.length });
   } catch (error) {
-    apiItemsBatchRefreshLog.error("Error:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
+    return internalServerError(apiItemsBatchRefreshLog, error, {
+      context: "Error:",
+    });
   }
 }

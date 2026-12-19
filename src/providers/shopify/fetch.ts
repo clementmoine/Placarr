@@ -6,7 +6,6 @@ import {
   barcodesEquivalent,
   normalizeProductBarcode,
 } from "@/core/identify/normalize";
-import { retailerCatalogBarcodeGate } from "@/core/commerce/retailer/productUrl";
 
 import type { ShopifyProduct, ShopifyRetailerConfig } from "./types";
 import {
@@ -15,7 +14,6 @@ import {
 } from "./durableEvidence";
 import { cleanHtmlLine as stripHtml } from "@/lib/text/html";
 import { browserHeaders } from "@/lib/http/userAgents";
-import { logHttpFailure } from "@/lib/http/failureLog";
 import { createLog } from "@/lib/log";
 
 // Lignes de progression : sortie telle quelle (journal du job compris).
@@ -343,43 +341,6 @@ export async function searchShopifyProduct(
   }
 
   return hits[0] ?? null;
-}
-
-export type ShopifyBarcodeHit = {
-  title: string;
-  imageUrl?: string | null;
-  productUrl?: string | null;
-  priceCents?: number | null;
-};
-
-export async function fetchShopifyBarcodeProduct(
-  config: ShopifyRetailerConfig,
-  barcode: string,
-): Promise<ShopifyBarcodeHit | null> {
-  const normalizedBarcode = normalizeProductBarcode(barcode);
-  if (!normalizedBarcode) return null;
-
-  try {
-    const product = await searchShopifyProduct(config, "", normalizedBarcode);
-    if (!product?.title) return null;
-    const gate = retailerCatalogBarcodeGate({
-      productUrl: product.productUrl,
-      productBarcode: product.barcode,
-      itemBarcode: normalizedBarcode,
-    });
-    if (!gate.catalogBarcodeConfirmed || gate.barcodeContradicted) {
-      return null;
-    }
-    return {
-      title: product.title,
-      imageUrl: product.imageUrl || null,
-      productUrl: product.productUrl,
-      priceCents: product.priceCents ?? null,
-    };
-  } catch (error) {
-    logHttpFailure(`[${config.label}] Barcode lookup failed`, error);
-    return null;
-  }
 }
 
 /** URL-first refresh: `/products/{handle}` → product JSON (no search). */

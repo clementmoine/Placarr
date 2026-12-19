@@ -9,10 +9,8 @@ import {
   NARUTO_STAGING_DRIVE,
   officialFilesByJan,
 } from "./harvest";
-import {
-  VINTAGE_NARUTO_SET_SLUGS,
-  driveHubHarvestRoots,
-} from "./parse/catalogues";
+import { VINTAGE_NARUTO_SET_SLUGS } from "./parse/vintage";
+import { driveHubHarvestRoots } from "./parse/drive";
 import { volumeNumber, volumeOfficialProducts } from "./sealed";
 import { readNarutoCarddassSyncedSource } from "./syncedSources";
 

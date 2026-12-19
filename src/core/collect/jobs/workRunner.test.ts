@@ -13,6 +13,8 @@ const h = vi.hoisted(() => ({
   prismaItemFindUnique: vi.fn(),
   prismaItemUpdate: vi.fn(),
   catalogModuleForLegacyWorkKind: vi.fn(),
+  rebuildTokenCorpusIndex: vi.fn(),
+  runProviderItemAudit: vi.fn(),
 }));
 
 vi.mock("@/core/catalog/catalog", () => ({
@@ -24,9 +26,19 @@ vi.mock("@/core/collect/jobs/workQueue", () => ({
     metadataRefresh: "metadataRefresh",
     priceRefresh: "priceRefresh",
     catalogueExtract: "foilExtract",
+    titleIdfRebuild: "titleIdfRebuild",
+    providerItemAudit: "providerItemAudit",
   },
   enqueueBackgroundWorkJob: h.enqueueBackgroundWorkJob,
   isBackgroundWorkJobCancelled: h.isBackgroundWorkJobCancelled,
+}));
+
+vi.mock("@/core/catalog/providerItemAudit", () => ({
+  runProviderItemAudit: h.runProviderItemAudit,
+}));
+
+vi.mock("@/core/enrich/titles/tokenCorpusRebuild", () => ({
+  rebuildTokenCorpusIndex: h.rebuildTokenCorpusIndex,
 }));
 
 vi.mock("@/lib/admin/catalogueExtractRunner", () => ({
@@ -405,6 +417,41 @@ describe("executePriceRefreshJob", () => {
 });
 
 describe("executeBackgroundWorkJob", () => {
+  it("lance l'audit des sources sur des objets réels", async () => {
+    h.runProviderItemAudit.mockResolvedValue({
+      items: 2,
+      rows: [],
+      summary: [],
+      startedAt: "2026-12-19T00:00:00.000Z",
+      finishedAt: "2026-12-19T00:10:00.000Z",
+    });
+
+    await executeBackgroundWorkJob({
+      id: "job-audit",
+      kind: "providerItemAudit",
+      payload: {},
+    } as unknown as BackgroundWorkJobRow);
+
+    expect(h.runProviderItemAudit).toHaveBeenCalledTimes(1);
+  });
+
+  it("reconstruit l'index IDF des titres", async () => {
+    h.rebuildTokenCorpusIndex.mockResolvedValue({
+      docCount: 3,
+      tokenCount: 7,
+      filePath: "/tmp/token-df.json",
+      top: [{ token: "tome", df: 3 }],
+    });
+
+    await executeBackgroundWorkJob({
+      id: "job-idf",
+      kind: "titleIdfRebuild",
+      payload: {},
+    } as unknown as BackgroundWorkJobRow);
+
+    expect(h.rebuildTokenCorpusIndex).toHaveBeenCalledTimes(1);
+  });
+
   // Les sortes historiques déclarées : `legacyCatalogKinds.test.ts`.
   it("une sorte qu'aucun module ne déclare reste une erreur", async () => {
     h.catalogModuleForLegacyWorkKind.mockReturnValue(undefined);

@@ -905,3 +905,38 @@ export function normalizeItemLoanInput(raw: {
     loanedAt: absence.absenceSince,
   };
 }
+
+/**
+ * Une absence stockée, sous forme de champs de formulaire (texte rogné,
+ * dates `YYYY-MM-DD`, prix en euros) : partagée par la fenêtre d'un objet
+ * et l'édition par lot. Raison inconnue ou champ absent → chaîne vide.
+ */
+export function absenceFormValues(item: {
+  absenceReason?: string | null;
+  absenceSince?: Date | string | null;
+  absenceRecipient?: string | null;
+  absenceSource?: string | null;
+  absenceCarrier?: string | null;
+  absenceTracking?: string | null;
+  absenceOrderRef?: string | null;
+  absenceOrderUrl?: string | null;
+  absenceNote?: string | null;
+  absencePriceCents?: number | null;
+  absenceExpectedAt?: Date | string | null;
+}) {
+  return {
+    absenceReason: isAbsenceReason(item.absenceReason)
+      ? item.absenceReason
+      : ("" as const),
+    absenceSince: absenceSinceInputValue(item.absenceSince),
+    absenceRecipient: item.absenceRecipient?.trim() || "",
+    absenceSource: item.absenceSource?.trim() || "",
+    absenceCarrier: item.absenceCarrier?.trim() || "",
+    absenceTracking: item.absenceTracking?.trim() || "",
+    absenceOrderRef: item.absenceOrderRef?.trim() || "",
+    absenceOrderUrl: item.absenceOrderUrl?.trim() || "",
+    absenceNote: item.absenceNote?.trim() || "",
+    absencePrice: priceCentsInputValue(item.absencePriceCents),
+    absenceExpectedAt: absenceSinceInputValue(item.absenceExpectedAt),
+  };
+}

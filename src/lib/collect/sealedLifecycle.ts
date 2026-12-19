@@ -7,6 +7,8 @@ import { lookupPrintCandidate } from "@/core/identify/printSearch";
 import { prisma } from "@/lib/db/prisma";
 import { allocateUniqueItemSlug } from "@/lib/routing/itemSlug";
 import { resolveItemId } from "@/lib/routing/resolveIds";
+import { canWriteOwnedRow } from "@/lib/auth/collectionOwner";
+import { presenceEventRow } from "@/lib/collect/presenceEventRow";
 
 export async function loadSealedLifecycleItem(
   rawId: string,
@@ -22,7 +24,7 @@ export async function loadSealedLifecycleItem(
   if (!item) {
     return NextResponse.json({ error: "Item not found" }, { status: 404 });
   }
-  if (user.role !== "admin" && item.userId !== user.id) {
+  if (!canWriteOwnedRow(user, item.userId)) {
     return NextResponse.json({ error: "Access denied" }, { status: 403 });
   }
   if (item.kind !== "sealed") {
@@ -32,12 +34,6 @@ export async function loadSealedLifecycleItem(
     );
   }
   return item;
-}
-
-export function itemEventSnapshot(
-  snap: Record<string, unknown> | null,
-): Prisma.InputJsonValue | typeof Prisma.JsonNull {
-  return snap == null ? Prisma.JsonNull : (snap as Prisma.InputJsonValue);
 }
 
 export async function loadSealedPrintTitles(
@@ -159,15 +155,7 @@ export async function createSealedChildren(
       },
     });
     const row = await tx.itemPresenceEvent.create({
-      data: {
-        itemId: created.id,
-        at: event.at,
-        fromPresence: event.fromPresence,
-        toPresence: event.toPresence,
-        reason: event.reason,
-        kind: event.kind,
-        snapshot: itemEventSnapshot(event.snapshot),
-      },
+      data: presenceEventRow(created.id, event),
     });
     await tx.itemContainmentLink.create({
       data: {

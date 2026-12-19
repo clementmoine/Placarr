@@ -60,6 +60,23 @@ describe("parseNarutocardjpArchiveHtml", () => {
     );
   });
 
+  it("n'associe jamais une référence au logo d'en-tête d'un autre bloc", () => {
+    // Page réelle du 19 décembre : une référence citée dans un span plus
+    // haut, puis le logo de la boutique dans l'en-tête — pas une face.
+    const html = `
+      <p><span>NM-098</span> は人気のカード</p>
+      <header><a aria-label="ホーム" href="/"><span>
+        <img alt="" src="/brand/azabu-emblem.webp?dpl=x" /></span></a></header>
+      <ul><li><img src="/media/cards/a/b.jpg" alt="NM-187 うずまきナルト｜ナルティメットミッションのカード写真" /></li></ul>
+    `;
+    expect(parseNarutocardjpArchiveHtml(html)).toEqual([
+      expect.objectContaining({
+        printedRef: "NM-187",
+        imageUrl: "https://naruto-card.jp/media/cards/a/b.jpg",
+      }),
+    ]);
+  });
+
   it("reads gallery tile alt text (作-245のカード写真)", () => {
     const html = `
       <li class="tile">

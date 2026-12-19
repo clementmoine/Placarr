@@ -5,7 +5,10 @@ import {
 } from "@/core/enrich/observations";
 import { metadataTitleSimilarity } from "@/core/enrich/titles/titleSimilarity";
 import { detectPlatformKey } from "@/core/identify/query";
-import { cleanHtmlText } from "@/providers/shared/jsonLdHtml";
+import * as cheerio from "cheerio";
+import type { CheerioAPI } from "cheerio";
+
+import { cleanHtmlText, elementLine } from "@/providers/shared/jsonLdHtml";
 import type {
   MetadataAttachment,
   MetadataFact,
@@ -27,13 +30,21 @@ function platformMatches(actual: string, requested?: string | null): boolean {
     : actual.toLowerCase() === requested.toLowerCase();
 }
 
-function metadataCell(html: string, label: string) {
-  return html.match(
-    new RegExp(
-      `<td\\b[^>]*>\\s*<b>${label}:</b>\\s*</td>\\s*<td\\b[^>]*>([\\s\\S]*?)</td>`,
-      "i",
-    ),
-  )?.[1];
+type Page = CheerioAPI;
+
+/** Cellule de valeur d'une ligne « <b>Label:</b> » du tableau de la fiche. */
+function metadataCell($: Page, label: string) {
+  const labelCell = $("td")
+    .filter((_, td) => {
+      const cell = $(td);
+      return (
+        cell.children("b").length > 0 &&
+        cell.text().trim().toLowerCase() === `${label}:`.toLowerCase()
+      );
+    })
+    .first();
+  const value = labelCell.next("td");
+  return value.length ? value : undefined;
 }
 
 function fieldText(value?: string) {
@@ -41,23 +52,23 @@ function fieldText(value?: string) {
   return text && !/^(unknown|n\/a)$/i.test(text) ? text : undefined;
 }
 
-function companyName(html: string, label: string) {
-  return fieldText(
-    metadataCell(html, label)?.match(
-      /<a\b[^>]*class="gd-company-text-link"[^>]*>([\s\S]*?)<\/a>/i,
-    )?.[1],
-  );
+function cellText($: Page, label: string) {
+  const cell = metadataCell($, label);
+  return fieldText(cell ? (elementLine(cell) ?? "") : undefined);
 }
 
-function parseAttachments(html: string): MetadataAttachment[] {
+function companyName($: Page, label: string) {
+  const link = metadataCell($, label)?.find("a.gd-company-text-link").first();
+  return fieldText(link?.length ? (elementLine(link) ?? "") : undefined);
+}
+
+function parseAttachments($: Page): MetadataAttachment[] {
   const attachments: MetadataAttachment[] = [];
-  for (const [, href, alt, src] of html.matchAll(
-    /<a\s+href="(\/media\/[^"]+)"[^>]*>\s*<img\b[^>]*\balt="([^"]*)"[^>]*\bsrc="([^"]+)"/gi,
-  )) {
-    const proof = siteUrl(href);
-    const image = siteUrl(src);
-    if (!proof || !image || !/^\/media\/system\//i.test(image.pathname))
-      continue;
+  $('a[href^="/media/"] > img[alt][src]').each((_, element) => {
+    const img = $(element);
+    const proof = siteUrl(img.parent().attr("href"));
+    const image = siteUrl(img.attr("src"));
+    if (!proof || !image || !/^\/media\/system\//i.test(image.pathname)) return;
     // The artwork pages use the same filename in the full-size gallery.
     image.pathname = image.pathname.replace(/\/Thumb\/Thumb_/i, "/big/");
     const mediaKind = proof.pathname.split("/")[3];
@@ -78,13 +89,26 @@ function parseAttachments(html: string): MetadataAttachment[] {
     attachments.push({
       type,
       role,
-      title: cleanHtmlText(alt),
+      title: cleanHtmlText(img.attr("alt")),
       url: image.href,
       sourceUrl: proof.href,
       source: GAMESDATABASE_ID,
     });
-  }
+  });
   return attachments;
+}
+
+/** « Titre - <a href="/system-…">Plateforme</a> » du `h1`. */
+function heading($: Page) {
+  const h1 = $("h1")
+    .filter((_, el) => $(el).children('a[href^="/system-"]').length > 0)
+    .first();
+  const system = h1.children('a[href^="/system-"]').last();
+  const platform = elementLine(system);
+  const rest = h1.clone();
+  rest.children('a[href^="/system-"]').last().remove();
+  const title = elementLine(rest)?.replace(/\s+-$/, "").trim();
+  return { title, platform };
 }
 
 export function parseGamePage(
@@ -93,11 +117,8 @@ export function parseGamePage(
   requestedTitle: string,
   requestedPlatform?: string | null,
 ): MetadataResult | null {
-  const heading = html.match(
-    /<h1\b[^>]*>([\s\S]*?)\s+-\s+<a\b[^>]*href="\/system-[^"]+"[^>]*>([\s\S]*?)<\/a>\s*<\/h1>/i,
-  );
-  const title = cleanHtmlText(heading?.[1]);
-  const platform = cleanHtmlText(heading?.[2]);
+  const $ = cheerio.load(html);
+  const { title, platform } = heading($);
   if (
     !title ||
     !platform ||
@@ -106,14 +127,12 @@ export function parseGamePage(
   )
     return null;
 
-  const publisher = companyName(html, "Publisher");
-  const developer = companyName(html, "Developer");
-  const genre = fieldText(metadataCell(html, "Category"));
-  const year = fieldText(metadataCell(html, "Year"));
-  const description = cleanHtmlText(
-    html.match(
-      /<table\b[^>]*class="gd-game-description-table"[^>]*>[\s\S]*?<td\b[^>]*>([\s\S]*?)<\/td>/i,
-    )?.[1],
+  const publisher = companyName($, "Publisher");
+  const developer = companyName($, "Developer");
+  const genre = cellText($, "Category");
+  const year = cellText($, "Year");
+  const description = elementLine(
+    $("table.gd-game-description-table td").first(),
   );
 
   const facts: MetadataFact[] = [];
@@ -134,14 +153,14 @@ export function parseGamePage(
     ["Game Music", "Musique", ".mp3"],
   ]) {
     const resource = siteUrl(
-      metadataCell(html, field)?.match(/href="([^"]+)"/i)?.[1],
+      metadataCell($, field)?.find("[href]").first().attr("href"),
     );
     if (resource?.pathname.toLowerCase().endsWith(extension)) {
       addFact("link", label, label, resource.href);
     }
   }
-  for (const [, src] of html.matchAll(/<source\b[^>]*\bsrc="([^"]+\.mp4)"/gi)) {
-    const video = siteUrl(src);
+  for (const source of $('source[src$=".mp4"]').toArray()) {
+    const video = siteUrl($(source).attr("src"));
     if (!video) continue;
     const label = /\/video_advert_mp4\//i.test(video.pathname)
       ? "Spot TV"
@@ -149,7 +168,7 @@ export function parseGamePage(
     addFact("video", label, label, video.href);
   }
 
-  const attachments = parseAttachments(html);
+  const attachments = parseAttachments($);
   const sourceId = url.pathname.replace(/^\/game\//i, "");
   const metadata = withMetadataPlatformKeys({
     title,

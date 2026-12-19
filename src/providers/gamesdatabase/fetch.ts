@@ -1,8 +1,8 @@
-import { decodeHtmlEntities } from "@/lib/text/html";
+import * as cheerio from "cheerio";
 
 import { isAbortError } from "@/lib/http/abort";
 import { httpGet, httpPost } from "@/lib/http/httpClient";
-import { cleanHtmlText } from "@/providers/shared/jsonLdHtml";
+import { elementLine } from "@/providers/shared/jsonLdHtml";
 
 export const GAMESDATABASE_URL = "https://www.gamesdatabase.org";
 export const GAMESDATABASE_INTERVAL_MS = 1_100;
@@ -12,11 +12,6 @@ const httpOptions = {
   minIntervalMs: GAMESDATABASE_INTERVAL_MS,
   headers: { Accept: "text/html,application/xhtml+xml" },
 } as const;
-
-function attribute(tag: string, name: string): string | undefined {
-  const match = tag.match(new RegExp(`\\s${name}=["']([^"']*)["']`, "i"));
-  return match ? decodeHtmlEntities(match[1]) : undefined;
-}
 
 export function siteUrl(value: string | undefined): URL | undefined {
   if (!value) return undefined;
@@ -37,26 +32,30 @@ export type SearchCandidate = {
 };
 
 export function parseSearchPage(html: string) {
-  const candidates: SearchCandidate[] = [
-    ...html.matchAll(
-      /<td\b[^>]*class="gd-list-col-name"[^>]*>([\s\S]*?)<\/td>(?:(?!<\/tr>)[\s\S])*?<td\b[^>]*class="gd-list-col-system"[^>]*>([\s\S]*?)<\/td>/gi,
-    ),
-  ].flatMap(([, nameCell, platformCell]) => {
-    const title = cleanHtmlText(nameCell);
-    const platform = cleanHtmlText(platformCell);
-    const event = decodeHtmlEntities(nameCell).match(
-      /__doPostBack\('GridView1','(GAME\$\d+)'\)/,
-    )?.[1];
-    return title && platform && event ? [{ title, platform, event }] : [];
-  });
+  const $ = cheerio.load(html);
+  const candidates: SearchCandidate[] = $("td.gd-list-col-name")
+    .toArray()
+    .flatMap((cell) => {
+      const nameCell = $(cell);
+      const platformCell = nameCell.nextAll("td.gd-list-col-system").first();
+      const title = elementLine(nameCell);
+      const platform = elementLine(platformCell);
+      // Le lien de sélection est un postback ASP.NET (`href` ou `onclick`).
+      const event = nameCell
+        .find("[href], [onclick]")
+        .toArray()
+        .map(
+          (el) => `${$(el).attr("href") ?? ""} ${$(el).attr("onclick") ?? ""}`,
+        )
+        .join(" ")
+        .match(/__doPostBack\('GridView1','(GAME\$\d+)'\)/)?.[1];
+      return title && platform && event ? [{ title, platform, event }] : [];
+    });
 
   const form = new URLSearchParams();
-  for (const [tag] of html.matchAll(/<input\b[^>]*>/gi)) {
-    const name = attribute(tag, "name");
-    if (attribute(tag, "type") === "hidden" && name?.startsWith("__")) {
-      form.set(name, attribute(tag, "value") ?? "");
-    }
-  }
+  $('input[type="hidden"][name^="__"]').each((_, input) => {
+    form.set($(input).attr("name")!, $(input).attr("value") ?? "");
+  });
 
   return { candidates, form };
 }

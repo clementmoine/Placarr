@@ -11,7 +11,6 @@ import { z } from "zod";
 
 import { countsAsOwned } from "@/core/collect/itemAbsence";
 import { buildPresenceEvent } from "@/core/collect/itemAbsence";
-import { presentItemFromStorage } from "@/core/collect/present";
 import { parseSealedSkuKey, planSealedOpen } from "@/core/collect/sealedOpen";
 import { withRequestUiLocale } from "@/core/locale/serverPreference";
 import { requireOwner } from "@/lib/auth";
@@ -19,7 +18,6 @@ import { loadSealedProductEntries } from "@/lib/collect/sealedProductsLoad";
 import {
   claimSealedOpening,
   createSealedChildren,
-  itemEventSnapshot,
   loadSealedLifecycleItem,
   loadSealedPrintTitles,
 } from "@/lib/collect/sealedLifecycle";
@@ -27,6 +25,8 @@ import { prisma } from "@/lib/db/prisma";
 import { readJsonBody } from "@/lib/http/requestBody";
 import { allocateUniqueItemSlug } from "@/lib/routing/itemSlug";
 import { randomUUID } from "node:crypto";
+import { presentStoredItem } from "@/lib/collect/presentStoredItem";
+import { presenceEventRow } from "@/lib/collect/presenceEventRow";
 
 const openBody = z.object({
   createShell: z.boolean().nullish(),
@@ -163,15 +163,7 @@ export async function POST(
       });
 
       const openedRow = await tx.itemPresenceEvent.create({
-        data: {
-          itemId: item.id,
-          at: openedEvent.at,
-          fromPresence: openedEvent.fromPresence,
-          toPresence: openedEvent.toPresence,
-          reason: openedEvent.reason,
-          kind: openedEvent.kind,
-          snapshot: itemEventSnapshot(openedEvent.snapshot),
-        },
+        data: presenceEventRow(item.id, openedEvent),
       });
 
       const childIds = await createSealedChildren(tx, {
@@ -229,20 +221,10 @@ export async function POST(
       );
     }
 
-    const refreshed = await prisma.item.findUnique({
-      where: { id: item.id },
-      include: {
-        shelf: true,
-        metadata: {
-          include: { attachments: true, authors: true, publishers: true },
-        },
-      },
-    });
+    const refreshed = await presentStoredItem(item.id, uiLocale);
 
     return NextResponse.json({
-      item: refreshed
-        ? presentItemFromStorage(refreshed, { uiLocale })
-        : { id: item.id },
+      item: refreshed ?? { id: item.id },
       ...result,
       childCount: result.childIds.length,
       remainingSealed: plan.remainingSealed,

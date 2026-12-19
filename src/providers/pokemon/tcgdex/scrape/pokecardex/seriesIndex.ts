@@ -14,7 +14,8 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import { decodeHtmlEntities } from "@/lib/text/html";
+import { load } from "cheerio";
+import { elementLine } from "@/providers/shared/jsonLdHtml";
 
 import { fetchTextWithFlareFallback } from "@/lib/http/scrapeFetch";
 import { pokemonSyncedSourcePath } from "@/providers/pokemon/syncedSources";
@@ -64,40 +65,33 @@ export type PokecardexSeriesIndex = {
   series: PokecardexSeriesIndexEntry[];
 };
 
-function text(raw: string): string {
-  return decodeHtmlEntities(raw.replace(/<[^>]+>/g, " "))
-    .replace(/\s+/g, " ")
-    .trim();
+/** Bloc SEO rendu serveur (`<div class="seo-links">…`). */
+function seoBlock(html: string) {
+  const $ = load(html);
+  return { $, block: $(".seo-links").first() };
 }
 
-/** Bloc SEO rendu serveur (`<div class="seo-links">…`). */
-function seoBlock(html: string): string {
-  const start = html.indexOf('class="seo-links');
-  return start < 0 ? "" : html.slice(start);
-}
+const SERIES_URL = /^https:\/\/www\.pokecardex\.com\/series\/([A-Za-z0-9-]+)$/;
 
 /** Séries de la zone FR : `/series/<CODE>` (les zones JP / CHN ont un préfixe). */
 export function parsePokecardexSeriesList(
   html: string,
 ): PokecardexSeriesListEntry[] {
-  const block = seoBlock(html);
+  const { $, block } = seoBlock(html);
   const out: PokecardexSeriesListEntry[] = [];
   const seen = new Set<string>();
   let group: string | null = null;
-  const re = /<h2>([\s\S]*?)<\/h2>|<a href="([^"]+)">([\s\S]*?)<\/a>/g;
-  for (const match of block.matchAll(re)) {
-    if (match[1] !== undefined) {
-      group = text(match[1]) || null;
+  // Ordre de la page : chaque `<h2>` nomme le groupe des liens qui le suivent.
+  for (const node of block.find("h2, a[href]").toArray()) {
+    if (node.tagName === "h2") {
+      group = elementLine($(node)) || null;
       continue;
     }
-    const url = decodeHtmlEntities(match[2] ?? "");
-    const code =
-      /^https:\/\/www\.pokecardex\.com\/series\/([A-Za-z0-9-]+)$/.exec(
-        url,
-      )?.[1];
+    const url = $(node).attr("href")?.trim() ?? "";
+    const code = SERIES_URL.exec(url)?.[1];
     if (!code || seen.has(code)) continue;
     seen.add(code);
-    out.push({ code, name: text(match[3] ?? ""), group, url });
+    out.push({ code, name: elementLine($(node)) ?? "", group, url });
   }
   return out;
 }
@@ -107,13 +101,13 @@ export function parsePokecardexSeriesList(
  * nom du fichier scan (`sets/<CODE>/FR/<rang>.jpg`).
  */
 export function parsePokecardexSeriesPage(html: string): PokecardexSeriesPage {
-  const block = seoBlock(html);
-  const name = /<h1>([\s\S]*?)<\/h1>/.exec(block)?.[1];
+  const { $, block } = seoBlock(html);
+  const name = elementLine(block.find("h1").first()) || null;
   const cards: CrosswalkSourceCard[] = [];
-  for (const match of block.matchAll(/<a href="([^"]+)">([\s\S]*?)<\/a>/g)) {
-    const url = decodeHtmlEntities(match[1] ?? "");
+  for (const link of block.find("a[href]").toArray()) {
+    const url = $(link).attr("href")?.trim() ?? "";
     if (!/\/carte\/\d+$/.test(url)) continue;
-    const label = text(match[2] ?? "");
+    const label = elementLine($(link)) ?? "";
     const split = /^(\S+)\s+(.+)$/.exec(label);
     if (!split) continue;
     cards.push({
@@ -123,7 +117,7 @@ export function parsePokecardexSeriesPage(html: string): PokecardexSeriesPage {
       url,
     });
   }
-  return { name: name ? text(name) || null : null, cards };
+  return { name, cards };
 }
 
 /**

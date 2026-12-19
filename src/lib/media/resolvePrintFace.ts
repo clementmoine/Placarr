@@ -20,10 +20,15 @@ import {
   providerModuleProviding,
   providerModulesForPack,
 } from "@/providers/shared/packOwner";
+import {
+  LANG_SEGMENT,
+  matchPrintsAssetRestFor,
+  type PrintFaceRole,
+} from "./printsAssetRest";
 // (Naruto-specific resolution is now provided via the `resolvePrintFace` /
 // `matchPrintsAssetRest` hooks on the narutocarddass module — see packOwner.)
 
-export type PrintFaceRole = "face" | "thumb" | "face-b";
+export type { PrintFaceRole } from "./printsAssetRest";
 
 export type PrintFaceHit = {
   filePath: string;
@@ -47,25 +52,6 @@ export function printKeyGameForPack(pack: string): string {
   return (corpus.split("/")[0] || corpus).toLowerCase();
 }
 
-const PRINT_ROLE = /^(face|thumb|face-b)$/;
-const LANG_SEGMENT = /^[a-z]{2}([a-z]{2})?$/i;
-
-function safeSegment(value: string): boolean {
-  return Boolean(value) && !value.includes("..") && !value.includes("/");
-}
-
-function matchShelfStylePrintStem(
-  stem: string,
-  game: string,
-): { printKey: string; lang: string } | null {
-  const m = /^(.+)-([a-z]{2})$/i.exec(stem.trim());
-  if (!m) return null;
-  const head = m[1]!.trim().toLowerCase();
-  const lang = m[2]!.toLowerCase();
-  if (!safeSegment(head) || head.includes(":")) return null;
-  return { printKey: `${game}:${head}`, lang };
-}
-
 /**
  * Preferred: `prints / {set}-{id}-{lang} / role`
  * Legacy: lang/set/card, lang/slug, or encoded printKey shapes.
@@ -81,63 +67,7 @@ export function matchPrintsAssetRest(
   if (hookMod?.matchPrintsAssetRest) {
     return hookMod.matchPrintsAssetRest(rest);
   }
-
-  const game = printKeyGameForPack(pack);
-  if (rest[0] !== "prints") return null;
-
-  if (rest.length === 3) {
-    const stem = decodeURIComponent(rest[1] ?? "").trim();
-    const roleRaw = (rest[2] ?? "").trim().toLowerCase();
-    if (!PRINT_ROLE.test(roleRaw)) return null;
-    const hit = matchShelfStylePrintStem(stem, game);
-    if (!hit) return null;
-    return { ...hit, role: roleRaw as PrintFaceRole };
-  }
-
-  if (rest.length === 5) {
-    const lang = decodeURIComponent(rest[1] ?? "")
-      .trim()
-      .toLowerCase();
-    const set = decodeURIComponent(rest[2] ?? "")
-      .trim()
-      .toLowerCase();
-    const card = decodeURIComponent(rest[3] ?? "")
-      .trim()
-      .toLowerCase();
-    const roleRaw = (rest[4] ?? "").trim().toLowerCase();
-    if (!LANG_SEGMENT.test(lang) || !PRINT_ROLE.test(roleRaw)) return null;
-    if (
-      !safeSegment(set) ||
-      !safeSegment(card) ||
-      set.includes(":") ||
-      card.includes(":")
-    ) {
-      return null;
-    }
-    return {
-      printKey: `${game}:${set}-${card}`,
-      lang,
-      role: roleRaw as PrintFaceRole,
-    };
-  }
-
-  if (rest.length !== 4) return null;
-  const a = decodeURIComponent(rest[1] ?? "").trim();
-  const b = decodeURIComponent(rest[2] ?? "").trim();
-  const roleRaw = (rest[3] ?? "").trim().toLowerCase();
-  if (!a || !b || !PRINT_ROLE.test(roleRaw)) return null;
-  const role = roleRaw as PrintFaceRole;
-
-  if (LANG_SEGMENT.test(a) && !a.includes(":") && safeSegment(b)) {
-    const printKey = b.includes(":") ? b : `${game}:${b}`;
-    return { printKey, lang: a.toLowerCase(), role };
-  }
-
-  const prefix = `${game}:`;
-  if (a.toLowerCase().startsWith(prefix) && LANG_SEGMENT.test(b)) {
-    return { printKey: a, lang: b.toLowerCase(), role };
-  }
-  return null;
+  return matchPrintsAssetRestFor(rest, { game: printKeyGameForPack(pack) });
 }
 
 /**

@@ -26,18 +26,19 @@ import {
   scrapeNarutoColekaStorm3Cards,
 } from "./scrape/coleka";
 import { scrapeNarutoStorm3Cards } from "./scrape/marketplace";
-import { scrapeCardgameclubItFaces } from "./scrape/catalogues";
-import { scrapePrimegameIt } from "./scrape/catalogues";
-import { scrapeGoatEnCcgTitles } from "./scrape/catalogues";
-import { scrapeNarutoCardsCaTitles } from "./scrape/catalogues";
-import { scrapeNarutoCardsNetTitles } from "./scrape/catalogues";
-import { scrapeCollectorsCometTitles } from "./scrape/catalogues";
-import { scrapeNarutoZabuzaPromo } from "./scrape/catalogues";
-import { scrapeNikitaNrtCards } from "./scrape/catalogues";
+import { scrapeCardgameclubItFaces } from "./scrape/cardgameclub";
+import { scrapePrimegameIt } from "./scrape/primegame";
+import { scrapeGoatEnCcgTitles } from "./scrape/goat";
+import { scrapeNarutoCardsCaTitles } from "./scrape/narutocardsCa";
+import { scrapeNarutoCardsNetTitles } from "./scrape/narutocardsNet";
+import { scrapeCollectorsCometTitles } from "./scrape/collectorsComet";
+import { scrapeNarutoZabuzaPromo } from "./scrape/zabuza";
+import { scrapeNikitaNrtCards } from "./scrape/nikitaNrt";
+import { scrapeHinokunian } from "./scrape/hinokunian";
 import { scrapeSurugaCarddassCards } from "./scrape/marketplace";
 import { scrapeNarutoChitoroshopCards } from "./scrape/marketplace";
 import { scrapeUltrajeuxS5Holes } from "./scrape/marketplace";
-import { scrapeVintageNarutoCcgFaces } from "./scrape/catalogues";
+import { scrapeVintageNarutoCcgFaces } from "./scrape/vintage";
 import {
   installCarddasDoubleIllustrationFaces,
   installCarddasJpStagingFaces,
@@ -53,8 +54,7 @@ import {
 } from "./install/faces";
 import { NARUTO_PACK_ID } from "./identity";
 import { harvestGgArchivePrices } from "@/providers/naruto/shared/gg/ggArchiveHarvest";
-import { scrapeNarutoCardGameGgCards } from "./scrape/catalogues";
-import { harvestColekaCarddassPrices } from "./harvest/colekaPrices";
+import { scrapeNarutoCardGameGgCards } from "./scrape/narutocardgameGg";
 import { harvestSurugaCarddassPrices } from "./harvest/surugaPrices";
 import { harvestCarddasVol1Faces } from "./harvest";
 import { probeSurugaVol1Listings } from "./pipeline/suruga";
@@ -89,7 +89,7 @@ import { scrapeFrilNarutoFaces } from "./scrape/marketplace";
 import {
   scrapeNikitaCardlistFacts,
   scrapeNikitaShippudenFaces,
-} from "./scrape/catalogues";
+} from "./scrape/nikita";
 import { installVialudibundaPackshots } from "./install/packshots";
 import { ingestNarutoSealedProducts } from "./sealed";
 import {
@@ -375,16 +375,6 @@ async function runScrape(argv: readonly string[]): Promise<void> {
         );
       }
       try {
-        const colekaPrices = await harvestColekaCarddassPrices();
-        rawLog.info(
-          `── Coleka deals prices — ${colekaPrices.ledger.withPrintKey}/${colekaPrices.ledger.uniqueItems} printKey (cote ${colekaPrices.ledger.withQuotation})`,
-        );
-      } catch (err) {
-        rawLog.warn(
-          `── Coleka deals prices — ${err instanceof Error ? err.message : err}`,
-        );
-      }
-      try {
         const surugaPrices = await harvestSurugaCarddassPrices();
         rawLog.info(
           `── Suruga yen prices — ${surugaPrices.ledger.cardCount} diskId (${surugaPrices.fetched} fiches)`,
@@ -523,6 +513,7 @@ async function runScrape(argv: readonly string[]): Promise<void> {
         );
       }
       await scrapeNikitaCardlistFacts({});
+      await scrapeHinokunian({ limit: shared.limit });
       await scrapeNikitaShippudenFaces({});
       await scrapeFrilNarutoFaces({
         force: shared.force,
@@ -593,6 +584,19 @@ export async function runNarutoPackPipeline(
         const { runDataPackCardIdentifyIndexes } =
           await import("@/providers/shared/cardCatalogue/identifyIndexesStep");
         await runDataPackCardIdentifyIndexes("naruto/carddass");
+        try {
+          const { auditNarutoSurfaces, narutoSurfaceAuditLines } =
+            await import("./pipeline/surfaceAudit");
+          for (const line of narutoSurfaceAuditLines(
+            await auditNarutoSurfaces(),
+          )) {
+            rawLog.info(line);
+          }
+        } catch (err) {
+          rawLog.warn(
+            `── contrôle des surfaces FR — ${err instanceof Error ? err.message : err}`,
+          );
+        }
         break;
       }
       case "products": {

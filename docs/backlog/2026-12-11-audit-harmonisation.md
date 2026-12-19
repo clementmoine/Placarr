@@ -129,21 +129,93 @@ exports,types`, puis retirer ce qu'ESLint signale inutilisé.
   `@graph` et le JSON échappé. Restent à part : achatmoinscher (parcourt
   plusieurs produits pour l'EAN) et les pages tcgcards.
 
+**Fait le 19 décembre** (8 bis, côté sources ; 67f0ab01) :
+
+- **Résolveur de catalogue** : Okkazeo et MyLudo passent par
+  `createRetailerCatalogueResolver` (`core/commerce/retailer`), qu'Esprit
+  Jeu et Play-In utilisaient déjà. Il prend la mise en forme de la source
+  (`map`) et `barcodeSearchConfirms` (MyLudo n'affiche pas de code-barres,
+  sa recherche par code-barres ne rend que ce jeu). Okkazeo cherche aussi
+  par le seul code-barres quand l'objet n'a pas de nom. Philibert garde
+  son parcours (passe code-barres seule, puis titres, image de fond).
+- **PrestaShop, Shopify** : recherche par code-barres construite par la
+  fabrique (`barcodeHitFromSearch`, `scrapeCatalogModuleFactory.ts`) à
+  partir de `searchProduct` ; lien et prix au nom de la boutique par
+  `shopPageFacts` (`productPage.ts`).
+- **Offre neuve d'une fiche** (Esprit Jeu, Philibert, Play-In) :
+  `newPriceOffers` (`productPage.ts`), preuve durable comprise.
+- **Fiche de librairie** (BD Fugue, Furet du Nord, Gibert) :
+  `bookshopMetadata` (`productPage.ts`, 9683176b) met en forme titre
+  français, auteurs, éditeur, couverture, EAN sous l'id de la source et
+  observations. Faits, confiances et rapprochement des prix restent à
+  chaque source. Decitre attend la décision sur son retrait (site fermé).
+- **Faces eBay de Leclerc** (Disney 2025 et 2026) : récolte d'un ledger
+  et pose d'une face en commun (`harvestEbayLedgerFaces`,
+  `installEbayCardFace`, 168a7803), testées sans réseau. Le reste des deux
+  fichiers diffère vraiment (menu de variations en 2025, groupes
+  d'articles en 2026).
+- **Naruto** : type d'image lu dans ses premiers octets
+  (`imageExtFromBytes`, `lib/media/imageBytes.ts`, GIF sur demande) et
+  pose d'une face d'hôte (`writeHostArt`, `cardCatalogue/faceFiles.ts`)
+  au lieu de quatre et deux copies (Data Carddass, Shippuden, Carddass,
+  faces Carddass JP ; 23ba5d16). Noms italiens de Cardgameclub fusionnés
+  par `mergeNarutoLedgerTitles` (option `reconcilePrintSet`, 040708bb).
+  Restent à part : TV Tokyo (clé `promo` frappée telle quelle) et
+  narutocards.net (plusieurs clés par numéro), dont la fusion pourrait
+  déplacer des promos ; et les doublons internes à un même fichier du
+  pack Carddass, pack historique qui garde sa chaîne.
+
 **Reste** :
 
-| Famille                      | Fichiers                                                           | Lignes | Piste                                               |
-| ---------------------------- | ------------------------------------------------------------------ | ------ | --------------------------------------------------- |
-| Librairies                   | bdfugue, decitre, furet, gibert, canalbd (`index`, `fetch`)        | ~150   | une fabrique « librairie » dans `providers/shared/` |
-| Boutiques de jeux de société | philibert, okkazeo, espritjeu, playin                              | ~110   | idem, « boutique de jeux »                          |
-| Plateformes e-commerce       | prestashop ↔ shopify (`resolver`, `fetch`)                         | ~50    | résolveur de boutique commun                        |
-| Liseuses                     | izneo ↔ vivlio                                                     | ~20    | —                                                   |
-| Dragon Ball                  | dbscg ↔ dbsfw (`search`), dbsjcc ↔ dbslamincards (`dbzcollection`) | ~85    | ADR-049 (convergence des packs)                     |
-| Rendu 3D                     | `Cartridge3D` ↔ `Console3D`                                        | ~50    | boucle de rendu commune du moteur (ADR-048)         |
-| Index d'empreintes           | `core/identify/cardEmbeddingIndex` ↔ `productEmbeddingIndex`       | ~50    | un index générique, deux spécialisations            |
-| Pages d'étagères             | `app/shelves/page`, `[shelfId]/page`, `ScannerButton`              | ~50    | composant de barre d'outils partagé                 |
-| API objets                   | `api/items/route` ↔ `api/items/batch/route`                        | ~20    | même validation partagée                            |
+| Famille                      | Fichiers                                                           | Lignes | Piste                                      |
+| ---------------------------- | ------------------------------------------------------------------ | ------ | ------------------------------------------ |
+| Librairies                   | ~~bdfugue, furet, gibert~~ ; decitre (site fermé)                  | —      | fait le 19 décembre (`bookshopMetadata`)   |
+| Boutiques de jeux de société | ~~philibert, okkazeo, espritjeu, playin~~                          | —      | fait le 19 décembre (résolveur commun)     |
+| Plateformes e-commerce       | ~~prestashop ↔ shopify (`resolver`, `fetch`)~~                     | —      | fait le 19 décembre (fabrique)             |
+| Liseuses                     | izneo ↔ vivlio                                                     | ~20    | —                                          |
+| Dragon Ball                  | dbscg ↔ dbsfw (`search`), dbsjcc ↔ dbslamincards (`dbzcollection`) | ~85    | ADR-049 (convergence des packs)            |
+| Rendu 3D                     | ~~`Cartridge3D` ↔ `Console3D`~~                                    | —      | fait le 19 décembre (couche de mouvements) |
+| Index d'empreintes           | ~~`core/identify/cardEmbeddingIndex` ↔ `productEmbeddingIndex`~~   | —      | plus relevé par jscpd le 19 décembre       |
+| Pages d'étagères             | ~~`app/shelves/page`, `[shelfId]/page`, `ScannerButton`~~          | —      | fait le 19 décembre (viseur, recherche)    |
+| API objets                   | ~~`api/items/route` ↔ `api/items/batch/route`, declare ↔ open~~    | —      | fait le 19 décembre (droits, relecture)    |
 
 Le reste (une soixantaine de blocs) est intra-fichier ou sous 20 lignes.
+
+**Fait le 19 décembre, côté app et core** :
+
+- **API objets** : `canWriteOwnedRow` (`lib/auth/collectionOwner.ts`),
+  pendant d'écriture de `canReadOwnedRow`, remplace 20 contrôles
+  « admin ou propriétaire » recopiés dans les routes ;
+  `loadShelfForNewItems` (`lib/collect/shelfForNewItems.ts`) charge
+  l'étagère cible des deux routes de création ; `presentStoredItem`
+  (`lib/collect/presentStoredItem.ts`) relit et présente l'objet dans
+  sept réponses d'écriture (ee47258c, 9151af0e). Le GET des produits
+  scellés d'une étagère garde son contrôle en ligne : c'est une lecture
+  qui refuse les visiteurs (à trancher à part).
+- **Pages d'étagères** : `ScannerViewfinder` (viseur de la caméra, avec
+  ses `@keyframes`, que la page des étagères ne déclarait pas) et
+  `useUrlSearchQuery` (recherche liée à `?q=`) (a5daf553).
+- **Rendu 3D** : `isRotationIdle` et `createIdleSwayClock`
+  (`core/render/physicalMotion.ts`), `useWebglPreviewStage`
+  (`components/webglPreviewStage.ts`) ; `usePhysicalRotation` et ses
+  aides de geste quittent `CaseBox3D` pour
+  `components/physicalRotation.ts` (cce1ed51).
+- **Admin** : `CatalogueBrowseError` et `CatalogueBrowseSkeleton`
+  (navigateurs de cartes et de scellés), `catalogueFaceRow` (ligne de
+  face du parcours complet et de la page SQL) (308a4102). Non vu dans
+  l'app : l'admin demande la session du propriétaire.
+- **Client** : `absenceFormValues` (`core/collect/itemAbsence.ts`),
+  `BulkLifecyclePatch` dérivé du corps de la requête, réponse des prix
+  sur `SerializedPriceObservation` (531f84b7).
+
+Mesure jscpd le 19 décembre au soir : 88 blocs / 1 613 lignes → 60 /
+1 074. Restent au-dessus de 20 lignes : le foil (`foil-deltas` ↔
+`webgl/renderer`, règles foil, hors lot), Dragon Ball (ADR-049) et
+deux paires Naruto, faites ensuite (a71bb404 : lecture des chemins
+`prints/` commune, Naruto par options ; 7e7f0cfa : recherche, jointure
+et comptage du parcours admin) ; les autres paires font moins de
+20 lignes (`Book3D` ↔ `CaseBox3D` 19, `catalogueProducts` ↔
+`sealedProductsLoad` 17, `useInvertedPaintBlob` ↔ `maskBlobStore` 17…).
 
 ## Lot 6 — Hygiène du lint — fait le 13 décembre
 

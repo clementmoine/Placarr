@@ -10,20 +10,21 @@ import { z } from "zod";
 
 import { countsAsOwned } from "@/core/collect/itemAbsence";
 import { buildPresenceEvent } from "@/core/collect/itemAbsence";
-import { presentItemFromStorage } from "@/core/collect/present";
 import { planSealedDeclare } from "@/core/collect/sealedOpen";
 import { withRequestUiLocale } from "@/core/locale/serverPreference";
 import { requireOwner } from "@/lib/auth";
 import {
   claimSealedOpening,
   createSealedChildren,
-  itemEventSnapshot,
   loadSealedLifecycleItem,
   loadSealedPrintTitles,
 } from "@/lib/collect/sealedLifecycle";
 import { prisma } from "@/lib/db/prisma";
 import { readJsonBody } from "@/lib/http/requestBody";
 import { randomUUID } from "node:crypto";
+import { presentStoredItem } from "@/lib/collect/presentStoredItem";
+import { presenceEventRow } from "@/lib/collect/presenceEventRow";
+import { itemEventSnapshot } from "@/lib/collect/presenceEventRow";
 
 const declareBody = z.object({
   prints: z
@@ -117,15 +118,7 @@ export async function POST(
         },
       });
       const declaredRow = await tx.itemPresenceEvent.create({
-        data: {
-          itemId: item.id,
-          at: declaredEvent.at,
-          fromPresence: declaredEvent.fromPresence,
-          toPresence: declaredEvent.toPresence,
-          reason: declaredEvent.reason,
-          kind: declaredEvent.kind,
-          snapshot: itemEventSnapshot(declaredEvent.snapshot),
-        },
+        data: presenceEventRow(item.id, declaredEvent),
       });
 
       if (firstOpening) {
@@ -159,20 +152,10 @@ export async function POST(
       return { childIds, declaredEventId: declaredRow.id, groupId };
     });
 
-    const refreshed = await prisma.item.findUnique({
-      where: { id: item.id },
-      include: {
-        shelf: true,
-        metadata: {
-          include: { attachments: true, authors: true, publishers: true },
-        },
-      },
-    });
+    const refreshed = await presentStoredItem(item.id, uiLocale);
 
     return NextResponse.json({
-      item: refreshed
-        ? presentItemFromStorage(refreshed, { uiLocale })
-        : { id: item.id },
+      item: refreshed ?? { id: item.id },
       ...result,
       childCount: result.childIds.length,
     });

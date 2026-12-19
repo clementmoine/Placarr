@@ -45,6 +45,25 @@ describe("DVDfr parsers", () => {
     expect(parseDvdfrBarcodeSearch(html, barcode)?.barcode).toBe(barcode);
   });
 
+  it("lit une « autre édition » avec son propre format et le titre du film", () => {
+    // 3344428023133 n'est qu'une ligne du carrousel des autres éditions : sa
+    // ligne porte un prix, pas un titre, et `.item_format` décrit l'édition
+    // principale (Blu-ray), pas celle-ci (DVD).
+    const html = fixture("title-search-anastasia.html");
+    expect(html).toContain('otherEdition-line" href="/dvd/3344428023133-');
+    expect(parseDvdfrBarcodeSearch(html, "3344428023133")).toMatchObject({
+      title: "Anastasia (1997)",
+      barcode: "3344428023133",
+      productUrl:
+        "https://www.dvdfr.com/dvd/3344428023133-anastasia-don-bluth-gary-goldman-i/",
+      mediaFormat: "DVD",
+    });
+    expect(parseDvdfrBarcodeSearch(html, "3344428044558")).toMatchObject({
+      title: "Anastasia (1997)",
+      mediaFormat: "Blu-ray",
+    });
+  });
+
   it("maps structured product details only when gtin13 confirms the barcode", () => {
     expect(parseDvdfrProductPage(fixture("product.html"), barcode)).toEqual({
       title: "Shin Godzilla",

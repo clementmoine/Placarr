@@ -16,7 +16,7 @@ import type { MetadataAdapterContext } from "@/types/providerModule";
 import { searchShopifyHits, searchShopifyProduct } from "./fetch";
 import type { ShopifyProduct, ShopifyRetailerConfig } from "./types";
 import { logHttpFailure } from "@/lib/http/failureLog";
-import { euroFactText } from "@/lib/money/formatEuros";
+import { shopPageFacts } from "@/providers/shared/productPage";
 
 // Shopify storefronts here are French shops; tag their cover/gallery so the
 // display scorer ranks region the same way the other FR retailers do.
@@ -26,27 +26,16 @@ function buildShopifyFacts(
   product: ShopifyProduct,
   label: string,
 ): MetadataFact[] {
-  const facts: MetadataFact[] = [
+  const facts = shopPageFacts(
+    product.source,
+    label,
+    product.productUrl,
+    product.priceCents,
     {
-      kind: "external-link",
-      label,
-      value: "Voir la fiche",
-      url: product.productUrl,
-      source: product.source,
-      confidence: 0.68,
-      priority: 38,
+      link: { confidence: 0.68, priority: 38 },
+      price: { confidence: 0.66, priority: 52 },
     },
-  ];
-  if (product.priceCents != null && Number.isFinite(product.priceCents)) {
-    facts.push({
-      kind: "price",
-      label: `Prix ${label}`,
-      value: euroFactText(product.priceCents),
-      source: product.source,
-      confidence: 0.66,
-      priority: 52,
-    });
-  }
+  );
   return facts;
 }
 

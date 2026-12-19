@@ -7,15 +7,15 @@ import { resolveRetailerProduct } from "@/core/commerce/retailer/productLookup";
 import {
   absoluteUrlFromBase,
   cleanHtmlText,
+  elementLine,
   firstSchemaStringValue,
   type JsonLdSchema,
-  parseJsonLdBlocks,
-  schemaTypes,
+  schemaOfType,
 } from "@/providers/shared/jsonLdHtml";
+import { type CheerioAPI, load } from "cheerio";
 
 import { bdFugueSearchEvidence } from "./durableEvidence";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
-import { escapeRegExp } from "@/lib/text/regex";
 import { browserHeaders } from "@/lib/http/userAgents";
 import { createLog } from "@/lib/log";
 import { fetchHtmlDocument } from "@/lib/http/htmlPage";
@@ -62,19 +62,65 @@ export function bdfugueSearchUrl(query: string): string {
   return `${BDFUGUE_BASE_URL}/catalogsearch/result/?${params.toString()}`;
 }
 
-/** Magento detail row: `Référence :</div><div class="… product-attribute-value …">978…`. */
+/** Ligne de détail Magento : `.product-attribute-value` précédé de son libellé (« Pages : »). */
 export function bdfugueAttributeValue(
-  html: string,
+  html: string | CheerioAPI,
   label: string,
 ): string | undefined {
-  const escaped = escapeRegExp(label);
-  const match = html.match(
-    new RegExp(
-      `${escaped}\\s*:?\\s*</div>\\s*<div[^>]*product-attribute-value[^>]*>\\s*([^<]+)`,
-      "i",
-    ),
-  );
-  return cleanHtmlText(match?.[1]);
+  const $ = typeof html === "string" ? load(html) : html;
+  const cell = attributeCell($, label);
+  return cell.length ? elementLine(cell) : undefined;
+}
+
+function attributeCell($: CheerioAPI, label: string) {
+  const wanted = attributeLabelKey(label);
+  return $(".product-attribute-value")
+    .filter((_, el) => attributeLabelKey($(el).prev().text()) === wanted)
+    .first();
+}
+
+/**
+ * Genres : la cellule « Genre(s) » mêle les rayons (`/bd/bd-polar`, `/manga/shonen-manga`)
+ * aux sélections éditoriales (`/selections/…`) et saisonnières (`/noel/…/…`) ; seuls les
+ * rayons sont des genres.
+ */
+function genreValue($: CheerioAPI): string | undefined {
+  const cell = attributeCell($, "Genre(s)");
+  if (!cell.length) return undefined;
+  const links = cell.find("a[href]");
+  if (!links.length) return elementLine(cell);
+  const genres = links
+    .toArray()
+    .filter((el) => isShelfGenreUrl($(el).attr("href")))
+    .map((el) => elementLine($(el)))
+    .filter((name): name is string => Boolean(name));
+  return genres.length ? [...new Set(genres)].join(", ") : undefined;
+}
+
+function isShelfGenreUrl(href?: string): boolean {
+  const url = absoluteUrlFromBase(BDFUGUE_BASE_URL, href);
+  if (!url?.startsWith(`${BDFUGUE_BASE_URL}/`)) return false;
+  const segments = new URL(url).pathname.split("/").filter(Boolean);
+  return segments.length === 2 && segments[0] !== "selections";
+}
+
+function attributeLabelKey(text: string): string {
+  return text
+    .replace(/\s*:\s*$/, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+}
+
+function firstAttributeValue(
+  $: CheerioAPI,
+  labels: readonly string[],
+): string | undefined {
+  for (const label of labels) {
+    const value = bdfugueAttributeValue($, label);
+    if (value) return value;
+  }
+  return undefined;
 }
 
 export function parseBdFugueCredits(raw?: string | null): BdFugueCredit[] {
@@ -112,13 +158,8 @@ function barcodeFromCoverUrl(url?: string | null): string | undefined {
   return normalizeProductBarcode(match?.[1]) || undefined;
 }
 
-function productSchema(html: string): JsonLdSchema | undefined {
-  return parseJsonLdBlocks(html).find((schema) => {
-    const types = schemaTypes(schema?.["@type"]).map((type) =>
-      type.toLowerCase().replace(/^https?:\/\/schema\.org\/?/i, ""),
-    );
-    return types.includes("product");
-  });
+function productSchema(html: string | CheerioAPI): JsonLdSchema | undefined {
+  return schemaOfType(html, ["Product"]);
 }
 
 function isProductPage(html: string, finalUrl: string): boolean {
@@ -126,33 +167,51 @@ function isProductPage(html: string, finalUrl: string): boolean {
   return !/catalogsearch\/result/i.test(finalUrl);
 }
 
-function pageDescription(html: string): string | undefined {
-  const match = html.match(
-    /<(?:div|p)[^>]*(?:class|itemprop)=["'][^"']*(?:description|product\.attribute\.description)[^"']*["'][^>]*>([\s\S]*?)<\/(?:div|p)>/i,
+function isSeoBoilerplate(text: string): boolean {
+  return /1ère Librairie|envois rapides/i.test(text);
+}
+
+function pageDescription($: CheerioAPI): string | undefined {
+  const text = elementLine(
+    $('[itemprop="description"], .description, .product.attribute.description')
+      .filter((_, el) => el.tagName === "div" || el.tagName === "p")
+      .first(),
   );
-  const text = cleanHtmlText(match?.[1]);
   if (!text || text.length < 40) return undefined;
   // Magento SEO boilerplate often embeds stars / « 1ère Librairie ».
-  if (/1ère Librairie|envois rapides/i.test(text) && text.length < 180) {
-    return undefined;
-  }
+  if (isSeoBoilerplate(text) && text.length < 180) return undefined;
   return text;
 }
 
-export function parseBdFugueSearchHits(html: string): BdFugueSearchHit[] {
+const PRODUCT_IMAGE =
+  'img[src^="https://www.bdfugue.com/media/catalog/product/"]';
+
+/** Tuile de résultat : le lien du `h3` et la jaquette de son plus proche conteneur. */
+export function parseBdFugueSearchHits(
+  html: string | CheerioAPI,
+): BdFugueSearchHit[] {
+  const $ = typeof html === "string" ? load(html) : html;
   const hits: BdFugueSearchHit[] = [];
   const seen = new Set<string>();
 
-  for (const match of html.matchAll(
-    /src=["'](https:\/\/www\.bdfugue\.com\/media\/catalog\/product\/[^"']+)["'][\s\S]{0,1200}?href=["'](https:\/\/www\.bdfugue\.com\/[^"'?#]+)["'][^>]*>\s*([^<]+)/gi,
-  )) {
-    const coverUrl = match[1];
-    const productUrl = absoluteUrlFromBase(BDFUGUE_BASE_URL, match[2]);
-    const title = cleanHtmlText(match[3]);
-    if (!productUrl || !title || seen.has(productUrl)) continue;
+  $("h3 a[href]").each((_, el) => {
+    const link = $(el);
+    const productUrl = absoluteUrlFromBase(
+      BDFUGUE_BASE_URL,
+      link.attr("href")?.replace(/[?#].*$/, ""),
+    );
+    const title = elementLine(link);
+    if (!productUrl || !title || seen.has(productUrl)) return;
+    if (!productUrl.startsWith(`${BDFUGUE_BASE_URL}/`)) return;
     if (/catalogsearch|customer|checkout|wishlist|media\//i.test(productUrl)) {
-      continue;
+      return;
     }
+    const tile = link
+      .parents()
+      .filter((_, parent) => $(parent).find(PRODUCT_IMAGE).length > 0)
+      .first();
+    const coverUrl = tile.find(PRODUCT_IMAGE).first().attr("src");
+    if (!coverUrl) return;
     seen.add(productUrl);
     hits.push({
       title,
@@ -160,65 +219,59 @@ export function parseBdFugueSearchHits(html: string): BdFugueSearchHit[] {
       barcode: barcodeFromCoverUrl(coverUrl),
       coverUrl,
     });
-  }
+  });
 
   return hits;
 }
-
 export function parseBdFugueProductPage(
   html: string,
   sourceUrl: string,
 ): BdFugueProduct | null {
-  const schema = productSchema(html);
+  const $ = load(html);
+  const schema = productSchema($);
   const productUrl =
     absoluteUrlFromBase(BDFUGUE_BASE_URL, sourceUrl) || sourceUrl;
 
   const title =
     firstSchemaStringValue(schema?.name) ||
-    cleanHtmlText(html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1]) ||
+    elementLine($("h1").first()) ||
     cleanHtmlText(
-      html
-        .match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]
-        ?.replace(/\s*[|\-–—]\s*BDfugue.*$/i, ""),
+      $("title")
+        .first()
+        .text()
+        .replace(/\s*[|\-–—]\s*BDfugue.*$/i, ""),
     );
   if (!title) return null;
 
   const coverUrl = absoluteUrlFromBase(
     BDFUGUE_BASE_URL,
     firstSchemaStringValue(schema?.image) ||
-      html.match(
-        /https:\/\/www\.bdfugue\.com\/media\/catalog\/product\/[^"'>\s]+/i,
-      )?.[0],
+      $(PRODUCT_IMAGE).first().attr("src"),
   );
 
   const barcode =
     normalizeProductBarcode(firstSchemaStringValue(schema?.gtin13)) ||
     normalizeProductBarcode(firstSchemaStringValue(schema?.sku)) ||
     normalizeProductBarcode(firstSchemaStringValue(schema?.productID)) ||
-    normalizeProductBarcode(bdfugueAttributeValue(html, "Référence")) ||
+    normalizeProductBarcode(bdfugueAttributeValue($, "Référence")) ||
     barcodeFromCoverUrl(coverUrl);
 
   const authors = parseBdFugueCredits(
-    bdfugueAttributeValue(html, "Auteur(s)") ||
-      bdfugueAttributeValue(html, "Auteurs"),
+    firstAttributeValue($, ["Auteur(s)", "Auteurs"]),
   );
 
-  const publisher =
-    bdfugueAttributeValue(html, "Éditeur") ||
-    bdfugueAttributeValue(html, "Editeur");
-
-  const seriesName = bdfugueAttributeValue(html, "Série");
-  const issueNumber = bdfugueAttributeValue(html, "Tome");
-  const genre = bdfugueAttributeValue(html, "Genre(s)");
-  const binding = bdfugueAttributeValue(html, "Reliure");
-  const pageCountRaw = bdfugueAttributeValue(html, "Nombre de pages");
+  const publisher = firstAttributeValue($, ["Éditeur", "Editeur"]);
+  const seriesName = bdfugueAttributeValue($, "Série");
+  const issueNumber = bdfugueAttributeValue($, "Tome");
+  const genre = genreValue($);
+  const binding = bdfugueAttributeValue($, "Reliure");
+  const pageCountRaw = firstAttributeValue($, ["Pages", "Nombre de pages"]);
   const pageCount = pageCountRaw
     ? Number.parseInt(pageCountRaw.replace(/\D+/g, ""), 10)
     : undefined;
 
   const releaseDate = parseBdFugueFrenchDate(
-    bdfugueAttributeValue(html, "date de parution") ||
-      bdfugueAttributeValue(html, "Date de parution"),
+    firstAttributeValue($, ["Parution", "Date de parution"]),
   );
 
   const offer =
@@ -248,10 +301,10 @@ export function parseBdFugueProductPage(
   const ratingCount = Number.parseInt(String(aggregate?.reviewCount ?? ""), 10);
 
   const description =
-    pageDescription(html) ||
+    pageDescription($) ||
     (() => {
       const raw = firstSchemaStringValue(schema?.description);
-      if (!raw || /1ère Librairie|envois rapides/i.test(raw)) return undefined;
+      if (!raw || isSeoBoilerplate(raw)) return undefined;
       return raw;
     })();
 

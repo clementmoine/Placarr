@@ -12,65 +12,24 @@ import {
 import tcdbEnCcg from "../curated/sources/tcdb-en-ccg.json";
 import { narutoDiskCardId } from "../identity";
 import type { NarutoPrintRow, NarutoTitleRow } from "../indexStore";
-import { goatEnCcgSetsToScrape } from "../scrape/catalogues";
+import { goatEnCcgSetsToScrape } from "../scrape/goat";
 import { pickTitleForNumber, titlesForPrints } from "../sources/titles";
 import {
-  goatLastPage,
-  parseGoatCataloguePage,
-  parseGoatProductName,
-  mergeGoatEnCcgCardsIntoIndex,
-  parseGoatEnCcgListing,
-  decodeHinokunianHtml,
-  hinokunianPageUrl,
-  parseHinokunianAlts,
-  parseHinokunianPage,
-  parseHinokunianTable,
-  toHalfWidth,
-  cardgameclubItCuratedCards,
-  mergeCardgameclubItCardsIntoIndex,
-  parseCardgameclubItListing,
-  parseCardgameclubItListingFaces,
-  parseCardgameclubItTitle,
-  parsePrimegameExpansions,
-  parsePrimegameSinglesAjax,
-  parsePrimegameSinglesResultCount,
-  primegameExpansionSetCode,
-  parseNikitaCardlist,
-  nikitaNrtFaceUrl,
-  nikitaNrtFileToDiskId,
-  nikitaNrtVolumeSetCode,
-  parseNikitaNrtImgList,
-  mergeNarutoCardsCaIntoIndex,
-  narutoCardsCaHintBelongsOnDisk,
-  narutoCardsCaMayMintPrint,
-  narutoCardsCaSetsToScrape,
-  parseNarutoCardsCaLabel,
-  parseNarutoCardsCaSetHtml,
-  mergeNarutoCardsNetIntoIndex,
-  parseNarutoCardsNetCardUrl,
-  parseNarutoCardsNetSitemap,
-  printedRefFromNarutoCardsNetSuffix,
-  slugToNarutoCardsNetName,
   assignVintageNarutoDiskIds,
   normalizeVintageNarutoName,
   parseVintageNarutoCcgBundle,
-  vintageNarutoCcgFaceUrl,
-  cleanCollectorsCometProductName,
-  collectorsCometEditionSetCode,
-  mergeCollectorsCometIntoIndex,
-  parseCollectorsCometProduct,
-  fansetEnTitleCards,
-  mergeFansetEnTitlesIntoIndex,
-  htmlToChecklistText,
-  mangaNewsDeckImageUrl,
-  normalizeCardNumber,
-  parseMangaNewsChecklistText,
-  uniqueNumbers,
+  vintageNarutoOldCardId,
+  withCcgtraderFaces,
+} from "./vintage";
+import { fansetEnTitleCards, mergeFansetEnTitlesIntoIndex } from "./fanset";
+import {
   parseTcdbNarutoRef,
   parseTcdbSidFromUrl,
   tcdbAcronymToSeries,
   tcdbNarutoSidIngestPolicy,
   tcdbNarutoSidKind,
+} from "./tcdb";
+import {
   driveFaceAppearanceSet,
   driveFaceDiskId,
   driveFolderSetCode,
@@ -81,7 +40,71 @@ import {
   parseDriveEmbeddedFolderHtml,
   parseDriveNarutoFaceFilename,
   pickDriveFaceWinner,
-} from "./catalogues";
+} from "./drive";
+import {
+  htmlToChecklistText,
+  mangaNewsDeckImageUrl,
+  normalizeCardNumber,
+  parseMangaNewsChecklistText,
+  uniqueNumbers,
+} from "./mangaNews";
+import {
+  cleanCollectorsCometProductName,
+  collectorsCometEditionSetCode,
+  mergeCollectorsCometIntoIndex,
+  parseCollectorsCometProduct,
+} from "./collectorsComet";
+import {
+  mergeNarutoCardsNetIntoIndex,
+  parseNarutoCardsNetCardUrl,
+  parseNarutoCardsNetSitemap,
+  printedRefFromNarutoCardsNetSuffix,
+  slugToNarutoCardsNetName,
+} from "./narutocardsNet";
+import {
+  mergeNarutoCardsCaIntoIndex,
+  narutoCardsCaHintBelongsOnDisk,
+  narutoCardsCaMayMintPrint,
+  narutoCardsCaSetsToScrape,
+  parseNarutoCardsCaLabel,
+  parseNarutoCardsCaSetHtml,
+} from "./narutocardsCa";
+import {
+  nikitaNrtFaceUrl,
+  nikitaNrtFileToDiskId,
+  nikitaNrtVolumeSetCode,
+  parseNikitaNrtImgList,
+} from "./nikitaNrt";
+import { parseNikitaCardlist } from "./nikita";
+import {
+  parsePrimegameExpansions,
+  parsePrimegameSinglesAjax,
+  parsePrimegameSinglesResultCount,
+  primegameExpansionSetCode,
+} from "./primegame";
+import {
+  cardgameclubItCuratedCards,
+  mergeCardgameclubItCardsIntoIndex,
+  parseCardgameclubItListing,
+  parseCardgameclubItListingFaces,
+  parseCardgameclubItTitle,
+} from "./cardgameclub";
+import {
+  decodeHinokunianHtml,
+  hinokunianPageUrl,
+  parseHinokunianAlts,
+  parseHinokunianPage,
+  parseHinokunianTable,
+  toHalfWidth,
+} from "./hinokunian";
+import {
+  parseGoatCataloguePage,
+  parseGoatProductName,
+  mergeGoatEnCcgCardsIntoIndex,
+  parseGoatEnCcgListing,
+  rememberGoatEnCcgCard,
+  type GoatEnCcgCard,
+} from "./goat";
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
 
 const vintage = readNarutoCarddassSyncedSource("vintage-naruto-ccg.json");
@@ -158,14 +181,6 @@ const ledger = readNarutoCarddassSyncedSource("nikita-nrt.json");
       expect(rows[1]?.name).toBe("Rock Lee & Guy");
     });
   });
-
-  describe("goatLastPage", () => {
-    it("takes the highest page the pager exposes", () => {
-      const html = `<a href="/catalog/x/3877?page=2">2</a><a href="/catalog/x/3877?page=5">5</a>`;
-      expect(goatLastPage(html, 3877)).toBe(5);
-      expect(goatLastPage("<a>no pager</a>", 3877)).toBe(1);
-    });
-  });
 }
 
 // —— parseGoatEnCcg ——
@@ -206,6 +221,94 @@ const ledger = readNarutoCarddassSyncedSource("nikita-nrt.json");
             "https://crystalcommerce-assets.nyc3.cdn.digitaloceanspaces.com/photos/202638/144519.jpg",
         },
       ]);
+    });
+  });
+
+  describe("parseGoatEnCcgListing — page du 2026-12-19", () => {
+    const product = (title: string, image: string, inStock: boolean) => `
+      <li class="product" itemscope itemtype="http://schema.org/Product" data-catalog-id="203636">
+        <div class="image">
+          <a href="/catalog/naruto_ccg_singles-lineage_of_legends/x/1" itemprop="url" title="${title}">
+            <img loading="lazy" src="${image}" alt="${title}" itemprop="image">
+          </a>
+        </div>
+        <div class="meta">
+          <a href="/catalog/naruto_ccg_singles-lineage_of_legends/x/1" itemprop="url">
+            <h4 class="name small-12 medium-4" itemprop="name" title="${title}">${title}</h4>
+          </a>
+          ${
+            inStock
+              ? `<form class="add-to-cart-form" data-name="${title}" data-variant="NM/LP"></form>`
+              : `<div class="variant-row no-stock">Out of stock</div>`
+          }
+        </div>
+      </li>`;
+
+    it("lit l'édition et la finition d'un produit en rupture (sans formulaire)", () => {
+      const html = `<ul class="products">
+        ${product(
+          "Kakashi Hatake - N-123 - Rare - 1st Edition",
+          "https://crystalcommerce-assets.cdn.crystalcommerce.com/photos/1/medium/a.jpg",
+          true,
+        )}
+        ${product(
+          "Kakashi Hatake - N-123 - Rare - Unlimited Edition - Diamond Foil",
+          "https://crystalcommerce-assets.cdn.crystalcommerce.com/photos/2/medium/b.jpg",
+          false,
+        )}
+      </ul>`;
+      expect(parseGoatEnCcgListing(html, "s10")).toEqual([
+        {
+          number: "n123",
+          cardType: "n",
+          name: "Kakashi Hatake",
+          setCode: "s10",
+          faceUrl:
+            "https://crystalcommerce-assets.cdn.crystalcommerce.com/photos/1/a.jpg",
+          rarity: "Rare",
+          variants: [
+            { edition: "1st Edition", finish: null },
+            { edition: "Unlimited Edition", finish: "Diamond Foil" },
+          ],
+        },
+      ]);
+    });
+  });
+
+  describe("rememberGoatEnCcgCard", () => {
+    it("ajoute rareté, face et variantes d'une carte vue sur une autre page", () => {
+      const byNumber = new Map<string, GoatEnCcgCard>();
+      rememberGoatEnCcgCard(byNumber, {
+        number: "n123",
+        cardType: "n",
+        name: "Kakashi Hatake",
+        setCode: "s10",
+        variants: [{ edition: "1st Edition", finish: null }],
+      });
+      rememberGoatEnCcgCard(byNumber, {
+        number: "n123",
+        cardType: "n",
+        name: "Kakashi Hatake",
+        setCode: "s10",
+        faceUrl: "https://example.test/a.jpg",
+        rarity: "Rare",
+        variants: [
+          { edition: "1st Edition", finish: null },
+          { edition: "Unlimited Edition", finish: "Diamond Foil" },
+        ],
+      });
+      expect(byNumber.get("n123")).toEqual({
+        number: "n123",
+        cardType: "n",
+        name: "Kakashi Hatake",
+        setCode: "s10",
+        faceUrl: "https://example.test/a.jpg",
+        rarity: "Rare",
+        variants: [
+          { edition: "1st Edition", finish: null },
+          { edition: "Unlimited Edition", finish: "Diamond Foil" },
+        ],
+      });
     });
   });
 
@@ -836,6 +939,17 @@ const ledger = readNarutoCarddassSyncedSource("nikita-nrt.json");
       expect(rows).toHaveLength(4);
       expect(rows.every((row) => row.number !== null)).toBe(true);
     });
+
+    it("décode les entités du nom, des règles et de la citation", () => {
+      const [row] = parseNikitaCardlist(`<table>
+        <tr><td><img src='/img/card/nrt/J-009.jpg' /></td><td><span style='font-weight:bold;font-size:120%;'>術-9　<a href='?name=x'>手裏剣&amp;クナイ</a></span><br /><a href='?ctype=術'>術</a>　<a href='?exp=巻ノ壱'>巻ノ壱</a><br />シンボル：<a href='?color=雷'>雷</a>　コスト：1<br />【効果】目標は&quot;+1/±0&quot;を得る。<span style='font-style:italic;'><br />「行くぞ&amp;」</span></td></tr>
+      </table>`);
+      expect(row).toMatchObject({
+        name: "手裏剣&クナイ",
+        effect: '目標は"+1/±0"を得る。',
+        quote: "行くぞ&",
+      });
+    });
   });
 }
 
@@ -1219,9 +1333,10 @@ const ledger = readNarutoCarddassSyncedSource("nikita-nrt.json");
         "s1:Naruto Uzumaki - Super Rare",
         "s6:Kunai",
       ]);
-      expect(cards[0]?.faceUrl).toBe(
-        "https://api.ccgtrader.co.uk/_/assets/7le1t5u9evswcck4",
-      );
+      // L'hôte d'assets cité par le bundle est mort : pas de face tant que
+      // la carte n'est pas reliée à son image api2.
+      expect(cards[0]?.faceUrl).toBeNull();
+      expect(cards[0]?.vintageId).toBe("ccg-278401");
     });
 
     it("maps s6 Kunai to J-US, not s1 J-001", () => {
@@ -1243,13 +1358,39 @@ const ledger = readNarutoCarddassSyncedSource("nikita-nrt.json");
     });
   });
 
-  describe("vintageNarutoCcgFaceUrl", () => {
-    it("strips the broken card-large transform key", () => {
-      expect(
-        vintageNarutoCcgFaceUrl(
-          "https://api.ccgtrader.co.uk/_/assets/7le1t5u9evswcck4?key=card-large",
+  describe("vintageNarutoOldCardId", () => {
+    it("reads the legacy CCG Trader card id behind ccg-NNNNNN", () => {
+      expect(vintageNarutoOldCardId("ccg-278401")).toBe(278401);
+      expect(vintageNarutoOldCardId("ccg-the-path-to-hokage")).toBeNull();
+    });
+  });
+
+  describe("withCcgtraderFaces", () => {
+    it("takes each face from the api2 image of the same legacy card", () => {
+      const cards = parseVintageNarutoCcgBundle(FIXTURE);
+      const faced = withCcgtraderFaces(
+        cards,
+        new Map([
+          [278401, "https://api2.ccgtrader.co.uk/assets/uuid-kunai"],
+          [900001, "https://api2.ccgtrader.co.uk/assets/uuid-kunai-us"],
+        ]),
+      );
+      expect(faced.map((c) => c.faceUrl)).toEqual([
+        "https://api2.ccgtrader.co.uk/assets/uuid-kunai",
+        null,
+        "https://api2.ccgtrader.co.uk/assets/uuid-kunai-us",
+      ]);
+      expect(faced[0]?.assetId).toBe("uuid-kunai");
+    });
+
+    it("also reads a bundle that already cites api2 assets", () => {
+      const cards = parseVintageNarutoCcgBundle(
+        FIXTURE.replaceAll(
+          "https://api.ccgtrader.co.uk/_/assets/",
+          "https://api2.ccgtrader.co.uk/assets/",
         ),
-      ).toBe("https://api.ccgtrader.co.uk/_/assets/7le1t5u9evswcck4");
+      );
+      expect(cards).toHaveLength(3);
     });
   });
 

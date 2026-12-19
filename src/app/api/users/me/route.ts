@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth/config";
 import { prisma } from "@/lib/db/prisma";
 import { createLog } from "@/lib/log";
+import { internalServerError } from "@/lib/http/routeError";
 
 const apiUsersLog = createLog("API Users");
 
@@ -32,10 +33,9 @@ export async function GET() {
 
     return NextResponse.json(user);
   } catch (error) {
-    apiUsersLog.error("Error fetching user:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch user" },
-      { status: 500 },
-    );
+    return internalServerError(apiUsersLog, error, {
+      context: "Error fetching user:",
+      message: "Failed to fetch user",
+    });
   }
 }

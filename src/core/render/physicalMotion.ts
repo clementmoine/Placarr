@@ -58,6 +58,55 @@ export function idleSway(t: number): {
   };
 }
 
+/**
+ * L'objet est-il au repos ? Personne ne le tient, et la dernière manipulation
+ * date de plus de {@link IDLE_RESUME_MS}. Lu par tous les objets 3D à chaque
+ * image (refs de `usePhysicalRotation`).
+ */
+export function isRotationIdle(
+  rotation: {
+    dragPointerId: { current: number | null };
+    lastInteractAt: { current: number };
+  },
+  now: number,
+): boolean {
+  return (
+    rotation.dragPointerId.current === null &&
+    now - rotation.lastInteractAt.current > IDLE_RESUME_MS
+  );
+}
+
+/** Pas de temps maximal par image : un onglet masqué ne fait pas sauter l'objet. */
+const MAX_FRAME_S = 0.064;
+
+/**
+ * Horloge du balancement d'un aperçu rendu en WebGL (cartouche, console) :
+ * son propre temps, arrêté en pause et en mouvement réduit, borné par image.
+ * En vue agrandie (`viewer`), l'amplitude part de zéro et suit le repos ;
+ * en aperçu elle vaut 1. Rend le décalage déjà multiplié par l'amplitude.
+ */
+export function createIdleSwayClock(viewer: boolean, start: number) {
+  let previewTime = 0;
+  let amplitude = viewer ? 0 : 1;
+  let lastFrame = start;
+  return (
+    now: number,
+    state: { idle: boolean; paused: boolean; reducedMotion: boolean },
+  ): { yaw: number; pitch: number; lift: number } => {
+    if (viewer) amplitude = swayAmplitudeStep(amplitude, state.idle);
+    if (!state.paused && !state.reducedMotion) {
+      previewTime += Math.min((now - lastFrame) / 1000, MAX_FRAME_S);
+    }
+    lastFrame = now;
+    const sway = idleSway(state.reducedMotion ? 0 : previewTime);
+    return {
+      yaw: sway.yaw * amplitude,
+      pitch: sway.pitch * amplitude,
+      lift: sway.lift * amplitude,
+    };
+  };
+}
+
 /** Le dos fait-il face au spectateur ? */
 export function showsBack(yaw: number): boolean {
   return Math.cos((yaw * Math.PI) / 180) < -1e-9;

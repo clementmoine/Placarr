@@ -16,7 +16,7 @@ import { packCardsDir } from "@/lib/packPaths";
 
 import { isNarutoLangDir } from "../disk";
 import { NARUTO_PACK_ID, narutoDiskCardId } from "../identity";
-import { isNarutoFansetCollector } from "../parse/catalogues";
+import { isNarutoFansetCollector } from "../parse/fanset";
 
 const FANSET_SET = "fanset";
 

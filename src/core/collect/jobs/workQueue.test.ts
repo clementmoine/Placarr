@@ -251,6 +251,8 @@ describe("workQueue", () => {
       BACKGROUND_WORK_KIND.catalogueExtract,
       BACKGROUND_WORK_KIND.apkStoreFetch,
       BACKGROUND_WORK_KIND.catalogProviderSync,
+      BACKGROUND_WORK_KIND.titleIdfRebuild,
+      BACKGROUND_WORK_KIND.providerItemAudit,
     ]);
     expect(resolveWorkerKinds("catalog")).toEqual([
       BACKGROUND_WORK_KIND.catalogProviderSync,

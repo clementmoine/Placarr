@@ -35,7 +35,7 @@ export async function syncItemFieldsAfterMetadataStore(input: {
   metadata: MetadataResult;
   type: Type;
   name: string;
-  croppedImageUrl: string | null;
+  localCoverUrl: string | null;
   heroImageUrl: string | null;
   previousLocalCover: string | null;
   finalStorableAttachments: MetadataAttachment[];
@@ -48,7 +48,7 @@ export async function syncItemFieldsAfterMetadataStore(input: {
     metadata,
     type,
     name,
-    croppedImageUrl,
+    localCoverUrl,
     heroImageUrl,
     previousLocalCover,
     finalStorableAttachments,
@@ -56,7 +56,7 @@ export async function syncItemFieldsAfterMetadataStore(input: {
     imageMetricsByUrl,
   } = input;
 
-  if (item && croppedImageUrl && !coverModeIsPinned(item.coverMode)) {
+  if (item && localCoverUrl && !coverModeIsPinned(item.coverMode)) {
     const previousMetadataImage = item.metadata?.imageUrl || null;
     const itemCoverStillInGallery = finalStorableAttachments.some(
       (attachment) => attachment.url === item.imageUrl,
@@ -116,7 +116,7 @@ export async function syncItemFieldsAfterMetadataStore(input: {
       (!item.imageUrl ||
         engineOwnedCover ||
         item.imageUrl === previousMetadataImage ||
-        item.imageUrl === croppedImageUrl ||
+        item.imageUrl === localCoverUrl ||
         (itemCoverIsLowRes && !userCoverSavedAfterEnrichment) ||
         Boolean(visualCatalogMatchUrl) ||
         attachmentsForRanking.some(
@@ -132,7 +132,7 @@ export async function syncItemFieldsAfterMetadataStore(input: {
       await prisma.item.update({
         where: { id: itemId },
         data: {
-          imageUrl: visualCatalogMatchUrl ?? croppedImageUrl,
+          imageUrl: visualCatalogMatchUrl ?? localCoverUrl,
           // Écrite par le moteur : sans mode, l'horodatage la ferait passer
           // pour un choix de l'utilisateur (isHonoredUserCoverPin) et
           // bloquerait le classement (cartouche d'un jeu loose…).
@@ -142,7 +142,7 @@ export async function syncItemFieldsAfterMetadataStore(input: {
     }
   } else if (
     item?.imageUrl &&
-    !croppedImageUrl &&
+    !localCoverUrl &&
     parseCoverMode(item.coverMode) === "auto" &&
     !finalStorableAttachments.some(
       (attachment) => attachment.type === "cover" && !attachment.sharedWith,

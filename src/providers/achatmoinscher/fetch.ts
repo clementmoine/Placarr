@@ -1,3 +1,5 @@
+import { load, type CheerioAPI } from "cheerio";
+
 import { httpHead, httpPost } from "@/lib/http/httpClient";
 
 import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
@@ -28,6 +30,7 @@ import {
 import { browserHeaders } from "@/lib/http/userAgents";
 import { isBarcodeOnlyQuery } from "@/core/identify/query";
 import { createLog } from "@/lib/log";
+import { elementLine, parseJsonLdBlocks } from "@/providers/shared/jsonLdHtml";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 
 const achatMoinsCherLog = createLog("AchatMoinsCher");
@@ -135,41 +138,50 @@ export async function fetchFromAchatMoinsCher(
   }
 }
 
-async function extractBestCover(
+/**
+ * Jaquettes candidates d'une fiche, de la plus probable à la moins probable :
+ * image principale, `og:image`, puis les `<img>` notées (zoom, boutiques,
+ * texte alternatif proche du titre). Sans réseau : la validation suit.
+ */
+function achatMoinsCherAbsoluteUrl(raw: string): string {
+  const url = raw.trim();
+  if (url.startsWith("//")) return "https:" + url;
+  if (url.startsWith("/")) return "https://www.achatmoinscher.com" + url;
+  return url;
+}
+
+export function achatMoinsCherCoverCandidates(
   html: string,
   title?: string | null,
-): Promise<string | null> {
+): string[] {
+  const $ = load(html);
   const candidates: { url: string; score: number }[] = [];
 
-  // 1. Gather main product image from container <div class="col-md-12 imgIco">
-  const mainImgMatch = html.match(
-    /<div[^>]*class="[^"]*imgIco[^"]*"[^>]*>\s*<img[^>]+src="([^"]+)"/i,
-  );
-  if (mainImgMatch) {
-    let url = mainImgMatch[1].trim();
-    if (url.startsWith("//")) url = "https:" + url;
-    else if (url.startsWith("/")) url = "https://www.achatmoinscher.com" + url;
-    candidates.push({ url, score: 1000 });
+  // 1. Image principale : premier enfant de <div class="col-md-12 imgIco">.
+  const mainImg = $('div[class*="imgIco"]')
+    .children()
+    .first()
+    .filter("img[src]")
+    .attr("src");
+  if (mainImg) {
+    candidates.push({ url: achatMoinsCherAbsoluteUrl(mainImg), score: 1000 });
   }
 
-  // 2. Gather from og:image
-  const ogMatch =
-    html.match(/<meta[^>]*property=\"og:image\"[^>]*content=\"([^\"]+)\"/i) ||
-    html.match(/<meta[^>]*content=\"([^\"]+)\"[^>]*property=\"og:image\"/i);
-  if (ogMatch) {
-    let url = ogMatch[1].trim();
-    if (url.startsWith("//")) url = "https:" + url;
-    else if (url.startsWith("/")) url = "https://www.achatmoinscher.com" + url;
-    candidates.push({ url, score: 80 });
+  // 2. og:image
+  const ogImage = $('meta[property="og:image"]').first().attr("content");
+  if (ogImage) {
+    candidates.push({ url: achatMoinsCherAbsoluteUrl(ogImage), score: 80 });
   }
 
-  // 3. Gather all img tags
-  const imgRegex = /<img[^>]+src=\"([^\"]+)\"/gi;
-  let match;
-  while ((match = imgRegex.exec(html)) !== null) {
-    let url = match[1].trim();
-    if (url.startsWith("//")) url = "https:" + url;
-    else if (url.startsWith("/")) url = "https://www.achatmoinscher.com" + url;
+  // 3. Les autres <img>, sauf les images différées (`data-src`, `src` vaut
+  // alors `/img/lazy.png`) : ce sont des produits suggérés ou des logos de
+  // marchands, jamais l'objet de la fiche, dont l'image principale ne l'est
+  // jamais.
+  for (const element of $("img[src]:not([data-src])")) {
+    const img = $(element);
+    const source = img.attr("src")?.trim();
+    if (!source) continue;
+    const url = achatMoinsCherAbsoluteUrl(source);
 
     // Filter out common UI assets
     const lowerUrl = url.toLowerCase();
@@ -204,9 +216,9 @@ async function extractBestCover(
     }
 
     // Match alt tag against title if available
-    const altMatch = match[0].match(/alt="([^"]*)"/i);
-    if (altMatch && title) {
-      const altText = decodeHtmlEntities(altMatch[1].trim()).toLowerCase();
+    const alt = img.attr("alt");
+    if (alt !== undefined && title) {
+      const altText = alt.trim().toLowerCase();
       const cleanTitle = title.toLowerCase();
       if (
         altText &&
@@ -227,7 +239,7 @@ async function extractBestCover(
   // Deduplicate. Les images d'interface du site (`/img/` : logos de
   // marchands…) ne sont jamais une jaquette, d'où qu'elles viennent (image
   // principale, og:image ou balise img).
-  const uniqueUrls = Array.from(
+  return Array.from(
     new Set(
       candidates
         .map(({ url }) => normalizeRemoteImageTransportUrl(url))
@@ -236,6 +248,13 @@ async function extractBestCover(
         ),
     ),
   );
+}
+
+async function extractBestCover(
+  html: string,
+  title?: string | null,
+): Promise<string | null> {
+  const uniqueUrls = achatMoinsCherCoverCandidates(html, title);
 
   // Test top candidates with HTTP validation and title alignment.
   for (const url of uniqueUrls.slice(0, 8)) {
@@ -283,6 +302,14 @@ function cleanAmcSheetValue(raw: string): string {
   );
 }
 
+/** Cellule qui suit, dans la fiche technique, celle dont le libellé répond. */
+function sheetValue($: CheerioAPI, label: RegExp): ReturnType<CheerioAPI> {
+  return $("td")
+    .filter((_, cell) => label.test($(cell).text().trim()))
+    .first()
+    .next("td");
+}
+
 /**
  * Category + brand from JSON-LD / fiche technique — used as shelf-estimation
  * hints (DVD + Disney → "DVD Disney") without polluting the display title.
@@ -296,58 +323,39 @@ export function parseAchatMoinsCherCatalogHints(html: string): {
   let brand: string | null = null;
   let gtin: string | null = null;
 
-  const jsonLdBlocks = html.match(
-    /<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi,
-  );
-  for (const block of jsonLdBlocks || []) {
-    const raw = block.replace(/^[\s\S]*?>/, "").replace(/<\/script>$/i, "");
-    try {
-      const parsed = JSON.parse(raw) as Record<string, unknown>;
-      if (parsed?.["@type"] !== "Product") continue;
-      for (const key of ["gtin13", "gtin", "gtin12", "gtin14", "gtin8"]) {
-        const value = parsed[key];
-        const digits =
-          typeof value === "string" || typeof value === "number"
-            ? String(value).replace(/\D/g, "")
-            : "";
-        if (digits.length >= 8) {
-          gtin ??= digits;
-          break;
-        }
+  const $ = load(html);
+  for (const parsed of parseJsonLdBlocks($)) {
+    if (parsed?.["@type"] !== "Product") continue;
+    for (const key of ["gtin13", "gtin", "gtin12", "gtin14", "gtin8"]) {
+      const value = parsed[key];
+      const digits =
+        typeof value === "string" || typeof value === "number"
+          ? String(value).replace(/\D/g, "")
+          : "";
+      if (digits.length >= 8) {
+        gtin ??= digits;
+        break;
       }
-      if (typeof parsed.category === "string" && parsed.category.trim()) {
-        category ??= cleanAmcSheetValue(parsed.category);
-      }
-      const brandNode = parsed.brand;
-      if (typeof brandNode === "string" && brandNode.trim()) {
-        brand ??= cleanAmcSheetValue(brandNode);
-      } else if (
-        brandNode &&
-        typeof brandNode === "object" &&
-        typeof (brandNode as { name?: unknown }).name === "string"
-      ) {
-        brand ??= cleanAmcSheetValue(
-          String((brandNode as { name: string }).name),
-        );
-      }
-    } catch {
-      // ignore malformed JSON-LD
+    }
+    if (typeof parsed.category === "string" && parsed.category.trim()) {
+      category ??= cleanAmcSheetValue(parsed.category);
+    }
+    const brandNode = parsed.brand;
+    if (typeof brandNode === "string" && brandNode.trim()) {
+      brand ??= cleanAmcSheetValue(brandNode);
+    } else if (
+      brandNode &&
+      typeof brandNode === "object" &&
+      typeof (brandNode as { name?: unknown }).name === "string"
+    ) {
+      brand ??= cleanAmcSheetValue(
+        String((brandNode as { name: string }).name),
+      );
     }
   }
 
-  const categoryRow = html.match(
-    /<td>\s*Cat[ée]gorie\s*<\/td>\s*<td>\s*([\s\S]*?)\s*<\/td>/i,
-  );
-  if (categoryRow?.[1]) {
-    category ??= cleanAmcSheetValue(categoryRow[1]);
-  }
-
-  const brandRow = html.match(
-    /<td>\s*Marque\s*<\/td>\s*<td>\s*([\s\S]*?)\s*<\/td>/i,
-  );
-  if (brandRow?.[1]) {
-    brand ??= cleanAmcSheetValue(brandRow[1]);
-  }
+  category ??= elementLine(sheetValue($, /^Cat[ée]gorie$/i)) ?? null;
+  brand ??= elementLine(sheetValue($, /^Marque$/i)) ?? null;
 
   return {
     category: category || null,
@@ -365,49 +373,20 @@ export function parseAchatMoinsCherPrices(
   html: string,
   productId: string,
 ): AchatMoinsCherPrices | null {
-  const startIdx = html.indexOf('id="tabBestPrix"');
-  if (startIdx === -1) {
-    return null;
-  }
+  const $ = load(html);
+  const block = $("#tabBestPrix").first();
+  if (!block.length) return null;
 
-  let blockHtml = html.substring(startIdx);
-  const endIdx = blockHtml.indexOf('<div class="container"');
-  if (endIdx !== -1) {
-    blockHtml = blockHtml.substring(0, endIdx);
-  }
+  // Onglets « Neuf » et « Occasions » du tableau des meilleurs prix.
+  const pricesIn = (paneId: string): number[] =>
+    block
+      .find(`[id="${paneId}"] p[class="prix"]`)
+      .toArray()
+      .map((price) => parseEuroPriceCents($(price).text()))
+      .filter((cents): cents is number => cents !== undefined);
 
-  const neufIndex = blockHtml.indexOf('id="neuf' + productId + '"');
-  const occasionIndex = blockHtml.indexOf('id="occasion' + productId + '"');
-
-  let neufHtml = "";
-  let occasionHtml = "";
-
-  if (neufIndex !== -1) {
-    neufHtml =
-      occasionIndex !== -1
-        ? blockHtml.substring(neufIndex, occasionIndex)
-        : blockHtml.substring(neufIndex);
-  }
-
-  if (occasionIndex !== -1) {
-    occasionHtml = blockHtml.substring(occasionIndex);
-  }
-
-  const priceRegex = /<p[^>]*class="prix"[^>]*>([\s\S]*?)<\/p>/gi;
-
-  const parsePricesFromBlock = (block: string) => {
-    const prices: number[] = [];
-    let match;
-    priceRegex.lastIndex = 0;
-    while ((match = priceRegex.exec(block)) !== null) {
-      const cents = parseEuroPriceCents(decodeHtmlEntities(match[1]));
-      if (cents !== undefined) prices.push(cents);
-    }
-    return prices;
-  };
-
-  const neufPrices = parsePricesFromBlock(neufHtml);
-  const occasionPrices = parsePricesFromBlock(occasionHtml);
+  const neufPrices = pricesIn(`neuf${productId}`);
+  const occasionPrices = pricesIn(`occasion${productId}`);
 
   const result: AchatMoinsCherPrices = {};
   if (neufPrices.length > 0) result.priceNew = Math.min(...neufPrices);
@@ -469,41 +448,40 @@ function achatMoinsCherTitleMatchesExpectedNames(
   );
 }
 
+/**
+ * Titre d'une fiche (`h1`, sinon `h3`), sans « Sony » / « Microsoft » en tête,
+ * suivi de sa plateforme quand le titre ne la cite pas.
+ */
+export function achatMoinsCherProductTitle(html: string): string | null {
+  const $ = load(html);
+  const heading = $("h1").length ? $("h1").first() : $("h3").first();
+  if (!heading.length) return null;
+  let title = heading.text().replace(/\s+/g, " ").trim();
+  if (!title) return null;
+  title = title.replace(/^(Sony|Microsoft)\s+/i, "");
+
+  const platformName = $("td")
+    .filter((_, cell) => $(cell).text() === "Plateforme")
+    .first()
+    .next("td")
+    .text()
+    .replace(/\s+/g, " ")
+    .trim();
+  if (
+    platformName &&
+    !title.toLowerCase().includes(platformName.toLowerCase())
+  ) {
+    title = `${title} (${platformName})`;
+  }
+  return title;
+}
+
 async function parseAchatMoinsCherProductPage(
   html: string,
   productId: string,
 ): Promise<AchatMoinsCherProduct | null> {
-  const titleMatch =
-    html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) ||
-    html.match(/<h3[^>]*>([\s\S]*?)<\/h3>/i);
-  let title = titleMatch
-    ? titleMatch[1]
-        .replace(/<[^>]+>/g, "")
-        .replace(/\s+/g, " ")
-        .trim()
-    : null;
-
+  const title = achatMoinsCherProductTitle(html);
   if (!title) return null;
-
-  title = decodeHtmlEntities(title);
-  title = title.replace(/^(Sony|Microsoft)\s+/i, "");
-
-  const platformMatch = html.match(
-    /<td>Plateforme<\/td>\s*<td>\s*([\s\S]*?)\s*<\/td>/i,
-  );
-  const platformName = platformMatch
-    ? platformMatch[1]
-        .replace(/<[^>]+>/g, "")
-        .replace(/\s+/g, " ")
-        .trim()
-    : null;
-
-  if (platformName) {
-    const decodedPlatform = decodeHtmlEntities(platformName);
-    if (!title.toLowerCase().includes(decodedPlatform.toLowerCase())) {
-      title = `${title} (${decodedPlatform})`;
-    }
-  }
 
   const coverUrl = await extractBestCover(html, title);
 
@@ -654,13 +632,16 @@ export function parseAchatMoinsCherSearchHits(
   const hits: AchatMoinsCherSearchHit[] = [];
   const seen = new Set<string>();
 
-  for (const match of html.matchAll(
-    /alt="([^"]+)"[^>]*onclick="[^"]*vProd\('(\d+)'\)/gi,
-  )) {
-    const productId = match[2];
+  const $ = load(html);
+  for (const element of $('[alt][onclick*="vProd("]')) {
+    const tile = $(element);
+    const productId = /vProd\('(\d+)'\)/.exec(tile.attr("onclick") ?? "")?.[1];
+    const alt = tile.attr("alt") ?? "";
+    if (!productId || !alt) continue;
     if (seen.has(productId)) continue;
     seen.add(productId);
-    const title = decodeHtmlEntities(match[1].replace(/^\[EDITEUR\]\s*/i, ""))
+    const title = alt
+      .replace(/^\[EDITEUR\]\s*/i, "")
       .replace(/\s+/g, " ")
       .trim();
     if (title) hits.push({ productId, title });

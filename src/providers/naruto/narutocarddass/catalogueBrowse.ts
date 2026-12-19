@@ -17,7 +17,11 @@ import {
 import { buildCatalogueCardRows } from "@/providers/naruto/narutocarddass/catalogueRows";
 import { overscanFilterPage } from "@/lib/admin/catalogueOverscan";
 import { assetsPrintFaceUrl } from "@/lib/packAssetUrls";
-import { foldedLikePattern } from "@/providers/shared/sqliteFold";
+import {
+  PRINT_BROWSE_FROM,
+  countPrintBrowseRows,
+  printBrowseSearchClause,
+} from "@/providers/shared/cardCatalogue/printCatalogueBrowseSql";
 import type { PrintCandidate } from "@/types/providerModule";
 
 import { NARUTO_CARDDASS_FINISHES } from "@/effects/narutocarddass";
@@ -371,23 +375,14 @@ function listCarddassCatalogueBrowsePageSql(input: CarddassSqlPageInput): {
   if (input.missingNameOnly) {
     where.push(`(t.full_name IS NULL OR TRIM(t.full_name) = '')`);
   }
-  const q = input.q?.trim().toLowerCase();
-  if (q) {
-    where.push(
-      `(LOWER(p.print_key) LIKE ? OR LOWER(p.set_code) LIKE ? OR LOWER(p.number) LIKE ?
-        OR placarr_fold(COALESCE(t.full_name, '')) LIKE ?)`,
-    );
-    const like = `%${q}%`;
-    params.push(like, like, like, foldedLikePattern(q));
+  const search = printBrowseSearchClause(input.q);
+  if (search) {
+    where.push(search.sql);
+    params.push(...search.params);
   }
   const whereSql = where.join(" AND ");
-  const from = `prints p
-         JOIN print_titles t ON t.print_key = p.print_key
-         LEFT JOIN print_assets a
-                ON a.print_key = p.print_key AND a.lang = t.lang`;
-  const totalRow = db
-    .prepare(`SELECT COUNT(*) AS n FROM ${from} WHERE ${whereSql}`)
-    .get(...params) as { n: number };
+  const from = PRINT_BROWSE_FROM;
+  const totalRow = countPrintBrowseRows(db, whereSql, params);
   const rows = db
     .prepare(
       `SELECT p.print_key AS printKey, p.set_code AS setCode, p.number,

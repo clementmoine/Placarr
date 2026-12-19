@@ -106,6 +106,28 @@ import { NARUTO_RANKS_PACK_ID } from "../pack";
       expect(rejected[1]!.reason).toMatch(/ne redit pas la référence/);
     });
 
+    it("lit le bloc de la boutique refaite (titre court, alt, srcset)", () => {
+      const html = `<ul><li class="product type-product product-type-simple">
+        <a href="https://www.arcadegamecards.com/product/naruto-2002-panini-card-40-rock-lee/">
+          <img src="https://www.arcadegamecards.com/wp-content/uploads/2021/02/naruto2002paninicard40front.jpg"
+            alt="Naruto 2002 Panini Card 40 Rock Lee"
+            srcset="https://www.arcadegamecards.com/wp-content/uploads/2021/02/naruto2002paninicard40front-300x420.jpg 300w" />
+          <h2 class="woocommerce-loop-product__title agc-short-card-title"><span class="agc-card-name">#40 Rock Lee</span></h2></a>
+        <a class="button" aria-label="Read more about &ldquo;Naruto 2002 Panini Card 40 Rock Lee&rdquo;">VIEW CARD</a>
+      </li>
+      <li class="product-category product"><a href="/product-category/x">Menu</a></li></ul>`;
+      expect(parseArcadeListing(html, nameCheck).cards).toEqual([
+        {
+          setCode: "nr",
+          number: "0040",
+          printed: "40",
+          name: "Rock Lee",
+          imageUrl:
+            "https://www.arcadegamecards.com/wp-content/uploads/2021/02/naruto2002paninicard40front.jpg",
+        },
+      ]);
+    });
+
     it("refuse une fiche dont le nom ne passe pas la checklist", () => {
       const { cards, rejected } = parseArcadeListing(
         product("99", "Inconnue", "naruto2002paninicard99front.jpg"),

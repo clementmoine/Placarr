@@ -4,7 +4,6 @@ import {
 } from "@/lib/http/scrapeFetch";
 import { NAME_ONLY_RETAILER_TITLE_MIN_SIMILARITY } from "@/core/commerce/retailer/titleMatch";
 import { metadataTitleSimilarity } from "@/core/enrich/titleMatching";
-import { retailerCatalogBarcodeGate } from "@/core/commerce/retailer/productUrl";
 import {
   barcodesEquivalent,
   normalizeProductBarcode,
@@ -29,7 +28,6 @@ import type {
 } from "./types";
 import { prestashopSearchEvidence } from "./durableEvidence";
 import { browserHeaders } from "@/lib/http/userAgents";
-import { logHttpFailure } from "@/lib/http/failureLog";
 import { createLog } from "@/lib/log";
 
 const HEADERS = browserHeaders("json");
@@ -395,46 +393,4 @@ export async function searchPrestashopProduct(
   if (!hit) return null;
 
   return mapPrestashopSearchProduct(config, hit);
-}
-
-export type BarcodeProductHit = {
-  title: string;
-  imageUrl?: string | null;
-  productUrl?: string | null;
-  priceCents?: number | null;
-};
-
-export async function fetchPrestashopBarcodeProduct(
-  config: PrestashopRetailerConfig,
-  barcode: string,
-): Promise<BarcodeProductHit | null> {
-  const normalizedBarcode = normalizeProductBarcode(barcode);
-  if (!normalizedBarcode) return null;
-
-  try {
-    const product = await searchPrestashopProduct(
-      config,
-      "",
-      normalizedBarcode,
-    );
-    if (!product?.title) return null;
-    const gate = retailerCatalogBarcodeGate({
-      productUrl: product.productUrl,
-      productBarcode: product.barcode,
-      itemBarcode: normalizedBarcode,
-    });
-    if (!gate.catalogBarcodeConfirmed || gate.barcodeContradicted) {
-      return null;
-    }
-
-    return {
-      title: product.title,
-      imageUrl: product.imageUrl || null,
-      productUrl: product.productUrl,
-      priceCents: product.priceCents ?? null,
-    };
-  } catch (error) {
-    logHttpFailure(`[${config.label}] Barcode lookup failed`, error);
-    return null;
-  }
 }

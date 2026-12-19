@@ -1,0 +1,90 @@
+diff --git a/prisma/migrations/20261219120000_item_search_trgm/migration.sql b/prisma/migrations/20261219120000_item_search_trgm/migration.sql
+new file mode 100644
+index 00000000..3ba607ef
+--- /dev/null
++++ b/prisma/migrations/20261219120000_item_search_trgm/migration.sql
+@@ -0,0 +1,31 @@
++-- Recherche d'objets accent-insensible sans parcourir toute la table
++-- (audit refacto du 15 décembre, point 6). `itemIdsMatchingFoldedText`
++-- (src/core/collect/searchFolded.ts) cherche chaque jeton dans le texte
++-- replié de l'objet OU dans celui de sa fiche : un index trigramme de
++-- chaque côté, sur exactement la même expression que la requête.
++--
++-- Prisma ne décrit pas les index d'expression : une future
++-- `prisma migrate dev` peut proposer un `DROP INDEX` de ces deux index.
++-- Le retirer du SQL généré (voir docs/database.md).
++CREATE EXTENSION IF NOT EXISTS pg_trgm;
++
++CREATE INDEX IF NOT EXISTS "Item_search_folded_trgm"
++  ON "Item"
++  USING gin (
++    placarr_fold(
++      coalesce(name, '') || ' ' ||
++      coalesce(description, '') || ' ' ||
++      coalesce("printKey", '') || ' ' ||
++      coalesce(slug, '')
++    ) gin_trgm_ops
++  );
++
++CREATE INDEX IF NOT EXISTS "Metadata_search_folded_trgm"
++  ON "Metadata"
++  USING gin (
++    placarr_fold(
++      coalesce(title, '') || ' ' ||
++      coalesce("sourceQuery", '') || ' ' ||
++      coalesce(aliases, '')
++    ) gin_trgm_ops
++  );
+diff --git a/src/core/collect/searchFolded.ts b/src/core/collect/searchFolded.ts
+index 232c9551..b1077384 100644
+--- a/src/core/collect/searchFolded.ts
++++ b/src/core/collect/searchFolded.ts
+@@ -33,16 +33,31 @@ function foldedTokens(searchTerm: string): string[] {
+   );
+ }
+ 
++/**
++ * Un jeton (sans espace) se trouve dans le texte de l'objet ou dans celui de
++ * sa fiche. Chaque côté passe par sa propre sous-requête pour que Postgres
++ * prenne son index trigramme (`Item_search_folded_trgm`,
++ * `Metadata_search_folded_trgm`, migration 20261219120000_item_search_trgm) :
++ * les deux expressions sont exactement celles des index, les changer ici
++ * demande de changer les index. Un jeton de moins de trois caractères ne
++ * profite pas de l'index (trigrammes) et reste un parcours.
++ */
+ function foldedHaystackLike(token: string): Prisma.Sql {
+-  return Prisma.sql`placarr_fold(
+-    coalesce(i.name, '') || ' ' ||
+-    coalesce(i.description, '') || ' ' ||
+-    coalesce(i."printKey", '') || ' ' ||
+-    coalesce(i.slug, '') || ' ' ||
+-    coalesce(m.title, '') || ' ' ||
+-    coalesce(m."sourceQuery", '') || ' ' ||
+-    coalesce(m.aliases::text, '')
+-  ) LIKE ${`%${token}%`}`;
++  const like = `%${token}%`;
++  return Prisma.sql`(i.id IN (
++    SELECT id FROM "Item" WHERE placarr_fold(
++      coalesce(name, '') || ' ' ||
++      coalesce(description, '') || ' ' ||
++      coalesce("printKey", '') || ' ' ||
++      coalesce(slug, '')
++    ) LIKE ${like}
++  ) OR i."metadataId" IN (
++    SELECT id FROM "Metadata" WHERE placarr_fold(
++      coalesce(title, '') || ' ' ||
++      coalesce("sourceQuery", '') || ' ' ||
++      coalesce(aliases, '')
++    ) LIKE ${like}
++  ))`;
+ }
+ 
+ /**
+@@ -64,7 +79,6 @@ export async function itemIdsMatchingFoldedText(
+     const rows = await prisma.$queryRaw<{ id: string }[]>`
+       SELECT i.id
+       FROM "Item" i
+-      LEFT JOIN "Metadata" m ON m.id = i."metadataId"
+       WHERE ${Prisma.join(
+         needles.map((token) => foldedHaystackLike(token)),
+         " AND ",

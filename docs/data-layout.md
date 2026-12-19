@@ -76,7 +76,7 @@ data/
       logs/
   launchbox|icollect/
   # nointro/ prévu — provider + index SQLite existent, rien de synchronisé sur disque
-  indexes/title-idf/               # vide tant que le rebuild title-IDF n'a pas tourné (scripts/buildTitleIdfIndex.ts — pas d'alias npm)
+  indexes/title-idf/               # token-df.json : job titleIdfRebuild, admin → Rafraîchir → Index IDF des titres
   logs/                            # artefacts d'audit foil, reprintMeta / simey-source
 ```
 
@@ -230,7 +230,6 @@ web**, jamais `tsx` métier.
 | `scripts/backgroundWorker.ts`                                  | Background jobs  | `pnpm worker` — **ops**                  |
 | `scripts/providerMappingAudit.ts`                              | Mapping audit    | `pnpm providers:audit:mapping` — **dev** |
 | `scripts/record-all-barcode-fixtures.ts`                       | Barcode fixtures | `pnpm test:record:all` — **dev**         |
-| `scripts/buildTitleIdfIndex.ts`                                | Title IDF corpus | `tsx scripts/…` — **dev-only**           |
 | `scripts/refreshSealed*.ts`, `migrate*`, `harvest-*`, `audit*` | One-shots        | **dev-only** — densif via Sync admin     |
 
 Pack extracts: in-process via `catalogueExtractRunner` (admin Catalogue Sync /

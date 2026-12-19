@@ -51,7 +51,8 @@ import {
   writeLocaleSpecificFaces,
 } from "@/lib/admin/localeSpecificFaces";
 import type { CardsIndexV1 } from "@/effects/cardsIndex";
-import { hinokunianJaNames, nikitaFactsJaNames } from "./catalogues";
+import { nikitaFactsJaNames } from "./nikita";
+import { hinokunianJaNames } from "./hinokunian";
 import { loadSurugaResolvedJaNames, loadStorm3Ledger } from "./marketplace";
 import {
   loadMangaNewsTitleHitsFromCache,
@@ -108,7 +109,7 @@ import {
   type ParsedCarddassAsset,
   cardTypeFromCollectorNumber,
 } from "../parse/bandai";
-import { isNarutoFansetCollector } from "../parse/catalogues";
+import { isNarutoFansetCollector } from "../parse/fanset";
 import { relocateFansetCollectors } from "../sources/relocateFansetCollectors";
 import { waybackRawUrl } from "@/providers/shared/wayback/waybackRawUrl";
 

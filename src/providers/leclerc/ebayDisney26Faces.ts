@@ -4,24 +4,14 @@
  * Crop L/R milder than Disney25 (scans 1200×1600, pas 1600×1600) — ledger under
  * `data/leclerc/sources/ebay-disney26-faces.json`.
  */
-import {
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 
-import { packCardDir, packStagingDir } from "@/lib/packPaths";
+import { packStagingDir } from "@/lib/packPaths";
 import { httpGet, type JsonObject } from "@/lib/http/httpClient";
 import { softRetryNull } from "@/lib/http/softRetry";
-import { downloadCardFaceBytes } from "@/providers/shared/cardCatalogue/faceInstall";
 import type { LocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
-import {
-  ebayBrowseItemId,
-  fetchEbayBrowseItem,
-} from "@/providers/commerce/ebay/browseItem";
+import {} from "@/providers/commerce/ebay/browseItem";
 import {
   bestEbayCoverUrl,
   EBAY_REQUEST_TIMEOUT_MS,
@@ -31,10 +21,9 @@ import { getEbayBrowseAccessToken } from "@/providers/commerce/ebay/oauth";
 
 import { leclercSourcePath } from "./curatedPaths";
 import {
-  cropEbayDisney25CardSides,
   ebayVariationCardNumbers,
-  ebayFaceStagingFile,
-  isEbayDisney25CardNumber,
+  harvestEbayLedgerFaces,
+  installEbayCardFace,
   type EbayDisney25FacesLedger,
   type EbayDisney25Harvest,
   type EbayDisney25Install,
@@ -48,7 +37,6 @@ import {
 import { leclercOpForSetCode } from "./pack";
 import { leclercPrintKey } from "./printKey";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
-import { sleep } from "@/lib/async";
 
 export const EBAY_LECLERC_DISNEY26_SOURCE_ID = "ebay";
 export const EBAY_LECLERC_DISNEY26_LANG = "fr";
@@ -337,52 +325,20 @@ export async function harvestEbayDisney26Faces(
 
   for (const ledger of ledgers) {
     cards += ledger.variations.length;
-    const updated: EbayDisney25Variation[] = [];
-    for (const row of ledger.variations) {
-      let imageUrl = row.imageUrl?.trim() || "";
-      if (!imageUrl || opts.force) {
-        const itemId = ebayBrowseItemId(ledger.legacyItemId, row.variationId);
-        const item = await fetchEbayBrowseItem(itemId, {
-          marketplaceId: ledger.marketplaceId,
-        });
-        imageUrl = bestEbayCoverUrl(item?.imageUrls?.[0]) || imageUrl || "";
-        await sleep(120);
-      }
-      if (!imageUrl) {
-        fail += 1;
-        updated.push(row);
-        continue;
-      }
-      const dest = path.join(
-        staging,
-        ebayFaceStagingFile(row.number, imageUrl),
-      );
-      if (!opts.force && existsSync(dest)) {
-        skip += 1;
-        updated.push({ ...row, imageUrl });
-        continue;
-      }
-      const buf = await downloadCardFaceBytes(imageUrl, {
-        referer: "https://www.ebay.fr/",
-        minBytes: 2_000,
-        timeoutMs: 40_000,
-      });
-      if (!buf) {
-        fail += 1;
-        updated.push({ ...row, imageUrl });
-        continue;
-      }
-      writeFileSync(dest, buf);
-      ok += 1;
-      updated.push({ ...row, imageUrl });
-    }
+    const run = await harvestEbayLedgerFaces(ledger, {
+      staging,
+      force: opts.force,
+    });
+    ok += run.ok;
+    skip += run.skip;
+    fail += run.fail;
     if (ledger.variations.every((row) => row.number.startsWith("f"))) {
       writeJsonFile(ebayDisney26FixeezFacesLedgerPath(), {
         ...ledger,
-        variations: updated,
+        variations: run.variations,
       });
     } else {
-      writeEbayDisney26FacesLedger({ ...ledger, variations: updated });
+      writeEbayDisney26FacesLedger({ ...ledger, variations: run.variations });
     }
   }
 
@@ -410,35 +366,25 @@ export async function installEbayDisney26Faces(
     for (const row of ledger.variations) {
       // Le fichier de staging garde le numéro du vendeur ; la carte suit le nom.
       const card = cardNumbers.get(row.number);
-      const imageUrl = row.imageUrl?.trim();
       if (!card) {
         missing.push(row.number);
         continue;
       }
-      if (!imageUrl) {
+      const face = await installEbayCardFace({
+        staging,
+        packId,
+        set: SET,
+        lang,
+        sourceId,
+        row,
+        card,
+        crop: EBAY_DISNEY26_CARD_CROP,
+      });
+      if (!face) {
         missing.push(row.number);
         continue;
       }
-      const src = path.join(staging, ebayFaceStagingFile(row.number, imageUrl));
-      const printKey = leclercPrintKey(SET, card);
-      if (!printKey || !existsSync(src)) {
-        missing.push(row.number);
-        continue;
-      }
-      const ext = path.extname(src).toLowerCase() || ".jpg";
-      const art = `art.${sourceId}${ext}`;
-      const destDir = packCardDir(packId, { set: SET, lang, card });
-      mkdirSync(destDir, { recursive: true });
-      const dest = path.join(destDir, art);
-      if (isEbayDisney25CardNumber(card)) {
-        const cropped = await cropEbayDisney25CardSides(
-          readFileSync(src),
-          EBAY_DISNEY26_CARD_CROP,
-        );
-        writeFileSync(dest, cropped);
-      } else {
-        copyFileSync(src, dest);
-      }
+      const { art, destDir } = face;
       const asset = ebayDisney26AssetRow(ledger, row, card, art, lang);
       if (!asset) continue;
       // Photo filigranée : candidate sur disque, l'index ne pointe dessus que

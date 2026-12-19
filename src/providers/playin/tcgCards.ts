@@ -3,7 +3,13 @@
  * printKey (set + collector number), not by EAN.
  */
 import { parsePrintKey, type PrintIdentity } from "@/core/identify/printKey";
-import { decodeHtmlEntities as decodeEntities } from "@/lib/text/html";
+import { load, type CheerioAPI } from "cheerio";
+
+import {
+  decodeHtmlEntities as decodeEntities,
+  htmlToLine,
+} from "@/lib/text/html";
+import { elementLine } from "@/providers/shared/jsonLdHtml";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";
 import { SITE_URL as BASE_URL } from "./site";
 
@@ -81,6 +87,8 @@ export function resolvePlayInSetCode(input: {
   return null;
 }
 
+const CARD_PATH = /^(\/(?:fr|en)\/carte\/\d+\/[^"?#]+)/i;
+
 export function parsePlayInCardHits(html: string, limit = 8): PlayInCardHit[] {
   const seen = new Set<string>();
   const hits: PlayInCardHit[] = [];
@@ -100,14 +108,12 @@ export function parsePlayInCardHits(html: string, limit = 8): PlayInCardHit[] {
     return hits.length >= limit;
   };
 
-  for (const match of html.matchAll(
-    /href="(\/(?:fr|en)\/carte\/\d+\/[^"?#]+)"[^>]*>([\s\S]*?)<\/a>/gi,
-  )) {
-    const title = decodeEntities(match[2].replace(/<[^>]+>/g, " ")).replace(
-      /\s+/g,
-      " ",
-    );
-    if (push(match[1], title)) return hits;
+  const $ = load(html);
+  for (const link of $('a[href*="/carte/"]').toArray()) {
+    const href = $(link).attr("href")?.trim() ?? "";
+    const path = CARD_PATH.exec(href)?.[1];
+    if (!path) continue;
+    if (push(path, elementLine($(link)) ?? "")) return hits;
   }
 
   for (const match of html.matchAll(
@@ -139,34 +145,48 @@ function extractImageSetAndNumber(html: string): {
   };
 }
 
-function extractCardNumber(html: string): string | null {
-  const text = decodeEntities(html.replace(/<[^>]+>/g, " "));
-  const labeled = text.match(/N[°º]\s*de\s*carte\s+(\d+[a-z]?)/i);
-  if (labeled?.[1]) return labeled[1].toLowerCase();
-  return null;
+/** Texte visible de la page : scripts (données JSON du site) retirés. */
+function visibleText(html: string): string {
+  return htmlToLine(html);
 }
 
-function extractSetLabel(html: string): string | null {
-  const text = decodeEntities(html.replace(/<[^>]+>/g, " "));
+function extractCardNumber($: CheerioAPI, text: string): string | null {
+  // « N° de carte » puis sa valeur, dans deux `span` voisins.
+  const label = $("span")
+    .filter((_, node) => /^N[°º]\s*de\s*carte$/i.test($(node).text().trim()))
+    .first();
+  const value = label
+    .next()
+    .text()
+    .trim()
+    .match(/^\d+[a-z]?$/i)?.[0];
+  if (value) return value.toLowerCase();
+  const labeled = text.match(/N[°º]\s*de\s*carte\s+(\d+[a-z]?)/i);
+  return labeled?.[1]?.toLowerCase() ?? null;
+}
+
+/**
+ * L'édition de la carte : l'option choisie du sélecteur d'édition
+ * (« Fabuleux Chapitre 9 »). Le texte de la page en porte d'autres (menu
+ * « Booster … Chapitre 14 », autres éditions « Premier Chapitre ») : il ne
+ * sert qu'en repli, sans les scripts.
+ */
+function extractSetLabel($: CheerioAPI, text: string): string | null {
+  const selected = $("option[selected]")
+    .toArray()
+    .map((option) => $(option).text().replace(/\s+/g, " ").trim())
+    .find((label) => /chapitre/i.test(label));
+  if (selected) return selected;
   const chapter = text.match(
     /((?:Premier\s+Chapitre)|(?:[^.\n]{0,40}Chapitre\s+\d+[^.\n]{0,20}))/i,
   );
   return chapter?.[1]?.replace(/\s+/g, " ").trim() || null;
 }
 
-function extractTitle(html: string): string | null {
-  const h1 = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
-  if (h1?.[1]) {
-    const title = decodeEntities(h1[1].replace(/<[^>]+>/g, " ")).replace(
-      /\s+/g,
-      " ",
-    );
-    if (title) return title.trim();
-  }
-  const og = html.match(
-    /<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i,
-  );
-  return og?.[1]?.trim() || null;
+function extractTitle($: CheerioAPI): string | null {
+  const h1 = elementLine($("h1").first());
+  if (h1) return h1;
+  return $('meta[property="og:title"]').first().attr("content")?.trim() || null;
 }
 
 /**
@@ -218,14 +238,16 @@ export function parsePlayInCardPageHtml(
   html: string,
   url: string,
 ): PlayInCardPage {
+  const $ = load(html);
+  const text = visibleText(html);
   const { imageSetSlug, imageCardNumber } = extractImageSetAndNumber(html);
-  const cardNumber = extractCardNumber(html) ?? imageCardNumber;
-  const setLabel = extractSetLabel(html);
+  const cardNumber = extractCardNumber($, text) ?? imageCardNumber;
+  const setLabel = extractSetLabel($, text);
   const setCode = resolvePlayInSetCode({ imageSetSlug, setLabel });
-  const plain = decodeEntities(html.replace(/<[^>]+>/g, " "));
+  const plain = text;
 
   return {
-    title: extractTitle(html),
+    title: extractTitle($),
     productUrl: url,
     cardNumber,
     setCode,

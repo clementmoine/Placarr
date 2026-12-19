@@ -8,14 +8,16 @@ import {
   boxDimensions,
   caseFaceSources,
   caseDepthRatio,
+  fitBoxWidth,
+  spineDepthFraction,
+} from "./CaseBox3D";
+import {
+  BOX_PITCH_LIMIT,
   caseShowsBack,
   caseTurnAfterTap,
   caseTurnToward,
   clampBoxPitch,
-  fitBoxWidth,
-  spineDepthFraction,
-  BOX_PITCH_LIMIT,
-} from "./CaseBox3D";
+} from "./physicalRotation";
 import {
   HERO_REST_YAW,
   idleSway,

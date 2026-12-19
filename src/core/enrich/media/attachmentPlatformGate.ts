@@ -14,6 +14,7 @@ import {
   COVER_FRIENDLY_TYPES,
   type ScoredAttachmentInput,
 } from "@/core/enrich/media/attachmentDisplayTypes";
+import { createTtlCache } from "@/lib/cache";
 
 export function isDiscOrSupportCoverCandidate(
   attachment: ScoredAttachmentInput,
@@ -63,9 +64,29 @@ export function isRemoteAttachmentUrl(url?: string | null): boolean {
   return Boolean(url && /^https?:\/\//i.test(url));
 }
 
+/**
+ * Plateformes lues dans le texte d'une image. Fonction pure de son texte,
+ * relue pour chaque image de chaque objet à chaque présentation (4,6 ms
+ * par jeu sur une étagère DS le 19 décembre) : le résultat est gardé, et
+ * chaque appel reçoit son propre ensemble.
+ */
+const platformKeysByText = createTtlCache<ReadonlySet<VideoGamePlatformKey>>({
+  ttlMs: 60 * 60_000,
+  max: 20_000,
+});
+
 export function detectPlatformKeysInText(
   text: string,
 ): Set<VideoGamePlatformKey> {
+  let keys = platformKeysByText.get(text);
+  if (!keys) {
+    keys = readPlatformKeysInText(text);
+    platformKeysByText.set(text, keys);
+  }
+  return new Set(keys);
+}
+
+function readPlatformKeysInText(text: string): Set<VideoGamePlatformKey> {
   const keys = new Set<VideoGamePlatformKey>();
   const direct = detectVideoGamePlatformKey(text);
   if (direct) keys.add(direct);

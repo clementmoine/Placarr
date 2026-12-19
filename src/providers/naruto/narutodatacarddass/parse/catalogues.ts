@@ -6,6 +6,14 @@
  * parseSurugaDataCarddass.
  */
 
+import { elementLine } from "@/providers/shared/jsonLdHtml";
+import { load } from "cheerio";
+import {
+  surugaDataInfoItems,
+  surugaKaitoriRows,
+  surugaProductTiles,
+  surugaScriptItems,
+} from "@/providers/naruto/shared/surugaSearchPage";
 import { readFileSync } from "node:fs";
 
 import { narutoDataCarddassSourcePath } from "../pack";
@@ -13,7 +21,6 @@ import {
   formatDataCarddassReference,
   parseDataCarddassPrinted,
 } from "../printKey";
-import { decodeHtmlEntities, decodeHtmlLine } from "@/lib/text/html";
 
 // ─── Official cardlists ───────────────────────────────────────────────────
 
@@ -41,10 +48,6 @@ export function normalizeOfficialPrinted(raw: string): string | null {
 
 export function decodeOfficialCardlistBytes(raw: Buffer | Uint8Array): string {
   return new TextDecoder("shift_jis").decode(raw);
-}
-
-function unescapeHtml(value: string): string {
-  return decodeHtmlEntities(value).trim();
 }
 
 function dedupe(cards: OfficialDcdCard[]): OfficialDcdCard[] {
@@ -76,21 +79,57 @@ export function parseBattleCardCsv(csvText: string): OfficialDcdCard[] {
   return dedupe(cards);
 }
 
+type CheerioRoot = ReturnType<typeof load>;
+type CheerioNode = ReturnType<CheerioRoot>;
+
+/** Cellules dont tout le texte est un numéro de la famille voulue. */
+function codeCells(
+  $: CheerioRoot,
+  code: RegExp,
+  each: (printed: string, cell: CheerioNode) => void,
+): void {
+  $("td").each((_, td) => {
+    const raw = $(td).text().trim();
+    if (!code.test(raw)) return;
+    each(raw, $(td));
+  });
+}
+
+/** Premier lien après la cellule, dans la même ligne. */
+function linkAfter($: CheerioRoot, cell: CheerioNode): CheerioNode | null {
+  for (const sibling of cell.nextAll().toArray()) {
+    const link = $(sibling).is("a") ? $(sibling) : $(sibling).find("a").first();
+    if (link.length) return link;
+  }
+  return null;
+}
+
+/** Texte du lien avant sa première balise (le nom, sans la ligne suivante). */
+function leadText($: CheerioRoot, link: CheerioNode): string {
+  let text = "";
+  for (const node of link.contents().toArray()) {
+    if (node.type !== "text") break;
+    text += $(node).text();
+  }
+  return text;
+}
+
 /**
  * Page officielle `battle_card.shtml` (DN / DNP) : le même tableau que le
  * CSV qu'elle propose, mais archivé par la Wayback (le CSV, lui, ne l'est
  * pas). Ligne : `<td>DN-001T</td><td>うずまきナルト</td>…`.
  */
 export function parseBattleCardHtml(html: string): OfficialDcdCard[] {
+  const $ = load(html);
   const cards: OfficialDcdCard[] = [];
-  const re =
-    /<td[^>]*>\s*((?:DN|DNP)-\d+[A-Za-z]?)\s*<\/td>\s*<td[^>]*>\s*([^<]+?)\s*<\/td>/gi;
-  for (const match of html.matchAll(re)) {
-    const printed = normalizeOfficialPrinted(match[1]!);
-    const nameJa = unescapeHtml(match[2]!);
-    if (!printed || !nameJa) continue;
+  codeCells($, /^(?:DN|DNP)-\d+[A-Za-z]?$/i, (raw, cell) => {
+    const next = cell.next("td");
+    if (!next.length || next.children().length) return;
+    const printed = normalizeOfficialPrinted(raw);
+    const nameJa = next.text().trim();
+    if (!printed || !nameJa) return;
     cards.push({ printed, nameJa });
-  }
+  });
   return dedupe(cards);
 }
 
@@ -123,18 +162,18 @@ export function parseMissionCardlistHtml(
   html: string,
   prefixes: ReadonlySet<string> = new Set(["NM", "NC", "DMP", "DNP", "DN"]),
 ): OfficialDcdCard[] {
+  const $ = load(html);
   const cards: OfficialDcdCard[] = [];
-  const re =
-    />\s*((?:NM|NC|DMP|DNP|DN)[-]?\d+[A-Za-z]?)\s*<\/td>[\s\S]{0,900}?<a[^>]*>\s*([^<]+)\s*(?:<br[^>]*>)?/gi;
-  for (const match of html.matchAll(re)) {
-    const printed = normalizeOfficialPrinted(match[1]!);
-    if (!printed) continue;
+  codeCells($, /^(?:NM|NC|DMP|DNP|DN)-?\d+[A-Za-z]?$/i, (raw, cell) => {
+    const printed = normalizeOfficialPrinted(raw);
+    if (!printed) return;
     const pref = printed.split("-")[0]!;
-    if (!prefixes.has(pref)) continue;
-    const nameJa = unescapeHtml(match[2]!);
-    if (!nameJa || /カード/.test(nameJa)) continue;
+    if (!prefixes.has(pref)) return;
+    const link = linkAfter($, cell);
+    const nameJa = link ? leadText($, link).trim() : "";
+    if (!nameJa || /カード/.test(nameJa)) return;
     cards.push({ printed, nameJa });
-  }
+  });
   return dedupe(cards);
 }
 
@@ -143,20 +182,20 @@ export function parseMissionCardlistHtml(
  * `>NF001</td>…<a>うずまきナルト<br>(疾風伝)</a>`.
  */
 export function parseFormationCardlistHtml(html: string): OfficialDcdCard[] {
+  const $ = load(html);
   const cards: OfficialDcdCard[] = [];
-  const re =
-    />\s*((?:NF|NFP|NFM|NFC|DMP)[-]?\d+)\s*<\/td>[\s\S]{0,600}?<a[^>]*>\s*([\s\S]*?)\s*<\/a>/gi;
-  for (const match of html.matchAll(re)) {
-    const printed = normalizeOfficialPrinted(match[1]!);
-    if (!printed) continue;
-    let nameJa = unescapeHtml(match[2]!.replace(/<[^>]+>/g, " "));
-    nameJa = nameJa
-      .replace(/\s+/g, " ")
+  codeCells($, /^(?:NF|NFP|NFM|NFC|DMP)-?\d+$/i, (raw, cell) => {
+    const printed = normalizeOfficialPrinted(raw);
+    if (!printed) return;
+    const link = linkAfter($, cell);
+    // `うずまきナルト<br>(疾風伝)` : une balise vaut une espace, la
+    // parenthèse finale tombe.
+    const nameJa = (link ? (elementLine(link) ?? "") : "")
       .replace(/\([^)]*\)\s*$/u, "")
       .trim();
-    if (!nameJa) continue;
+    if (!nameJa) return;
     cards.push({ printed, nameJa });
-  }
+  });
   return dedupe(cards);
 }
 
@@ -165,16 +204,16 @@ export function parseFormationCardlistHtml(html: string): OfficialDcdCard[] {
  * `>NX-001</td>…<a>うずまきナルト</a>` / `NXP-` / `NXpf-`.
  */
 export function parseCrossCardlistHtml(html: string): OfficialDcdCard[] {
+  const $ = load(html);
   const cards: OfficialDcdCard[] = [];
-  const re =
-    />\s*((?:NXPF|NXpf|NXP|NX)[-]?\d+[A-Za-z]?)\s*<\/td>[\s\S]{0,600}?<a[^>]*>\s*([^<]+)(?:<br[^>]*>[^<]*)?\s*<\/a>/gi;
-  for (const match of html.matchAll(re)) {
-    const printed = normalizeOfficialPrinted(match[1]!);
-    if (!printed) continue;
-    const nameJa = unescapeHtml(match[2]!);
-    if (!nameJa) continue;
+  codeCells($, /^(?:NXPF|NXP|NX)-?\d+[A-Za-z]?$/i, (raw, cell) => {
+    const printed = normalizeOfficialPrinted(raw);
+    if (!printed) return;
+    const link = linkAfter($, cell);
+    const nameJa = link ? leadText($, link).trim() : "";
+    if (!nameJa) return;
     cards.push({ printed, nameJa });
-  }
+  });
   return dedupe(cards);
 }
 
@@ -325,10 +364,6 @@ export type NaoYoshiSeesaaRow = {
   articleId: string;
 };
 
-function stripTags(html: string): string {
-  return decodeHtmlLine(html.replace(/<[^>]+>/g, ""));
-}
-
 function decodeHtmlBytes(raw: Buffer | string): string {
   if (typeof raw === "string") return raw;
   // Seesaa articles are Shift_JIS / cp932.
@@ -398,15 +433,16 @@ export function parseNaoYoshiSeesaaArticle(
   html: string,
   meta: { articleId: string; cabinet: NaoYoshiSeesaaRow["cabinet"] },
 ): NaoYoshiSeesaaRow[] {
+  const $ = load(html);
   const rows: NaoYoshiSeesaaRow[] = [];
-  const trRe = /<tr[^>]*>([\s\S]*?)<\/tr>/gi;
-  for (const match of html.matchAll(trRe)) {
-    const rowHtml = match[1]!;
-    const cells = Array.from(
-      rowHtml.matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi),
-    )
-      .map((m) => stripTags(m[1]!))
-      .filter((c) => c && c !== "&nbsp;");
+  for (const tr of $("tr").toArray()) {
+    // `.text()` décode déjà les entités : une cellule `&nbsp;` devient une
+    // espace, que le repli des blancs vide.
+    const cells = $(tr)
+      .children("td, th")
+      .toArray()
+      .map((cell) => $(cell).text().replace(/\s+/g, " ").trim())
+      .filter(Boolean);
     if (!cells.length) continue;
 
     let refIdx = -1;
@@ -631,23 +667,6 @@ const LISTINGS_TSV = narutoDataCarddassSourcePath(
   "suruga-ya-data-carddass-listings.tsv",
 );
 
-const ITEM_RE =
-  /item_id:\s*(?:common\.htmlDecode\(\s*)?['"]([A-Za-z0-9]+)['"]\s*\)?\s*,\s*item_name:\s*(?:common\.htmlDecode\(\s*)?['"]([^'"]+)['"]/gi;
-
-/** Legacy EN category tiles: `data-info="{&quot;id&quot;:&quot;G…&quot;,&quot;name&quot;:&quot;NM - 031: …&quot;…}"`. */
-const DATA_INFO_RE = /data-info="(\{[^"]+\})"/gi;
-
-/** Modern DOM tiles on suruga-ya.jp: `<h3 class="product-name">...</h3>` */
-const DOM_ITEM_RE =
-  /<div class="item_detail">[\s\S]*?<a[^>]*href="[^"]*\/product\/detail\/([A-Za-z0-9]+)[^"]*"[^>]*>[\s\S]*?<h3 class="product-name">([^<]+)<\/h3>/gi;
-
-/**
- * Kaitori (`/kaitori/search_buy`) rows — shinaban + product-name h3.
- * Broader shelf than used-stock search (≈1100 vs ≈600 SKUs).
- */
-const KAITORI_ITEM_RE =
-  /name="shinaban"\s+value="([A-Za-z0-9]+)"[\s\S]*?<h3 class="product-name">([^<]+)<\/h3>/gi;
-
 /** Boutique titles may space the hyphen (`NM - 031`, `DN - 035 T`). Handles fullwidth letters. */
 const PRINTED_IN_TITLE =
   /(?:[\b\s]|^)((?:NFP|NFM|NFC|NFF|NXPF|NX-CAM|NXCAM|NX-MAC|VJCF|NXP|DNP|DMP|CAN|DN|DT|NM|NC|NF|NX|ＮＦM|ＮＦF|ＮＦP|ＮＦ|ＮＭ|ＤＮ)\s*-?\s*\d+\s*[A-Za-z]?)(?:[\b\s：:\[\]]|$)/i;
@@ -721,28 +740,12 @@ export function parseSurugaDataCarddassCategoryHtml(
 ): SurugaDataCarddassListing[] {
   const seen = new Set<string>();
   const out: SurugaDataCarddassListing[] = [];
-  DOM_ITEM_RE.lastIndex = 0;
-  let match: RegExpExecArray | null;
-  while ((match = DOM_ITEM_RE.exec(html))) {
-    pushListing(out, seen, match[1]!, match[2]!);
-  }
-  ITEM_RE.lastIndex = 0;
-  while ((match = ITEM_RE.exec(html))) {
-    pushListing(out, seen, match[1]!, match[2]!);
-  }
-  DATA_INFO_RE.lastIndex = 0;
-  while ((match = DATA_INFO_RE.exec(html))) {
-    let payload: { id?: string; name?: string };
-    try {
-      payload = JSON.parse(decodeHtmlEntities(match[1]!)) as {
-        id?: string;
-        name?: string;
-      };
-    } catch {
-      continue;
-    }
-    if (!payload.id || !payload.name) continue;
-    pushListing(out, seen, payload.id, payload.name);
+  for (const item of [
+    ...surugaProductTiles(html),
+    ...surugaScriptItems(html),
+    ...surugaDataInfoItems(html),
+  ]) {
+    pushListing(out, seen, item.id, item.title);
   }
   return out;
 }
@@ -753,10 +756,8 @@ export function parseSurugaDataCarddassKaitoriHtml(
 ): SurugaDataCarddassListing[] {
   const seen = new Set<string>();
   const out: SurugaDataCarddassListing[] = [];
-  KAITORI_ITEM_RE.lastIndex = 0;
-  let match: RegExpExecArray | null;
-  while ((match = KAITORI_ITEM_RE.exec(html))) {
-    pushListing(out, seen, match[1]!, match[2]!);
+  for (const item of surugaKaitoriRows(html)) {
+    pushListing(out, seen, item.id, item.title);
   }
   return out;
 }

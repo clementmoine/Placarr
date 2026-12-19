@@ -10,6 +10,7 @@ import { readSession, requireOwner } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
 import { readJsonBody, requiredText } from "@/lib/http/requestBody";
 import { resolveItemId } from "@/lib/routing/resolveIds";
+import { canWriteOwnedRow } from "@/lib/auth/collectionOwner";
 
 const DECISION_REQUIRED =
   "linkId and action (accept | reject | revert) are required";
@@ -41,7 +42,7 @@ async function loadItem(
       error: NextResponse.json({ error: "Item not found" }, { status: 404 }),
     };
   }
-  if (role !== "admin" && item.userId !== userId) {
+  if (!canWriteOwnedRow({ id: userId, role }, item.userId)) {
     return {
       error: NextResponse.json({ error: "Access denied" }, { status: 403 }),
     };

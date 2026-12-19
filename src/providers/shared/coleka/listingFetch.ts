@@ -16,6 +16,7 @@ import path from "node:path";
 
 import { fetchTextWithFlareFallback } from "@/lib/http/scrapeFetch";
 
+import { colekaListingUrlsFromFirstPage } from "./listingItems";
 import { colekaHtmlIsVerifyWall } from "./verifyWall";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 
@@ -55,6 +56,29 @@ export async function fetchColekaListingHtml(
   mkdirSync(path.dirname(dest), { recursive: true });
   writeFileSync(dest, html, "utf8");
   return html;
+}
+
+/**
+ * Pages d'un listing, dans l'ordre : chacune lue en cache (`listing-<i>.html`
+ * du staging) ou en ligne, la première donnant la liste complète des pages
+ * (« Page 1 sur N »). Une page illisible (mur, absente) est sautée ; au
+ * parseur de chaque source de lire les tuiles.
+ */
+export async function readColekaListingPages(
+  pageUrls: readonly string[],
+  staging: string,
+  force: boolean,
+): Promise<string[]> {
+  const pages: string[] = [];
+  let urls = [...pageUrls];
+  for (let i = 0; i < urls.length; i += 1) {
+    const dest = path.join(staging, `listing-${i}.html`);
+    const html = await fetchColekaListingHtml(urls[i]!, dest, force);
+    if (!html) continue;
+    if (i === 0) urls = colekaListingUrlsFromFirstPage(html, urls);
+    pages.push(html);
+  }
+  return pages;
 }
 
 /**

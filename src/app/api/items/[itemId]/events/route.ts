@@ -6,6 +6,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { readSession } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
 import { resolveItemId } from "@/lib/routing/resolveIds";
+import { canWriteOwnedRow } from "@/lib/auth/collectionOwner";
 
 export async function GET(
   req: NextRequest,
@@ -24,7 +25,7 @@ export async function GET(
   if (!item) {
     return NextResponse.json({ error: "Item not found" }, { status: 404 });
   }
-  if (auth.user.role !== "admin" && item.userId !== auth.user.id) {
+  if (!canWriteOwnedRow(auth.user, item.userId)) {
     return NextResponse.json({ error: "Access denied" }, { status: 403 });
   }
 

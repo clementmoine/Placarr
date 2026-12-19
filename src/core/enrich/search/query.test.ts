@@ -91,6 +91,13 @@ describe("cleanSearchQuery — vocabulaire déclaré, pas de liste locale", () =
     );
   });
 
+  it("un nom de source enregistré après coup s'applique à un titre déjà vu", () => {
+    const title = "Wave Race 64 - Placarr Late Shop";
+    expect(cleanSearchQuery(title)).toBe(title);
+    registerSearchSourceNames(["Placarr Late Shop"]);
+    expect(cleanSearchQuery(title)).toBe("Wave Race 64");
+  });
+
   it("coupe la traîne qui nomme une source enregistrée", () => {
     registerSearchSourceNames(["Placarr Test Shop", "testshop"]);
     expect(cleanSearchQuery("Super Mario 64 - Placarr Test Shop")).toBe(

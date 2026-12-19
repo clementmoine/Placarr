@@ -9,6 +9,7 @@ import type { ProviderInfo } from "@/types/providerRegistry";
 import type { BarcodeLookupPayload } from "@/core/identify/lookup/payload";
 import type { PriceOfferInput } from "@/core/enrich/evidence";
 import type { PrintFaceHit, PrintFaceRole } from "@/lib/media/resolvePrintFace";
+import type { ColekaDealsRubriqueTarget } from "@/providers/shared/coleka/dealsHarvest";
 
 export type InferredImageAttachmentSemantics = {
   type: AttachmentType;
@@ -843,8 +844,23 @@ export interface ProviderAccountLink {
   complete: (returnUrl: string) => Promise<ProviderAccountLinkResult>;
 }
 
+/**
+ * Prix Coleka (rubriques « deals ») d'un pack, déclarés par son provider et
+ * récoltés par la Sync commune après `catalog.refresh` (ADR-056).
+ */
+export interface ProviderColekaPrices {
+  /** Pack inscrit dans le registre ; plusieurs modules peuvent le partager. */
+  ledgerPack: string;
+  /** Registre écrit par la Sync et lu par le catalogue (`data/…`). */
+  ledgerPath: () => string;
+  /** Rubriques à lire et passage d'une offre au tirage du pack. */
+  targets: () => readonly ColekaDealsRubriqueTarget[];
+}
+
 export interface ProviderModule {
   info: ProviderInfo;
+  /** Prix Coleka de ce pack (voir `ProviderColekaPrices`). */
+  colekaPrices?: ProviderColekaPrices;
   /** Compte utilisateur lié depuis l'admin (voir `ProviderAccountLink`). */
   accountLink?: ProviderAccountLink;
   /**

@@ -26,6 +26,7 @@ import { uploadsDir } from "@/lib/runtimeData";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 import { createLog } from "@/lib/log";
 import { fileExists } from "@/lib/fs/fileExists";
+import { internalServerError } from "@/lib/http/routeError";
 
 const getApiImagesCropMirrorLog = createLog("GET /api/images/crop/mirror");
 
@@ -148,10 +149,6 @@ export async function GET(req: NextRequest) {
     );
     return NextResponse.json({ url: derivedUrl });
   } catch (error) {
-    getApiImagesCropMirrorLog.error("", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
+    return internalServerError(getApiImagesCropMirrorLog, error);
   }
 }

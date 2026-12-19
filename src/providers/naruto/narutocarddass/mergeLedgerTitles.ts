@@ -4,6 +4,7 @@ import {
   createNarutoLedgerPrintTargets,
   narutoDiskCardId,
   parseNarutoCollector,
+  reconcileNarutoFrChecklistSet,
 } from "./identity";
 import type { NarutoPrintRow, NarutoTitleRow } from "./indexStore";
 
@@ -25,7 +26,17 @@ export function mergeNarutoLedgerTitles(
     rarity?: string | null;
   }>,
   lang: string,
-  { includeGrouping = false } = {},
+  {
+    includeGrouping = false,
+    reconcilePrintSet = false,
+  }: {
+    includeGrouping?: boolean;
+    /**
+     * Range une impression nouvelle dans le set réconcilié du numéro (celui
+     * de sa clé), pas dans celui annoncé par la liste.
+     */
+    reconcilePrintSet?: boolean;
+  } = {},
 ) {
   const prints = [...input.prints];
   const titles = [...input.titles];
@@ -45,7 +56,9 @@ export function mergeNarutoLedgerTitles(
       const parsed = parseNarutoCollector(row.number);
       const print = {
         printKey,
-        setCode: row.setCode,
+        setCode: reconcilePrintSet
+          ? reconcileNarutoFrChecklistSet(row.number, row.setCode)
+          : row.setCode,
         number,
         cardType: cardTypeFromCollectorNumber(number),
         family: parsed?.family ?? null,

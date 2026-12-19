@@ -850,9 +850,10 @@ scène se lit sans code managé. Vue retenue : la visionneuse de carte du menu
 **F1 et F2, faits (`556cb933`).** L'adaptation lit dans le vertex du client ce que
 porte chaque interpolateur, et déduit `_TimeParameters` de l'horloge du moteur
 en secondes. Shaders ré-extraits sur
-disque le 2026-12-16. Sur une autre machine, lancer
-`pnpm exec tsx scripts/extractFusionWorldShaders.ts` : le Sync admin saute les
-shaders d'une version déjà extraite. Les axes du holo
+disque le 2026-12-16. Le Sync admin saute les étapes du kit foil d'une
+version déjà extraite ; pour les rejouer après un changement de
+l'adaptation, changer `FOIL_KIT_ID` (`dbsfw/extract/foil.ts`) : les
+scripts `extractFusionWorld*` sont retirés (19 décembre). Les axes du holo
 restent ceux de F13. Détail, rendu vu et non vu : annexe §3.1 et §3.2.
 
 **F3, fait (`47ffc3c0`).** Le décalage est retiré du moteur : les fragments

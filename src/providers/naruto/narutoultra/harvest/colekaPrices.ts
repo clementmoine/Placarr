@@ -1,12 +1,8 @@
 /**
  * Coleka deals prices for Naruto Ultra Challenge (`_r18770`).
  */
-import {
-  harvestColekaDealsForPack,
-  writeColekaPriceLedger,
-  type ColekaDealsRubriqueTarget,
-  type ColekaPriceLedger,
-} from "@/providers/shared/coleka/dealsHarvest";
+import { type ColekaDealsRubriqueTarget } from "@/providers/shared/coleka/dealsHarvest";
+import type { ProviderColekaPrices } from "@/types/providerModule";
 import { packColekaPricesPath } from "@/lib/packPaths";
 
 import { COLEKA_ULTRA_CARD_COUNT, parseColekaUltraRef } from "../parse/coleka";
@@ -36,14 +32,9 @@ function ultraTargets(): ColekaDealsRubriqueTarget[] {
   ];
 }
 
-export async function harvestColekaUltraPrices(
-  opts: { signal?: AbortSignal } = {},
-): Promise<{ ledger: ColekaPriceLedger; outPath: string }> {
-  const ledger = await harvestColekaDealsForPack(
-    NARUTO_ULTRA_PACK_ID,
-    ultraTargets(),
-    opts,
-  );
-  const outPath = writeColekaPriceLedger(colekaUltraPriceLedgerPath(), ledger);
-  return { ledger, outPath };
-}
+/** Prix Coleka du pack, récoltés par la Sync commune (ADR-056). */
+export const colekaUltraPrices: ProviderColekaPrices = {
+  ledgerPack: NARUTO_ULTRA_PACK_ID,
+  ledgerPath: colekaUltraPriceLedgerPath,
+  targets: ultraTargets,
+};

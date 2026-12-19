@@ -34,6 +34,7 @@ import { uploadsDir } from "@/lib/runtimeData";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 import { fileExists } from "@/lib/fs/fileExists";
 import { createLog } from "@/lib/log";
+import { internalServerError } from "@/lib/http/routeError";
 
 const deleteApiImagesCropLog = createLog("DELETE /api/images/crop");
 const getApiImagesCropLog = createLog("GET /api/images/crop");
@@ -174,11 +175,7 @@ export async function GET(req: NextRequest) {
       ),
     });
   } catch (error) {
-    getApiImagesCropLog.error("", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
+    return internalServerError(getApiImagesCropLog, error);
   }
 }
 
@@ -312,11 +309,7 @@ export async function POST(req: NextRequest) {
       originalUrl: localUrl,
     });
   } catch (error) {
-    postApiImagesCropLog.error("", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
+    return internalServerError(postApiImagesCropLog, error);
   }
 }
 
@@ -359,10 +352,6 @@ export async function DELETE(req: NextRequest) {
 
     return NextResponse.json({ cleared: existed, url: localUrl });
   } catch (error) {
-    deleteApiImagesCropLog.error("", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
+    return internalServerError(deleteApiImagesCropLog, error);
   }
 }

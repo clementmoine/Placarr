@@ -1,21 +1,23 @@
 {
   "source": "ccgtrader.net/games/yu-gi-oh-tcg",
   "observed": "2026-11-10",
+  "rechecked": "2026-12-19",
+  "apiMigration": "2026-12-19 : api.ccgtrader.co.uk/_/… (Directus 8) répond 404 ; l'API vit sous api2.ccgtrader.co.uk (Directus récent : /items/game filtré par slug, /items/set par game_id, ids UUID, champ status fermé au public). Slugs de jeux et de sets inchangés.",
   "ingest": "sets-index",
   "status": "harvest",
   "line": "yugioh",
   "lang": "en",
   "urls": {
     "game": "https://www.ccgtrader.net/games/yu-gi-oh-tcg",
-    "apiGame": "https://api.ccgtrader.co.uk/_/items/game?filter[url_title][eq]=yu-gi-oh-tcg",
-    "assets": "https://api.ccgtrader.co.uk/_/assets/{id}"
+    "apiGame": "https://api2.ccgtrader.co.uk/items/game?filter[slug][_eq]=yu-gi-oh-tcg",
+    "apiSets": "https://api2.ccgtrader.co.uk/items/set?filter[game_id][_eq]={gameId}&limit=-1",
+    "assets": "https://api2.ccgtrader.co.uk/assets/{uuid}"
   },
   "api": {
-    "gameId": 130,
+    "gameId": "01a1e610-5ed8-74bb-b4b0-5ce4da01f97b",
     "urlTitle": "yu-gi-oh-tcg",
     "publisher": "Konami",
     "inPrint": true,
-    "languages": ["en", "zh-CN", "fr", "de", "it", "jp", "ko", "pt", "es"],
     "seriesCount": 25,
     "setCount": 680
   },

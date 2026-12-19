@@ -6,7 +6,6 @@
     "src/providers/pokemon/live/foil/{inventoryFoilFaces,syncSimeyCss}.ts",
     "src/providers/dragonball/dbsjcc/{audit,scripts}/*.ts",
     "src/providers/launchbox/benchFts.ts",
-    "src/providers/naruto/narutodatacarddass/pipeline/probe*.ts",
     "src/providers/naruto/narutocarddass/scrape/titles.ts",
     "src/providers/shared/sealedProducts/rebuildFromStaging.ts"
   ],

@@ -16,6 +16,8 @@
  *   la carte : elles ne valent ni pour une énergie, ni pour chaque époque.
  */
 
+import { load } from "cheerio";
+
 /** Une couche brillante : `.card__shine`, `.card__glare2:after`… */
 const LAYER = /^\.card__(?:shine|glare\d*|glitter)(?:::?(?:before|after))?$/;
 /** La carte elle-même, et rien dedans : `.card.fire`, `.card[data-rarity="…"]`. */
@@ -161,13 +163,21 @@ export function sheetRarities(css: string): string[] {
 
 /** Les feuilles d'une page, dans l'ordre où elle les charge. */
 export function pageStylesheets(html: string): string[] {
-  return [...html.matchAll(/<link[^>]*>/g)]
-    .map(([tag]) => /href="([^"]+\.css)"/.exec(tag)?.[1] ?? "")
-    .filter((href) => href && !/^https?:/.test(href))
+  const $ = load(html);
+  return $("link[href]")
+    .toArray()
+    .map((link) => $(link).attr("href")?.trim() ?? "")
+    .filter((href) => /\.css$/.test(href) && !/^https?:/.test(href))
     .map((href) => href.replace(/^\//, ""));
 }
 
-/** Les couches de la carte, dans l'ordre où son composant les empile. */
+/**
+ * Les couches de la carte, dans l'ordre où son composant les empile.
+ *
+ * Lu dans le source du composant (`Card.svelte`), pas dans une page : la
+ * syntaxe Svelte (`{#if}`, `class:x={…}`) n'est pas du HTML, un parseur HTML
+ * la lirait de travers. La forme cherchée est celle que le composant écrit.
+ */
 export function cardLayers(component: string): string[] {
   return [
     ...component.matchAll(/<div class="(card__(?:shine|glare\d*|glitter))">/g),

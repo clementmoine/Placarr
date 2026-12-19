@@ -1,3 +1,4 @@
+import { newPriceOffers } from "@/providers/shared/productPage";
 import { metadataProbe } from "@/lib/dev/mappingProbe";
 import {
   mappingRawKeysFromFetch,
@@ -35,36 +36,6 @@ const BARCODE_TYPES: BarcodeLookupType[] = ["boardgames", "generic"];
 const PHILIBERT_PROVIDER_KEY = "philibert";
 const PRICE_SOURCE = "Philibert";
 
-async function philibertOffersFromPrice(input: {
-  title?: string | null;
-  priceCents: number;
-  productUrl?: string | null;
-  rawValue: unknown;
-  promote?: boolean;
-}) {
-  const offers = pricedOffers(PRICE_SOURCE, [
-    {
-      condition: "new",
-      priceCents: input.priceCents,
-      rawValue: input.rawValue,
-      extra: {
-        productName: input.title ?? undefined,
-        sourceUrl: input.productUrl ?? undefined,
-        totalCents: input.priceCents,
-      },
-    },
-  ]);
-  if (input.promote && input.productUrl) {
-    await promoteRetailPriceEvidence(PHILIBERT_PROVIDER_KEY, {
-      priceCents: input.priceCents,
-      condition: "new",
-      productName: input.title ?? undefined,
-      sourceUrl: input.productUrl,
-    });
-  }
-  return offers;
-}
-
 async function refreshPhilibertOffers(
   ctx: BarcodePriceRefreshContext,
 ): Promise<ReturnType<typeof pricedOffers>> {
@@ -83,7 +54,7 @@ async function refreshPhilibertOffers(
       productUrl,
     );
     if (cached) {
-      return philibertOffersFromPrice({
+      return newPriceOffers(PRICE_SOURCE, PHILIBERT_PROVIDER_KEY, {
         title: cached.productName,
         priceCents: cached.priceCents,
         productUrl: cached.sourceUrl || productUrl,
@@ -93,7 +64,7 @@ async function refreshPhilibertOffers(
 
     const product = await fetchPhilibertProduct(productUrl);
     if (product.priceCents != null && product.priceCents > 0) {
-      return philibertOffersFromPrice({
+      return newPriceOffers(PRICE_SOURCE, PHILIBERT_PROVIDER_KEY, {
         title: product.title,
         priceCents: product.priceCents,
         productUrl: product.productUrl || productUrl,
@@ -106,7 +77,7 @@ async function refreshPhilibertOffers(
   if (ctx.cleanedBarcode) {
     const hit = await fetchPhilibertBarcodeProduct(ctx.cleanedBarcode);
     if (hit?.priceCents != null && hit.priceCents > 0) {
-      return philibertOffersFromPrice({
+      return newPriceOffers(PRICE_SOURCE, PHILIBERT_PROVIDER_KEY, {
         title: hit.title,
         priceCents: hit.priceCents,
         productUrl: hit.productUrl,

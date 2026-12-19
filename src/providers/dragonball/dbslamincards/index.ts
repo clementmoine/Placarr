@@ -6,6 +6,7 @@
  * « Lamincards » est le nom de marque inventé chez Edibas (Turin), pas un
  * surnom fan — attesté paninimania / dragonball.center / hunt Wayback.
  */
+import { colekaLamincardsPrices } from "./harvest/colekaPrices";
 import { createEmptyLocalTcgProvider } from "@/providers/shared/cardCatalogue/createEmptyLocalTcgProvider";
 
 import {
@@ -58,4 +59,7 @@ const built = createEmptyLocalTcgProvider({
   },
 });
 
-export const dbslamincardsModule = built.module;
+export const dbslamincardsModule = {
+  ...built.module,
+  colekaPrices: colekaLamincardsPrices,
+};

@@ -138,6 +138,29 @@ describe("parseLddbSearchHits", () => {
   });
 });
 
+describe("parseLddbSearchHits, lignes réelles", () => {
+  // Ligne telle que LDDb la sert : identifiant sans zéros dans les marqueurs
+  // (`year_7906`) mais avec dans le lien (07906), titre en gras surligné par
+  // la recherche, titre d'un seul mot.
+  const ROW = `<table>
+<tr id='tr' class='contents_0' valign="top"><td nowrap id="collwish_7906" style="display:none"></td><td><img border="0" src="https://www.lddb.com/images/logo/small/ld.gif"></td><!--b--><td align="center"><a href="https://www.lddb.com/laserdisc/07906/11673-AS/Alien">11673 AS</a></td><td><span id="7906">&nbsp;</span></td><td><b><span class='found'>Alien</span></b><span id='year_7906'> (1979)</span></td><td width='1%'></td><td align="center">LBX/AC3</td><td align="center"><b>Cancelled</b></td><td align="center">NTSC</td><td align="center">USA</td></tr>
+</table>`;
+
+  it("lit titre, année, pays et annulation dans la ligne du lien", () => {
+    expect(parseLddbSearchHits(ROW)).toEqual([
+      {
+        id: "07906",
+        format: "ld",
+        title: "Alien",
+        url: "https://www.lddb.com/laserdisc/07906/11673-AS/Alien",
+        year: 1979,
+        country: "USA",
+        cancelled: true,
+      },
+    ]);
+  });
+});
+
 describe("parseLddbTitlePage", () => {
   it("reads title, barcode, covers and IMDb", () => {
     const title = parseLddbTitlePage(
@@ -183,6 +206,21 @@ describe("parseLddbTitlePage", () => {
       backUrl: "https://www.lddb.com/cover/ld/33801-33900/33828_back.jpg",
       thumbUrl: "https://www.lddb.com/cover/ld/33801-33900/thumb/33828.jpg",
     });
+  });
+
+  it("lit le verso porté par le script qui retourne la pochette", () => {
+    const html = `<html><body>
+      <h2 class="lddb">Alien 3 <i>(1992)</i></h2>
+      <img src="https://www.lddb.com/cover/ld/04401-04500/thumb/04463.jpg">
+      <script>var flip = { verso:'<a href="https://www.lddb.com/cover/ld/04401-04500/04463_back.jpg"><img border="0" src="https://www.lddb.com/cover/ld/04401-04500/thumb/04463_back.jpg"></a>' };</script>
+    </body></html>`;
+    const title = parseLddbTitlePage(
+      html,
+      "https://www.lddb.com/laserdisc/04463/5593-85/Alien-3",
+    );
+    expect(title?.backUrl).toBe(
+      "https://www.lddb.com/cover/ld/04401-04500/04463_back.jpg",
+    );
   });
 
   it("does not invent cover URLs when the detail page has no artwork", () => {

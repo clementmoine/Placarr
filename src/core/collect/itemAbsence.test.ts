@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { formatEuroCents } from "@/lib/money/formatEuros";
 
 import {
+  absenceFormValues,
   applyAbsenceAction,
   commitAbsenceWrite,
   absenceSinceInputValue,
@@ -491,5 +492,38 @@ describe("normalizeItemLoanInput (compat)", () => {
     const result = normalizeItemLoanInput({ loanedTo: "Bob" });
     expect(result?.loanedTo).toBe("Bob");
     expect(result?.loanedAt).toBeInstanceOf(Date);
+  });
+});
+
+describe("absenceFormValues", () => {
+  it("met une absence sous forme de champs de formulaire", () => {
+    expect(
+      absenceFormValues({
+        absenceReason: "loaned",
+        absenceSince: "2026-12-01T10:00:00.000Z",
+        absenceRecipient: "  Léa ",
+        absenceNote: null,
+        absencePriceCents: 1250,
+        absenceExpectedAt: null,
+      }),
+    ).toEqual({
+      absenceReason: "loaned",
+      absenceSince: absenceSinceInputValue("2026-12-01T10:00:00.000Z"),
+      absenceRecipient: "Léa",
+      absenceSource: "",
+      absenceCarrier: "",
+      absenceTracking: "",
+      absenceOrderRef: "",
+      absenceOrderUrl: "",
+      absenceNote: "",
+      absencePrice: "12.50",
+      absenceExpectedAt: "",
+    });
+  });
+
+  it("laisse vide une raison inconnue", () => {
+    expect(absenceFormValues({ absenceReason: "perdu?" }).absenceReason).toBe(
+      "",
+    );
   });
 });

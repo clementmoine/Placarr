@@ -29,6 +29,10 @@ import type {
   CataloguePrintedFilter,
 } from "@/lib/admin/catalogueCards";
 import { formatEuroCents } from "@/lib/money/formatEuros";
+import {
+  CatalogueBrowseError,
+  CatalogueBrowseSkeleton,
+} from "./CatalogueBrowseStatus";
 
 type CatalogueCardsResponse = {
   pack: CataloguePackId;
@@ -486,28 +490,11 @@ export function CatalogueBrowser({
       </div>
 
       {isError ? (
-        <p className="text-sm text-destructive">
-          {error instanceof Error ? error.message : String(error)}
-          <Button
-            type="button"
-            variant="link"
-            className="ml-2 h-auto p-0"
-            onClick={() => void refetch()}
-          >
-            Retry
-          </Button>
-        </p>
+        <CatalogueBrowseError error={error} onRetry={() => void refetch()} />
       ) : null}
 
       {awaitingFirstPage ? (
-        <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8">
-          {Array.from({ length: 12 }, (_, i) => (
-            <div
-              key={i}
-              className="aspect-[2/3] animate-pulse rounded-md bg-muted/60"
-            />
-          ))}
-        </div>
+        <CatalogueBrowseSkeleton count={12} tileClassName="aspect-[2/3]" />
       ) : !isFetching && cards.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           {auditActive

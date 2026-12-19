@@ -2,6 +2,12 @@
  * Naruto Ultra Challenge face / album ledgers (card scans + sealed album art).
  */
 
+import { readColekaListingPages } from "@/providers/shared/coleka/listingFetch";
+import { downloadCardFaceBytes } from "@/providers/shared/cardCatalogue/faceInstall";
+import {
+  downloadAnimeCollectionImage,
+  parseAnimeCollectionGrid,
+} from "@/providers/shared/animecollection/site";
 import {
   copyFileSync,
   existsSync,
@@ -17,8 +23,6 @@ import { DatabaseSync } from "node:sqlite";
 import { httpGet } from "@/lib/http/httpClient";
 import { packCardsDir, packCatalogDb, packStagingDir } from "@/lib/packPaths";
 import type { LocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
-import { fetchColekaListingHtml } from "@/providers/shared/coleka/listingFetch";
-import { colekaListingUrlsFromFirstPage } from "@/providers/shared/coleka/listingItems";
 import { writeLocalSealedProducts } from "@/providers/shared/sealedProducts/localWrite";
 import type { SealedKind } from "@/providers/shared/sealedProducts/kinds";
 import { hashCatalogArtefactBytes } from "@/providers/shared/catalogIngestLedger";
@@ -38,9 +42,8 @@ import {
   type ColekaUltraCard,
 } from "../parse/coleka";
 import { NARUTO_ULTRA_SET_CODE, ultraChallengePrintKey } from "../printKey";
-import { CHROME_USER_AGENT, SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile } from "@/lib/fs/jsonFile";
-import { downloadCardFaceBytes } from "@/providers/shared/cardCatalogue/faceInstall";
 import { sleep } from "@/lib/async";
 
 // ─── AnimeCollection faces ───────────────────────────────────────────────
@@ -118,15 +121,12 @@ export function animeCollectionStagingFile(
 export function parseAnimeCollectionUltraFaces(
   html: string,
 ): AnimeCollectionFaceRow[] {
-  const re =
-    /title="[^"]*"[^>]*>\s*<div class="bc_texte_numero">(\d+)<\/div>.*?h100_(\d+)_carte/gs;
   const out: AnimeCollectionFaceRow[] = [];
   const seen = new Set<number>();
-  for (const match of html.matchAll(re)) {
-    const printed = Number.parseInt(match[1]!, 10);
-    const acId = match[2]!;
-    if (!Number.isFinite(printed) || printed < 1 || printed > 100) continue;
-    if (seen.has(printed)) continue;
+  for (const { label, acId } of parseAnimeCollectionGrid(html)) {
+    if (!/^\d+$/.test(label)) continue;
+    const printed = Number.parseInt(label, 10);
+    if (printed < 1 || printed > 100 || seen.has(printed)) continue;
     seen.add(printed);
     out.push({
       printed: String(printed),
@@ -137,17 +137,6 @@ export function parseAnimeCollectionUltraFaces(
   return out.sort(
     (a, b) => Number.parseInt(a.number, 10) - Number.parseInt(b.number, 10),
   );
-}
-
-async function downloadAnimeCollectionImage(
-  url: string,
-  referer: string,
-): Promise<Buffer | null> {
-  return downloadCardFaceBytes(url, {
-    referer,
-    minBytes: 500,
-    timeoutMs: 40_000,
-  });
 }
 
 export type AnimeCollectionHarvest = {
@@ -194,6 +183,7 @@ export async function harvestAnimeCollectionFaces(
     const buf = await downloadAnimeCollectionImage(
       animeCollectionFaceUrl(ledger, row.acId),
       ledger.url,
+      500,
     );
     if (!buf) {
       fail += 1;
@@ -333,23 +323,11 @@ export function colekaUltraStagingFile(card: ColekaUltraCard): string {
   return `${card.number}${ext || ".webp"}`;
 }
 
-async function downloadColekaUltraImage(url: string): Promise<Buffer | null> {
-  try {
-    const res = await httpGet<ArrayBuffer>(url, {
-      headers: {
-        "User-Agent": CHROME_USER_AGENT,
-        Referer: COLEKA_ULTRA_REFERER,
-      },
-      responseType: "arraybuffer",
-      timeout: 40_000,
-      validateStatus: (status: number) => status === 200,
-    });
-    const data = res.data;
-    if (!data || data.byteLength < 500) return null;
-    return Buffer.from(data);
-  } catch {
-    return null;
-  }
+function downloadColekaUltraImage(url: string): Promise<Buffer | null> {
+  return downloadCardFaceBytes(url, {
+    referer: COLEKA_ULTRA_REFERER,
+    minBytes: 500,
+  });
 }
 
 export type ColekaUltraHarvest = {
@@ -388,16 +366,13 @@ export async function harvestColekaUltraFaces(
   mkdirSync(staging, { recursive: true });
   const seen = new Map<string, ColekaUltraCard>();
   const rejected: ColekaUltraHarvest["rejected"] = [];
-  let pages = 0;
-
-  let pageUrls = colekaUltraListingPageUrls();
-  for (let i = 0; i < pageUrls.length; i += 1) {
-    const url = pageUrls[i]!;
-    const dest = path.join(staging, `listing-${i}.html`);
-    const html = await fetchColekaListingHtml(url, dest, Boolean(opts.force));
-    if (!html) continue;
-    pages += 1;
-    if (i === 0) pageUrls = colekaListingUrlsFromFirstPage(html, pageUrls);
+  const listing = await readColekaListingPages(
+    colekaUltraListingPageUrls(),
+    staging,
+    Boolean(opts.force),
+  );
+  const pages = listing.length;
+  for (const html of listing) {
     const parsed = parseColekaUltraListing(html);
     for (const card of parsed.cards) {
       if (!seen.has(card.number)) seen.set(card.number, card);

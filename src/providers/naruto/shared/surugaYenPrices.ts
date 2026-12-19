@@ -12,7 +12,7 @@ import type { PriceOfferInput } from "@/core/enrich/evidence";
 import { packSurugaPricesPath } from "@/lib/packPaths";
 import { fetchTextWithFlareFallback } from "@/lib/http/scrapeFetch";
 import type { BarcodePriceRefreshContext } from "@/types/providerModule";
-import { decodeHtmlEntities as decodeSurugaHtmlEntities } from "@/lib/text/html";
+import { surugaUsedPriceYen } from "./surugaSearchPage";
 import { printKeyFromPriceContext } from "@/providers/shared/createPrintKeyPriceModule";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { sleep } from "@/lib/async";
@@ -57,39 +57,6 @@ export type SurugaDetailParsed = {
   printed?: string;
   priceYen: number | null;
 };
-
-/**
- * Yen amount from Suruga copy. Prefer 税込 when both bare and tax-in are shown
- * (`40円(税込44円)` → 44).
- */
-export function parseSurugaYenAmount(raw: string): number | null {
-  const text = decodeSurugaHtmlEntities(raw).replace(/\s+/g, " ");
-  const taxIn = /税込\s*([0-9,]+)\s*円/.exec(text);
-  if (taxIn) {
-    const n = Number(taxIn[1]!.replace(/,/g, ""));
-    return Number.isFinite(n) && n > 0 ? n : null;
-  }
-  const plain = /([0-9,]+)\s*円/.exec(text);
-  if (!plain) return null;
-  const n = Number(plain[1]!.replace(/,/g, ""));
-  return Number.isFinite(n) && n > 0 ? n : null;
-}
-
-/** Used (中古) ask on a product page — marketplace, not kaitori buyback. */
-export function parseSurugaUsedPriceYen(html: string): number | null {
-  const usedBlock =
-    /data-label="[^"]*中古[^"]*"[\s\S]{0,500}?class="[^"]*price-buy[^"]*"[^>]*>([^<]+)/i.exec(
-      html,
-    ) ?? /中古[\s\S]{0,200}?([0-9,]+)\s*円(?:\s*\(?\s*税込)?/i.exec(html);
-  if (usedBlock) {
-    const yen = parseSurugaYenAmount(usedBlock[0]!);
-    if (yen != null) return yen;
-  }
-  const buy =
-    /class="[^"]*price-buy[^"]*"[^>]*>([^<]+)/i.exec(html) ??
-    /<span class="price">([^<]+)<\/span>/i.exec(html);
-  return buy ? parseSurugaYenAmount(buy[1] ?? buy[0]!) : null;
-}
 
 export function writeSurugaPriceLedger(
   outPath: string,
@@ -167,7 +134,7 @@ export async function harvestSurugaYenPrices(
     if (injected != null) {
       detail = opts.parseDetail
         ? opts.parseDetail(injected, listing.id)
-        : { priceYen: parseSurugaUsedPriceYen(injected) };
+        : { priceYen: surugaUsedPriceYen(injected) };
     } else {
       if (delayMs > 0 && fetched > 0) await sleep(delayMs);
       try {
@@ -180,7 +147,7 @@ export async function harvestSurugaYenPrices(
         }
         detail = opts.parseDetail
           ? opts.parseDetail(html, listing.id)
-          : { priceYen: parseSurugaUsedPriceYen(html) };
+          : { priceYen: surugaUsedPriceYen(html) };
         fetched += 1;
       } catch {
         fetched += 1;

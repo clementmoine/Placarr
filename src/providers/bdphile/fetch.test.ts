@@ -253,6 +253,32 @@ describe("bdphile fetch", () => {
     expect(issue?.publisher).toBeUndefined();
   });
 
+  it("lit l'éditeur lié et la description de la mise en page réelle", () => {
+    // Fiche 12620 réduite : l'éditeur est un lien dans son <dd>, la
+    // description des <br /> suivis de retours chariot Windows.
+    const html = `<title>(A suivre) Numéro 0 | Bdphile</title>
+<div id="book-picture"><a href="https://static.bdphile.fr/images/media/revue/12620.jpg" class="lightbox"><img src="https://static.bdphile.fr/data/revue-12620-200.jpg" class="cover" /></a></div>
+<div id="book-info"><dl>
+  <dt>Date de parution</dt> <dd>octobre 1977</dd>
+  <dt>Éditeur</dt> <dd><a href="https://www.bdphile.fr/publisher/view/13/">Casterman</a></dd>
+</dl></div>
+<div id="book-description"><h3>Description</h3>
+<p>Sommaire<br />\r\n-Essai maquette (Robial)<br />\r\n-Extrait: Ici Même (Tardi, Forest)</p></div>
+<div class="quick"><h3 class="p-b-20">Rechercher un numéro</h3></div>`;
+    const issue = parseBdphileIssuePage(
+      html,
+      "https://www.bdphile.fr/revue/numero/12620/",
+    );
+    expect(issue).toMatchObject({
+      title: "(A suivre) n°0",
+      releaseDate: "octobre 1977",
+      publisher: "Casterman",
+      imageUrl: "https://static.bdphile.fr/images/media/revue/12620.jpg",
+      description:
+        "Sommaire\n\n-Essai maquette (Robial)\n\n-Extrait: Ici Même (Tardi, Forest)",
+    });
+  });
+
   it("résout un numéro bis de bout en bout via l'index cache", async () => {
     mockedGet.mockImplementation(async (url: string) => {
       if (/\/revue\/(\?start=\d+)?$/.test(url)) {

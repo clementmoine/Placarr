@@ -4,12 +4,14 @@ import { prisma } from "@/lib/db/prisma";
 import { requireOwner } from "@/lib/auth";
 import { readJsonBody } from "@/lib/http/requestBody";
 import { withRequestUiLocale } from "@/core/locale/serverPreference";
-import { presentItemFromStorage } from "@/core/collect/present";
 import { resolveItemMetadataLookupQuery } from "@/core/collect/metadataLookupQuery";
 import { resolveItemId } from "@/lib/routing/resolveIds";
 import { startItemMetadataRefresh } from "@/core/collect/jobs/scheduleMetadataRefresh";
 import { resetItemMetadata } from "@/core/collect/resetItemMetadata";
 import { createLog } from "@/lib/log";
+import { canWriteOwnedRow } from "@/lib/auth/collectionOwner";
+import { presentStoredItem } from "@/lib/collect/presentStoredItem";
+import { internalServerError } from "@/lib/http/routeError";
 
 const apiMetadataRefreshLog = createLog("API Metadata Refresh");
 
@@ -52,7 +54,7 @@ export async function POST(
         return NextResponse.json({ error: "Item not found" }, { status: 404 });
       }
 
-      if (auth.user.role !== "admin" && item.userId !== auth.user.id) {
+      if (!canWriteOwnedRow(auth.user, item.userId)) {
         return NextResponse.json({ error: "Access denied" }, { status: 403 });
       }
 
@@ -84,36 +86,20 @@ export async function POST(
           discoverAllEligibleProviders: true,
         });
 
-      const refreshedItem = await prisma.item.findUnique({
-        where: { id: item.id },
-        include: {
-          shelf: true,
-          metadata: {
-            include: {
-              attachments: true,
-              authors: true,
-              publishers: true,
-            },
-          },
-        },
-      });
+      const refreshedItem = await presentStoredItem(item.id, uiLocale);
 
       return NextResponse.json(
         {
           accepted: true,
           metadataRefreshStartedAt: metadataRefreshStartedAt.toISOString(),
-          item: refreshedItem
-            ? presentItemFromStorage(refreshedItem, { uiLocale })
-            : null,
+          item: refreshedItem,
         },
         { status: 202 },
       );
     } catch (error) {
-      apiMetadataRefreshLog.error("Error refreshing metadata:", error);
-      return NextResponse.json(
-        { error: "Internal server error" },
-        { status: 500 },
-      );
+      return internalServerError(apiMetadataRefreshLog, error, {
+        context: "Error refreshing metadata:",
+      });
     }
   });
 }

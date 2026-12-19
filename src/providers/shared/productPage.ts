@@ -13,6 +13,8 @@ import {
   observationsFromMetadataResult,
 } from "@/core/enrich/observations";
 import { pricedOffers } from "@/core/catalog/priceOffers";
+import { catalogCoverAttachments } from "@/core/enrich/media/catalogCoverAttachments";
+import { promoteRetailPriceEvidence } from "@/core/enrich/retailPriceEvidence";
 import { normalizeProductBarcode } from "@/core/identify/normalize";
 import { euroFactText } from "@/lib/money/formatEuros";
 import type { ObservationEvidenceSignal } from "@/types/metadataObservation";
@@ -77,6 +79,30 @@ export function pageLinkFact(
   };
 }
 
+/**
+ * Lien vers la fiche et prix affiché, libellés au nom de la boutique
+ * (« Prix … ») : plateformes qui servent plusieurs boutiques.
+ */
+export function shopPageFacts(
+  source: string,
+  shopLabel: string,
+  url: string,
+  priceCents: number | null | undefined,
+  weights: { link: FactWeight; price: FactWeight },
+): MetadataFact[] {
+  const facts = [pageLinkFact(source, shopLabel, url, weights.link)];
+  if (priceCents != null && Number.isFinite(priceCents)) {
+    facts.push({
+      kind: "price",
+      label: `Prix ${shopLabel}`,
+      value: euroFactText(priceCents),
+      source,
+      ...weights.price,
+    });
+  }
+  return facts;
+}
+
 /** Prix neuf affiché sur la fiche, en fait ; liste vide sans prix. */
 export function retailerNewPriceFacts(
   source: string,
@@ -117,6 +143,94 @@ export function retailerOffers(
       },
     },
   ]);
+}
+
+/**
+ * Offre neuve tirée du prix d'une fiche ; avec `promote`, ce prix devient une
+ * preuve durable que le prochain rafraîchissement relit sans HTTP.
+ */
+export async function newPriceOffers(
+  priceSource: string,
+  providerKey: string,
+  input: {
+    title?: string | null;
+    priceCents: number;
+    productUrl?: string | null;
+    rawValue: unknown;
+    promote?: boolean;
+  },
+) {
+  const offers = pricedOffers(priceSource, [
+    {
+      condition: "new",
+      priceCents: input.priceCents,
+      rawValue: input.rawValue,
+      extra: {
+        productName: input.title ?? undefined,
+        sourceUrl: input.productUrl ?? undefined,
+        totalCents: input.priceCents,
+      },
+    },
+  ]);
+  if (input.promote && input.productUrl) {
+    await promoteRetailPriceEvidence(providerKey, {
+      priceCents: input.priceCents,
+      condition: "new",
+      productName: input.title ?? undefined,
+      sourceUrl: input.productUrl,
+    });
+  }
+  return offers;
+}
+
+/**
+ * Fiche de livre d'une librairie française → résultat : titre français,
+ * auteurs, éditeur, couverture, identifiant (l'EAN sous l'id de la source)
+ * et observations de la fiche.
+ */
+export function bookshopMetadata(
+  provider: { id: string; label: string },
+  book: {
+    title: string;
+    authors: readonly string[];
+    publisher?: string;
+    pageCount?: number;
+    description?: string;
+    releaseDate?: string;
+    coverUrl?: string;
+    barcode?: string;
+    productUrl: string;
+  },
+  facts: MetadataFact[],
+): MetadataResult {
+  const metadata: MetadataResult = {
+    title: book.title,
+    authors: book.authors.length
+      ? book.authors.map((name) => ({ name }))
+      : undefined,
+    publishers: book.publisher ? [{ name: book.publisher }] : undefined,
+    pageCount: book.pageCount,
+    description: book.description,
+    releaseDate: book.releaseDate,
+    imageUrl: book.coverUrl,
+    barcode: book.barcode,
+    regionalTitles: [{ region: "fr", text: book.title }],
+    attachments: catalogCoverAttachments(book.coverUrl, {
+      title: book.title,
+      role: "fr",
+      source: provider.id,
+      sourceUrl: book.productUrl,
+    }),
+    facts,
+    externalIds: book.barcode ? { [provider.id]: book.barcode } : undefined,
+  };
+
+  return withRetailerObservations(metadata, {
+    providerId: provider.id,
+    providerLabel: provider.label,
+    sourceUrl: book.productUrl,
+    evidenceSignals: retailerEvidence(Boolean(book.barcode)),
+  });
 }
 
 /** EAN normalisé d'un livre à rafraîchir ; `null` hors étagère livres. */

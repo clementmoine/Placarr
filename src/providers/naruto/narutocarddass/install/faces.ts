@@ -52,7 +52,7 @@ import {
   parseDriveNarutoFaceFilename,
   pickDriveFaceWinner,
   type DriveFaceTag,
-} from "../parse/catalogues";
+} from "../parse/drive";
 import { NARUTO_STAGING_CARDDAS_JP } from "../scrape/bandai";
 import {
   colekaCarddassFrBranchCoverUrl,

@@ -26,15 +26,15 @@ import {
 import { NARUTO_PACK_ID } from "./identity";
 import { NARUTO_STAGING_CARDDAS_JP } from "./scrape/bandai";
 import { stagingRelFromUrl, WAYBACK_UA } from "./sources/titles";
+import { NARUTO_STAGING_DRIVE } from "./parse/drive";
 import {
   driveDownloadUrl,
   driveEmbeddedFolderUrl,
   driveHubHarvestRoots,
   driveStagingSegment,
   parseDriveEmbeddedFolderHtml,
-  NARUTO_STAGING_DRIVE,
   type DriveFolderEntry,
-} from "./parse/catalogues";
+} from "./parse/drive";
 import { harvestBandaiPackshots } from "@/providers/naruto/shared/bandaiPackshots";
 import {
   volumeNumber,

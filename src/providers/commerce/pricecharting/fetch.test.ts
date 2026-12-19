@@ -56,10 +56,12 @@ const DETAIL_HTML = `
     <h1>Super Monkey Ball <a>Wii</a></h1>
     <div class="cover"><img src='https://example.com/monkey.jpg'/></div>
     <div>PEGI 3</div>
+    <table>
     <tr itemprop="identifier">
       <td class="title">EAN / GTIN:</td>
       <td class="details">0045496365226</td>
     </tr>
+    </table>
     <script>VGPC.forex_rates = {"EUR": 1.0}</script>
     <span id="used_price"><span class="price js-price">$12.50</span></span>
     <span id="complete_price"><span class="price js-price">$18.00</span></span>
@@ -97,6 +99,27 @@ beforeEach(() => {
 });
 
 describe("parsePriceChartingSearchRows + pickBestRow", () => {
+  it("décode le lien d'une ligne de recherche (un « + » encodé coupait l'URL)", () => {
+    const rows = parsePriceChartingSearchRowsForTests(`
+      <table>
+        <tr id="product-6143170" data-product="6143170">
+          <td class="title">
+            <a href="https://www.pricecharting.com/game/nintendo-switch/mario-kart-8-deluxe-&#43;-booster-course-pass">Mario Kart 8 Deluxe + Booster Course Pass</a>
+            <div class="console-in-title"><a href="/console/nintendo-switch">Nintendo Switch</a></div>
+          </td>
+        </tr>
+      </table>`);
+    expect(rows).toEqual([
+      {
+        id: "6143170",
+        gamePath:
+          "https://www.pricecharting.com/game/nintendo-switch/mario-kart-8-deluxe-+-booster-course-pass",
+        title: "Mario Kart 8 Deluxe + Booster Course Pass",
+        platform: "Nintendo Switch",
+      },
+    ]);
+  });
+
   it("parses the modern search markup and fuzzy-matches Pro Skater 4 → Tony Hawk 4", () => {
     const html = `
       <table>
@@ -522,10 +545,16 @@ describe("enrichPriceChartingMetadataWithSiblingRegion", () => {
         "https://www.pricecharting.com/game/gamecube/black-gamecube-system",
       coverUrl:
         "https://storage.googleapis.com/images.pricecharting.com/pal/1600.jpg",
+      // La galerie de la fiche jumelle suit, marquée NTSC (l'ancien lecteur
+      // la ratait ici faute de `#full-prices`, que les vraies pages ont).
       images: [
         expect.objectContaining({
           url: "https://storage.googleapis.com/images.pricecharting.com/pal/1600.jpg",
           isPal: true,
+        }),
+        expect.objectContaining({
+          url: "https://storage.googleapis.com/images.pricecharting.com/ntsc/1600.jpg",
+          isPal: false,
         }),
       ],
     });
@@ -1068,9 +1097,11 @@ describe("fetchMetadataFromPriceCharting", () => {
   it("résout une page de recherche barcode sans fallback via la première ligne NTSC", async () => {
     const searchHtml = `
       <html><body>Buy & Sell Search Results
+        <table>
         <tr class="offer" id="product-12345">
           <td class="product_name"><a href="/game/wii/mario-kart-wii">Mario Kart Wii</a><h2><br>Wii</h2></td>
         </tr>
+        </table>
       </body></html>`;
 
     mockedGet
@@ -1097,12 +1128,16 @@ describe("fetchMetadataFromPriceCharting", () => {
   it("prefers Borderlands GOTY over Borderlands 3 on PS4 search", async () => {
     const searchHtml = `
       <html><body>Buy & Sell Search Results
+        <table>
         <tr class="offer" id="product-99999">
           <td class="product_name"><a href="/game/ps4/borderlands-3">Borderlands 3 [Deluxe Edition]</a><h2><br>PlayStation 4</h2></td>
         </tr>
+        </table>
+        <table>
         <tr class="offer" id="product-88888">
           <td class="product_name"><a href="/game/ps4/borderlands-goty">Borderlands [Game of the Year]</a><h2><br>PlayStation 4</h2></td>
         </tr>
+        </table>
       </body></html>`;
     const gotyDetailHtml = `
       <html><body>
@@ -1213,9 +1248,11 @@ describe("fetchMetadataFromPriceCharting", () => {
   it("searches before inventing /game/ slugs on name seek", async () => {
     const searchHtml = `
       <html><body>Buy & Sell Search Results
+        <table>
         <tr class="offer" id="product-1">
           <td class="product_name"><a href="/game/pal-wii-u/wii-u-console-deluxe-black-32gb">Wii U Console Deluxe Black 32GB</a><h2><br>PAL Wii U</h2></td>
         </tr>
+        </table>
       </body></html>`;
     const detailHtml = `
       <html><body>
@@ -1270,9 +1307,11 @@ describe("fetchMetadataFromPriceCharting", () => {
   it("mines soft-404 search HTML instead of spraying more slug guesses", async () => {
     const searchHtml = `
       <html><body>Buy & Sell Search Results
+        <table>
         <tr class="offer" id="product-2">
           <td class="product_name"><a href="/game/wii/super-monkey-ball">Super Monkey Ball</a><h2><br>Wii</h2></td>
         </tr>
+        </table>
       </body></html>`;
 
     let inventedSlugCount = 0;
@@ -1400,9 +1439,11 @@ describe("fetchPricesFromPriceCharting", () => {
       <html><body>
         <h1>Millipede <a>PAL Atari 2600</a></h1>
         <script>VGPC.forex_rates = {"EUR": 1.0}</script>
+        <table><tr>
         <td id="used_price"><span class="price js-price"> - </span></td>
         <td id="complete_price"><span class="price js-price"> - </span></td>
         <td id="new_price"><span class="price js-price"> - </span></td>
+        </tr></table>
       </body></html>`;
     const ntscHtml = `
       <html>
@@ -1412,9 +1453,11 @@ describe("fetchPricesFromPriceCharting", () => {
         <body>
           <h1>Millipede <a>Atari 2600</a></h1>
           <script>VGPC.forex_rates = {"EUR": 1.0}</script>
+          <table><tr>
           <td id="used_price"><span class="price js-price">$11.50</span></td>
           <td id="complete_price"><span class="price js-price">$20.00</span></td>
           <td id="new_price"><span class="price js-price">$39.99</span></td>
+          </tr></table>
         </body>
       </html>`;
 
@@ -1549,7 +1592,9 @@ describe("Game & Watch barcode / offers path with &", () => {
                   </div>
                 </div>
                 <div id="full-prices">
+                  <table><tr>
                   <td id="used_price"><span class="price">$50.00</span></td>
+                  </tr></table>
                 </div>
               </body>
             </html>

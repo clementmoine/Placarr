@@ -1,30 +1,22 @@
 import {
+  absenceFormValues,
   absenceSinceInputValue,
   coerceItemPresence,
-  isAbsenceReason,
   isItemPresence,
   priceCentsInputValue,
   type ItemPresence,
 } from "@/core/collect/itemAbsence";
 import type { ItemModalLifecycleFormSlice } from "@/components/modals/ItemModalLifecycleFields";
+import type { UpdateItemsLifecycleBatchInput } from "@/lib/api/items";
 
-/** Fields the bulk lifecycle PATCH can overlay (empty = leave alone). */
-export type BulkLifecyclePatch = {
-  presence?: ItemPresence;
-  absenceReason?: string | null;
-  absenceSince?: string | null;
-  absenceRecipient?: string | null;
-  absenceSource?: string | null;
-  absenceCarrier?: string | null;
-  absenceTracking?: string | null;
-  absenceOrderRef?: string | null;
-  absenceOrderUrl?: string | null;
-  absenceNote?: string | null;
-  absencePriceCents?: number | null;
-  absenceExpectedAt?: string | null;
-  purchasePriceCents?: number | null;
-  purchasedAt?: string | null;
-};
+/**
+ * Fields the bulk lifecycle PATCH can overlay (empty = leave alone): the
+ * request body's fields, with a presence already checked.
+ */
+export type BulkLifecyclePatch = Omit<
+  UpdateItemsLifecycleBatchInput,
+  "itemIds" | "sourceShelfId" | "presence"
+> & { presence?: ItemPresence };
 
 export type BulkLifecycleSourceItem = {
   presence?: string | null;
@@ -89,19 +81,7 @@ function rowFromItem(
   return {
     ...base,
     presence,
-    absenceReason: isAbsenceReason(item.absenceReason)
-      ? item.absenceReason
-      : "",
-    absenceSince: absenceSinceInputValue(item.absenceSince),
-    absenceRecipient: item.absenceRecipient?.trim() || "",
-    absenceSource: item.absenceSource?.trim() || "",
-    absenceCarrier: item.absenceCarrier?.trim() || "",
-    absenceTracking: item.absenceTracking?.trim() || "",
-    absenceOrderRef: item.absenceOrderRef?.trim() || "",
-    absenceOrderUrl: item.absenceOrderUrl?.trim() || "",
-    absenceNote: item.absenceNote?.trim() || "",
-    absencePrice: priceCentsInputValue(item.absencePriceCents),
-    absenceExpectedAt: absenceSinceInputValue(item.absenceExpectedAt),
+    ...absenceFormValues(item),
     purchasePrice: priceCentsInputValue(item.purchasePriceCents),
     purchasedAt: absenceSinceInputValue(item.purchasedAt),
   };

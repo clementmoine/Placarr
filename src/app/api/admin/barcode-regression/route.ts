@@ -10,6 +10,7 @@ import {
 } from "@/core/identify/lookup/regressionCases";
 import { foldDiacritics } from "@/lib/text/fold";
 import { createLog } from "@/lib/log";
+import { internalServerError } from "@/lib/http/routeError";
 
 const barcodeRegressionLog = createLog("Barcode Regression");
 
@@ -349,10 +350,9 @@ export async function POST(req: NextRequest) {
       results,
     });
   } catch (error) {
-    barcodeRegressionLog.error("Failed to run batch:", error);
-    return NextResponse.json(
-      { error: "Failed to run barcode regression batch" },
-      { status: 500 },
-    );
+    return internalServerError(barcodeRegressionLog, error, {
+      context: "Failed to run batch:",
+      message: "Failed to run barcode regression batch",
+    });
   }
 }

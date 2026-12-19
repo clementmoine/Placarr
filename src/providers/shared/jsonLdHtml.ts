@@ -103,13 +103,15 @@ export function schemaNames(value: unknown): string[] {
 
 /** Premier bloc JSON-LD dont le `@type` est l'un de ceux demandés. */
 export function schemaOfType(
-  html: string,
+  html: string | CheerioAPI,
   types: readonly string[] = ["book", "product"],
 ): JsonLdSchema | undefined {
   const wanted = types.map((type) => type.toLowerCase());
   return parseJsonLdBlocks(html).find((schema) =>
     schemaTypes(schema?.["@type"]).some((type) =>
-      wanted.includes(type.toLowerCase()),
+      wanted.includes(
+        type.toLowerCase().replace(/^https?:\/\/schema\.org\/?/, ""),
+      ),
     ),
   );
 }
@@ -148,6 +150,33 @@ export function metaContent(html: string, key: string): string | undefined {
 }
 
 export { cleanHtmlText };
+
+/**
+ * Texte d'un élément Cheerio sur une ligne, nettoyé comme {@link cleanHtmlText} :
+ * une balise compte pour une espace (`<b>A</b><i>B</i>` → « A B »), alors que
+ * `.text()` colle les mots. Élément absent ou vide → `undefined`.
+ */
+export function elementLine(node: {
+  html(): string | null;
+}): string | undefined {
+  return cleanHtmlText(node.html());
+}
+
+/**
+ * Texte d'un élément Cheerio ligne par ligne : `<br>` et la fin d'un bloc
+ * (`p`, `div`, `li`, `tr`, titres) coupent la ligne, le reste des balises est
+ * retiré, les entités décodées et les lignes vides écartées. Pour une cellule
+ * qui liste plusieurs valeurs (« Rouge<br/>Bleu »).
+ */
+export function elementLines(node: { html(): string | null }): string[] {
+  const broken = (node.html() ?? "")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(?:p|div|li|tr|h[1-6])>/gi, "\n");
+  return decodeHtmlEntities(broken.replace(/<[^>]+>/g, ""))
+    .split("\n")
+    .map((line) => line.replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+}
 
 export function schemaNumber(value: unknown): number | undefined {
   if (typeof value === "number" && Number.isFinite(value)) return value;

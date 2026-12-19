@@ -11,6 +11,9 @@ import { useOptimisticUrlValue } from "@/lib/client/useOptimisticUrlValue";
 import Header from "@/components/Header";
 import { CorpusPromotePanel } from "@/components/admin/CorpusPromotePanel";
 import { MetadataRefreshPanel } from "@/components/admin/MetadataRefreshPanel";
+import { TitleIdfPanel } from "@/components/admin/TitleIdfPanel";
+import { UploadsOrphansPanel } from "@/components/admin/UploadsOrphansPanel";
+import { ProviderItemAuditPanel } from "@/components/admin/ProviderItemAuditPanel";
 import { ProviderAffinitiesPanel } from "@/components/admin/ProviderAffinitiesPanel";
 import { ShelfArtCatalogue } from "@/components/admin/ShelfArtCatalogue";
 import { GamesCataloguePanel } from "@/components/admin/GamesCataloguePanel";
@@ -248,8 +251,10 @@ function AdminDashboardComponent() {
 
           <TabsContent value="refresh" className="space-y-6 outline-none">
             <MetadataRefreshPanel />
+            <TitleIdfPanel />
             <ProviderAffinitiesPanel />
             <CorpusPromotePanel />
+            <UploadsOrphansPanel />
           </TabsContent>
 
           <TabsContent value="playground" className="space-y-6 outline-none">
@@ -262,6 +267,7 @@ function AdminDashboardComponent() {
               t={t}
               locale={locale}
             />
+            <ProviderItemAuditPanel />
           </TabsContent>
         </Tabs>
       </div>

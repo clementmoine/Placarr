@@ -5,7 +5,8 @@ import {
   fullSetSearchEvidenceUrl,
   fullSetSearchEvidence,
 } from "./durableEvidence";
-import { cleanHtmlLine as cleanText } from "@/lib/text/html";
+import { elementLine } from "@/providers/shared/jsonLdHtml";
+import { load } from "cheerio";
 import { browserHeaders } from "@/lib/http/userAgents";
 import { createLog } from "@/lib/log";
 
@@ -47,35 +48,32 @@ export function fullSetConsoleSlugFromUrl(url: string): string | undefined {
   return url.match(/(?:^|\/)([^/]+)\/item\/[^/]+\.html/i)?.[1]?.toLowerCase();
 }
 
+const ITEM_PATH = /^\/[^/]+\/item\/[^/]+\.html$/i;
+
 export function parseFullSetSearchHtml(
   html: string,
   limit = 8,
 ): FullSetSearchHit[] {
+  const $ = load(html);
   const hits: FullSetSearchHit[] = [];
-  // The markup puts attributes on their own lines (<a\n\thref="…"\n\tclass="…").
-  const cardPattern =
-    /<a\s+[^>]*href="(\/[^"]+\/item\/[^"]+\.html)"[^>]*>[\s\S]*?<\/a>/g;
 
-  for (const match of html.matchAll(cardPattern)) {
-    const [card, path] = match;
-    if (!card.includes("fs-search-card")) continue;
-    const meta = cleanText(
-      card
-        .match(/fs-search-card__meta"[^>]*>([\s\S]*?)<\/span>\s*<strong>/)?.[1]
-        ?.replace(/<[^>]+>/g, " "),
-    );
-    const [category, year] = (meta ?? "").split("•").map((part) => part.trim());
-    const title = cleanText(card.match(/<strong>([\s\S]*?)<\/strong>/)?.[1]);
-    const platformLabel = cleanText(
-      card.match(/fs-search-card__support"[^>]*>([\s\S]*?)<\/span>/)?.[1],
-    );
+  for (const el of $("a.fs-search-card[href]").toArray()) {
+    const card = $(el);
+    const path = card.attr("href") ?? "";
+    if (!ITEM_PATH.test(path)) continue;
+    const title = elementLine(card.find("strong").first());
     if (!title) continue;
+    const [category, year] = (
+      elementLine(card.find(".fs-search-card__meta").first()) ?? ""
+    )
+      .split("•")
+      .map((part) => part.trim());
 
     hits.push({
       url: `${BASE_URL}${path}`,
       title,
       category: category || undefined,
-      platformLabel,
+      platformLabel: elementLine(card.find(".fs-search-card__support").first()),
       year: year || undefined,
       consoleSlug: fullSetConsoleSlugFromUrl(path),
     });
@@ -98,17 +96,16 @@ export function parseFullSetItemHtml(
   html: string,
   productUrl: string,
 ): FullSetItem | null {
-  const title = cleanText(html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1]);
+  const $ = load(html);
+  const title = elementLine($("h1").first());
   if (!title) return null;
 
   const item: FullSetItem = { title, productUrl };
 
-  const factPattern =
-    /fs-item-qw__fact-copy"[^>]*>\s*<small>([\s\S]*?)<\/small>\s*<strong>([\s\S]*?)<\/strong>/g;
-  for (const match of html.matchAll(factPattern)) {
-    const label = cleanText(match[1]);
-    const value = cleanText(match[2]);
-    if (!label || !value) continue;
+  $(".fs-item-qw__fact-copy").each((_, el) => {
+    const label = elementLine($(el).children("small").first());
+    const value = elementLine($(el).children("strong").first());
+    if (!label || !value) return;
     if (ITEM_FACT_LABELS.console.test(label)) item.consoleLabel = value;
     else if (ITEM_FACT_LABELS.support.test(label)) item.supportLabel = value;
     else if (ITEM_FACT_LABELS.genre.test(label)) item.genre = value;
@@ -116,9 +113,12 @@ export function parseFullSetItemHtml(
       item.releaseYear = value.match(/\d{4}/)?.[0] ?? value;
     } else if (ITEM_FACT_LABELS.developer.test(label)) item.developer = value;
     else if (ITEM_FACT_LABELS.publisher.test(label)) item.publisher = value;
-  }
+  });
 
-  const rarity = html.match(/--fs-rarity:\s*(\d{1,3})/)?.[1];
+  const rarity = $('[style*="--fs-rarity"]')
+    .first()
+    .attr("style")
+    ?.match(/--fs-rarity:\s*(\d{1,3})/)?.[1];
   if (rarity != null) {
     const score = Number(rarity);
     if (Number.isFinite(score) && score >= 0 && score <= 100) {
@@ -126,13 +126,13 @@ export function parseFullSetItemHtml(
     }
   }
 
-  const headline = html.match(
-    /fs-market__headline-price"[\s\S]{0,600}?<\/div>\s*<strong>([\s\S]*?)<\/strong>/,
-  );
-  const medianPrice = cleanText(headline?.[1]);
+  const headline = $(".fs-market__headline-price").first();
+  const medianPrice = elementLine(headline.children("strong").first());
   if (medianPrice && /\d/.test(medianPrice)) item.medianPrice = medianPrice;
 
-  const listingCount = html.match(/(\d+)\s*annonces?\s+d[ée]tect[ée]es?/i)?.[1];
+  const listingCount = (headline.find("small").first().text() || "").match(
+    /(\d+)\s*annonces?\s+d[ée]tect[ée]es?/i,
+  )?.[1];
   if (listingCount != null) item.listingCount = Number(listingCount);
 
   return item;

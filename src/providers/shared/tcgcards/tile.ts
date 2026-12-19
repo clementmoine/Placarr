@@ -18,7 +18,9 @@
  * back for lazy loading. Reading `src` collects the same generic file a few
  * thousand times.
  */
-import { decodeHtmlEntities } from "@/lib/text/html";
+import { load, type CheerioAPI } from "cheerio";
+
+import { elementLine } from "@/providers/shared/jsonLdHtml";
 
 /**
  * `bt31-001-uc-gogeta-…` → `bt31-001`.
@@ -142,58 +144,25 @@ export type DbscardsTile = {
   imageBack: string | null;
 };
 
-const TILE_SPLIT = /<div[^>]*\bdata-item="(\d+)"[^>]*>/gi;
-const SLUG = /href="\/cards\/([^"#?]+)"[^>]*title="/i;
+/** The card link: `/cards/{slug}`, the one carrying a `title`. */
+const CARD_HREF = /^\/cards\/([^"#?]+)$/i;
 /** Bandai rarity-qualified: `BT31-001-UC`. */
-const SKU_FROM_TITLE = /title="[^"]*?\b([A-Z0-9]+-\d+[A-Z]*-[A-Z]+)\b/;
+const SKU_FROM_TITLE = /\b([A-Z0-9]+-\d+[A-Z]*-[A-Z]+)\b/;
 /**
  * Pokémon printed collector line in the same title attr:
  * `ASC - 276/217 Pikachu` → sku `ASC-276`.
  */
-const POKE_SKU_FROM_TITLE =
-  /title="[^"]*?\b([A-Z0-9]+)\s*-\s*(\d+[A-Za-z]*)\/\d+\b/;
+const POKE_SKU_FROM_TITLE = /\b([A-Z0-9]+)\s*-\s*(\d+[A-Za-z]*)\/\d+\b/;
 /**
  * Lorcana: `218/204 • FR • 3 Balthazar…` → sku `3-218`.
  */
 const LORCANA_SKU_FROM_TITLE =
-  /title="[^"]*?(\d+)\/\d+\s*[•·]\s*[A-Za-z]{2}\s*[•·]\s*(\d+)\b/;
+  /(\d+)\/\d+\s*[•·]\s*[A-Za-z]{2}\s*[•·]\s*(\d+)\b/;
 /**
  * Yu-Gi-Oh: `CYAC-FR042 Luluwalilith…` → sku `CYAC-FR042`.
  */
-const YGO_SKU_FROM_TITLE =
-  /title="[^"]*?\b([A-Z0-9]{2,}-[A-Z]{2}\d{3,}[A-Z]*)\b/;
-const NAME = /<h3[^>]*class="[^"]*item-name[^"]*"[^>]*>([\s\S]*?)<\/h3>/i;
-const LANG = /\blang="([a-z]{2})"/i;
-/**
- * `item-price` and not `item-price-difference`.
- *
- * `\bitem-price\b` matches both — the boundary between `price` and `-` is a
- * word boundary — so the thirty-day move was read as the price itself, and
- * every card whose price moved reported `-1.99€` instead of `108.00€`. The
- * class token has to end at whitespace or the closing quote.
- */
-const PRICE =
-  /<span[^>]*class="[^"]*item-price(?=[\s"])[^"]*"[^>]*>([\s\S]*?)<\/span>/i;
-const DELTA =
-  /<span[^>]*class="[^"]*item-price-difference[^"]*"[^>]*>([\s\S]*?)<\/span>/i;
-const IMG = /<img[^>]*>/gi;
-const DATA_SRC = /data-src="([^"]+)"/i;
-
-/**
- * Where a tile stops.
- *
- * Tiles are split on the next `data-item`, which leaves the last one running to
- * the end of the chunk. Unbounded, it would absorb the price of whatever
- * section follows. These markers are what actually follows a tile grid.
- */
-const TILE_END =
-  /<div[^>]*class="[^"]*(?:swiper-pagination|section-header|pagination)[^"]*"|<\/section|<footer/i;
-
-function textOf(html: string): string {
-  return decodeHtmlEntities(html.replace(/<[^>]+>/g, " "))
-    .replace(/\s+/g, " ")
-    .trim();
-}
+const YGO_SKU_FROM_TITLE = /\b([A-Z0-9]{2,}-[A-Z]{2}\d{3,}[A-Z]*)\b/;
+const LANG = /^[a-z]{2}$/i;
 
 /** `108.00€` → `{ value: 108, currency: "EUR" }`; a sign is kept. */
 export function parseTilePrice(
@@ -216,24 +185,52 @@ export function parseTilePrice(
   return { value, currency };
 }
 
-function sideImages(html: string): {
+type Tile = ReturnType<CheerioAPI>;
+
+/**
+ * Both faces, from `data-src`: `src` is the lazy-loading placeholder, and the
+ * classes `item-image-recto` / `-verso` name the sides.
+ */
+function sideImages(
+  $: CheerioAPI,
+  tile: Tile,
+): {
   front: string | null;
   back: string | null;
 } {
   let front: string | null = null;
   let back: string | null = null;
-  for (const tag of html.matchAll(IMG)) {
-    const raw = tag[0];
-    const src = DATA_SRC.exec(raw)?.[1];
+  for (const img of tile.find("img[data-src]").toArray()) {
+    const src = $(img).attr("data-src");
     if (!src) continue;
-    if (/item-image-recto/i.test(raw)) front ??= decodeHtmlEntities(src);
-    else if (/item-image-verso/i.test(raw)) back ??= decodeHtmlEntities(src);
+    if ($(img).hasClass("item-image-recto")) front ??= src;
+    else if ($(img).hasClass("item-image-verso")) back ??= src;
   }
   return { front, back };
 }
 
-function parseTile(itemId: string, body: string): DbscardsTile | null {
-  const rawSlug = SLUG.exec(body)?.[1];
+/** First `title` attribute of the tile, in page order, that a code pattern fits. */
+function firstTitleMatch(
+  titles: string[],
+  pattern: RegExp,
+): RegExpExecArray | null {
+  for (const title of titles) {
+    const match = pattern.exec(title);
+    if (match) return match;
+  }
+  return null;
+}
+
+function parseTile(
+  $: CheerioAPI,
+  itemId: string,
+  tile: Tile,
+): DbscardsTile | null {
+  const rawSlug = tile
+    .find("a[href][title]")
+    .toArray()
+    .map((link) => $(link).attr("href")?.match(CARD_HREF)?.[1])
+    .find(Boolean);
   if (!rawSlug) return null;
   let slug = rawSlug;
   try {
@@ -241,8 +238,13 @@ function parseTile(itemId: string, body: string): DbscardsTile | null {
   } catch {
     /* keep raw */
   }
-  const bandaiSku = SKU_FROM_TITLE.exec(body)?.[1]?.toUpperCase() ?? null;
-  const pokeTitle = POKE_SKU_FROM_TITLE.exec(body);
+  const titles = tile
+    .find("[title]")
+    .toArray()
+    .map((node) => $(node).attr("title") ?? "");
+  const bandaiSku =
+    firstTitleMatch(titles, SKU_FROM_TITLE)?.[1]?.toUpperCase() ?? null;
+  const pokeTitle = firstTitleMatch(titles, POKE_SKU_FROM_TITLE);
   const pokeSku = pokeTitle
     ? `${pokeTitle[1]!.toUpperCase()}-${pokeTitle[2]!.toUpperCase()}`
     : null;
@@ -258,31 +260,32 @@ function parseTile(itemId: string, body: string): DbscardsTile | null {
   const pokeSkuFromSlug = pokeSlug
     ? `${pokeSlug[1]!.toUpperCase()}-${pokeSlug[2]!.toUpperCase()}`
     : null;
-  const lorcanaTitle = LORCANA_SKU_FROM_TITLE.exec(body);
+  const lorcanaTitle = firstTitleMatch(titles, LORCANA_SKU_FROM_TITLE);
   const lorcanaSku = lorcanaTitle
     ? `${lorcanaTitle[2]!}-${lorcanaTitle[1]!}`
     : null;
-  const ygoSku = YGO_SKU_FROM_TITLE.exec(body)?.[1]?.toUpperCase() ?? null;
+  const ygoSku =
+    firstTitleMatch(titles, YGO_SKU_FROM_TITLE)?.[1]?.toUpperCase() ?? null;
   const sku = bandaiSku ?? pokeSku ?? pokeSkuFromSlug ?? lorcanaSku ?? ygoSku;
-  const nameMatch = NAME.exec(body);
-  const priceText = (() => {
-    const match = PRICE.exec(body);
-    return match ? textOf(match[1] ?? "") || null : null;
-  })();
-  const deltaText = (() => {
-    const match = DELTA.exec(body);
-    return match ? textOf(match[1] ?? "") || null : null;
-  })();
+  // `span.item-price` is the class token itself, never `item-price-difference`.
+  const priceText = elementLine(tile.find("span.item-price").first()) || null;
+  const deltaText =
+    elementLine(tile.find("span.item-price-difference").first()) || null;
   const price = parseTilePrice(priceText);
   const delta = parseTilePrice(deltaText);
-  const sides = sideImages(body);
+  const sides = sideImages($, tile);
+  const lang = tile
+    .find("[lang]")
+    .toArray()
+    .map((node) => $(node).attr("lang") ?? "")
+    .find((value) => LANG.test(value));
   return {
     itemId,
     slug,
     ref: dbscardsPrintRef({ sku, slug }),
     sku,
-    name: nameMatch ? textOf(nameMatch[1] ?? "") : "",
-    lang: LANG.exec(body)?.[1]?.toLowerCase() ?? null,
+    name: elementLine(tile.find("h3.item-name").first()) ?? "",
+    lang: lang?.toLowerCase() ?? null,
     priceText,
     price: price?.value ?? null,
     currency: price?.currency ?? null,
@@ -296,21 +299,18 @@ function parseTile(itemId: string, body: string): DbscardsTile | null {
 /**
  * Every card tile in a chunk of markup, in page order.
  *
+ * Each tile is its own `div[data-item]` subtree, so it ends where its markup
+ * ends — nothing from the section after the grid leaks into the last one.
  * Tolerant by design: a tile without a card link is skipped rather than
  * throwing, because one oddity must not cost the other twenty-nine.
  */
-export function parseDbscardsTiles(html: string): DbscardsTile[] {
-  const starts = [...html.matchAll(TILE_SPLIT)];
+export function parseDbscardsTiles(html: string | CheerioAPI): DbscardsTile[] {
+  const $ = typeof html === "string" ? load(html) : html;
   const out: DbscardsTile[] = [];
-  for (const [index, start] of starts.entries()) {
-    const from = start.index! + start[0].length;
-    const to = starts[index + 1]?.index ?? html.length;
-    let body = html.slice(from, to);
-    if (index === starts.length - 1) {
-      const end = TILE_END.exec(body);
-      if (end) body = body.slice(0, end.index);
-    }
-    const tile = parseTile(start[1]!, body);
+  for (const element of $("div[data-item]").toArray()) {
+    const itemId = $(element).attr("data-item")?.trim();
+    if (!itemId || !/^\d+$/.test(itemId)) continue;
+    const tile = parseTile($, itemId, $(element));
     if (tile) out.push(tile);
   }
   return out;

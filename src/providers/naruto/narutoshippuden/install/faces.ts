@@ -1,14 +1,7 @@
 /**
  * Shippuden face installers — Mercari ledger dumps + Suruga-ya CDN scans.
  */
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  readdirSync,
-  unlinkSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { httpGet } from "@/lib/http/httpClient";
@@ -38,45 +31,17 @@ import {
 import { preferShippudenArt } from "./faceHost";
 import { runWithConcurrency as mapPool, sleep } from "@/lib/async";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
-import { existingHostArt } from "@/providers/shared/cardCatalogue/faceFiles";
+import {
+  existingHostArt,
+  writeHostArt,
+} from "@/providers/shared/cardCatalogue/faceFiles";
+import { imageExtFromBytes } from "@/lib/media/imageBytes";
 import { writeJsonFile } from "@/lib/fs/jsonFile";
 
 const LANG = "ja";
 const MIN_BYTES = 4_000;
 const DEFAULT_DELAY_MS = 60;
 const DEFAULT_CONCURRENCY = 6;
-
-function extFromMagic(buf: Buffer): string {
-  if (
-    buf.length >= 3 &&
-    buf[0] === 0xff &&
-    buf[1] === 0xd8 &&
-    buf[2] === 0xff
-  ) {
-    return ".jpg";
-  }
-  if (buf.length >= 8 && buf.subarray(1, 4).toString("ascii") === "PNG") {
-    return ".png";
-  }
-  if (buf.length >= 12 && buf.subarray(8, 12).toString("ascii") === "WEBP") {
-    return ".webp";
-  }
-  return ".bin";
-}
-
-function writeHostArt(cardDir: string, host: string, buf: Buffer): string {
-  const ext = extFromMagic(buf);
-  const destName = `art.${host}${ext === ".bin" ? ".bin" : ext}`;
-  const re = new RegExp(`^art\\.${host}\\.`, "i");
-  mkdirSync(cardDir, { recursive: true });
-  for (const name of readdirSync(cardDir)) {
-    if (re.test(name) && name !== destName) {
-      unlinkSync(path.join(cardDir, name));
-    }
-  }
-  writeFileSync(path.join(cardDir, destName), buf);
-  return destName;
-}
 
 /** Upsert `print_assets.art` with Suruga shop scans preferred over listing photos. */
 export function upsertShippudenFaceArt(
@@ -170,7 +135,7 @@ export async function installShippudenMercariFaces(
       if (!buf && typeof row.url === "string" && row.url.length > 0) {
         buf = await fetchImage(row.url);
       }
-      if (!buf || extFromMagic(buf) === ".bin" || buf.byteLength < 8_000) {
+      if (!buf || !imageExtFromBytes(buf) || buf.byteLength < 8_000) {
         failed.push(key);
         continue;
       }
@@ -178,7 +143,10 @@ export async function installShippudenMercariFaces(
         written.push(key);
         continue;
       }
-      writeFileSync(path.join(staging, `${diskId}${extFromMagic(buf)}`), buf);
+      writeFileSync(
+        path.join(staging, `${diskId}${imageExtFromBytes(buf) ?? ".bin"}`),
+        buf,
+      );
       destName = writeHostArt(cardDir, "mercari", buf);
       written.push(key);
     } else {
@@ -223,7 +191,7 @@ async function downloadFrilBytes(url: string): Promise<Buffer | null> {
       validateStatus: (status) => status === 200,
     });
     const buf = Buffer.from(res.data as ArrayBuffer);
-    if (extFromMagic(buf) === ".bin") return null;
+    if (!imageExtFromBytes(buf)) return null;
     return buf.byteLength >= MIN_BYTES ? buf : null;
   } catch {
     return null;
@@ -266,7 +234,7 @@ export async function installShippudenFrilFaces(
 
     if (!destName || options.force) {
       const buf = await fetchImage(row.url);
-      if (!buf || extFromMagic(buf) === ".bin" || buf.byteLength < MIN_BYTES) {
+      if (!buf || !imageExtFromBytes(buf) || buf.byteLength < MIN_BYTES) {
         failed.push(key);
         continue;
       }
@@ -274,7 +242,10 @@ export async function installShippudenFrilFaces(
         written.push(key);
         continue;
       }
-      writeFileSync(path.join(staging, `${diskId}${extFromMagic(buf)}`), buf);
+      writeFileSync(
+        path.join(staging, `${diskId}${imageExtFromBytes(buf) ?? ".bin"}`),
+        buf,
+      );
       destName = writeHostArt(cardDir, "fril", buf);
       written.push(key);
     } else {
@@ -318,7 +289,7 @@ async function downloadEbayBytes(url: string): Promise<Buffer | null> {
       validateStatus: (status) => status === 200,
     });
     const buf = Buffer.from(res.data as ArrayBuffer);
-    if (extFromMagic(buf) === ".bin") return null;
+    if (!imageExtFromBytes(buf)) return null;
     return buf.byteLength >= MIN_BYTES ? buf : null;
   } catch {
     return null;
@@ -361,7 +332,7 @@ export async function installShippudenEbayFaces(
 
     if (!destName || options.force) {
       const buf = await fetchImage(row.url);
-      if (!buf || extFromMagic(buf) === ".bin" || buf.byteLength < MIN_BYTES) {
+      if (!buf || !imageExtFromBytes(buf) || buf.byteLength < MIN_BYTES) {
         failed.push(key);
         continue;
       }
@@ -369,7 +340,10 @@ export async function installShippudenEbayFaces(
         written.push(key);
         continue;
       }
-      writeFileSync(path.join(staging, `${diskId}${extFromMagic(buf)}`), buf);
+      writeFileSync(
+        path.join(staging, `${diskId}${imageExtFromBytes(buf) ?? ".bin"}`),
+        buf,
+      );
       destName = writeHostArt(cardDir, "ebay", buf);
       written.push(key);
     } else {
@@ -407,7 +381,7 @@ async function downloadSurugaBytes(url: string): Promise<Buffer | null> {
       validateStatus: (status) => status === 200,
     });
     const buf = Buffer.from(res.data as ArrayBuffer);
-    if (extFromMagic(buf) === ".bin") return null;
+    if (!imageExtFromBytes(buf)) return null;
     return buf.byteLength >= MIN_BYTES ? buf : null;
   } catch {
     return null;
@@ -484,7 +458,7 @@ export async function installShippudenSurugaFaces(
       }
 
       destName = writeHostArt(cardDir, "suruga", buf);
-      const stagingExt = extFromMagic(buf);
+      const stagingExt = imageExtFromBytes(buf) ?? ".bin";
       writeFileSync(
         path.join(
           staging,

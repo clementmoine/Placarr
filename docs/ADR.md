@@ -1863,3 +1863,51 @@ symbole du client>" }`. L'extraction n'écrit jamais une valeur sans
 - **Alternatives écartées** : convertir les feuilles en styles en ligne (perd
   les pseudo-éléments et les variables) ; choisir le style par effet Unity (un
   effet couvre plusieurs raretés).
+
+## ADR-056 — Les prix Coleka sont déclarés par le provider et récoltés par la Sync commune
+
+- **Date** : 2026-12-19
+- **Statut** : Accepté
+- **Contexte** : sept packs tirent des prix des rubriques « deals » de
+  Coleka (Bleach SCB, Naruto Carddass, Ninja Ranks, Ultra Challenge,
+  Lamincards, Pokémon McDo, E.Leclerc). Relevé du 19 décembre :
+  - sept fonctions `harvestColeka…Prices` presque identiques ; seules les
+    cibles changent (rubriques, offre → numéro de carte) ;
+  - cinq Extract les appelaient à la main, chacun à sa façon ; Lamincards
+    et Leclerc nulle part, sauf par le script
+    `scripts/harvest-coleka-tcg-deals.ts` lancé à la main (registre
+    Lamincards figé au 21 septembre, registre Leclerc jamais écrit) ;
+  - la lecture passait par un `switch` de packs en dur dans
+    `shared/coleka/priceIndex.ts` : du code commun qui nomme les packs.
+- **Décision** :
+  1. Un provider qui a des prix Coleka le **déclare** sur son module
+     (`ProviderModule.colekaPrices`) : le pack du registre, son chemin
+     (`data/<pack>/coleka-prices.json` en général) et ses cibles.
+  2. La **Sync commune** (`catalogProviderSync`) récolte, après
+     `catalog.refresh`, les prix déclarés par les modules du pack
+     synchronisé (`shared/coleka/priceSync.ts`) : un registre récolté une
+     seule fois par Sync, même déclaré par plusieurs modules. Une Sync
+     partielle (`only`) ne récolte pas. Un échec est journalisé et
+     n'arrête pas la Sync.
+  3. La **lecture** des prix du catalogue passe par les mêmes
+     déclarations (`providerModulesForPack`), sans liste de packs.
+  4. Aucun Extract n'appelle plus la récolte lui-même.
+- **Conséquences** :
+  - Un nouveau pack Coleka déclare ses cibles et rien d'autre ; le code
+    commun ne change pas.
+  - Lamincards et Leclerc sont récoltés à leur prochaine Sync. Chaque
+    opération Leclerc déclare le même registre familial : une Sync d'une
+    opération rafraîchit les prix de toutes.
+  - Les cotes premium (`scripts/harvest-coleka-quotations.ts`, POST
+    `action=update` avec la session du propriétaire) restent hors de cette
+    étape : on ne rejoue pas à l'aveugle une requête qui peut modifier.
+  - Tests : `shared/coleka/priceSync.test.ts` (une récolte par registre,
+    rien en Sync partielle), `shared/coleka/priceIndex.test.ts` (lecture
+    par déclaration), et un test de registre qui vérifie que les sept
+    packs déclarent leurs prix.
+- **Alternatives écartées** :
+  - **Brancher Lamincards et Leclerc dans leur Extract** : deux copies de
+    plus d'un appel déjà copié cinq fois.
+  - **Un job de prix à part** : la récolte dépend des registres que la Sync
+    vient d'écrire (cibles Bleach et Pokémon lues dans les faces Coleka
+    récoltées juste avant) ; la séparer obligerait à ordonner deux jobs.

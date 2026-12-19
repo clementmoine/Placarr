@@ -9,9 +9,9 @@ import {
 } from "@/core/collect/media";
 import { collectMetadataTitleSuggestions } from "@/core/collect/titleSuggestions";
 import {
+  absenceFormValues,
   absenceSinceInputValue,
   coerceItemPresence,
-  isAbsenceReason,
   priceCentsInputValue,
   type ItemPresence,
 } from "@/core/collect/itemAbsence";
@@ -215,19 +215,7 @@ function absenceFieldsFromItem(item: ItemWithMetadata) {
   if (presence === "owned") return emptyAbsenceFields();
   return {
     presence,
-    absenceReason: isAbsenceReason(item.absenceReason)
-      ? item.absenceReason
-      : "",
-    absenceSince: absenceSinceInputValue(item.absenceSince),
-    absenceRecipient: item.absenceRecipient?.trim() || "",
-    absenceSource: item.absenceSource?.trim() || "",
-    absenceCarrier: item.absenceCarrier?.trim() || "",
-    absenceTracking: item.absenceTracking?.trim() || "",
-    absenceOrderRef: item.absenceOrderRef?.trim() || "",
-    absenceOrderUrl: item.absenceOrderUrl?.trim() || "",
-    absenceNote: item.absenceNote?.trim() || "",
-    absencePrice: priceCentsInputValue(item.absencePriceCents),
-    absenceExpectedAt: absenceSinceInputValue(item.absenceExpectedAt),
+    ...absenceFormValues(item),
   };
 }
 

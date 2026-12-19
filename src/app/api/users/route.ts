@@ -13,6 +13,7 @@ import {
 } from "@/lib/auth/passwordPolicy";
 import { readJsonBody } from "@/lib/http/requestBody";
 import { createLog } from "@/lib/log";
+import { internalServerError } from "@/lib/http/routeError";
 
 const apiUsersLog = createLog("API Users");
 
@@ -59,10 +60,9 @@ export async function PATCH(req: NextRequest) {
 
     return NextResponse.json(user);
   } catch (error) {
-    apiUsersLog.error("Error updating password:", error);
-    return NextResponse.json(
-      { error: "Failed to update password" },
-      { status: 500 },
-    );
+    return internalServerError(apiUsersLog, error, {
+      context: "Error updating password:",
+      message: "Failed to update password",
+    });
   }
 }

@@ -1,6 +1,10 @@
 import { normalizePrintedRef } from "@/providers/naruto/narutocardgame/printedRef";
-import { absoluteUrlFromBase } from "@/providers/shared/jsonLdHtml";
-import { decodeHtmlLine } from "@/lib/text/html";
+import { load, type CheerioAPI } from "cheerio";
+
+import {
+  absoluteUrlFromBase,
+  elementLine,
+} from "@/providers/shared/jsonLdHtml";
 
 export type NarutoNindoCard = {
   slug: string;
@@ -40,33 +44,32 @@ export function narutoNindoDetailUrl(slug: string, locale = "fr"): string {
   return `${ORIGIN}/${code}/cards/${s}`;
 }
 
+const CARD_HREF = /^\/(?:en|fr|it|es)\/cards\/([a-z0-9-]+)$/i;
+const SET_HREF = /^\/(?:en|fr|it|es)\/sets\/([a-z0-9-]+)$/i;
+
 export function parseNarutoNindoListingSlugs(html: string): string[] {
+  const $ = load(html);
   const out: string[] = [];
   const seen = new Set<string>();
-  const re = /href="\/(?:en|fr|it|es)\/cards\/([a-z0-9-]+)"/gi;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(html)) !== null) {
-    const slug = (m[1] ?? "").toLowerCase();
-    if (!slug || seen.has(slug)) continue;
+  $("[href]").each((_, el) => {
+    const slug = CARD_HREF.exec($(el).attr("href") ?? "")?.[1]?.toLowerCase();
+    if (!slug || seen.has(slug)) return;
     seen.add(slug);
     out.push(slug);
-  }
+  });
   return out;
 }
 
-function stripTags(raw: string): string {
-  return decodeHtmlLine(raw.replace(/<[^>]+>/g, " "));
-}
-
-function parseDtDd(html: string): Record<string, string> {
+/** Couples `<dt>` / `<dd>` de la fiche, libellé → valeur. */
+function parseDtDd($: CheerioAPI): Record<string, string> {
   const out: Record<string, string> = {};
-  const re = /<dt\b[^>]*>([\s\S]*?)<\/dt>\s*<dd\b[^>]*>([\s\S]*?)<\/dd>/gi;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(html)) !== null) {
-    const key = stripTags(m[1] ?? "");
-    const value = stripTags(m[2] ?? "");
+  $("dt").each((_, dt) => {
+    const dd = $(dt).next();
+    if (!dd.is("dd")) return;
+    const key = elementLine($(dt));
+    const value = elementLine(dd);
     if (key && value) out[key] = value;
-  }
+  });
   return out;
 }
 
@@ -80,21 +83,22 @@ export function parseNarutoNindoDetail(
   const s = slug.trim().toLowerCase();
   if (!s) return null;
 
-  const fields = parseDtDd(html);
-  const h1 = html.match(/<h1\b[^>]*>([^<]+)<\/h1>/i)?.[1]?.trim();
+  const $ = load(html);
+  const fields = parseDtDd($);
+  const h1 = elementLine($("h1").first());
   const code = fields.Code || fields.Código || fields.Codice || "";
   const name =
     h1 ||
-    html
-      .match(/property="og:title"\s+content="([^"]+)"/i)?.[1]
+    $('meta[property="og:title"]')
+      .attr("content")
       ?.replace(/\s*[·|].*$/, "")
       .trim() ||
     s;
-  const faceUrl =
-    html.match(/property="og:image"\s+content="([^"]+)"/i)?.[1]?.trim() || "";
+  const faceUrl = $('meta[property="og:image"]').attr("content")?.trim() || "";
   const setSlug =
-    html
-      .match(/href="\/(?:en|fr|it|es)\/sets\/([a-z0-9-]+)"/i)?.[1]
+    $("[href]")
+      .map((_, el) => SET_HREF.exec($(el).attr("href") ?? "")?.[1])
+      .get()[0]
       ?.toLowerCase() || "";
 
   const stats: Record<string, string> = {};

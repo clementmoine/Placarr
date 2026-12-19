@@ -1,4 +1,8 @@
 import { describe, expect, it } from "vitest";
+import {
+  surugaUsedPriceYen,
+  surugaYenAmount,
+} from "@/providers/naruto/shared/surugaSearchPage";
 import { narutoDiskCardId } from "../identity";
 import {
   avalonFullImageUrl,
@@ -29,8 +33,6 @@ import {
   parseSurugaCarddassSearchHtml,
   parseSurugaProductDetailHtml,
   parseSurugaCarddassCharacterName,
-  parseSurugaUsedPriceYen,
-  parseSurugaYenAmount,
   surugaCarddassFaceUrl,
   surugaPrintedToDiskId,
 } from "./marketplace";
@@ -342,6 +344,25 @@ const ledger_parseSurugaCarddass = readNarutoCarddassSyncedSource(
         },
       ]);
     });
+
+    it("chaque annonce garde son propre lien, même doublé dans la tuile", () => {
+      // La page met deux liens par tuile (image et titre) : apparier les
+      // annonces au n-ième lien de la page les décalait toutes.
+      const tile = (hash: string, id: string, ref: string) => `
+        <div class="item"><a href="https://item.fril.jp/${hash}" class="link_search_image"
+          data-rat-itemid="1/${id}" data-rat-item_name="NARUTO カードゲーム ${ref}" data-rat-price="500">
+          <img data-original="https://img.fril.jp/img/${id}/m/x.jpg"></a>
+        <a href="https://item.fril.jp/${hash}">titre</a></div>`;
+      const html =
+        tile("a".repeat(32), "111", "忍-10") +
+        tile("b".repeat(32), "222", "忍-11");
+      expect(
+        parseFrilSearch(html).items.map((i) => [i.listingId, i.itemUrl]),
+      ).toEqual([
+        ["111", `https://item.fril.jp/${"a".repeat(32)}`],
+        ["222", `https://item.fril.jp/${"b".repeat(32)}`],
+      ]);
+    });
   });
 
   describe("frilLargeImage / frilSearchUrl", () => {
@@ -582,17 +603,17 @@ const ledger_parseSurugaCarddass = readNarutoCarddassSyncedSource(
     });
   });
 
-  describe("parseSurugaYenAmount", () => {
+  describe("surugaYenAmount", () => {
     it("prefers 税込 when both bare and tax-in are shown", () => {
-      expect(parseSurugaYenAmount("40円(税込44円)")).toBe(44);
-      expect(parseSurugaYenAmount("中古 2,180円 (税込)")).toBe(2180);
+      expect(surugaYenAmount("40円(税込44円)")).toBe(44);
+      expect(surugaYenAmount("中古 2,180円 (税込)")).toBe(2180);
     });
   });
 
-  describe("parseSurugaUsedPriceYen", () => {
+  describe("surugaUsedPriceYen", () => {
     it("reads 中古 price-buy on a product page", () => {
       expect(
-        parseSurugaUsedPriceYen(`
+        surugaUsedPriceYen(`
           <div class="item-price">
             <div class="mgnB0 d-block" data-label="中古">
               <span class="price-buy">980円 (税込)</span>

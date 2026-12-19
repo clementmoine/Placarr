@@ -3,7 +3,11 @@ import { describe, expect, it } from "vitest";
 import { describeObject } from "@/core/render/objectPresentation/describeObject";
 import {
   HERO_REST_YAW,
+  IDLE_RESUME_MS,
   constrainYaw,
+  createIdleSwayClock,
+  idleSway,
+  isRotationIdle,
   describedTurnLimits,
   limitedTurn,
   restYaw,
@@ -90,5 +94,50 @@ describe("console nue : un modèle complet tourne librement", () => {
     });
     expect(description.support).toBe("console");
     expect(describedTurnLimits(description)).toBeNull();
+  });
+});
+
+describe("balancement au repos, commun aux objets 3D", () => {
+  const rotation = (drag: number | null, last: number) => ({
+    dragPointerId: { current: drag },
+    lastInteractAt: { current: last },
+  });
+
+  it("au repos seulement sans doigt posé et après le délai de reprise", () => {
+    expect(isRotationIdle(rotation(null, 0), IDLE_RESUME_MS + 1)).toBe(true);
+    expect(isRotationIdle(rotation(null, 0), IDLE_RESUME_MS)).toBe(false);
+    expect(isRotationIdle(rotation(3, 0), IDLE_RESUME_MS + 1)).toBe(false);
+  });
+
+  it("aperçu (pas en vue agrandie) : pleine amplitude, temps borné par image", () => {
+    const step = createIdleSwayClock(false, 0);
+    // Un trou de 1 s ne compte que 64 ms : pas de saut après un onglet masqué.
+    const sway = step(1000, {
+      idle: true,
+      paused: false,
+      reducedMotion: false,
+    });
+    expect(sway).toEqual(idleSway(0.064));
+  });
+
+  it("en pause ou mouvement réduit : le temps ne coule pas", () => {
+    const step = createIdleSwayClock(false, 0);
+    expect(
+      step(16, { idle: true, paused: true, reducedMotion: false }),
+    ).toEqual(idleSway(0));
+    expect(
+      step(32, { idle: true, paused: false, reducedMotion: true }),
+    ).toEqual(idleSway(0));
+  });
+
+  it("vue agrandie : l'amplitude part de zéro et monte au repos", () => {
+    const step = createIdleSwayClock(true, 0);
+    const first = step(16, { idle: true, paused: false, reducedMotion: false });
+    const full = idleSway(0.016);
+    expect(first.yaw).toBeCloseTo(full.yaw * 0.05);
+    const held = step(32, { idle: false, paused: false, reducedMotion: false });
+    expect(Math.abs(held.yaw)).toBeLessThan(
+      Math.abs(idleSway(0.032).yaw * 0.05),
+    );
   });
 });

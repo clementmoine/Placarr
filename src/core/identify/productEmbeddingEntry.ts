@@ -2,6 +2,7 @@
  * On-wire product embedding meta entries — compact form drops the
  * `products/{slug}/{lang}/` prefix from `artRel` when the path is standard.
  */
+import { embeddingEntryCodec } from "./embeddingEntryCodec";
 
 export type ProductEmbeddingIndexEntry = {
   productKey: string;
@@ -32,60 +33,20 @@ export function standardProductArtRel(
   return `products/${slug}/${lang}/${artFile}`;
 }
 
+const codec = embeddingEntryCodec({
+  fields: ["productKey", "lang", "slug"] as const,
+  standardArtRel: ({ slug, lang }, artFile) =>
+    standardProductArtRel(slug, lang, artFile),
+});
+
 export function expandProductEmbeddingEntry(
   raw: ProductEmbeddingIndexEntryWire | ProductEmbeddingIndexEntry,
 ): ProductEmbeddingIndexEntry | null {
-  const productKey =
-    typeof raw.productKey === "string" ? raw.productKey.trim() : "";
-  const lang = typeof raw.lang === "string" ? raw.lang.trim() : "";
-  const slug = typeof raw.slug === "string" ? raw.slug.trim() : "";
-  if (!productKey || !lang || !slug) return null;
-  if (typeof raw.row !== "number" || !Number.isFinite(raw.row) || raw.row < 0) {
-    return null;
-  }
-
-  const wire = raw as ProductEmbeddingIndexEntryWire;
-  let artRel =
-    typeof wire.artRel === "string" && wire.artRel.trim()
-      ? wire.artRel.trim().replace(/\\/g, "/")
-      : "";
-  if (!artRel) {
-    const art =
-      typeof wire.art === "string" ? wire.art.trim().replace(/\\/g, "/") : "";
-    if (!art || art.includes("/")) return null;
-    artRel = standardProductArtRel(slug, lang, art);
-  }
-
-  const entry: ProductEmbeddingIndexEntry = {
-    productKey,
-    lang,
-    slug,
-    artRel,
-    row: Math.floor(raw.row),
-  };
-  if (typeof wire.fp === "string" && wire.fp.trim()) {
-    entry.fp = wire.fp.trim();
-  }
-  return entry;
+  return codec.expand(raw);
 }
 
 export function compactProductEmbeddingEntry(
   entry: ProductEmbeddingIndexEntry,
 ): ProductEmbeddingIndexEntryWire {
-  const artFile = entry.artRel.split(/[/\\]/).pop() ?? "";
-  const standard = standardProductArtRel(entry.slug, entry.lang, artFile);
-  const normalized = entry.artRel.replace(/\\/g, "/");
-  const wire: ProductEmbeddingIndexEntryWire = {
-    productKey: entry.productKey,
-    lang: entry.lang,
-    slug: entry.slug,
-    row: entry.row,
-  };
-  if (artFile && normalized === standard) {
-    wire.art = artFile;
-  } else {
-    wire.artRel = entry.artRel;
-  }
-  if (entry.fp) wire.fp = entry.fp;
-  return wire;
+  return codec.compact(entry);
 }

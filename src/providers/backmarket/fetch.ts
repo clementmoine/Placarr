@@ -1,3 +1,4 @@
+import { load } from "cheerio";
 import { fetchGetWithFlareFallback } from "@/lib/http/scrapeFetch";
 
 import { priceListingSharesItemIdentity } from "@/core/commerce/retailer/titleMatch";
@@ -178,12 +179,10 @@ function gradeNameFromRaw(data: unknown[], gradeRaw: unknown): string | null {
  * Shared Nuxt payload decoder for search cards and product-page galleries.
  */
 function parseNuxtDataPayload(html: string): unknown[] | null {
-  const match = html.match(
-    /<script[^>]*\bid=["']__NUXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i,
-  );
-  if (!match?.[1]) return null;
+  const payload = load(html)("script#__NUXT_DATA__").first().html();
+  if (!payload) return null;
   try {
-    const data = JSON.parse(match[1]);
+    const data = JSON.parse(payload);
     return Array.isArray(data) ? data : null;
   } catch {
     return null;

@@ -4,10 +4,10 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { readJsonBody } from "@/lib/http/requestBody";
 import { withRequestUiLocale } from "@/core/locale/serverPreference";
-import { presentItemFromStorage } from "@/core/collect/present";
 import { prisma } from "@/lib/db/prisma";
 import { startItemMetadataRefresh } from "@/core/collect/jobs/scheduleMetadataRefresh";
 import { createLog } from "@/lib/log";
+import { presentStoredItem } from "@/lib/collect/presentStoredItem";
 
 const adminItemsRefreshLog = createLog("Admin Items Refresh");
 
@@ -50,28 +50,14 @@ export async function POST(
           shelfName: item.shelf.name,
         });
 
-      const refreshedItem = await prisma.item.findUnique({
-        where: { id: item.id },
-        include: {
-          shelf: true,
-          metadata: {
-            include: {
-              attachments: true,
-              authors: true,
-              publishers: true,
-            },
-          },
-        },
-      });
+      const refreshedItem = await presentStoredItem(item.id, uiLocale);
 
       return NextResponse.json(
         {
           ok: true,
           accepted: true,
           metadataRefreshStartedAt: metadataRefreshStartedAt.toISOString(),
-          item: refreshedItem
-            ? presentItemFromStorage(refreshedItem, { uiLocale })
-            : null,
+          item: refreshedItem,
         },
         { status: 202 },
       );

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   surugaDataInfoItems,
   surugaKaitoriRows,
+  surugaPageTitle,
   surugaProductTiles,
   surugaScriptItems,
   surugaUsedPriceYen,
@@ -37,6 +38,20 @@ describe("surugaProductTiles — identifiant du lien qui entoure le titre", () =
     expect(surugaProductTiles(html)).toEqual([
       { id: "GL637105", title: "忍-254[ウルトラレア]：君麻呂" },
     ]);
+  });
+});
+
+describe("surugaPageTitle", () => {
+  it("lit le titre, entité ou « <中古> » en clair", () => {
+    expect(
+      surugaPageTitle("<title>駿河屋 -&lt;中古&gt;忍-111[レア]：赤丸</title>"),
+    ).toBe("駿河屋 -<中古>忍-111[レア]：赤丸");
+    expect(
+      surugaPageTitle(
+        "<head><title>駿河屋 -<中古>依-1[ノーマル]：イナリ</title></head>",
+      ),
+    ).toBe("駿河屋 -<中古>依-1[ノーマル]：イナリ");
+    expect(surugaPageTitle("<p>sans titre</p>")).toBeNull();
   });
 });
 

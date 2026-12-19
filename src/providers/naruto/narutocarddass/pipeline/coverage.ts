@@ -3,6 +3,7 @@
  * Merged from: buildApacheIndex.ts, buildCompleteness.ts, buildCoverageChecklist.ts
  */
 
+import { load } from "cheerio";
 import {
   existsSync,
   mkdirSync,
@@ -54,9 +55,8 @@ export { apacheIndexPath };
  *   Catalogue Sync --only sources
  */
 
-const INDEX_TITLE_RE =
-  /<title>\s*Index of\s+(\/naruto\/images(?:\/[^<\s]*)?)\s*<\/title>/i;
-const HREF_FILE_RE = /href="([^"?#]+\.(?:jpe?g|gif|png|pdf|webp))"/gi;
+const INDEX_TITLE_RE = /^\s*Index of\s+(\/naruto\/images(?:\/\S*)?)\s*$/i;
+const FILE_HREF_RE = /^[^?#]+\.(?:jpe?g|gif|png|pdf|webp)$/i;
 
 export type ApacheIndexDirectory = {
   timestamp?: string;
@@ -105,12 +105,15 @@ export function parseApacheIndexHtml(html: string): {
   dir: string;
   files: string[];
 } | null {
-  const title = INDEX_TITLE_RE.exec(html);
+  const $ = load(html);
+  const title = INDEX_TITLE_RE.exec($("title").first().text());
   if (!title?.[1]) return null;
   const dir = normalizeDir(title[1]);
   const files = new Set<string>();
-  for (const match of html.matchAll(HREF_FILE_RE)) {
-    const name = decodeHrefName(match[1] ?? "");
+  for (const el of $("[href]").toArray()) {
+    const href = $(el).attr("href") ?? "";
+    if (!FILE_HREF_RE.test(href)) continue;
+    const name = decodeHrefName(href);
     if (!name) continue;
     // Skip lock / junk siblings; keep .LCK out of attestation.
     if (/\.lck$/i.test(name)) continue;

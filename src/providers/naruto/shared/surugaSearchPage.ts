@@ -11,6 +11,14 @@ export type SurugaItem = { id: string; title: string };
 
 const DETAIL_ID = /\/product\/detail\/([A-Za-z0-9]+)/;
 
+/**
+ * Titre d'une fiche produit. Une page rendue par le solveur garde « <中古> »
+ * en clair dans le <title> : seule une lecture HTML le lit en entier.
+ */
+export function surugaPageTitle(html: string): string | null {
+  return load(html)("title").first().text().trim() || null;
+}
+
 /** Tuiles de recherche : `h3.product-name` dans le lien de sa fiche. */
 export function surugaProductTiles(html: string): SurugaItem[] {
   const $ = load(html);

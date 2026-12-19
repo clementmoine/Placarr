@@ -471,6 +471,9 @@ seriesIndex.ts`), liste réelle (251 séries) et 15 pages de série :
      hub et 5 catégories (671 cartes) : sortie identique ;
    - collections ColleX (`shared/collexstash/parseCollection.ts`, repli
      `<img>`), 6 collections avec et sans scripts : sortie identique ;
+   - libellés du filtre Type des sites \*cards.fr
+     (`shared/tcgcards/parseCommonBacks.ts`), 23 pages de 15 sites :
+     sortie identique ;
    - liste des cartes carddass.fr de Bleach (`bleachscb/parse/
 carddassFr.ts`, copie Wayback dans `curated/`) : 80 lignes, identiques ;
    - jeu de cartes Naruto 2026 (`narutocardgame/`) : narutotcgcards, liste
@@ -623,7 +626,7 @@ relocateAliases.ts`, `narutocarddass/pipeline/index.ts` et
      `naruto/shared/gg/ggArchiveHarvest.ts`,
      `naruto/shared/narutocardjp/parse.ts`, `narutoultra/sources/faces.ts`,
      `narutoranks/parse/catalogues.ts` ;
-   - autres sources (11) : `shared/tcgcards/parseCommonBacks.ts`, et une seule regex restante
+   - autres sources (10), une seule regex restante
      dans `myludo/fetch.ts` (meta), `howlongtobeat/fetch.ts` et
      `backmarket/fetch.ts` (script JSON), `canalbd/fetch.ts` (h1),
      `steam/fetch.ts`, `coverproject/search.ts` et `cdandlp/parse.ts`

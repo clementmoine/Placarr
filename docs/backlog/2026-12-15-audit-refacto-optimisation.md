@@ -44,8 +44,11 @@ de chaque point est dans les sections plus bas.
 2. **Copies navigateur des index visuels** :
    `lib/client/scan/{card,product}EmbeddingIndex.client.ts` et les formes
    compactes `cardEmbeddingEntry.ts` ↔ `productEmbeddingEntry.ts`.
-3. **Naruto Carddass** : `scrape/catalogues.ts` et `parse/catalogues.ts` ;
-   environ 580 cartes dont la recherche affiche le préfixe de famille brut.
+3. **Naruto Carddass** : `scrape/catalogues.ts` et `parse/catalogues.ts`.
+   ~~Environ 580 cartes dont la recherche affiche le préfixe de famille
+   brut~~ — fait le 19 décembre (008fa56f) : la famille vient de
+   `PREFIX_FAMILY`, que le pack déclare d'après le numéro imprimé
+   (`N-US097` est une carte Ninja), 0 carte au préfixe brut sur 582.
 4. **Sources hors de `readOrSearch`** (8) et preuves de `shopify` /
    `prestashop` : gardées à part pour une raison de fond, à ne reprendre que
    si le contrat s'étend à la réponse vide certifiée.
@@ -352,7 +355,7 @@ sont ceux du fichier ce jour-là.
 9. **Vue admin des fichiers non référencés de `data/uploads`** (l. 291),
    liste seule.
 10. **Petits** : ~~`<html lang="en">` en dur~~ (fait le 15 décembre) ; ~~une
-    seule route valide son corps par zod~~ (fait le 16 décembre, ADR-052) ; ~~`CARD_FAMILY` défini deux fois~~ (fait le 15 décembre ; reste environ 580 cartes Carddass dont la recherche affiche le préfixe brut — `mus`, `jus`, `nus`, `coin`, `prus`, `nc`… — faute de nom de famille attesté)
+    seule route valide son corps par zod~~ (fait le 16 décembre, ADR-052) ; ~~`CARD_FAMILY` défini deux fois~~ (fait le 15 décembre ; les quelque 580 cartes Carddass au préfixe brut — `mus`, `jus`, `nus`, `coin`, `prus`, `nc`… — prennent depuis le 19 décembre la famille que le pack déclare pour leur numéro)
     (les deux tables diffèrent : celle d'`identity.ts` a trois clés
     japonaises de plus, à trancher avant de fusionner).
 11. **Construction Docker jamais prouvée** (l. 768) : pas de

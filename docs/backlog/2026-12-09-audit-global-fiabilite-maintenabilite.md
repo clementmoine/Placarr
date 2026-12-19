@@ -580,6 +580,19 @@ relocateAliases.ts`, `narutocarddass/pipeline/index.ts` et
    en direct sur les trois pages `cardbattle` : 50, 42 et 41 cartes,
    comme le relevé du 20 août.
 
+   **dbzcollection (Dragon Ball JCC et Lamincards), pas fait (19 décembre)** :
+   le site a été refait. Toute page `/2v2/` (listings `cartes.php`, fiches
+   AJAX `get_infos_detail_carte.php` / `…_pack.php`) redirige vers le nouveau
+   catalogue (`/catalogue/serie.php?id=…`) ou vers l'accueil. Les deux
+   lecteurs (`dragonball/dbsjcc/parse/dbzcollection.ts`,
+   `dragonball/dbslamincards/parse/dbzcollection.ts`) visent un site qui
+   n'existe plus : les migrer vers Cheerio sur les pages en cache ne
+   servirait à rien. Les ledgers déjà moissonnés restent
+   (`data/dragonball/jcc|lamincards/sources/dbzcollection*.json`), les
+   listings en cache aussi. À réécrire contre le nouveau catalogue (skill
+   `source-research`), un lecteur commun aux deux packs dans
+   `shared/dbzcollection/site.ts`.
+
    **iCollect (`icollect/indexStore.ts`) et Fusion World
    (`dbsfw/cdn/gus.ts`), hors du point** : sitemaps XML pour l'un,
    manifeste de version XML pour l'autre, pas des pages HTML (même raison

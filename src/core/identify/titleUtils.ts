@@ -726,7 +726,9 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 // v98: Esprit Jeu lit son Product JSON-LD : recherche réparée (fiches hors
 //   /jeu-de-societe/), GTIN enfin lu, prix de l'offre (et non le premier
 //   `bp_prix`, souvent une suggestion), pages décodées en Windows-1252.
-export const BARCODE_CACHE_VERSION = "canonical-v104";
+// v105: Canal BD ne lit plus les ~30 promos du menu comme résultats de
+//   recherche (elles passaient avant les vrais résultats, coupés à 4–8).
+export const BARCODE_CACHE_VERSION = "canonical-v105";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

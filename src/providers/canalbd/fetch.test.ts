@@ -101,6 +101,41 @@ describe("canalbd", () => {
     });
   });
 
+  it("ignore les promos du menu et lit les résultats de #content", () => {
+    // Page réelle : 30 cartes `card-booksm` du menu précèdent les résultats,
+    // qui sont des `card-book` sous `section#content`.
+    const html = `
+<nav><ul class="push-list"><li>
+<article class="card-booksm">
+  <a href="/articles/bienvenue-a-lhotel-inhabituel-1321427/" class="card-booksm-cover">
+    <img src="https://canalbd.b-cdn.net/promo.webp" alt="Image de Bienvenue">
+  </a>
+  <span class="title hover-color">Bienvenue à l'Hôtel Inhabituel</span>
+</article>
+</li></ul></nav>
+<section id="content">
+<article class="card-book">
+  <div class="card-book-cover" id="product-97516">
+    <a href="/articles/asterix-lalbum-illustre-lempire-du-milieu-97516/">
+      <img src="https://canalbd.b-cdn.net/cover.webp"
+           alt="couverture de 'Astérix : L&#x27;Album Illustré - L&#x27;Empire du Milieu'">
+    </a>
+  </div>
+  <h3><span class="title">
+    <a class="hover-color" href="/articles/asterix-lalbum-illustre-lempire-du-milieu-97516/">Astérix : L'Album Illustré</a>
+  </span></h3>
+</article>
+</section>`;
+    expect(parseCanalbdSearchHits(html)).toEqual([
+      {
+        id: "97516",
+        title: "Astérix : L'Album Illustré - L'Empire du Milieu",
+        url: "https://www.canalbd.net/articles/asterix-lalbum-illustre-lempire-du-milieu-97516/",
+        coverUrl: "https://canalbd.b-cdn.net/cover.webp",
+      },
+    ]);
+  });
+
   it("parse la fiche article", () => {
     const article = parseCanalbdArticlePage(
       articleHtml(),

@@ -175,7 +175,7 @@ exports,types`, puis retirer ce qu'ESLint signale inutilisé.
 | Liseuses                     | izneo ↔ vivlio                                                     | ~20    | —                                          |
 | Dragon Ball                  | dbscg ↔ dbsfw (`search`), dbsjcc ↔ dbslamincards (`dbzcollection`) | ~85    | ADR-049 (convergence des packs)            |
 | Rendu 3D                     | ~~`Cartridge3D` ↔ `Console3D`~~                                    | —      | fait le 19 décembre (couche de mouvements) |
-| Index d'empreintes           | `core/identify/cardEmbeddingIndex` ↔ `productEmbeddingIndex`       | ~50    | un index générique, deux spécialisations   |
+| Index d'empreintes           | ~~`core/identify/cardEmbeddingIndex` ↔ `productEmbeddingIndex`~~   | —      | plus relevé par jscpd le 19 décembre       |
 | Pages d'étagères             | ~~`app/shelves/page`, `[shelfId]/page`, `ScannerButton`~~          | —      | fait le 19 décembre (viseur, recherche)    |
 | API objets                   | ~~`api/items/route` ↔ `api/items/batch/route`, declare ↔ open~~    | —      | fait le 19 décembre (droits, relecture)    |
 
@@ -200,6 +200,20 @@ Le reste (une soixantaine de blocs) est intra-fichier ou sous 20 lignes.
   (`components/webglPreviewStage.ts`) ; `usePhysicalRotation` et ses
   aides de geste quittent `CaseBox3D` pour
   `components/physicalRotation.ts` (cce1ed51).
+- **Admin** : `CatalogueBrowseError` et `CatalogueBrowseSkeleton`
+  (navigateurs de cartes et de scellés), `catalogueFaceRow` (ligne de
+  face du parcours complet et de la page SQL) (308a4102). Non vu dans
+  l'app : l'admin demande la session du propriétaire.
+- **Client** : `absenceFormValues` (`core/collect/itemAbsence.ts`),
+  `BulkLifecyclePatch` dérivé du corps de la requête, réponse des prix
+  sur `SerializedPriceObservation` (531f84b7).
+
+Mesure jscpd le 19 décembre au soir : 88 blocs / 1 613 lignes → 60 /
+1 074. Restent au-dessus de 20 lignes : le foil (`foil-deltas` ↔
+`webgl/renderer`, règles foil, hors lot), Dragon Ball (ADR-049) et
+deux paires Naruto côté sources ; les autres paires font moins de
+20 lignes (`Book3D` ↔ `CaseBox3D` 19, `catalogueProducts` ↔
+`sealedProductsLoad` 17, `useInvertedPaintBlob` ↔ `maskBlobStore` 17…).
 
 ## Lot 6 — Hygiène du lint — fait le 13 décembre
 

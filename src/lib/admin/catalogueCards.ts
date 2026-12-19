@@ -21,6 +21,7 @@ import {
   resolveSetBackPath,
 } from "@/lib/packPaths";
 import {
+  catalogueFaceRow,
   tryBuildIdentityCatalogueRows,
   clearIdentityCatalogueBrowseCache,
 } from "@/lib/admin/catalogueIdentityBrowse";
@@ -729,35 +730,17 @@ function localPrintRowToCatalogueCard(
   const thumbRaw = row.thumb?.trim() || "";
   const thumbFile =
     thumbRaw && thumbRaw !== artFile && !thumbRaw.includes("/") ? thumbRaw : "";
-  const name = row.fullName?.trim() || undefined;
-  const label = name
-    ? `${set} · ${diskCard} — ${name}`
-    : `${set} · ${diskCard}`;
-  return {
-    printKey: row.printKey,
+  return catalogueFaceRow({
+    pack,
+    row,
     set,
-    card: diskCard,
-    lang: row.lang,
+    diskCard,
+    artLang,
     artUrl,
-    ...(thumbFile
-      ? {
-          thumbUrl: assetsCardUrl(
-            pack,
-            { set, lang: artLang, card: diskCard },
-            thumbFile,
-          ),
-        }
-      : {}),
-    hasFoil: false,
-    label,
-    ...(name ? { name } : {}),
-    ...(row.rarity?.trim() ? { rarity: row.rarity.trim() } : {}),
-    ...(row.printed === 0 || row.printed === false ? { printed: false } : {}),
+    thumbFile,
     missingArt,
-    ...(artLang !== row.lang && artUrl ? { artLocaleFrom: artLang } : {}),
     languageSpecific,
-    kind: "face",
-  };
+  });
 }
 
 function declaredCatalogueLocales(pack: CataloguePackId): string[] | null {

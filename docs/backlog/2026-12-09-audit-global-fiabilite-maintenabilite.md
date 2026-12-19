@@ -210,7 +210,7 @@ source, sous les tests existants.
    **Smartoys**, **CDandLP**, **The Cover Project**, **Bédéthèque** et
    les **tuiles et fiches produit des sites \*cards.fr**, **Goat** (Naruto
    Carddass), les **listes officielles Dragon Ball Masters et Fusion
-   World**. Méthode
+   World**, **Booknode** (réparé). Méthode
    retenue :
 
    - les fixtures du dépôt sont trop petites (souvent écrites à la main) :
@@ -396,6 +396,15 @@ source, sous les tests existants.
    - liste officielle Fusion World (`dbsfw/parse/cardlist.ts`), 12
      recherches réelles (6 séries EN, 6 asia-en : 2 132 cartes) et les deux
      index : sortie identique ;
+   - Booknode, 10 recherches et 30 fiches : **source cassée**. Depuis le
+     retrait de r.jina.ai (5 décembre), `/search?q=` arrive en HTML avec
+     des résultats chargés par script ; le seul « livre » lu était l'aide
+     (`/aide/route_1`). La recherche passe par
+     `/qsearch/ajax_quicksearch.php` (JSON), que le site appelle lui-même :
+     5 candidats par recherche. Les liens d'achat sont relatifs : la regex
+     (URL absolue) ne lisait aucun prix, 128 lus sur 27 fiches.
+     `BARCODE_CACHE_VERSION` → v104. Les lecteurs Markdown (`markdown*`)
+     ne reçoivent plus de Markdown : chemin mort à retirer ;
 
    Pièges vus en route :
 

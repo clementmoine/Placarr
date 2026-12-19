@@ -6,7 +6,7 @@
  */
 import { load, type CheerioAPI } from "cheerio";
 
-import { elementLine } from "@/providers/shared/jsonLdHtml";
+import { elementLine, elementLines } from "@/providers/shared/jsonLdHtml";
 
 export const REDUMP_BASE_URL = "http://redump.org";
 
@@ -108,8 +108,9 @@ export function parseRedumpDiscPage(
       .map((entry) => entry.trim())
       .filter(Boolean),
     edition: text(infoRow($, "Edition")) || undefined,
-    barcodes: (barcodeCell.html() ?? "")
-      .split(/<br\s*\/?>|,/i)
+    // Un code par ligne (`<br>`), parfois plusieurs séparés par des virgules.
+    barcodes: elementLines(barcodeCell)
+      .flatMap((line) => line.split(","))
       .map((entry) => redumpBarcodeDigits(entry))
       .filter((code) => code.length >= 8),
   };

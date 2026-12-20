@@ -197,7 +197,8 @@ describe("fetchCardnexusCardForPrintKey", () => {
       gameId: "lorcana",
       printNumber: "223",
       expansionCode: "12",
-      sourceUrl: "https://cardnexus.com/product/212092",
+      sourceUrl:
+        "https://cardnexus.com/fr/explore/lorcana/12/card/jessie-lively-cowgirl-212092",
       newCents: null,
       foilCents: 12000,
       imageUrl: "https://img.cardnexus.com/lorcana/x.jpg/p1200.png",

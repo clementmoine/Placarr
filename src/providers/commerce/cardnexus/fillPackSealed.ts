@@ -92,7 +92,12 @@ export function mapCardnexusSealedToEntry(
     contentsKnown,
     containsPrintsIsPreview: true,
   });
-  const lang = product.languages[0]?.trim().toLowerCase() || null;
+  // Une seule langue déclarée = la langue du produit ; une liste (« de, en,
+  // fr ») dit où il se vend, pas ce qui est imprimé : `null` honnête.
+  const languages = product.languages
+    .map((value) => value.trim().toLowerCase())
+    .filter(Boolean);
+  const lang = languages.length === 1 ? languages[0]! : null;
   const setCode = product.expansionCode?.trim() || null;
 
   return {

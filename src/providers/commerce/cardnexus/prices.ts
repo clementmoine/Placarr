@@ -2,6 +2,8 @@
  * Map CardNexus `pricesByFinish` / sealed `prices` → Placarr EUR cents (EU).
  */
 
+import { slugify } from "@/lib/routing/slugs";
+
 export type CardnexusMoney = {
   amount?: number;
   currency?: string;
@@ -96,8 +98,28 @@ export function centsFromSealedPrices(
   return euroLowCentsFromFinish({ cardnexus: prices.cardnexus });
 }
 
-export function productSourceUrl(productId: number): string {
-  return `https://cardnexus.com/product/${productId}`;
+/**
+ * Fiche publique d'un produit. `https://cardnexus.com/product/<id>` rend 404 ;
+ * le site sert `/fr/explore/<jeu>/<extension>/<card|sealed>/<slug>-<id>` et
+ * redirige vers l'adresse canonique tant que jeu, nature et id sont justes
+ * (vérifié le 2026-12-21 sur `…/card/x-11456` et `…/foo/sealed/…-261084`).
+ */
+export function productSourceUrl(product: {
+  id: number;
+  gameId: string;
+  name?: string | null;
+  nameSlug?: string | null;
+  productType?: string | null;
+  expansion?: { code?: string | null; name?: string | null } | null;
+}): string {
+  const kind =
+    !product.productType || product.productType === "card" ? "card" : "sealed";
+  const expansion =
+    slugify(product.expansion?.name) ||
+    slugify(product.expansion?.code) ||
+    "catalogue";
+  const slug = product.nameSlug?.trim() || slugify(product.name) || "produit";
+  return `https://cardnexus.com/fr/explore/${encodeURIComponent(product.gameId)}/${expansion}/${kind}/${slug}-${product.id}`;
 }
 
 /** First Cardmarket / TCGplayer id — useful as a cross-catalogue SKU hint. */

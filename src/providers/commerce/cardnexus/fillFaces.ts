@@ -156,9 +156,7 @@ export async function fillCardnexusFaces(
     writeFileSync(path.join(target.cardDir, `art.cardnexus.${ext}`), buf);
     report.written += 1;
     if (product?.id != null) {
-      report.productUrlsByPrintKey[target.printKey] = productSourceUrl(
-        product.id,
-      );
+      report.productUrlsByPrintKey[target.printKey] = productSourceUrl(product);
     }
     done += 1;
     opts?.onProgress?.(done, targets.length);

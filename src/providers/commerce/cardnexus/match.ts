@@ -125,7 +125,7 @@ function toPriceCard(
     gameId: hit.gameId,
     printNumber: hit.printNumber ?? null,
     expansionCode: hit.expansion?.code ?? null,
-    sourceUrl: productSourceUrl(hit.id),
+    sourceUrl: productSourceUrl(hit),
     newCents,
     foilCents,
     imageUrl: hit.imageUrl?.trim() || null,

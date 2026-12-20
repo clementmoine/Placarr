@@ -54,7 +54,7 @@ describe("fillCardnexusFaces", () => {
 
     expect(report.written).toBe(1);
     expect(report.productUrlsByPrintKey["lorcana:12-223"]).toBe(
-      "https://cardnexus.com/product/1",
+      "https://cardnexus.com/fr/explore/lorcana/catalogue/card/jessie-1",
     );
     expect(seen).toEqual([true]);
     expect(existsSync(path.join(cardDir, "art.cardnexus.png"))).toBe(true);

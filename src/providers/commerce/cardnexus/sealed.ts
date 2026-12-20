@@ -63,7 +63,10 @@ function toSealed(hit: SealedHit): CardnexusSealedProduct {
     expansionId: hit.expansionId ?? hit.expansion?.id ?? null,
     productCategory: hit.productCategory ?? null,
     imageUrl: hit.imageUrl?.trim() || null,
-    sourceUrl: productSourceUrl(hit.id),
+    sourceUrl: productSourceUrl({
+      ...hit,
+      productType: hit.productType || "sealed",
+    }),
     priceCents: centsFromSealedPrices(hit.prices),
     languages: hit.languages ?? [],
     externalIds: hit.externalIds ?? null,

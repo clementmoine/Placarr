@@ -46,6 +46,21 @@ describe("cardnexus sealed → SealedProductEntry", () => {
     expect(entry?.contentsKnown).toBe(false);
   });
 
+  // 2026-12-21 : les 124 scellés Lorcana sortaient en `de` — la première
+  // langue d'une liste n'est pas la langue du produit (audit Lorcana).
+  it("ne retient une langue que si le produit n'en déclare qu'une", () => {
+    const one = mapCardnexusSealedToEntry(
+      "lorcana",
+      sealed({ id: 12, name: "Booster", languages: ["FR"] }),
+    );
+    expect(one?.lang).toBe("fr");
+    const many = mapCardnexusSealedToEntry(
+      "lorcana",
+      sealed({ id: 13, name: "Booster", languages: ["de", "en", "fr"] }),
+    );
+    expect(many?.lang).toBeNull();
+  });
+
   it("slugifies when nameSlug is absent", () => {
     expect(
       cardnexusSealedSlug(

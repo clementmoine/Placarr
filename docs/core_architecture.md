@@ -46,14 +46,14 @@ builder `core/catalog/matchContext.ts`) :
 
 Si deux modules ne sont importés **que ensemble**, les fusionner. Exemples fusionnés (2026-07-05) :
 
-| Avant                                      | Après                                                                                                      |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| `fetch.ts` orchestrator                    | **`enrich/fetch.ts`** (+ `metadataFetchGating` / `merge` / `mergeObservationRanking` / book\* re-extraits) |
-| `storage.ts` persist                       | **`enrich/storage.ts`** (+ `media/image*` / crop / localize / coverBootstrap / gallery+cover+item sync)    |
-| `compile.ts` consensus override            | **`identify/evidence/compile.ts`** (+ `consensusTitle` / `resolve` re-extraits)                            |
-| `resolver.ts` prix                         | **`commerce/pricing/resolver.ts`** (+ `priceTypes` / `pricePipeline` / `cachePolicy` / `outlierTrim`)      |
-| `itemDisplay.ts` + `metadataPriceFallback` | **`commerce/pricing/itemDisplay.ts`**                                                                      |
-| `catalog.ts` + `materializeProviderInfo`   | **`catalog/catalog.ts`**                                                                                   |
+| Avant                                      | Après                                                                                                                                                                                             |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fetch.ts` orchestrator                    | **`enrich/fetch.ts`** (+ `fetchRun` état du passage, `fetchPasses` / `fetchClosingPasses` passes, `fetchMerge`, `metadataFetchGating` / `merge` / `mergeObservationRanking` / book\* re-extraits) |
+| `storage.ts` persist                       | **`enrich/storage.ts`** (+ `media/image*` / crop / localize / coverBootstrap / gallery+cover+item sync)                                                                                           |
+| `compile.ts` consensus override            | **`identify/evidence/compile.ts`** (+ `consensusTitle` / `resolve` re-extraits)                                                                                                                   |
+| `resolver.ts` prix                         | **`commerce/pricing/resolver.ts`** (+ `priceTypes` / `pricePipeline` / `cachePolicy` / `outlierTrim`)                                                                                             |
+| `itemDisplay.ts` + `metadataPriceFallback` | **`commerce/pricing/itemDisplay.ts`**                                                                                                                                                             |
+| `catalog.ts` + `materializeProviderInfo`   | **`catalog/catalog.ts`**                                                                                                                                                                          |
 
 Imports publics stables : `@/core/enrich/fetch`, `@/core/commerce/pricing/resolver` (re-exporte cachePolicy), `@/core/identify/evidence/compile` (re-exporte consensusTitle/resolve).
 

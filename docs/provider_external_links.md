@@ -115,7 +115,7 @@ barcode/titre seulement en fallback.
 | -------------------------------------------------- | -------------------------------------- |
 | `src/core/enrich/providerExternalLinks.ts`         | Heuristiques URL, factories de facts   |
 | `src/core/enrich/persistProviderExternalLinks.ts`  | Persistance Prisma                     |
-| `src/core/enrich/fetch.ts`                         | Hook merge + fieldEvidence             |
+| `src/core/enrich/fetchMerge.ts`                    | Hook merge + fieldEvidence             |
 | `src/core/catalog/registry.ts`                     | `providerProductUrlsFromMetadataFacts` |
 | `src/core/commerce/pricing/providerProductUrls.ts` | Filtre par `providerKey`               |
 | `src/core/commerce/pricing/itemDisplay.ts`         | Injecte URLs dans le refresh           |

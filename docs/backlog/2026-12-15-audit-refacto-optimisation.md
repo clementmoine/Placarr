@@ -204,7 +204,16 @@ de chaque point est dans les sections plus bas.
   connue gagne »), copié trois fois ici et une fois dans `matchContext.ts`,
   passe par `foldExternalIds` (`enrich/sharedExternalIdentity.ts`, testé) ;
   les six contextes de correspondance prennent leurs quatre champs communs
-  d'une seule fonction locale. Reste le découpage en passes, le plus risqué.
+  d'une seule fonction locale.
+  ~~Découpage en passes~~ — fait le 20 décembre, sans changement de logique
+  (vérifié : chaque instruction d'origine se retrouve à l'identique, hors
+  points de coupe) : `fetch.ts` (83 lignes) enchaîne les passes ;
+  `fetchRun.ts` prépare l'état partagé du passage (`prepareMetadataFetchRun`,
+  noms d'alignement dans `run.shared`, recalculés après la passe API) ;
+  `fetchPasses.ts` porte les passes d'ouverture (catalogues locaux et API,
+  scrape, secondaires) ; `fetchClosingPasses.ts` celles de clôture (repli,
+  recontrôle, fusion finale) ; `fetchMerge.ts` la fusion et l'écriture
+  progressive.
 - ~~`identify/titleUtils.ts` (1 443 lignes)~~ — découpé le 20 décembre :
   la comparaison d'annonces (prix, code-barres, même produit, dérivé)
   part dans `identify/productTitleMatch.ts` (780 lignes, neuf fonctions,

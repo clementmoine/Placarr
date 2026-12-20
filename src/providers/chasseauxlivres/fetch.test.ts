@@ -668,6 +668,52 @@ describe("fetchFromChasseAuxLivres", () => {
     expect(mockedFlare).toHaveBeenCalled();
   });
 
+  it("ouvre une session anti-robot quand la première page de résultats ne répond pas, puis la ferme", async () => {
+    mockedGet
+      .mockResolvedValueOnce({
+        data: '<html><body><div id="hash-cont" data-hash="direct-hash" data-duih=""></div></body></html>',
+        request: {
+          res: {
+            responseUrl:
+              "https://www.chasse-aux-livres.fr/search?query=Black%20Stories&catalog=toys",
+          },
+        },
+      })
+      // Page de résultats en direct : défi, pas de JSON.
+      .mockResolvedValueOnce({ data: "<html>Just a moment...</html>" });
+    mockedFlare
+      // Ouverture de la session sur la page de recherche.
+      .mockResolvedValueOnce(
+        '<html><body><div id="hash-cont" data-hash="direct-hash" data-duih=""></div></body></html>',
+      )
+      // Page de résultats rejouée dans la session.
+      .mockResolvedValueOnce(
+        JSON.stringify({
+          c: 1,
+          d: '<a href="/prix/B001K9E2SQ/iello-black-stories"><img src="https://img.example/classic.jpg" alt="Iello Black Stories"/></a>',
+        }),
+      )
+      .mockResolvedValueOnce(
+        productHtml({
+          name: "Iello Black Stories",
+          sku: "B001K9E2SQ",
+          image: "https://img.example/classic.jpg",
+          gtin13: "0827912079678",
+        }),
+      );
+
+    const product = await fetchChasseAuxLivresMetadataProduct(
+      "Black Stories",
+      "toys",
+      { anchoredItemBarcode: "0827912079678", withPrices: false },
+    );
+
+    expect(product?.sku).toBe("B001K9E2SQ");
+    const session = mockedFlare.mock.calls[1]?.[1]?.session;
+    expect(session).toMatch(/^placarr-chasse-/);
+    expect(mockedFlareDestroy).toHaveBeenCalledWith(session, undefined);
+  });
+
   // 2026-12-05 : la recherche par code-barres de la fiche de VSO repassait
   // par le solver après que la même recherche eut déjà répondu « rien ».
   it("ne relance pas une recherche par code-barres déjà vide", async () => {

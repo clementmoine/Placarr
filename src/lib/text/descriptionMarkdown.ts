@@ -161,17 +161,21 @@ function emitNumberedBlock(
   out.push(...formatNumberedListItems(items));
 }
 
-function tryMultilineNumberedSequence(
+/**
+ * Suite numérotée 1, 2, 3… à partir de `first` (déjà lu, numéro 1), sur les
+ * lignes suivantes ; lignes vides sautées. `null` si la suite saute un numéro
+ * ou n'a qu'un élément.
+ */
+function continueNumberedSequence(
   lines: string[],
   startIndex: number,
+  first: { num: number; text: string } | null,
 ): { items: Array<{ num: number; text: string }>; nextIndex: number } | null {
-  const first = parseNumberedLine(lines[startIndex]);
   if (!first || first.num !== 1) return null;
 
   const sequence = [first];
   let cursor = startIndex + 1;
   let expected = 2;
-  let aborted = false;
 
   while (cursor < lines.length) {
     const nextLine = lines[cursor];
@@ -181,19 +185,26 @@ function tryMultilineNumberedSequence(
     }
 
     const next = parseNumberedLine(nextLine);
-    if (!next || next.num !== expected) {
-      if (next && next.num !== expected) aborted = true;
-      break;
-    }
+    if (!next) break;
+    if (next.num !== expected) return null;
 
     sequence.push(next);
     expected += 1;
     cursor += 1;
   }
 
-  if (aborted || sequence.length < 2) return null;
+  return sequence.length < 2 ? null : { items: sequence, nextIndex: cursor };
+}
 
-  return { items: sequence, nextIndex: cursor };
+function tryMultilineNumberedSequence(
+  lines: string[],
+  startIndex: number,
+): { items: Array<{ num: number; text: string }>; nextIndex: number } | null {
+  return continueNumberedSequence(
+    lines,
+    startIndex,
+    parseNumberedLine(lines[startIndex]),
+  );
 }
 
 function tryPrefixedMultilineNumberedSequence(
@@ -208,39 +219,12 @@ function tryPrefixedMultilineNumberedSequence(
   const headerMatch = trimmed.match(/^(.+?:)\s*(.+)$/);
   if (!headerMatch) return null;
 
-  const first = parseNumberedLine(headerMatch[2].trim());
-  if (!first || first.num !== 1) return null;
-
-  const sequence = [first];
-  let cursor = startIndex + 1;
-  let expected = 2;
-  let aborted = false;
-
-  while (cursor < lines.length) {
-    const nextLine = lines[cursor];
-    if (nextLine.trim() === "") {
-      cursor += 1;
-      continue;
-    }
-
-    const next = parseNumberedLine(nextLine);
-    if (!next || next.num !== expected) {
-      if (next && next.num !== expected) aborted = true;
-      break;
-    }
-
-    sequence.push(next);
-    expected += 1;
-    cursor += 1;
-  }
-
-  if (aborted || sequence.length < 2) return null;
-
-  return {
-    prefix: headerMatch[1].trim(),
-    items: sequence,
-    nextIndex: cursor,
-  };
+  const sequence = continueNumberedSequence(
+    lines,
+    startIndex,
+    parseNumberedLine(headerMatch[2].trim()),
+  );
+  return sequence ? { prefix: headerMatch[1].trim(), ...sequence } : null;
 }
 
 function trySpecialNumberedLine(

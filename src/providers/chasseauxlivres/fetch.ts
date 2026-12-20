@@ -747,6 +747,36 @@ async function fetchChasseSearchResultsPage(
   return null;
 }
 
+/** Session anti-robot d'une recherche : reçue de l'appelant, ou ouverte ici. */
+type ChasseFlareState = { session?: string; owned: boolean };
+
+/**
+ * Une page de résultats. Si la première page ne répond pas sans session
+ * anti-robot, en ouvre une (gardée dans `flare`, à fermer par l'appelant)
+ * et réessaie une fois.
+ */
+async function fetchChasseSearchPageWithBootstrap(
+  searchUrl: string,
+  context: { hash: string; duih: string },
+  page: number,
+  flare: ChasseFlareState,
+  signal?: AbortSignal,
+): Promise<ChasseSearchPayload | null> {
+  const data = await fetchChasseSearchResultsPage(searchUrl, context, page, {
+    flareSession: flare.session,
+    signal,
+  });
+  if (data || page !== 1 || flare.session) return data;
+  const bootstrap = await createChasseFlareSession(searchUrl, signal);
+  if (!bootstrap) return null;
+  flare.session = bootstrap.session;
+  flare.owned = true;
+  return fetchChasseSearchResultsPage(searchUrl, context, page, {
+    flareSession: flare.session,
+    signal,
+  });
+}
+
 async function resolveChasseSearchProductPage(
   searchUrl: string,
   html: string,
@@ -764,33 +794,23 @@ async function resolveChasseSearchProductPage(
   const context = extractChasseSearchContext(html);
   if (!context) return null;
 
-  let flareSession = options.flareSession;
-  let ownedFlareSession = false;
+  const flare: ChasseFlareState = {
+    session: options.flareSession,
+    owned: false,
+  };
   const maxPages = chasseSearchMaxPages(options.anchoredBarcode);
   const accumulatedHits: ChasseSearchHit[] = [];
   let answeredEmpty = false;
 
   try {
     for (let page = 1; page <= maxPages; page += 1) {
-      let data = await fetchChasseSearchResultsPage(searchUrl, context, page, {
-        flareSession,
-        signal: options.signal,
-      });
-
-      if (!data && page === 1 && !flareSession) {
-        const flareBootstrap = await createChasseFlareSession(
-          searchUrl,
-          options.signal,
-        );
-        if (flareBootstrap) {
-          flareSession = flareBootstrap.session;
-          ownedFlareSession = true;
-          data = await fetchChasseSearchResultsPage(searchUrl, context, page, {
-            flareSession,
-            signal: options.signal,
-          });
-        }
-      }
+      const data = await fetchChasseSearchPageWithBootstrap(
+        searchUrl,
+        context,
+        page,
+        flare,
+        options.signal,
+      );
 
       if (!data || (data.c ?? 0) < 1) {
         // Le site a répondu « rien » dès la première page : à retenir. Une
@@ -810,7 +830,7 @@ async function resolveChasseSearchProductPage(
           const redirPage = await fetchProductPage(
             redirUrl,
             options.signal,
-            flareSession,
+            flare.session,
           );
           if (redirPage) {
             if (
@@ -839,7 +859,7 @@ async function resolveChasseSearchProductPage(
         anchoredBarcode: options.anchoredBarcode,
         requestedName: options.requestedName,
         searchQuery: options.searchQuery,
-        flareSession,
+        flareSession: flare.session,
         signal: options.signal,
       });
       if (productPage) {
@@ -854,8 +874,8 @@ async function resolveChasseSearchProductPage(
       });
     }
   } finally {
-    if (ownedFlareSession && flareSession) {
-      await flareSolverrDestroySession(flareSession, options.signal);
+    if (flare.owned && flare.session) {
+      await flareSolverrDestroySession(flare.session, options.signal);
     }
   }
 
@@ -874,33 +894,23 @@ async function collectChasseSearchPayloads(
   const context = extractChasseSearchContext(html);
   if (!context) return { payloads: [], answeredEmpty: false };
 
-  let flareSession = options.flareSession;
-  let ownedFlareSession = false;
+  const flare: ChasseFlareState = {
+    session: options.flareSession,
+    owned: false,
+  };
   const payloads: ChasseSearchPayload[] = [];
   let answeredEmpty = false;
   const maxPages = options.maxPages ?? CHASSE_SEARCH_MAX_PAGES;
 
   try {
     for (let page = 1; page <= maxPages; page += 1) {
-      let data = await fetchChasseSearchResultsPage(searchUrl, context, page, {
-        flareSession,
-        signal: options.signal,
-      });
-
-      if (!data && page === 1 && !flareSession) {
-        const flareBootstrap = await createChasseFlareSession(
-          searchUrl,
-          options.signal,
-        );
-        if (flareBootstrap) {
-          flareSession = flareBootstrap.session;
-          ownedFlareSession = true;
-          data = await fetchChasseSearchResultsPage(searchUrl, context, page, {
-            flareSession,
-            signal: options.signal,
-          });
-        }
-      }
+      const data = await fetchChasseSearchPageWithBootstrap(
+        searchUrl,
+        context,
+        page,
+        flare,
+        options.signal,
+      );
 
       if (!data || (data.c ?? 0) < 1) {
         // « Rien » dès la première page, de la bouche du site : à retenir.
@@ -911,8 +921,8 @@ async function collectChasseSearchPayloads(
       if (typeof data.redir === "string" && data.redir.trim()) break;
     }
   } finally {
-    if (ownedFlareSession && flareSession) {
-      await flareSolverrDestroySession(flareSession, options.signal);
+    if (flare.owned && flare.session) {
+      await flareSolverrDestroySession(flare.session, options.signal);
     }
   }
 

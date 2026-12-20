@@ -4,6 +4,7 @@
 import { parsePrintKey } from "@/core/identify/printKey";
 import { providerModulesForPack } from "@/providers/shared/packOwner";
 
+import type { ProviderModule } from "@/types/providerModule";
 import type { SealedProductEntry } from "./indexFormat";
 
 const LOCALE_SLUG_SUFFIX = /-(en|de|it|fr|es|jp|pt|zh)$/i;
@@ -230,6 +231,40 @@ function remapGuaranteeSetKeys(
 }
 
 /**
+ * Logo et chapitre catalogue d'un scellé, demandés à chaque module du pack
+ * qui sait les résoudre (le premier qui répond l'emporte). `true` si l'un des
+ * deux a été rempli.
+ */
+function fillSetFromOwners(
+  entry: SealedProductEntry,
+  owners: ReturnType<typeof providerModulesForPack>,
+  hint: Parameters<NonNullable<ProviderModule["resolveSetLogo"]>>[0],
+): boolean {
+  let touched = false;
+  if (!entry.setLogo) {
+    for (const owner of owners) {
+      const logo = owner.resolveSetLogo?.(hint);
+      if (logo) {
+        entry.setLogo = logo;
+        touched = true;
+        break;
+      }
+    }
+  }
+  if (!entry.catalogueSetId) {
+    for (const owner of owners) {
+      const catalogueSetId = owner.resolveCatalogueSetId?.(hint);
+      if (catalogueSetId) {
+        entry.catalogueSetId = catalogueSetId;
+        touched = true;
+        break;
+      }
+    }
+  }
+  return touched;
+}
+
+/**
  * Remplit `setLogo` / `catalogueSetId` encore vides via les modules du pack.
  * Utile quand le relevé de logos a grossi après le premier ingest, ou quand le
  * résolveur sait maintenant lire le slug (displays sans `setCode`).
@@ -259,28 +294,7 @@ export function backfillSealedProductSetLogos(
         slug: entry.slug,
         name: entry.name,
       };
-      let touched = false;
-      if (!entry.setLogo) {
-        for (const owner of owners) {
-          const logo = owner.resolveSetLogo?.(hint);
-          if (logo) {
-            entry.setLogo = logo;
-            touched = true;
-            break;
-          }
-        }
-      }
-      if (!entry.catalogueSetId) {
-        for (const owner of owners) {
-          const catalogueSetId = owner.resolveCatalogueSetId?.(hint);
-          if (catalogueSetId) {
-            entry.catalogueSetId = catalogueSetId;
-            touched = true;
-            break;
-          }
-        }
-      }
-      if (touched) filled += 1;
+      if (fillSetFromOwners(entry, owners, hint)) filled += 1;
     }
   }
 
@@ -407,28 +421,7 @@ export function backfillSealedProductSetLogos(
       if (!chapter && entry.setCode?.trim()) continue;
       if (!chapter) continue;
       const hint = { setCode: chapter, slug: entry.slug, name: entry.name };
-      let touched = false;
-      if (!entry.setLogo) {
-        for (const owner of owners) {
-          const logo = owner.resolveSetLogo?.(hint);
-          if (logo) {
-            entry.setLogo = logo;
-            touched = true;
-            break;
-          }
-        }
-      }
-      if (!entry.catalogueSetId) {
-        for (const owner of owners) {
-          const catalogueSetId = owner.resolveCatalogueSetId?.(hint);
-          if (catalogueSetId) {
-            entry.catalogueSetId = catalogueSetId;
-            touched = true;
-            break;
-          }
-        }
-      }
-      if (touched) filled += 1;
+      if (fillSetFromOwners(entry, owners, hint)) filled += 1;
     }
   }
 

@@ -43,8 +43,19 @@ de chaque point est dans les sections plus bas.
 1. **Récolte des faces** : fabrique pour les 96 fonctions `harvest*`.
    AnimeCollection et Coleka écrits deux fois : faits le 19 décembre
    (`shared/animecollection/site.ts`, 8461afb1 ; `readColekaListingPages`
-   et `downloadCardFaceBytes`, 33dd8515). La fabrique elle-même reste à
-   faire.
+   et `downloadCardFaceBytes`, 33dd8515). Fabrique commencée le 20
+   décembre : `stageFaceFiles` (`shared/cardCatalogue/faceStaging.ts`,
+   testé) porte la mise en staging (fichier par ligne, saut s'il existe,
+   pause après chaque téléchargement tenté, jamais après un saut) ; cinq
+   récoltes y passent, AnimeCollection et Coleka d'Ultra, Inkworks, Blogger
+   et Imadoki de Ninja Ranks (téléchargements par `downloadCardFaceBytes`).
+   Changement voulu : Inkworks et Blogger marquent aussi la pause après un
+   échec, Imadoki après une image trop petite. Relu en vrai dans un dossier
+   temporaire : AnimeCollection 100/100, Inkworks, Blogger, Imadoki 2/2 ;
+   Coleka Ultra non relue (liste derrière le CAPTCHA Turnstile de Coleka).
+   Reste : les autres `harvest*` (Ninja Ranks AnimeCollection, Coleka,
+   Arcade, Carddass…), dont plusieurs installent en même temps qu'ils
+   récoltent.
 2. ~~**Copies navigateur des index visuels**~~ — fait le 19 décembre
    (91062b89) : `searchEmbeddingShards` (`lib/client/scan/`) porte la
    recherche des deux index du navigateur, `embeddingEntryCodec`

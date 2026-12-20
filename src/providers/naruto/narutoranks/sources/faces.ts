@@ -5,6 +5,7 @@
 
 import { readColekaListingPages } from "@/providers/shared/coleka/listingFetch";
 import { downloadCardFaceBytes } from "@/providers/shared/cardCatalogue/faceInstall";
+import { stageFaceFiles } from "@/providers/shared/cardCatalogue/faceStaging";
 import {
   animeCollectionBackImageUrl,
   animeCollectionCardDetailUrl,
@@ -1297,38 +1298,18 @@ export async function harvestInkworksOfficialAssets(
     return { ok: 0, skip: n, fail: 0 };
   }
 
-  const destRoot = inkworksStagingDir();
-  mkdirSync(destRoot, { recursive: true });
-  let ok = 0;
-  let skip = 0;
-  let fail = 0;
-  for (const { file, capture } of inkworksHarvestList(ledger)) {
-    const dest = path.join(destRoot, file);
-    if (!opts.force && existsSync(dest)) {
-      skip += 1;
-      continue;
-    }
-    const url = inkworksWaybackRawUrl(capture);
-    try {
-      const res = await httpGet<ArrayBuffer>(url, {
+  return stageFaceFiles(inkworksHarvestList(ledger), {
+    stagingDir: inkworksStagingDir(),
+    fileName: (row) => row.file,
+    download: (row) =>
+      downloadCardFaceBytes(inkworksWaybackRawUrl(row.capture), {
         headers: { "User-Agent": UA_INKWORKS },
-        responseType: "arraybuffer",
-        timeout: 40_000,
-        validateStatus: (status: number) => status === 200,
-      });
-      const data = res.data;
-      if (!data || data.byteLength < 100) {
-        fail += 1;
-        continue;
-      }
-      writeFileSync(dest, Buffer.from(data));
-      ok += 1;
-      await sleep(400);
-    } catch {
-      fail += 1;
-    }
-  }
-  return { ok, skip, fail };
+        minBytes: 100,
+        timeoutMs: 40_000,
+      }),
+    force: opts.force,
+    delayMs: 400,
+  });
 }
 
 /** Packshots fournis par le propriétaire, sous `curated/products/{slug}/en/`. */
@@ -1541,50 +1522,28 @@ export function bloggerPackRipSkippedReasons(
   return ledger.notIngested.map((row) => row.reason);
 }
 
-async function downloadBloggerImage(
+function downloadBloggerImage(
   url: string,
   referer: string,
 ): Promise<Buffer | null> {
-  try {
-    const res = await httpGet<ArrayBuffer>(url, {
-      headers: { "User-Agent": SAFARI_USER_AGENT, Referer: referer },
-      responseType: "arraybuffer",
-      timeout: 40_000,
-      validateStatus: (status: number) => status === 200,
-    });
-    const data = res.data;
-    if (!data || data.byteLength < 100) return null;
-    return Buffer.from(data);
-  } catch {
-    return null;
-  }
+  return downloadCardFaceBytes(url, {
+    referer,
+    minBytes: 100,
+    timeoutMs: 40_000,
+  });
 }
 
 export async function harvestBloggerPackRip(
   opts: { force?: boolean } = {},
 ): Promise<{ ok: number; skip: number; fail: number }> {
   const ledger = readBloggerPackRipLedger();
-  const destRoot = bloggerPackRipStagingDir();
-  mkdirSync(destRoot, { recursive: true });
-  let ok = 0;
-  let skip = 0;
-  let fail = 0;
-  for (const asset of ledger.assets) {
-    const dest = path.join(destRoot, asset.file);
-    if (!opts.force && existsSync(dest)) {
-      skip += 1;
-      continue;
-    }
-    const buf = await downloadBloggerImage(asset.url, ledger.referer);
-    if (!buf) {
-      fail += 1;
-      continue;
-    }
-    writeFileSync(dest, buf);
-    ok += 1;
-    await sleep(400);
-  }
-  return { ok, skip, fail };
+  return stageFaceFiles(ledger.assets, {
+    stagingDir: bloggerPackRipStagingDir(),
+    fileName: (asset) => asset.file,
+    download: (asset) => downloadBloggerImage(asset.url, ledger.referer),
+    force: opts.force,
+    delayMs: 400,
+  });
 }
 
 function dumpName(role: "art" | "back", source: string, src: string): string {
@@ -1748,40 +1707,19 @@ export type ImadokiHarvest = { ok: number; skip: number; fail: number };
 export async function harvestImadokiSheets(
   opts: { force?: boolean } = {},
 ): Promise<ImadokiHarvest> {
-  const dir = imadokiStagingDir();
-  mkdirSync(dir, { recursive: true });
-  let ok = 0;
-  let skip = 0;
-  let fail = 0;
-  for (const sheet of IMADOKI_SHEETS) {
-    const dest = path.join(dir, sheet.file);
-    if (!opts.force && existsSync(dest)) {
-      skip += 1;
-      continue;
-    }
-    try {
-      const res = await httpGet<ArrayBuffer>(imadokiSheetUrl(sheet.file), {
-        headers: {
-          "User-Agent": CHROME_USER_AGENT,
-          Referer: imadokiGalleryUrl(),
-        },
-        responseType: "arraybuffer",
-        timeout: 40_000,
-        validateStatus: (status: number) => status === 200,
-      });
-      const data = res.data;
-      if (!data || data.byteLength < 2_000) {
-        fail += 1;
-        continue;
-      }
-      writeFileSync(dest, Buffer.from(data));
-      ok += 1;
-    } catch {
-      fail += 1;
-    }
-    await sleep(400);
-  }
-  return { ok, skip, fail };
+  return stageFaceFiles(IMADOKI_SHEETS, {
+    stagingDir: imadokiStagingDir(),
+    fileName: (sheet) => sheet.file,
+    download: (sheet) =>
+      downloadCardFaceBytes(imadokiSheetUrl(sheet.file), {
+        referer: imadokiGalleryUrl(),
+        headers: { "User-Agent": CHROME_USER_AGENT },
+        minBytes: 2_000,
+        timeoutMs: 40_000,
+      }),
+    force: opts.force,
+    delayMs: 400,
+  });
 }
 
 export type ImadokiCut = {

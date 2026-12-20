@@ -3,6 +3,7 @@
  */
 
 import { readColekaListingPages } from "@/providers/shared/coleka/listingFetch";
+import { stageFaceFiles } from "@/providers/shared/cardCatalogue/faceStaging";
 import { downloadCardFaceBytes } from "@/providers/shared/cardCatalogue/faceInstall";
 import {
   downloadAnimeCollectionImage,
@@ -44,7 +45,6 @@ import {
 import { NARUTO_ULTRA_SET_CODE, ultraChallengePrintKey } from "../printKey";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile } from "@/lib/fs/jsonFile";
-import { sleep } from "@/lib/async";
 
 // ─── AnimeCollection faces ───────────────────────────────────────────────
 
@@ -168,33 +168,20 @@ export async function harvestAnimeCollectionFaces(
     };
   }
 
-  const staging = opts.stagingDir ?? animeCollectionFacesStagingDir();
-  mkdirSync(staging, { recursive: true });
+  const staged = await stageFaceFiles(ledger.faces, {
+    stagingDir: opts.stagingDir ?? animeCollectionFacesStagingDir(),
+    fileName: animeCollectionStagingFile,
+    download: (row) =>
+      downloadAnimeCollectionImage(
+        animeCollectionFaceUrl(ledger, row.acId),
+        ledger.url,
+        500,
+      ),
+    force: opts.force,
+    delayMs: 80,
+  });
 
-  let ok = 0;
-  let skip = 0;
-  let fail = 0;
-  for (const row of ledger.faces) {
-    const dest = path.join(staging, animeCollectionStagingFile(row));
-    if (!opts.force && existsSync(dest)) {
-      skip += 1;
-      continue;
-    }
-    const buf = await downloadAnimeCollectionImage(
-      animeCollectionFaceUrl(ledger, row.acId),
-      ledger.url,
-      500,
-    );
-    if (!buf) {
-      fail += 1;
-    } else {
-      writeFileSync(dest, buf);
-      ok += 1;
-    }
-    await sleep(80);
-  }
-
-  return { cards: ledger.faces.length, ok, skip, fail };
+  return { cards: ledger.faces.length, ...staged };
 }
 
 export type AnimeCollectionInstall = {
@@ -380,33 +367,15 @@ export async function harvestColekaUltraFaces(
     rejected.push(...parsed.rejected);
   }
 
-  let ok = 0;
-  let skip = 0;
-  let fail = 0;
-  for (const card of seen.values()) {
-    const dest = path.join(staging, colekaUltraStagingFile(card));
-    if (!opts.force && existsSync(dest)) {
-      skip += 1;
-      continue;
-    }
-    const buf = await downloadColekaUltraImage(card.faceUrl);
-    if (!buf) {
-      fail += 1;
-    } else {
-      writeFileSync(dest, buf);
-      ok += 1;
-    }
-    await sleep(120);
-  }
+  const staged = await stageFaceFiles(seen.values(), {
+    stagingDir: staging,
+    fileName: colekaUltraStagingFile,
+    download: (card) => downloadColekaUltraImage(card.faceUrl),
+    force: opts.force,
+    delayMs: 120,
+  });
 
-  return {
-    pages,
-    cards: seen.size,
-    ok,
-    skip,
-    fail,
-    rejected,
-  };
+  return { pages, cards: seen.size, ...staged, rejected };
 }
 
 export type ColekaUltraInstall = {

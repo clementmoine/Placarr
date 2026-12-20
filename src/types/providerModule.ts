@@ -632,6 +632,18 @@ export type ProviderCatalogLastGrowth = {
   addedSets?: string[];
 };
 
+/**
+ * Site (ou lacune déclarée) en défaut à la dernière Sync : relevé de la
+ * couche réseau (ADR-057). `muet` = rien obtenu, `partiel` = des échecs.
+ */
+export type ProviderCatalogSourceIssue = {
+  source: string;
+  status: "partiel" | "muet";
+  requests: number;
+  ok: number;
+  lastError?: string;
+};
+
 export interface ProviderCatalogStatus {
   /** No usable index / cards yet. */
   empty: boolean;
@@ -644,6 +656,8 @@ export interface ProviderCatalogStatus {
    * (« Sync a posé N cartes »), not a live DB COUNT.
    */
   lastGrowth?: ProviderCatalogLastGrowth | null;
+  /** Sites en défaut à la dernière Sync (ADR-057) ; absent si tous ont répondu. */
+  lastSourceIssues?: ProviderCatalogSourceIssue[] | null;
 }
 
 export type ProviderCatalogRefreshOpts = {

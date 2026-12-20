@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   corpusStatusLabel,
   formatCorpusLastGrowth,
+  formatCorpusSourceIssues,
   formatIdentifyIndexes,
 } from "./CatalogueCorporaPanel";
 import type { CatalogueCorpusRow } from "@/lib/client/catalogueCorpora";
@@ -121,5 +122,26 @@ describe("corpusStatusLabel", () => {
       false,
     );
     expect(label).toContain("camera 10 vis · 10 CLIP");
+  });
+});
+
+describe("formatCorpusSourceIssues", () => {
+  it("n'affiche rien quand tous les sites ont répondu", () => {
+    expect(formatCorpusSourceIssues(null, true)).toBe("");
+    expect(formatCorpusSourceIssues([], true)).toBe("");
+  });
+
+  it("liste les sites muets, puis les partiels (ADR-057)", () => {
+    const issues = [
+      { source: "a.test", status: "muet" as const, requests: 3, ok: 0 },
+      { source: "b.test", status: "partiel" as const, requests: 5, ok: 4 },
+      { source: "c.test", status: "muet" as const, requests: 1, ok: 0 },
+    ];
+    expect(formatCorpusSourceIssues(issues, true)).toBe(
+      " · sites muets : a.test, c.test · partiels : b.test",
+    );
+    expect(formatCorpusSourceIssues(issues, false)).toBe(
+      " · silent sites: a.test, c.test · partial: b.test",
+    );
   });
 });

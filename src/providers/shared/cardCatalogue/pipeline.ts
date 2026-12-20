@@ -10,6 +10,7 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
+import { runWithSyncReport } from "@/lib/http/syncReport";
 import { packLogsDir } from "@/lib/packPaths";
 import {
   buildCatalogLastGrowth,
@@ -241,7 +242,10 @@ export function cardCatalogueHooks(
 
     const argv = catalogueRefreshArgv(opts, input);
     const before = measure();
-    const pipelineResult = await input.runPipeline(argv);
+    // Relevé des sites interrogés pendant la Sync (ADR-057).
+    const { result: pipelineResult, sources } = await runWithSyncReport(() =>
+      input.runPipeline(argv),
+    );
     /*
       La trace est écrite **après**, et seulement si la moisson n'a pas jeté :
       une date de dernier passage qui ment est pire que pas de date du tout, on
@@ -267,6 +271,7 @@ export function cardCatalogueHooks(
         langs: opts?.langs ?? null,
         limit: opts?.limit ?? null,
         ...growth,
+        sources,
       })}\n`,
     );
 

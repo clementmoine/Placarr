@@ -25,7 +25,8 @@ References: `docs/admin_surface.md` (admin vs CLI), `docs/data-layout.md`, `docs
 2. Read the job row (status, `lockedAt`/`lockedBy`, error, `payload.completedSteps`) and the admin Catalogue logs (`/api/admin/catalogue-logs`). Local logs also land under `logs/`.
 3. Network failures → `src/lib/http/` (retry, per-host limiter, persisted circuit breaker in `data/http/circuits/`). A tripped circuit is intentional politeness; fix the cause, do not bypass the layer.
    Resume is automatic (ADR-028). When a circuit opens or refuses a request during a Sync, `@/lib/http` notes the host and its cooldown (`src/lib/http/syncResume.ts`). A pack step wrapped in `withSyncStep(name, …)` narrows the resume to that step; an unwrapped one resumes the whole Sync. Providers call nothing. The worker then re-queues the same Sync (`runAfter` = reopen time, `auto`, `resumeAttempt`, at most 6 attempts, never on top of a Sync already waiting). A pending Sync with a future `runAfter` is that resume, not a stuck job.
-4. Re-run narrowly (`only` a step, one `lang`, small `limit`) from the admin rather than a full Sync.
+4. A Sync that succeeded but brought little → read `sources` in `data/<pack>/logs/last-run.json` (ADR-057): one row per host the network layer saw during the Sync (`ok` / `partiel` / `muet`, last error). The admin Catalogue row lists silent and partial hosts. A non-network gap (staging file missing, page read with 0 rows) can be declared with `reportSyncGap(source, reason)` from `@/lib/http/syncReport`.
+5. Re-run narrowly (`only` a step, one `lang`, small `limit`) from the admin rather than a full Sync.
 
 ## Rules for changes
 

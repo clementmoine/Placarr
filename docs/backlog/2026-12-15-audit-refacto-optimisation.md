@@ -165,7 +165,7 @@ de chaque point est dans les sections plus bas.
   aucune étape de Sync n'est déclarée « recherche de nouveautés », donc le
   recontrôle d'une ligne terminée repasse par ses étapes de découverte ; le
   bilan d'une Sync (`last-run.json`) ne garde que des compteurs, une source en
-  échec dans une Sync réussie ne s'y voit pas (ADR-057 **proposée** le 20 décembre : relevé par hôte dans la couche réseau, à valider par le propriétaire) ; pas vérifié ligne par ligne
+  échec dans une Sync réussie ne s'y voit pas (fait le 20 décembre, ADR-057 : relevé par hôte dans la couche réseau, champ `sources` de `last-run.json`, sites muets ou partiels dans l'admin ; à voir à la prochaine Sync) ; pas vérifié ligne par ligne
   que chaque source est relue et qu'un nouveau set serait détecté.
 
 ### Reste à faire, à garder pour une session de fond

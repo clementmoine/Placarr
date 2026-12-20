@@ -21,6 +21,7 @@ import {
 } from "@/lib/http/hostLimiter";
 import { resetHttpClient } from "@/lib/http/httpClient";
 import { runWithSyncResumeScope } from "@/lib/http/syncResume";
+import { runWithSyncReport } from "@/lib/http/syncReport";
 import {
   fetchGetWithFlareFallback,
   fetchPostTextWithFlareFallback,
@@ -142,6 +143,38 @@ describe("fetchGetWithFlareFallback", () => {
     expect(result.viaFlareSolverr).toBe(true);
     expect(result.data).toEqual({ rendered_products: "<div/>" });
     expect(mockedFlare).toHaveBeenCalledOnce();
+  });
+
+  it("compte au relevé de Sync une page bloquée puis rattrapée par le solver (ADR-057)", async () => {
+    mockedGet.mockResolvedValueOnce({ status: 403, data: "Forbidden" });
+    mockedFlare.mockResolvedValueOnce("<html><body>page</body></html>");
+
+    const { sources } = await runWithSyncReport(() =>
+      fetchGetWithFlareFallback("https://shop.test/search"),
+    );
+
+    expect(sources).toEqual([
+      expect.objectContaining({
+        source: "shop.test",
+        requests: 1,
+        blocked: 1,
+        rescued: 1,
+        status: "ok",
+      }),
+    ]);
+  });
+
+  it("compte muet un site que ni le direct ni le solver ne passent", async () => {
+    mockedGet.mockResolvedValueOnce({ status: 403, data: "Forbidden" });
+    mockedFlare.mockResolvedValueOnce(null);
+
+    const { sources } = await runWithSyncReport(() =>
+      fetchGetWithFlareFallback("https://shop.test/search"),
+    );
+
+    expect(sources).toEqual([
+      expect.objectContaining({ source: "shop.test", status: "muet" }),
+    ]);
   });
 
   it("lit le JSON que le navigateur du solver affiche dans sa vue texte", async () => {

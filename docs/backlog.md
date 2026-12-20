@@ -127,9 +127,9 @@ fin) ; les sources touchées ont été relues en vrai.
 **À décider par le propriétaire** :
 
 - **Pousser** les onze commits.
-- **ADR-057, proposée** (669d22a6) : relever par hôte, dans la couche
-  réseau, les sources en échec pendant une Sync et les écrire dans
-  `last-run.json`. Rien n'est codé avant l'accord.
+- ~~**ADR-057**~~ : acceptée et codée le 20 décembre (relevé des sites par
+  Sync, sites muets ou partiels dans l'onglet Catalogue). À voir à la
+  prochaine Sync.
 - **Chasse aux livres** rend « rien » à des recherches neuves, avec
   l'ancien comme le nouveau code (relevé de la nuit) : déjà noté comme
   site refait et reporté (lot D) ; à rouvrir si la source compte.

@@ -100,8 +100,34 @@ export function corpusStatusLabel(
     ? ` · ${new Date(corpus.status.lastSyncAt).toLocaleString()}`
     : "";
   const growth = formatCorpusLastGrowth(corpus.status.lastGrowth, fr);
+  const sources = formatCorpusSourceIssues(corpus.status.lastSourceIssues, fr);
   const identify = formatIdentifyIndexes(corpus.identifyIndexes, fr);
-  return `${corpus.dataPack} · ${corpus.supplyMode} · ${state}${synced}${growth}${identify}`;
+  return `${corpus.dataPack} · ${corpus.supplyMode} · ${state}${synced}${growth}${sources}${identify}`;
+}
+
+/**
+ * Sites en défaut à la dernière Sync (ADR-057) : muets d'abord, puis
+ * partiels. Vide quand tous les sites ont répondu.
+ */
+export function formatCorpusSourceIssues(
+  issues: CatalogueCorpusRow["status"]["lastSourceIssues"],
+  fr: boolean,
+): string {
+  if (!issues?.length) return "";
+  const names = (status: "muet" | "partiel") =>
+    issues
+      .filter((issue) => issue.status === status)
+      .map((issue) => issue.source)
+      .join(", ");
+  const silent = names("muet");
+  const partial = names("partiel");
+  return [
+    silent ? `${fr ? "sites muets : " : "silent sites: "}${silent}` : "",
+    partial ? `${fr ? "partiels : " : "partial: "}${partial}` : "",
+  ]
+    .filter(Boolean)
+    .map((part) => ` · ${part}`)
+    .join("");
 }
 
 function formatGrowthPart(

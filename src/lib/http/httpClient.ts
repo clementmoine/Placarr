@@ -46,6 +46,8 @@ import {
 import { resolveRequestAbortSignal } from "@/lib/http/jobAbort";
 import { fullJitter, retryWithBackoff } from "@/lib/http/retryBackoff";
 import { noteHostCut } from "@/lib/http/syncResume";
+import { isAbortError } from "@/lib/http/abort";
+import { recordSyncRequest, syncReportActive } from "@/lib/http/syncReport";
 import { readEnvFlag } from "@/lib/env";
 
 /** Third-party JSON object whose members the caller narrows itself. */
@@ -546,13 +548,71 @@ function plainHeaders(
     : { ...(headers as Record<string, unknown> | undefined) };
 }
 
+/** Issue d'une réponse pour le relevé de Sync (ADR-057). */
+function syncOutcomeOfResponse(status: number, data: unknown) {
+  if (status === 401 || status === 403 || status === 429 || status === 503) {
+    return { kind: "blocked" as const, reason: `HTTP ${status}` };
+  }
+  if (status >= 400)
+    return { kind: "failed" as const, reason: `HTTP ${status}` };
+  if (isChallengePage(data)) {
+    return { kind: "blocked" as const, reason: "page de défi" };
+  }
+  return { kind: "ok" as const };
+}
+
+/**
+ * Compte la requête dans le relevé de la Sync en cours, s'il y en a une.
+ * Une annulation n'est pas comptée : ce n'est pas une réponse du site.
+ */
+function trackSyncRequest<T>(
+  url: string,
+  request: Promise<AxiosResponse<T>>,
+): Promise<AxiosResponse<T>> {
+  if (!syncReportActive()) return request;
+  return request.then(
+    (response) => {
+      recordSyncRequest(
+        url,
+        syncOutcomeOfResponse(response.status, response.data),
+      );
+      return response;
+    },
+    (error: unknown) => {
+      if (!isAbortError(error)) {
+        const response = responseFromError(error);
+        recordSyncRequest(
+          url,
+          response
+            ? syncOutcomeOfResponse(response.status, response.data)
+            : {
+                kind: "failed",
+                reason:
+                  (error as { code?: string; message?: string })?.code ??
+                  (error as { message?: string })?.message ??
+                  "erreur réseau",
+              },
+        );
+      }
+      throw error;
+    },
+  );
+}
+
 /**
  * GET with a default timeout, the ambient job signal, and in-flight dedup.
  * Responses are shared between joined callers — treat them as read-only.
  */
-export async function httpGet<T = unknown>(
+export function httpGet<T = unknown>(
   url: string,
   options: HttpGetOptions = {},
+): Promise<AxiosResponse<T>> {
+  return trackSyncRequest(url, httpGetUntracked<T>(url, options));
+}
+
+async function httpGetUntracked<T>(
+  url: string,
+  options: HttpGetOptions,
 ): Promise<AxiosResponse<T>> {
   const {
     cacheTtlMs = 0,
@@ -668,13 +728,24 @@ export async function httpGet<T = unknown>(
  * POST with the same timeout and abort defaults as {@link httpGet}.
  * Never de-duplicated — POSTs are not idempotent.
  */
-export async function httpPost<T = unknown>(
+export function httpPost<T = unknown>(
   url: string,
   body?: unknown,
   options: Omit<
     HttpGetOptions,
     "cacheTtlMs" | "noDedup" | "retries" | "challengeFallback"
   > = {},
+): Promise<AxiosResponse<T>> {
+  return trackSyncRequest(url, httpPostUntracked<T>(url, body, options));
+}
+
+async function httpPostUntracked<T>(
+  url: string,
+  body: unknown,
+  options: Omit<
+    HttpGetOptions,
+    "cacheTtlMs" | "noDedup" | "retries" | "challengeFallback"
+  >,
 ): Promise<AxiosResponse<T>> {
   const {
     signal: explicitSignal,
@@ -706,12 +777,19 @@ export async function httpPost<T = unknown>(
  * HEAD with the same timeout and abort defaults as {@link httpGet}.
  * Never de-duplicated or cached — existence probes must hit the origin.
  */
-export async function httpHead(
+export function httpHead(
   url: string,
   options: Omit<
     HttpGetOptions,
     "cacheTtlMs" | "noDedup" | "challengeFallback"
   > = {},
+): Promise<AxiosResponse<unknown>> {
+  return trackSyncRequest(url, httpHeadUntracked(url, options));
+}
+
+async function httpHeadUntracked(
+  url: string,
+  options: Omit<HttpGetOptions, "cacheTtlMs" | "noDedup" | "challengeFallback">,
 ): Promise<AxiosResponse<unknown>> {
   const {
     signal: explicitSignal,

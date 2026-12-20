@@ -1915,7 +1915,7 @@ symbole du client>" }`. L'extraction n'écrit jamais une valeur sans
 ## ADR-057 — Le bilan d'une Sync relève les sources qui ont échoué, par la couche réseau
 
 - **Date** : 2026-12-20
-- **Statut** : Proposé
+- **Statut** : Accepté
 - **Contexte** : le bilan d'une Sync de catalogue (`data/<pack>/logs/last-run.json`,
   écrit par `shared/cardCatalogue/pipeline.ts` et
   `lib/admin/catalogueExtractRunner.ts`) ne garde que des compteurs (cartes,
@@ -1926,7 +1926,7 @@ symbole du client>" }`. L'extraction n'écrit jamais une valeur sans
   peut donc réussir avec une source muette depuis des semaines sans que
   l'admin le montre ; seul le journal texte le dit, s'il est relu. Constat de
   l'audit du 16 décembre (« Sync automatique des catalogues »).
-- **Décision** (proposée) :
+- **Décision** (acceptée le 20 décembre par le propriétaire) :
   1. Pendant une Sync, la **couche réseau** (`lib/http/`) relève chaque
      requête par hôte dans un contexte de job (`AsyncLocalStorage`, comme
      `jobAbort.ts`) : nombre de requêtes, réussies, en échec (statut ou
@@ -1953,9 +1953,17 @@ symbole du client>" }`. L'extraction n'écrit jamais une valeur sans
   - Le contexte de job doit être posé par les deux écrivains de
     `last-run.json` (Sync commune et Extract) ; une requête hors contexte
     (serveur Next, scan) n'est pas relevée.
-  - Tests à écrire : relevé par hôte sur serveur local (réussite, 404,
-    blocage, erreur réseau), champ `sources` écrit et relu par
-    `catalogCorpus.ts`, absence de relevé hors contexte de job.
+  - Code : `lib/http/syncReport.ts` (`runWithSyncReport`,
+    `recordSyncRequest`, `reportSyncGap`), compté aux trois portes de
+    `httpClient.ts` et au solveur de `scrapeFetch.ts` (page rattrapée) ;
+    écrit par `cardCatalogue/pipeline.ts` et `catalogueExtractRunner.ts` ;
+    relu par `catalogCorpus.ts` (`lastSourceIssues` du statut) et montré
+    par `CatalogueCorporaPanel`.
+  - Tests : `lib/http/syncReport.test.ts` (comptes, statuts, relevés
+    imbriqués, rien hors Sync, `httpGet` sur serveur local, annulation non
+    comptée), `scrapeFetch.test.ts` (page rattrapée, site muet),
+    `cardCatalogue/pipeline.test.ts` (champ écrit et relu),
+    `CatalogueCorporaPanel.test.ts` (affichage).
 - **Alternatives écartées** :
   - Faire déclarer à chaque pack ses étapes et leur issue : une vingtaine
     d'`extract.ts` à reprendre, et un oubli rend une source invisible ; c'est

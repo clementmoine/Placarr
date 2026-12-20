@@ -15,6 +15,7 @@ import {
 import { hostKeyOf, waitForHostSlot } from "@/lib/http/hostLimiter";
 import { isHostUnreachableError } from "@/lib/http/connectTimeout";
 import { CIRCUIT_OPEN_CODE, httpGet, httpPost } from "@/lib/http/httpClient";
+import { recordSyncRequest } from "@/lib/http/syncReport";
 import { resolveRequestAbortSignal } from "@/lib/http/jobAbort";
 import { noteHostCut } from "@/lib/http/syncResume";
 import { yieldToEventLoop } from "@/lib/async";
@@ -61,6 +62,23 @@ function directResponseAccepted(
   validateStatus: (status: number) => boolean,
 ): boolean {
   return validateStatus(status) && !scrapeAccessBlocked(status, body);
+}
+
+/**
+ * Relevé de Sync (ADR-057) : la page demandée au solveur. Après un essai
+ * direct déjà compté, une réussite le rattrape ; sans essai direct, c'est la
+ * seule requête vers le site.
+ */
+function noteSolverOutcome(
+  url: string,
+  triedDirect: boolean,
+  ok: boolean,
+): void {
+  if (ok) {
+    recordSyncRequest(url, { kind: triedDirect ? "rescued" : "ok" });
+  } else if (!triedDirect) {
+    recordSyncRequest(url, { kind: "blocked", reason: "solveur sans page" });
+  }
 }
 
 /**
@@ -172,11 +190,12 @@ export async function fetchGetWithFlareFallback(
   // Flare returns a large HTML string; yield before sync parse/return so
   // interactive API routes can run on the shared Next event loop.
   await yieldToEventLoop();
-  if (
+  const flareOk =
     flareBody != null &&
     !scrapeAccessBlocked(200, flareBody) &&
-    validateStatus(200)
-  ) {
+    validateStatus(200);
+  noteSolverOutcome(url, tryDirect, flareOk);
+  if (flareOk) {
     return {
       status: 200,
       data: parseFlareBody(flareBody),
@@ -320,9 +339,10 @@ export async function fetchPostTextWithFlareFallback(
       signal,
     },
   );
-  if (fallbackBody != null && !scrapeAccessBlocked(200, fallbackBody)) {
-    return fallbackBody;
-  }
+  const fallbackOk =
+    fallbackBody != null && !scrapeAccessBlocked(200, fallbackBody);
+  noteSolverOutcome(url, tryDirect, fallbackOk);
+  if (fallbackOk) return fallbackBody;
 
   if (circuitStateOf(host) === "open") {
     noteHostCut(host, circuitRetryAfterMs(host));

@@ -7,6 +7,7 @@ import { packLogsDir } from "@/lib/packPaths";
 
 import { cardCatalogueHooks, isIdentifyOnlyRefresh } from "./pipeline";
 import { readJsonFile } from "@/lib/fs/jsonFile";
+import { recordSyncRequest, reportSyncGap } from "@/lib/http/syncReport";
 
 const roots: string[] = [];
 afterEach(() => {
@@ -77,6 +78,48 @@ describe("cardCatalogueHooks", () => {
       cardsDelta: 42,
       productsDelta: 3,
     });
+  });
+
+  it("écrit le relevé des sites dans last-run et montre les sites en défaut (ADR-057)", async () => {
+    tmpDataRoot();
+    const hooks = cardCatalogueHooks({
+      packId: "test/sources",
+      dbPath: () => "/introuvable.sqlite",
+      runPipeline: async () => {
+        recordSyncRequest("https://ok.test/a", { kind: "ok" });
+        recordSyncRequest("https://down.test/a", {
+          kind: "failed",
+          reason: "HTTP 500",
+        });
+        reportSyncGap("staging test", "fichier absent");
+        return undefined;
+      },
+    });
+    await hooks.refresh();
+    const lastRun = readJsonFile<{ sources?: Array<{ source: string }> }>(
+      path.join(packLogsDir("test/sources"), "last-run.json"),
+    );
+    expect(lastRun.sources?.map((s) => s.source)).toEqual([
+      "down.test",
+      "ok.test",
+      "staging test",
+    ]);
+    expect(hooks.status().lastSourceIssues).toEqual([
+      {
+        source: "down.test",
+        status: "muet",
+        requests: 1,
+        ok: 0,
+        lastError: "HTTP 500",
+      },
+      {
+        source: "staging test",
+        status: "muet",
+        requests: 1,
+        ok: 0,
+        lastError: "fichier absent",
+      },
+    ]);
   });
 
   it("mesure sets ajoutés avant/après Sync (deltas autonomie)", async () => {

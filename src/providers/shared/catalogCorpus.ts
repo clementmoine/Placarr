@@ -8,6 +8,7 @@ import { DatabaseSync } from "node:sqlite";
 
 import type {
   ProviderCatalogLastGrowth,
+  ProviderCatalogSourceIssue,
   ProviderCatalogStatus,
 } from "@/types/providerModule";
 import { packLogsDir } from "@/lib/packPaths";
@@ -32,6 +33,8 @@ export type CatalogLastRunFile = {
   productsDelta?: number;
   setsDelta?: number;
   addedSets?: string[];
+  /** Relevé des sites interrogés (ADR-057). */
+  sources?: unknown;
 };
 
 /** Point-in-time corpus counts from catalog.sqlite (or equivalent). */
@@ -260,6 +263,30 @@ export function lastRunGrowthForPack(
   return Object.keys(out).length ? out : null;
 }
 
+/** Sites en défaut (`partiel` ou `muet`) au relevé de la dernière Sync. */
+export function lastRunSourceIssuesForPack(
+  dataPack: string,
+): ProviderCatalogSourceIssue[] | null {
+  const sources = readLastRunFile(dataPack)?.sources;
+  if (!Array.isArray(sources)) return null;
+  const issues: ProviderCatalogSourceIssue[] = [];
+  for (const row of sources as Array<Record<string, unknown>>) {
+    const status = row?.status;
+    if (status !== "partiel" && status !== "muet") continue;
+    if (typeof row.source !== "string" || !row.source) continue;
+    issues.push({
+      source: row.source,
+      status,
+      requests: finiteNumber(row.requests) ?? 0,
+      ok: finiteNumber(row.ok) ?? 0,
+      ...(typeof row.lastError === "string" && row.lastError
+        ? { lastError: row.lastError }
+        : {}),
+    });
+  }
+  return issues.length ? issues : null;
+}
+
 export function lastRunAtForPack(dataPack: string): string | null {
   const p = path.join(packLogsDir(dataPack), "last-run.json");
   if (!existsSync(p)) return null;
@@ -290,6 +317,7 @@ export function statusFromLastRun(opts: {
   maxAgeMs?: number;
 }): ProviderCatalogStatus {
   const lastGrowth = lastRunGrowthForPack(opts.dataPack);
+  const lastSourceIssues = lastRunSourceIssuesForPack(opts.dataPack);
   const lastSyncAt = lastRunAtForPack(opts.dataPack);
   if (opts.empty) {
     return {
@@ -297,11 +325,18 @@ export function statusFromLastRun(opts: {
       stale: true,
       lastSyncAt,
       lastGrowth,
+      lastSourceIssues,
     };
   }
   const mtime = lastRunMtimeMs(opts.dataPack);
   if (mtime == null) {
-    return { empty: false, stale: true, lastSyncAt: null, lastGrowth };
+    return {
+      empty: false,
+      stale: true,
+      lastSyncAt: null,
+      lastGrowth,
+      lastSourceIssues,
+    };
   }
   const maxAge = opts.maxAgeMs ?? catalogMaxAgeMs();
   return {
@@ -309,6 +344,7 @@ export function statusFromLastRun(opts: {
     stale: Date.now() - mtime > maxAge,
     lastSyncAt,
     lastGrowth,
+    lastSourceIssues,
   };
 }
 

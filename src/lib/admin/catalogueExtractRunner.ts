@@ -14,6 +14,10 @@ import { cataloguePackServerHooks } from "@/core/catalog/cataloguePackHooksStore
 import { catalogueExtractSkipArgs } from "@/lib/admin/catalogueExtractCheckpoint";
 import { runWithJobAbortSignal } from "@/lib/http/jobAbort";
 import {
+  runWithSyncReport,
+  type SyncSourceReport,
+} from "@/lib/http/syncReport";
+import {
   CATALOGUE_EXTRACT_DBS_FACES_TIMEOUT_MS,
   CATALOGUE_EXTRACT_FULL_TIMEOUT_MS,
   CATALOGUE_EXTRACT_SCOPES,
@@ -318,6 +322,7 @@ export async function runCatalogueExtractCommand(
     /* cooperative pipelines check signal; this rejects the outer race */
   };
   options.signal?.addEventListener("abort", onAbort);
+  let syncSources: SyncSourceReport[] | null = null;
 
   try {
     await new Promise<void>((resolve, reject) => {
@@ -339,12 +344,17 @@ export async function runCatalogueExtractCommand(
       // Le signal du job passe aussi dans l'ALS HTTP : un pipeline qui ne lit
       // pas `signal` voit quand même ses requêtes échouer à l'annulation, au
       // lieu de continuer en arrière-plan après le rejet de la course.
+      // Relevé des sites interrogés pendant l'Extract (ADR-057).
+      const runPipeline = async () => {
+        const { sources } = await runWithSyncReport(() =>
+          invokePackPipeline(target, argv, options.signal),
+        );
+        syncSources = sources;
+      };
       void withConsoleTee(onLog, () =>
         options.signal
-          ? runWithJobAbortSignal(options.signal, () =>
-              invokePackPipeline(target, argv, options.signal),
-            )
-          : invokePackPipeline(target, argv, options.signal),
+          ? runWithJobAbortSignal(options.signal, runPipeline)
+          : runPipeline(),
       )
         .then(() => {
           clearTimeout(timer);
@@ -386,6 +396,7 @@ export async function runCatalogueExtractCommand(
             cards: corpus.cards,
             products: corpus.products,
             sets: corpus.sets,
+            ...(syncSources ? { sources: syncSources } : {}),
           })}\n`,
         );
       } catch (stampError) {

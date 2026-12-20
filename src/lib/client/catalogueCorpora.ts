@@ -14,12 +14,23 @@ export type CatalogueCorpusLastGrowth = {
   addedSets?: string[];
 };
 
+/** Site en défaut à la dernière Sync (ADR-057). */
+export type CatalogueCorpusSourceIssue = {
+  source: string;
+  status: "partiel" | "muet";
+  requests: number;
+  ok: number;
+  lastError?: string;
+};
+
 export type CatalogueCorpusStatus = {
   empty: boolean;
   stale: boolean;
   lastSyncAt: string | null;
   /** Counts from the last Sync that reported them (autonomie signal). */
   lastGrowth?: CatalogueCorpusLastGrowth | null;
+  /** Sites muets ou partiels à la dernière Sync ; absent si tous ont répondu. */
+  lastSourceIssues?: CatalogueCorpusSourceIssue[] | null;
 };
 
 export type CatalogueIdentifyIndexStatus = {

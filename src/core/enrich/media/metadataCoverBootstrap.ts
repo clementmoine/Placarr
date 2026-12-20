@@ -9,7 +9,7 @@ import {
 } from "@/generated/prisma/browser";
 import { prisma } from "@/lib/db/prisma";
 import { urlsReferToSameLocalizedImage } from "@/core/enrich/media/coverUrl";
-import { barcodeListingMatchesItem } from "@/core/identify/titleUtils";
+import { barcodeListingMatchesItem } from "@/core/identify/productTitleMatch";
 import { inferImageAttachmentFromMediaUrl } from "@/core/catalog/catalog";
 import { inferProviderIdFromMediaUrl } from "@/core/catalog/sourceTraits";
 import type {

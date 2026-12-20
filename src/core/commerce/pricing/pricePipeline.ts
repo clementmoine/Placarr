@@ -4,13 +4,15 @@
 import {
   hasExplicitVolumeMarker,
   isLotListing,
-  listingIsDistinctProductSpinoff,
   listingLooksLikeGameAccessory,
   listingLooksLikeNonBookProduct,
   normalizeForTokens,
-  priceListingMatchesAnyItemName,
   priceListingVolumeConflictsWithItem,
 } from "@/core/identify/titleUtils";
+import {
+  listingIsDistinctProductSpinoff,
+  priceListingMatchesAnyItemName,
+} from "@/core/identify/productTitleMatch";
 import { cleanSearchQuery } from "@/core/enrich/search/query";
 import { detectPlatformKey } from "@/core/identify/query";
 import { detectShelfGamePlatformKey } from "@/core/enrich/platform";

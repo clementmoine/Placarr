@@ -6,10 +6,10 @@ import {
   cleanTitleForDisplay,
   filterPlatformRedundancies,
   getSequelIndicators,
-  areLikelySameProduct,
   isListingDiscardable,
   normalizeForTokens,
 } from "@/core/identify/titleUtils";
+import { areLikelySameProduct } from "@/core/identify/productTitleMatch";
 import {
   barcodeClusterObservationContribution,
   compareBarcodeEvidenceByObservationRank,

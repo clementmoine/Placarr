@@ -1,21 +1,23 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  aliasBelongsInPriceLookup,
-  areLikelySameProduct,
-  barcodeListingMatchesItem,
   BARCODE_CACHE_VERSION,
   cleanTitleForDisplay,
   filterPlatformRedundancies,
   isListingDiscardable,
   isLotListing,
-  listingOnlyAddsProductIdentity,
-  listingIsDistinctProductSpinoff,
   moveTrailingSortArticleToFront,
-  priceListingMatchesAnyItemName,
   priceListingVolumeConflictsWithItem,
   versionProvider,
 } from "@/core/identify/titleUtils";
+import {
+  aliasBelongsInPriceLookup,
+  areLikelySameProduct,
+  barcodeListingMatchesItem,
+  listingOnlyAddsProductIdentity,
+  listingIsDistinctProductSpinoff,
+  priceListingMatchesAnyItemName,
+} from "@/core/identify/productTitleMatch";
 import { isCanonicalProvider } from "@/core/catalog/evidence";
 
 describe("cleanTitleForDisplay — bruit de listing → nom propre", () => {

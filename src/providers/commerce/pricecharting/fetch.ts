@@ -29,7 +29,7 @@ import {
 } from "@/core/enrich/titles/identityNoise";
 import { titleSeasonYearsConflict } from "@/core/enrich/titles/intentYear";
 import { parseRomanToken } from "@/core/enrich/titles/romanNumeral";
-import { listingIsDistinctProductSpinoff } from "@/core/identify/titleUtils";
+import { listingIsDistinctProductSpinoff } from "@/core/identify/productTitleMatch";
 import { slugify } from "@/lib/routing/slugs";
 import {
   expandPriceChartingLookupTitles,

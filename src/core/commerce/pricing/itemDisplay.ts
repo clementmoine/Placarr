@@ -29,7 +29,7 @@ import {
 } from "@/core/commerce/pricing/resolver";
 import { mergeMetadataPricesIntoResult } from "@/core/commerce/pricing/metadataPriceObservations";
 import { repairProviderExternalLinksForItem } from "@/core/enrich/persistProviderExternalLinks";
-import { aliasBelongsInPriceLookup } from "@/core/identify/titleUtils";
+import { aliasBelongsInPriceLookup } from "@/core/identify/productTitleMatch";
 import { prisma } from "@/lib/db/prisma";
 import { hasPriceSummary } from "@/core/commerce/pricing/priceTypes";
 import { parseEuroPriceCents } from "@/lib/money/parsePrice";

@@ -66,7 +66,7 @@ import {
   pickSSCover,
   type SSMedia,
 } from "./mediaUrl";
-import { areLikelySameProduct } from "@/core/identify/titleUtils";
+import { areLikelySameProduct } from "@/core/identify/productTitleMatch";
 import { stripLegalMarkSymbols } from "@/core/enrich/search/query";
 import { isWeakMetadataSearchFragment } from "@/core/enrich/titles/searchVariants";
 import { metadataHasDisplayImage } from "@/core/enrich/media/displayImage";

@@ -5,8 +5,8 @@ import {
   isListingDiscardable,
   isLotListing,
   normalizeForTokens,
-  stripPlatformPhrasesForProductCompare,
 } from "@/core/identify/titleUtils";
+import { stripPlatformPhrasesForProductCompare } from "@/core/identify/productTitleMatch";
 import { cleanSearchQuery } from "@/core/enrich/search/query";
 import {
   isCanonicalProvider,

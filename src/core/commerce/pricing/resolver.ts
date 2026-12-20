@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db/prisma";
-import { aliasBelongsInPriceLookup } from "@/core/identify/titleUtils";
+import { aliasBelongsInPriceLookup } from "@/core/identify/productTitleMatch";
 import {
   buildMatchContext,
   toBarcodePriceRefreshContext,

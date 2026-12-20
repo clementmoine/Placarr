@@ -1,8 +1,8 @@
 import {
-  areLikelySameProduct,
   cleanTitleForDisplay,
   normalizeForTokens,
 } from "@/core/identify/titleUtils";
+import { areLikelySameProduct } from "@/core/identify/productTitleMatch";
 import { scoreDisplayTitle } from "@/core/enrich/titles/displayScore";
 import {
   buildTokenDocumentFrequency,

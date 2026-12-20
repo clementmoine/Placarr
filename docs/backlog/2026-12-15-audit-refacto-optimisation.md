@@ -171,7 +171,12 @@ de chaque point est dans les sections plus bas.
 ### Reste à faire, à garder pour une session de fond
 
 - Découpage de `fetchMetadata` (1 100 lignes, cinq passes).
-- `identify/titleUtils.ts` (1 443 lignes).
+- ~~`identify/titleUtils.ts` (1 443 lignes)~~ — découpé le 20 décembre :
+  la comparaison d'annonces (prix, code-barres, même produit, dérivé)
+  part dans `identify/productTitleMatch.ts` (780 lignes, neuf fonctions,
+  onze appelants) ; `titleUtils.ts` (723 lignes) garde le nettoyage des
+  titres affichés et `BARCODE_CACHE_VERSION`. Déplacement sans changement
+  de logique, donc pas de nouvelle version du cache.
 - Rendu propre à un jeu dans le core (environ 4 100 lignes).
 - Listes de mots et identifiants de sources dans le core : ADR d'abord.
 
@@ -373,8 +378,9 @@ ne se voient pas à cette taille de collection. Le vrai point lent était la
   collection.
 - Le rendu propre à un jeu vit dans le core (`render/holoShadersPokemon.ts`,
   `holoShadersLorcana.ts`, `kayouLenticularArt.ts`, environ 4 100 lignes).
-- `identify/titleUtils.ts` (1 443 lignes) mêle nettoyage de titre, version
-  du cache et comparaison de produits.
+- ~~`identify/titleUtils.ts` (1 443 lignes) mêle nettoyage de titre, version
+  du cache et comparaison de produits~~ — découpé le 20 décembre
+  (`productTitleMatch.ts`).
 - Listes de mots et identifiants de sources dans le core
   (`identify/listingTerms.ts`, `enrich/titles/identityNoise.ts`,
   `platforms/platformList.ts`, `leDenicheurQueries`) : à trancher par ADR.

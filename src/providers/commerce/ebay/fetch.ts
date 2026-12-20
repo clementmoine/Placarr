@@ -1,6 +1,6 @@
 import { httpGet, type JsonObject } from "@/lib/http/httpClient";
 
-import { priceListingMatchesAnyItemName } from "@/core/identify/titleUtils";
+import { priceListingMatchesAnyItemName } from "@/core/identify/productTitleMatch";
 
 import { fetchFromEbayCatalog } from "./catalog";
 import {

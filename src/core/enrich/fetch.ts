@@ -280,22 +280,6 @@ export async function fetchMetadata(
   );
   const metadataProviderResolverMap = lookupMemory.adapters;
   const cleanedBarcode = barcode ? cleanCode(barcode) : "";
-  const lookupQueries =
-    type === "boardgames"
-      ? buildBoardGameMetadataSearchQueries(name, options?.shelfName)
-      : type === "books"
-        ? buildBookMetadataSearchQueries(name, options?.shelfName)
-        : type === "movies" || type === "musics"
-          ? buildPriceSearchQueries([name.trim()], options?.shelfName)
-          : type === "games"
-            ? buildGameMetadataSearchQueries(
-                name,
-                resolvedPlatform,
-                options?.shelfName,
-              )
-            : type === "hardware"
-              ? buildHardwareMetadataSearchQueries(name)
-              : [name.trim()].filter(Boolean);
   const lookupQueriesForName = (queryName: string) =>
     type === "boardgames"
       ? buildBoardGameMetadataSearchQueries(queryName, options?.shelfName)
@@ -312,6 +296,7 @@ export async function fetchMetadata(
             : type === "hardware"
               ? buildHardwareMetadataSearchQueries(queryName)
               : [queryName.trim()].filter(Boolean);
+  const lookupQueries = lookupQueriesForName(name);
   // Champs communs à chaque contexte de correspondance de ce passage.
   const passMatchContext = (
     fields: Omit<

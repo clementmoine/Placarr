@@ -16,6 +16,8 @@ import {
 } from "@/core/enrich/bundleTitle";
 import { METADATA_TITLE_ALIGN_FLOOR } from "@/core/enrich/titles/identityThresholds";
 import { namesFromMetadataSource } from "@/core/enrich/titles/metadataSearchQueries";
+import { distinctiveTitleTokens } from "@/core/enrich/titles/displayScore";
+import { titleTokenPresentInSet } from "@/core/enrich/titles/tokenEquivalents";
 import { editionIdentityBasesMismatch } from "@/core/enrich/titles/editionIdentity";
 import { compactedFranchiseNearMiss } from "@/core/enrich/titles/titleSimilarity";
 import { franchiseLeadTokensConflict } from "@/core/enrich/titles/franchiseLead";
@@ -68,11 +70,34 @@ export function isMetadataTitleAligned(
   if (titleAlignedWithNames(result, comparisonNames, minScore, options)) {
     return true;
   }
-  return (options?.alternateNames ?? []).some(
-    (name) =>
-      name.trim() !== "" &&
-      titleAlignedWithNames(result, [name], minScore, options),
+  const alternates = (options?.alternateNames ?? []).filter(
+    (name) => name.trim() !== "",
   );
+  if (alternates.length === 0) return false;
+  // Un nom de repli (« Atari 2600 Volleyball ») ajoute un contexte à la
+  // demande : le titre trouvé doit encore porter un mot distinctif de la
+  // demande, sinon il ne s'aligne que sur ce contexte (« Console Atari
+  // 2600+ » pour Volleyball rangé sur l'étagère « Atari 2600 »).
+  if (!sharesRequestedDistinctiveToken(result, comparisonNames)) return false;
+  return alternates.some((name) =>
+    titleAlignedWithNames(result, [name], minScore, options),
+  );
+}
+
+function sharesRequestedDistinctiveToken(
+  result: MetadataResult,
+  comparisonNames: string[],
+): boolean {
+  const requested = comparisonNames.flatMap((name) =>
+    distinctiveTitleTokens(name),
+  );
+  if (requested.length === 0) return true;
+  const found = new Set(
+    namesFromMetadataSource(result).flatMap((name) =>
+      distinctiveTitleTokens(name),
+    ),
+  );
+  return requested.some((token) => titleTokenPresentInSet(token, found));
 }
 
 function titleAlignedWithNames(

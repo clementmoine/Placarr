@@ -48,5 +48,8 @@
  * 12 : l'affiche d'un film ou d'une série (TMDB, OMDb, SensCritique) porte la
  *     face `poster` : elle ne passe qu'après une jaquette de l'édition, même
  *     sans région ou photographiée.
+ * 13 : un titre qui ne s'aligne que par le nom d'étagère doit encore porter un
+ *     mot distinctif de la demande — Volleyball (étagère « Atari 2600 »)
+ *     prenait la description de la « Console Atari 2600+ ».
  */
-export const ENRICHMENT_REVISION = 12;
+export const ENRICHMENT_REVISION = 13;

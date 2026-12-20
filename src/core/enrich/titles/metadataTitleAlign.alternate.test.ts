@@ -13,6 +13,39 @@ describe("isMetadataTitleAligned — noms de repli jugés seuls", () => {
     ).toBe(true);
   });
 
+  // 2026-12-20 : Volleyball (étagère « Atari 2600 ») prenait la description
+  // et l'alias d'une boutique qui vendait la « Console Atari 2600+ ».
+  it("refuse un titre qui ne partage avec le nom qualifié que les mots de l'étagère", () => {
+    const console2600 = {
+      title: "Console Atari 2600+",
+      platformKey: "atari2600",
+      regionalTitles: [{ region: "fr", text: "Console Atari 2600+" }],
+    };
+    expect(
+      isMetadataTitleAligned(console2600, ["Volleyball"], undefined, {
+        shelfType: "games",
+        alternateNames: ["Atari 2600 Volleyball", "Volleyball Atari 2600"],
+      }),
+    ).toBe(false);
+  });
+
+  it("garde une série en tête d'étagère (« Unlock! ») qui contient le titre", () => {
+    expect(
+      isMetadataTitleAligned(
+        { title: "Unlock! Short Adventures : Le réveil de la momie" },
+        ["Short Adventures : Le réveil de la momie"],
+        undefined,
+        {
+          shelfType: "boardgames",
+          alternateNames: [
+            "Unlock! Short Adventures : Le réveil de la momie",
+            "Short Adventures : Le réveil de la momie Unlock!",
+          ],
+        },
+      ),
+    ).toBe(true);
+  });
+
   it("un nom de repli ne fait jamais rejeter ce que les noms principaux acceptent", () => {
     const game = {
       title: "Assassin's Creed Valhalla DLC Aube du Ragnarok sur PS4",

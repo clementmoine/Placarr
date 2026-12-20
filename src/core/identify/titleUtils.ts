@@ -712,7 +712,9 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 //   Okkazeo cherche aussi par le seul code-barres quand l'objet n'a pas de nom.
 // v108: AbeBooks ne prend plus l'ISBN seul de sa page « introuvable » pour un
 //   titre, et lit en UTF-8 les pages servies en UTF-8.
-export const BARCODE_CACHE_VERSION = "canonical-v108";
+// v109: un titre admis par le nom qualifié par l'étagère doit porter un mot
+// distinctif de la demande (« Console Atari 2600+ » pour Volleyball).
+export const BARCODE_CACHE_VERSION = "canonical-v109";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

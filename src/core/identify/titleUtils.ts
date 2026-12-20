@@ -710,7 +710,9 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 //   par un, nombre de pages lu.
 // v107: Okkazeo et MyLudo passent par le résolveur de catalogue commun :
 //   Okkazeo cherche aussi par le seul code-barres quand l'objet n'a pas de nom.
-export const BARCODE_CACHE_VERSION = "canonical-v107";
+// v108: AbeBooks ne prend plus l'ISBN seul de sa page « introuvable » pour un
+//   titre, et lit en UTF-8 les pages servies en UTF-8.
+export const BARCODE_CACHE_VERSION = "canonical-v108";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

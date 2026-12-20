@@ -25,4 +25,14 @@ describe("responseBodyText", () => {
     ]);
     expect(responseBodyText(bytes, "windows-1252")).toBe("Pailletées 30€");
   });
+
+  it("en « auto », lit l'UTF-8 valide et retombe sur le Windows-1252 sinon", () => {
+    // Un même site sert certaines pages en UTF-8, d'autres en ISO-8859-1.
+    expect(responseBodyText(Buffer.from("Astérix – n°1", "utf8"), "auto")).toBe(
+      "Astérix – n°1",
+    );
+    expect(responseBodyText(Buffer.from("Astérix n°1", "latin1"), "auto")).toBe(
+      "Astérix n°1",
+    );
+  });
 });

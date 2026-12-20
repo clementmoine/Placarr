@@ -72,8 +72,11 @@ function asDocument(html: string | CheerioAPI): CheerioAPI {
   return typeof html === "string" ? load(html) : html;
 }
 
-/** Fiches servies en ISO-8859-1 (balise meta, sans charset dans l'en-tête). */
-const ABEBOOKS_CHARSET = "windows-1252";
+/**
+ * Fiches servies en ISO-8859-1, page « introuvable » en UTF-8 (relevé du
+ * 20 décembre) : l'encodage se lit dans les octets.
+ */
+const ABEBOOKS_CHARSET = "auto";
 
 function parseSummaryBlock(
   $: CheerioAPI,
@@ -143,9 +146,11 @@ export function splitAbeBooksTitleAndAuthor(raw: string): {
 function pageTitleParts($: CheerioAPI): { title: string; author?: string } {
   // "Alpha - Tome 11 - Fucking patriot - Jigounov, Iouri: 9782803624560 - AbeBooks"
   const withoutSuffix = (elementLine($("title").first()) ?? "")
-    .replace(/\s*:\s*[\dXx-]{10,17}\s*-\s*AbeBooks\s*$/i, "")
-    .replace(/\s*-\s*AbeBooks\s*$/i, "")
+    .replace(/\s*:\s*[\dXx-]{10,17}\s*[-–—]\s*AbeBooks\s*$/i, "")
+    .replace(/\s*[-–—]\s*AbeBooks\s*$/i, "")
     .trim();
+  // Page « introuvable » : le titre n'est que le code cherché.
+  if (/^[\dXx-]{10,17}$/.test(withoutSuffix)) return { title: "" };
   return splitAbeBooksTitleAndAuthor(withoutSuffix);
 }
 

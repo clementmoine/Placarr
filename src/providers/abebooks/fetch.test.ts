@@ -213,6 +213,29 @@ describe("abebooks fetch", () => {
     expect(product?.author).toBe("Goscinny, René; Uderzo, Albert");
   });
 
+  it("lit en UTF-8 la page servie en UTF-8 (tiret long du titre)", async () => {
+    mockedGet.mockResolvedValue({
+      status: 200,
+      data: Buffer.from(
+        productHtml({
+          title: "Astérix – n°1 - Goscinny, René: 9782012101333 – AbeBooks",
+        }),
+        "utf8",
+      ),
+    });
+    const product = await fetchAbeBooksProduct("9782012101333");
+    expect(product?.productName).toBe("Astérix – n°1");
+    expect(product?.author).toBe("Goscinny, René");
+  });
+
+  it("ne prend pas l'ISBN seul de la page « introuvable » pour un titre", () => {
+    // Relevé le 20 décembre : 9783646703771 (édition allemande) n'a pas de
+    // fiche ; la page ne titre que le code.
+    expect(
+      parseAbeBooksProductName("<title>9783646703771 – AbeBooks</title>"),
+    ).toBeUndefined();
+  });
+
   it("retourne null sur 404, page vide ou barcode invalide", async () => {
     mockedGet.mockResolvedValue({ status: 404, data: "" });
     expect(await fetchAbeBooksProduct("9782803624560")).toBeNull();

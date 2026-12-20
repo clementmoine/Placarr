@@ -170,7 +170,12 @@ de chaque point est dans les sections plus bas.
 
 ### Reste à faire, à garder pour une session de fond
 
-- Découpage de `fetchMetadata` (1 100 lignes, cinq passes).
+- Découpage de `fetchMetadata` (1 100 lignes, cinq passes). Premier pas le
+  20 décembre : le repli des identifiants externes (« la première valeur
+  connue gagne »), copié trois fois ici et une fois dans `matchContext.ts`,
+  passe par `foldExternalIds` (`enrich/sharedExternalIdentity.ts`, testé) ;
+  les six contextes de correspondance prennent leurs quatre champs communs
+  d'une seule fonction locale. Reste le découpage en passes, le plus risqué.
 - ~~`identify/titleUtils.ts` (1 443 lignes)~~ — découpé le 20 décembre :
   la comparaison d'annonces (prix, code-barres, même produit, dérivé)
   part dans `identify/productTitleMatch.ts` (780 lignes, neuf fonctions,

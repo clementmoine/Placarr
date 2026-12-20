@@ -2,6 +2,7 @@ import { cleanCode } from "@/core/identify/query";
 import { barcodeSuggestsPalRegion } from "@/core/identify/normalize";
 import { containsGameClassicsKeyword } from "@/core/identify/listingTerms";
 import { resolveGameMetadataPlatform } from "@/core/enrich/platform";
+import { foldExternalIds } from "@/core/enrich/sharedExternalIdentity";
 import { buildPriceSearchQueries } from "@/core/commerce/pricing/searchQueries";
 import type {
   BarcodePriceRefreshContext,
@@ -289,13 +290,7 @@ export function matchInputsFromMetadataResults(
     ...(result.regionalTitles ?? []).map((entry) => entry.text),
   ]);
   const barcodes = results.map((result) => result.barcode);
-  const externalIds: Record<string, string | null | undefined> = {};
-  for (const result of results) {
-    if (!result.externalIds) continue;
-    for (const [key, value] of Object.entries(result.externalIds)) {
-      if (value && !externalIds[key]) externalIds[key] = value;
-    }
-  }
+  const externalIds = foldExternalIds(null, results);
   const withDate = results.find((result) => result.releaseDate?.trim());
   const withPlatform = results.find((result) => result.platformKey?.trim());
   return {

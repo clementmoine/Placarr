@@ -50,3 +50,24 @@ export function newSharedExternalIds(
     )
     .map(([key]) => key);
 }
+
+/**
+ * Identifiants externes réunis : ceux de `base`, puis, clé par clé, la
+ * première valeur non vide que donnent les résultats dans l'ordre. Une valeur
+ * déjà connue n'est jamais remplacée. `base` n'est pas modifiée.
+ */
+export function foldExternalIds(
+  base: Record<string, string | null | undefined> | null | undefined,
+  results: Iterable<WithExternalIds | null | undefined>,
+): Record<string, string | null> {
+  const ids: Record<string, string | null> = {};
+  for (const [key, value] of Object.entries(base ?? {})) {
+    if (value !== undefined) ids[key] = value;
+  }
+  for (const result of results) {
+    for (const [key, value] of Object.entries(result?.externalIds ?? {})) {
+      if (value && !ids[key]) ids[key] = value;
+    }
+  }
+  return ids;
+}

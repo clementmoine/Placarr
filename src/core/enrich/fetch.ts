@@ -84,6 +84,7 @@ import { createProviderLookupMemory } from "@/core/enrich/providerLookupMemory";
 import { resolveProviderDiscoveries } from "@/core/enrich/resolveProviderDiscoveries";
 import { barcodeCandidateFact } from "@/core/collect/barcodeCandidates";
 import {
+  foldExternalIds,
   newSharedExternalIds,
   sharesExternalIdentity,
 } from "@/core/enrich/sharedExternalIdentity";
@@ -311,6 +312,20 @@ export async function fetchMetadata(
             : type === "hardware"
               ? buildHardwareMetadataSearchQueries(queryName)
               : [queryName.trim()].filter(Boolean);
+  // Champs communs à chaque contexte de correspondance de ce passage.
+  const passMatchContext = (
+    fields: Omit<
+      Parameters<typeof buildMatchContext>[0],
+      "shelfType" | "shelfName" | "primaryTitle" | "printKey"
+    >,
+  ) =>
+    buildMatchContext({
+      shelfType: type,
+      shelfName: options?.shelfName,
+      primaryTitle: name,
+      printKey: options?.printKey,
+      ...fields,
+    });
   const adapterContextBase = withMatchOnAdapterContext(
     {
       type,
@@ -338,11 +353,7 @@ export async function fetchMetadata(
         : undefined,
       romChecksums: normalizeRomChecksums(options?.romChecksums),
     },
-    buildMatchContext({
-      shelfType: type,
-      shelfName: options?.shelfName,
-      primaryTitle: name,
-      printKey: options?.printKey,
+    passMatchContext({
       titles: lookupQueries,
       barcodes: [barcode],
       platformKey: resolvedPlatform,
@@ -497,11 +508,7 @@ export async function fetchMetadata(
               ...learnedLookupTitles(aligned, lookupQueries),
             ],
           },
-          buildMatchContext({
-            shelfType: type,
-            shelfName: options?.shelfName,
-            primaryTitle: name,
-            printKey: options?.printKey,
+          passMatchContext({
             titles: [...lookupQueries, ...(learned.titles ?? [])],
             barcodes: [barcode, ...(learned.barcodes ?? [])],
             platformKey: resolvedPlatform ?? learned.platformKey,
@@ -641,11 +648,7 @@ export async function fetchMetadata(
             ...remoteContext,
             lookupQueries: [...triedQueries, ...learnedFromRemote],
           },
-          buildMatchContext({
-            shelfType: type,
-            shelfName: options?.shelfName,
-            primaryTitle: name,
-            printKey: options?.printKey,
+          passMatchContext({
             titles: [
               ...(remoteContext.match?.titles ?? lookupQueries),
               ...(learnedMatch.titles ?? []),
@@ -743,15 +746,10 @@ export async function fetchMetadata(
 
   // API pass (TMDB) may have just minted imdb — forward it to scrapes that
   // resolve by IMDb id (LDDb) before Stage-2 secondaries.
-  const apiExternalIds: Record<string, string | null> = {
-    ...(adapterContextBase.externalIds ?? {}),
-  };
-  for (const result of byProvider.values()) {
-    if (!result?.externalIds) continue;
-    for (const [key, value] of Object.entries(result.externalIds)) {
-      if (value && !apiExternalIds[key]) apiExternalIds[key] = value;
-    }
-  }
+  const apiExternalIds = foldExternalIds(
+    adapterContextBase.externalIds,
+    byProvider.values(),
+  );
   /*
     La passe scrape (navigateur anti-bot, la plus chère) cherche avec ce que
     l'on sait déjà de l'objet : les titres et codes-barres des seuls résultats
@@ -780,11 +778,7 @@ export async function fetchMetadata(
       imdbId: apiExternalIds.imdb ?? adapterContextBase.imdbId,
       externalIds: apiExternalIds,
     },
-    buildMatchContext({
-      shelfType: type,
-      shelfName: options?.shelfName,
-      primaryTitle: name,
-      printKey: options?.printKey,
+    passMatchContext({
       titles: [...scrapeLookupQueries, ...(alignedStage1Match.titles ?? [])],
       barcodes: [barcode, ...(alignedStage1Match.barcodes ?? [])],
       platformKey: resolvedPlatform ?? alignedStage1Match.platformKey,
@@ -844,18 +838,10 @@ export async function fetchMetadata(
     ),
   );
 
-  const stage1ExternalIds: Record<string, string | null> = {
-    ...(options?.existingExternalIds ?? {}),
-  };
-  for (const s of stage1Active) {
-    if (s.externalIds) {
-      for (const [key, value] of Object.entries(s.externalIds)) {
-        if (value && !stage1ExternalIds[key]) {
-          stage1ExternalIds[key] = value;
-        }
-      }
-    }
-  }
+  const stage1ExternalIds = foldExternalIds(
+    options?.existingExternalIds,
+    stage1Active,
+  );
   const imdbId = stage1ExternalIds.imdb;
   const stage1MatchContributions = editionMatchInputs(stage1Active);
   const stage1LookupQueries = [
@@ -885,11 +871,7 @@ export async function fetchMetadata(
       externalIds: stage1ExternalIds,
       fallbackNames: stage1FallbackNames,
     },
-    buildMatchContext({
-      shelfType: type,
-      shelfName: options?.shelfName,
-      primaryTitle: name,
-      printKey: options?.printKey,
+    passMatchContext({
       titles: [
         name,
         ...stage1FallbackNames,
@@ -1041,18 +1023,10 @@ export async function fetchMetadata(
     ),
   );
 
-  const finalExternalIds: Record<string, string | null> = {
-    ...(options?.existingExternalIds ?? {}),
-  };
-  for (const s of allActive) {
-    if (s.externalIds) {
-      for (const [key, value] of Object.entries(s.externalIds)) {
-        if (value && !finalExternalIds[key]) {
-          finalExternalIds[key] = value;
-        }
-      }
-    }
-  }
+  const finalExternalIds = foldExternalIds(
+    options?.existingExternalIds,
+    allActive,
+  );
   const finalImdbId = finalExternalIds.imdb;
   const finalMatchContributions = editionMatchInputs(allActive);
   const finalAdapterContext = withMatchOnAdapterContext(
@@ -1062,11 +1036,7 @@ export async function fetchMetadata(
       externalIds: finalExternalIds,
       fallbackNames: finalFallbackNames,
     },
-    buildMatchContext({
-      shelfType: type,
-      shelfName: options?.shelfName,
-      primaryTitle: name,
-      printKey: options?.printKey,
+    passMatchContext({
       titles: [
         name,
         ...finalFallbackNames,

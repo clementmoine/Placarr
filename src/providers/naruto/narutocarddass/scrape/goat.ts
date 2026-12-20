@@ -3,10 +3,8 @@ import path from "node:path";
 import { sleep, runWithConcurrency } from "@/lib/async";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { fetchHtmlPage } from "@/lib/http/htmlPage";
-import { httpGet } from "@/lib/http/httpClient";
-import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import { downloadCardFaceBytes } from "@/providers/shared/cardCatalogue/faceInstall";
 import {
-  extFromMagic,
   narutoCardAbsDir,
   existingNarutoArtForSource,
   saveNarutoFace,
@@ -171,23 +169,13 @@ function goatEnCcg_writeLedger(dest: string, cards: GoatEnCcgCard[]): void {
   });
 }
 
-async function goatEnCcg_downloadBytes(url: string): Promise<Buffer | null> {
-  try {
-    const res = await httpGet<ArrayBuffer>(url, {
-      headers: {
-        "User-Agent": SAFARI_USER_AGENT,
-        Referer: `${goatEnCcg_ORIGIN}/`,
-      },
-      responseType: "arraybuffer",
-      timeout: 30000,
-      validateStatus: (status) => status === 200,
-    });
-    const buf = Buffer.from(res.data as ArrayBuffer);
-    if (extFromMagic(buf) === ".bin") return null;
-    return buf.byteLength >= goatEnCcg_MIN_BYTES ? buf : null;
-  } catch {
-    return null;
-  }
+function goatEnCcg_downloadBytes(url: string): Promise<Buffer | null> {
+  return downloadCardFaceBytes(url, {
+    referer: `${goatEnCcg_ORIGIN}/`,
+    minBytes: goatEnCcg_MIN_BYTES,
+    requireImage: true,
+    timeoutMs: 30000,
+  });
 }
 
 async function installGoatFaces(

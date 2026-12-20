@@ -62,11 +62,24 @@ de chaque point est dans les sections plus bas.
    Goat s1 5, Fril 28, Primegame). Piège : `tcg-db.nikita.jp` répond **406**
    à `Accept: text/html,application/xhtml+xml` (l'en-tête par défaut de
    `htmlPage`) ; ses lectures gardent `*/*` ou `text/html,*/*`. Goat garde
-   ses trois essais autour de `fetchHtmlPage`. Restent à part : le POST de
-   Primegame (lecture seule, à passer par `fetchPostTextWithFlareFallback`),
-   le sitemap XML de narutocards.net, le JSON de Collectors Comet et les
-   téléchargements d'images en `httpGet` (vers `downloadCardFaceBytes`, à
-   voir avec la fabrique de récolte, point 1).
+   ses trois essais autour de `fetchHtmlPage`. ~~POST de Primegame et
+   téléchargements d'images~~ — faits le 20 décembre : le POST passe par
+   `fetchPostTextWithFlareFallback` (relu en vrai : toujours « 0 result(s) »,
+   comme le 19 décembre) ; onze téléchargeurs d'images (Nikita, Vintage,
+   Goat, Zabuza, Fril, Suruga-ya, Avalon, Ultrajeux, Coleka,
+   narutocardgame.gg, Chitoro) passent par `downloadCardFaceBytes`, qui
+   prend maintenant `accept`, `headers` (ex. `Origin`) et `requireImage`
+   (rejette des octets qui ne sont pas une image), testés sur serveur local
+   (`faceDownload.test.ts`). Gain : les nouvelles tentatives de
+   `softRetryNull`. Relus en vrai : Nikita 71 Ko, Goat 36 Ko, Fril 648 Ko.
+   **À revoir** : l'asset CCG Trader de Vintage stocké dans
+   `staging/vintage-naruto-ccg/cards.json` (`7le1t5u9evswcck4`) répond 404
+   avec ou sans en-têtes (l'ancien code aussi) : les identifiants d'assets
+   de CCG Trader ont pu changer, à relire avant la prochaine extraction.
+   Restent à part, pour une raison de fond : le sitemap XML de
+   narutocards.net, le JSON de Collectors Comet et de Chitoro, l'index
+   CDX de la Wayback, et les pages SHIFT_JIS de Hinokunian et d'Avalon
+   (`fetchHtmlPage` décode en UTF-8).
    ~~Environ 580 cartes dont la recherche affiche le préfixe de famille
    brut~~ — fait le 19 décembre (008fa56f) : la famille vient de
    `PREFIX_FAMILY`, que le pack déclare d'après le numéro imprimé

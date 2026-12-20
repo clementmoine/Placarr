@@ -1,8 +1,6 @@
 import path from "node:path";
-import { httpGet } from "@/lib/http/httpClient";
-import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import { downloadCardFaceBytes } from "@/providers/shared/cardCatalogue/faceInstall";
 import {
-  extFromMagic,
   narutoCardAbsDir,
   existingNarutoArtForSource,
   saveNarutoFace,
@@ -28,24 +26,14 @@ export type ScrapeNarutoZabuzaOptions = {
   root?: string;
 };
 
-async function narutoZabuza_downloadBytes(url: string): Promise<Buffer | null> {
-  try {
-    const res = await httpGet<ArrayBuffer>(url, {
-      headers: {
-        "User-Agent": SAFARI_USER_AGENT,
-        Accept: "image/jpeg,image/*,*/*;q=0.8",
-        Referer: zabuza.url,
-      },
-      responseType: "arraybuffer",
-      timeout: 30000,
-      validateStatus: (status) => status === 200,
-    });
-    const buf = Buffer.from(res.data as ArrayBuffer);
-    if (extFromMagic(buf) === ".bin") return null;
-    return buf.byteLength >= narutoZabuza_MIN_BYTES ? buf : null;
-  } catch {
-    return null;
-  }
+function narutoZabuza_downloadBytes(url: string): Promise<Buffer | null> {
+  return downloadCardFaceBytes(url, {
+    referer: zabuza.url,
+    accept: "image/jpeg,image/*,*/*;q=0.8",
+    minBytes: narutoZabuza_MIN_BYTES,
+    requireImage: true,
+    timeoutMs: 30000,
+  });
 }
 
 export async function scrapeNarutoZabuzaPromo(

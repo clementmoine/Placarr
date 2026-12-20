@@ -4,7 +4,7 @@
 
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { httpGet } from "@/lib/http/httpClient";
+import { downloadCardFaceBytes } from "@/providers/shared/cardCatalogue/faceInstall";
 import { dataRoot } from "@/lib/runtimeData";
 import {
   fetchColekaListingHtml,
@@ -61,7 +61,6 @@ import {
 import { upsertNarutoAppearances } from "../pipeline";
 import { cardTypeFromCollectorNumber } from "../parse/bandai";
 import { installColekaEnCcgCovers } from "../install/faces";
-import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { sleep } from "@/lib/async";
 import { createLog } from "@/lib/log";
@@ -74,23 +73,15 @@ export async function downloadColekaImageBytes(
   url: string,
   minBytes: number,
 ): Promise<Buffer | null> {
-  try {
-    const res = await httpGet<ArrayBuffer>(url, {
-      headers: {
-        "User-Agent": SAFARI_USER_AGENT,
-        Referer: `${COLEKA_ORIGIN}/`,
-      },
-      responseType: "arraybuffer",
-      timeout: 30_000,
-      validateStatus: (status) => status === 200,
-    });
-    const buf = Buffer.from(res.data as ArrayBuffer);
-    const ext = extFromMagic(buf);
-    if (/\.webp(?:\?|$)/i.test(url) && ext !== ".webp") return null;
-    return buf.byteLength >= minBytes ? buf : null;
-  } catch {
-    return null;
-  }
+  const buf = await downloadCardFaceBytes(url, {
+    referer: `${COLEKA_ORIGIN}/`,
+    minBytes,
+    timeoutMs: 30_000,
+  });
+  if (!buf) return null;
+  return /\.webp(?:\?|$)/i.test(url) && extFromMagic(buf) !== ".webp"
+    ? null
+    : buf;
 }
 
 // ─── shared helpers ─────────────────────────────────────────────────────

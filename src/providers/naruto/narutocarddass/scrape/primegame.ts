@@ -3,7 +3,7 @@ import path from "node:path";
 import { sleep } from "@/lib/async";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { fetchHtmlPage } from "@/lib/http/htmlPage";
-import { httpGet } from "@/lib/http/httpClient";
+import { fetchPostTextWithFlareFallback } from "@/lib/http/scrapeFetch";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { downloadCardFaceBytes } from "@/providers/shared/cardCatalogue/faceInstall";
 import {
@@ -127,25 +127,20 @@ async function fetchSinglesPage(
     singole: "true",
     rarita: "",
   });
-  try {
-    const res = await httpGet<string>(PRIMEGAME_IT_AJAX, {
-      method: "POST",
+  // POST de recherche en lecture seule : rejouable sans risque.
+  const html = await fetchPostTextWithFlareFallback(
+    PRIMEGAME_IT_AJAX,
+    body.toString(),
+    {
       headers: {
         "User-Agent": SAFARI_USER_AGENT,
         "Content-Type": "application/x-www-form-urlencoded",
         Accept: "text/html",
       },
-      data: body.toString(),
-      responseType: "text",
-      timeout: 30000,
-      validateStatus: (status) => status === 200,
-    });
-    const html =
-      typeof res.data === "string" ? res.data : String(res.data ?? "");
-    return html.length > 100 ? html : null;
-  } catch {
-    return null;
-  }
+      timeout: 30_000,
+    },
+  ).catch(() => null);
+  return html && html.length > 100 ? html : null;
 }
 
 async function primegameIt_downloadFace(url: string): Promise<Buffer | null> {

@@ -22,6 +22,7 @@ import path from "node:path";
 import sharp from "sharp";
 
 import { httpGet } from "@/lib/http/httpClient";
+import { imageExtFromBytes } from "@/lib/media/imageBytes";
 import { softRetryNull } from "@/lib/http/softRetry";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 
@@ -35,8 +36,14 @@ export const CARD_FACE_UA = SAFARI_USER_AGENT;
  */
 export type DownloadCardFaceOptions = {
   referer?: string;
+  /** `Accept` du site, quand il refuse celui par défaut (images d'abord). */
+  accept?: string;
+  /** En-têtes propres au site (ex. `Origin`), ajoutés aux en-têtes par défaut. */
+  headers?: Readonly<Record<string, string>>;
   /** En dessous, c'est un placeholder / une erreur HTML — rejeté. */
   minBytes?: number;
+  /** Rejette des octets qui ne sont pas une image (JPEG, PNG, WebP, GIF). */
+  requireImage?: boolean;
   timeoutMs?: number;
   maxRedirects?: number;
 };
@@ -50,8 +57,9 @@ export async function downloadCardFaceBytes(
     const res = await httpGet<ArrayBuffer>(url, {
       headers: {
         "User-Agent": CARD_FACE_UA,
-        Accept: "image/*,*/*;q=0.8",
+        Accept: opts.accept ?? "image/*,*/*;q=0.8",
         ...(opts.referer ? { Referer: opts.referer } : {}),
+        ...opts.headers,
       },
       responseType: "arraybuffer",
       timeout: opts.timeoutMs ?? 40_000,
@@ -60,6 +68,9 @@ export async function downloadCardFaceBytes(
       validateStatus: (s) => s === 200,
     });
     const buf = Buffer.from(res.data as ArrayBuffer);
+    if (opts.requireImage && !imageExtFromBytes(buf, { gif: true })) {
+      return null;
+    }
     return buf.byteLength >= (opts.minBytes ?? 800) ? buf : null;
   });
 }

@@ -3,6 +3,7 @@ import path from "node:path";
 import { sleep } from "@/lib/async";
 import { writeJsonFile, readJsonFile } from "@/lib/fs/jsonFile";
 import { httpGet } from "@/lib/http/httpClient";
+import { downloadCardFaceBytes } from "@/providers/shared/cardCatalogue/faceInstall";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { dataRoot } from "@/lib/runtimeData";
 import {
@@ -12,11 +13,7 @@ import {
   ggClassicImageUrl,
   ggCardName,
 } from "@/providers/naruto/shared/gg/parseNarutoCardGameGg";
-import {
-  existingNarutoArtForSource,
-  extFromMagic,
-  saveNarutoFace,
-} from "../disk";
+import { existingNarutoArtForSource, saveNarutoFace } from "../disk";
 import {
   resolveNarutoLedgerPrintKeys,
   narutoFamilyForPrefix,
@@ -111,15 +108,12 @@ export async function downloadGgFaces(input: {
       continue;
     }
     try {
-      const response = await httpGet(ggClassicImageUrl(card), {
-        headers: { "User-Agent": SAFARI_USER_AGENT },
-        responseType: "arraybuffer",
-        timeout: 30000,
+      const buf = await downloadCardFaceBytes(ggClassicImageUrl(card), {
+        minBytes: 1,
+        requireImage: true,
+        timeoutMs: 30_000,
       });
-      const data = (response as { data?: ArrayBuffer }).data;
-      if (!data) throw new Error("vide");
-      const buf = Buffer.from(data);
-      if (extFromMagic(buf) === ".bin") throw new Error("bin");
+      if (!buf) throw new Error("face absente");
       const saved = await saveNarutoFace({
         cardDir: dir,
         buf,

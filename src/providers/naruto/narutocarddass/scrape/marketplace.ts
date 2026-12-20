@@ -137,24 +137,14 @@ async function fetchSearch(url: string): Promise<string | null> {
   return html;
 }
 
-async function frilShop_downloadPhoto(url: string): Promise<Buffer | null> {
-  try {
-    const res = await httpGet<ArrayBuffer>(url, {
-      headers: {
-        "User-Agent": SAFARI_USER_AGENT,
-        Accept: "image/*,*/*",
-        Referer: FRIL_ORIGIN,
-      },
-      responseType: "arraybuffer",
-      timeout: 30_000,
-      validateStatus: (status) => status === 200,
-    });
-    const buf = Buffer.from(res.data as ArrayBuffer);
-    if (extFromMagic(buf) === ".bin") return null;
-    return buf.byteLength >= frilShop_MIN_BYTES ? buf : null;
-  } catch {
-    return null;
-  }
+function frilShop_downloadPhoto(url: string): Promise<Buffer | null> {
+  return downloadCardFaceBytes(url, {
+    referer: FRIL_ORIGIN,
+    accept: "image/*,*/*",
+    minBytes: frilShop_MIN_BYTES,
+    requireImage: true,
+    timeoutMs: 30_000,
+  });
 }
 
 export type FrilInstallRow = FrilListing & { diskId: string };
@@ -337,24 +327,14 @@ export function loadSurugaResolvedJaNames(
   }
 }
 
-async function downloadBytes(url: string): Promise<Buffer | null> {
-  try {
-    const res = await httpGet<ArrayBuffer>(url, {
-      headers: {
-        "User-Agent": SAFARI_USER_AGENT,
-        Accept: "image/jpeg,image/*,*/*;q=0.8",
-        Referer: `${SURUGA_CARDDASS_ORIGIN}/`,
-      },
-      responseType: "arraybuffer",
-      timeout: 30_000,
-      validateStatus: (status) => status === 200,
-    });
-    const buf = Buffer.from(res.data as ArrayBuffer);
-    if (extFromMagic(buf) === ".bin") return null;
-    return buf.byteLength >= surugaCarddass_MIN_BYTES ? buf : null;
-  } catch {
-    return null;
-  }
+function downloadBytes(url: string): Promise<Buffer | null> {
+  return downloadCardFaceBytes(url, {
+    referer: `${SURUGA_CARDDASS_ORIGIN}/`,
+    accept: "image/jpeg,image/*,*/*;q=0.8",
+    minBytes: surugaCarddass_MIN_BYTES,
+    requireImage: true,
+    timeoutMs: 30_000,
+  });
 }
 
 export async function scrapeSurugaCarddassCards(
@@ -686,17 +666,15 @@ export async function downloadChitoroFaces(input: {
       continue;
     }
     try {
-      const response = await httpGet(src, {
-        headers: { "User-Agent": SAFARI_USER_AGENT },
-        responseType: "arraybuffer",
-        timeout: 30_000,
+      const buf = await downloadCardFaceBytes(src, {
+        minBytes: 1,
+        timeoutMs: 30_000,
       });
-      const data = (response as { data?: ArrayBuffer }).data;
-      if (!data) throw new Error("vide");
+      if (!buf) throw new Error("face absente");
       mkdirSync(dir, { recursive: true });
       const saved = await saveNarutoFace({
         cardDir: dir,
-        buf: Buffer.from(data),
+        buf,
         source: "chitoroshop",
         lang: "ja",
         force: input.force,
@@ -864,24 +842,14 @@ async function fetchListing(): Promise<string | null> {
   }
 }
 
-async function avalonShop_downloadPhoto(url: string): Promise<Buffer | null> {
-  try {
-    const res = await httpGet<ArrayBuffer>(url, {
-      headers: {
-        "User-Agent": SAFARI_USER_AGENT,
-        Accept: "image/*,*/*",
-        Referer: avalonListingUrl(),
-      },
-      responseType: "arraybuffer",
-      timeout: 30_000,
-      validateStatus: (status) => status === 200,
-    });
-    const buf = Buffer.from(res.data as ArrayBuffer);
-    if (extFromMagic(buf) === ".bin") return null;
-    return buf.byteLength >= avalonShop_MIN_BYTES ? buf : null;
-  } catch {
-    return null;
-  }
+function avalonShop_downloadPhoto(url: string): Promise<Buffer | null> {
+  return downloadCardFaceBytes(url, {
+    referer: avalonListingUrl(),
+    accept: "image/*,*/*",
+    minBytes: avalonShop_MIN_BYTES,
+    requireImage: true,
+    timeoutMs: 30_000,
+  });
 }
 
 export async function scrapeAvalonNarutoFaces(
@@ -1193,22 +1161,13 @@ export function ultrajeuxWaybackUrl(file: string, timestamp: string): string {
 }
 
 async function downloadJpeg(url: string): Promise<Buffer | null> {
-  try {
-    const res = await httpGet<ArrayBuffer>(url, {
-      headers: {
-        "User-Agent": SAFARI_USER_AGENT,
-        Accept: "image/jpeg,image/*,*/*;q=0.8",
-      },
-      responseType: "arraybuffer",
-      timeout: 45_000,
-      validateStatus: (status) => status === 200,
-    });
-    const buf = Buffer.from(res.data as ArrayBuffer);
-    if (extFromMagic(buf) !== ".jpg") return null;
-    return buf.byteLength >= ultrajeuxS5_MIN_BYTES ? buf : null;
-  } catch {
-    return null;
-  }
+  const buf = await downloadCardFaceBytes(url, {
+    accept: "image/jpeg,image/*,*/*;q=0.8",
+    minBytes: ultrajeuxS5_MIN_BYTES,
+    timeoutMs: 45_000,
+  });
+  // Les trous de la série 5 ne sont pourvus que par des JPEG.
+  return buf && extFromMagic(buf) === ".jpg" ? buf : null;
 }
 
 export async function scrapeUltrajeuxS5Holes(

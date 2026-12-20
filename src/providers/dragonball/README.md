@@ -10,7 +10,7 @@ under [`shared/`](./shared/) (not `providers/shared/`).
 | [`dbscg/`](./dbscg/)                 | `dbscg`         | living             | DBS Masters (Bandai cardlists → `data/dragonball/cg/`) |
 | [`dbsfw/`](./dbsfw/)                 | `dbsfw`         | living             | DBS Fusion World (fw/en → `data/dragonball/fw/`)       |
 | [`dbscards/`](./dbscards/)           | `dbsmarket`     | living             | Prix-only Cardmarket dumps (dbscards.fr)               |
-| [`dbh/`](./dbh/)                     | `dbh`           | living             | Dragon Ball Heroes / SDBH (JA carddass.com)            |
+| [`dbh/`](./dbh/)                     | `dbh`           | finished           | Dragon Ball Heroes / SDBH (JA carddass.com)            |
 | [`dbsjcc/`](./dbsjcc/)               | `dbsjcc`        | finished           | Bandai FR JCC / Carddass (2005–2009)                   |
 | [`dbslamincards/`](./dbslamincards/) | `dbslamincards` | finished           | Edibas Lamincards (PVC)                                |
 

@@ -570,18 +570,18 @@ Le client officiel des cartes physiques expose 23 shaders
 
 - Sync : Catalogue Extract Pokémon (admin / worker)
 - Store : `data/pokemon/foil/` → `/foil/pokemon/…`
-- JSON : `src/effects/pokemon/cards.json` (généré)
-- Catalogue : TCGdex (`src/providers/pokemon/tcgdex`) ; série digitale Pocket (`tcgp`) exclue (`digitalOnly.ts`)
-- Join identité : `data/pokemon/live-cards.sqlite` — le provider `pokemontcglive` (`src/providers/pokemon/live/index.ts`, supplyMode `local_catalog`, hook `catalog`) ingère le catalogue local Live ; TCGdex reste le catalogue API.
+- JSON : `data/pokemon/cards.json` (généré)
+- Catalogue : TCGdex (`src/providers/pokemon/tcgdex`) ; série digitale Pocket (`tcgp`) gardée dans l'index avec `printed = 0`, hors étagère (`digitalOnly.ts`)
+- Join identité : `data/pokemon/live.sqlite` — le provider `pokemontcglive` (`src/providers/pokemon/live/index.ts`, supplyMode `local_catalog`, hook `catalog`) ingère le catalogue local Live ; TCGdex reste le catalogue API.
 
 **Médias sur `PrintCandidate`** (TCGdex + Live) :
 
-| Champ                         | Source                                                                     |
-| ----------------------------- | -------------------------------------------------------------------------- |
-| Face (`imageUrl` / variantes) | Front Live dump (`cardTex`) si joint, sinon scan TCGdex                    |
-| Dos (`cardBackUrl`)           | Pack `/foil/pokemon/card_back.webp` (Texture2D `cardBack` dans `base.apk`) |
-| Foils                         | `finishShaders` + `finishFoilMaskUrls` depuis le dump Live                 |
-| Attachments                   | `tcgdex-scan` + `tcglive-front` quand les deux existent                    |
+| Champ                         | Source                                                                |
+| ----------------------------- | --------------------------------------------------------------------- |
+| Face (`imageUrl` / variantes) | Front Live dump (`cardTex`) si joint, sinon scan TCGdex               |
+| Dos (`cardBackUrl`)           | `data/pokemon/cards/back.webp` (Texture2D `cardBack` dans `base.apk`) |
+| Foils                         | `finishShaders` + `finishFoilMaskUrls` depuis le dump Live            |
+| Attachments                   | `tcgdex-scan` + `tcglive-front` quand les deux existent               |
 
 **Pocket (app)** : code et docs handoff **retirés** — cartes jamais imprimées.
 

@@ -148,6 +148,22 @@ describe("GET /api/shelves — autorisation & cloisonnement", () => {
     expect(res.status).toBe(200);
   });
 
+  it("avec q, ne lit que les objets de l'étagère qui répondent ; sans q, tous", async () => {
+    h.access.mockResolvedValue(USER);
+    h.shelf.findUnique.mockResolvedValue({ id: "s1", userId: "u1", items: [] });
+
+    expect((await GET(get("/api/shelves?id=s1&q=mario"))).status).toBe(200);
+    expect(h.shelf.findUnique.mock.calls[0][0].include.items.where).toEqual({
+      OR: [],
+    });
+
+    h.shelf.findUnique.mockClear();
+    expect((await GET(get("/api/shelves?id=s1"))).status).toBe(200);
+    expect(
+      h.shelf.findUnique.mock.calls[0][0].include.items.where,
+    ).toBeUndefined();
+  });
+
   it("la liste est cloisonnée à l'utilisateur courant", async () => {
     h.access.mockResolvedValue(USER);
     h.shelf.findMany.mockResolvedValue([]);

@@ -171,58 +171,15 @@ export async function GET(req: NextRequest) {
 
       if (id) {
         const resolvedId = await resolveShelfId(id, scopeUserId);
-        if (q) {
-          const searchTerm = q.trim();
-          const shelfItemsInclude = {
-            where: {
-              OR: await buildItemSearchConditionsFolded(searchTerm),
-            },
-            include: {
-              metadata: itemListMetadataInclude,
-            },
-            orderBy: { name: "asc" as const },
-          };
-          const shelf = await prisma.shelf.findUnique({
-            where: { id: resolvedId },
-            include: {
-              items: shelfItemsInclude,
-            },
-          });
-
-          if (!shelf) {
-            return NextResponse.json(
-              { error: "Shelf not found" },
-              { status: 404 },
-            );
-          }
-
-          if (!canReadOwnedRow(auth.user, shelf.userId, collectionOwnerId)) {
-            return NextResponse.json(
-              { error: "Access denied" },
-              { status: 403 },
-            );
-          }
-
-          const slugChanges = await reconcileDuplicateItemSlugsOnShelf(
-            shelf.id,
-          );
-          const shelfForFormat =
-            slugChanges > 0
-              ? ((await prisma.shelf.findUnique({
-                  where: { id: resolvedId },
-                  include: {
-                    items: shelfItemsInclude,
-                  },
-                })) ?? shelf)
-              : shelf;
-
-          // Detail grid does not use bestItem (ShelfCard / shelves list only).
-          return NextResponse.json(
-            await formatShelfWithItemPrices(shelfForFormat, uiLocale),
-          );
-        }
-
+        // Avec `q`, seuls les objets de l'étagère qui répondent à la recherche.
         const shelfItemsInclude = {
+          ...(q
+            ? {
+                where: {
+                  OR: await buildItemSearchConditionsFolded(q.trim()),
+                },
+              }
+            : {}),
           include: {
             metadata: itemListMetadataInclude,
           },

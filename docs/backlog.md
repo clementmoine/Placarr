@@ -142,6 +142,20 @@ cartouche introuvable en base, à voir dans l'app) ; titres AchatMoinsCher
 (pas de fiche fautive sous la main) ; doublon d'accès de la route
 `containment` (chaque méthode déclare son accès, ADR-051).
 
+## Prix des lignes Coleka : sources plus fiables (20 décembre)
+
+Les objets des packs qui déclarent des cotes Coleka (Ultra Challenge,
+Ninja Ranks, Lamincards, Bleach SCB, Pokémon McDo, Leclerc, et Carddass en
+complément) reçoivent la cote Coleka en estimation (ADR-056, addendum) :
+décision du propriétaire, « mieux que rien ». Cette cote repose en partie
+sur des annonces mal reliées (Ultra : eBay US et Chine, une annonce pour
+16 cartes) et ne couvre que les objets avec une offre en cours. **À faire** :
+chercher, ligne par ligne, une source de prix plus solide (ventes réalisées
+plutôt qu'annonces, marché français) qui prenne le pas sur l'estimation ;
+skill `source-research`. Constats et pièges :
+[catalogue_sources_underexploited.md](catalogue_sources_underexploited.md),
+session du 20 décembre.
+
 ## Foils Pokémon en CSS
 
 - ~~**CSS des foils Pokémon**~~ (17 décembre) : fait, ADR-055 et

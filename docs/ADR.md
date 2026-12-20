@@ -1923,7 +1923,10 @@ symbole du client>" }`. L'extraction n'écrit jamais une valeur sans
   connaissance de cause : mesurée le même jour, la cote s'écarte de plus de
   50 % de l'offre la moins chère qu'elle cite pour un tiers à la moitié
   des cartes, et vaut en médiane 12,7 fois les estimations Collection
-  Naruto (123 cartes Carddass en commun). La valeur est bien la cote Coleka, lisible sans compte : recoupée avec les résumés publics des rubriques (`catalogue_sources_underexploited.md`, session du 20 décembre). Tests :
+  Naruto (123 cartes Carddass en commun). La valeur est bien la cote Coleka, lisible sans compte : recoupée avec les résumés publics des rubriques (`catalogue_sources_underexploited.md`, session du 20 décembre).
+  Maintenu le même jour après relecture avec la session du propriétaire
+  (non premium) : « mieux que rien, ça reste une estimation » ; une source
+  plus solide prendra le pas. Tests :
   `shared/coleka/priceOffers.test.ts`.
 
 ## ADR-057 — Le bilan d'une Sync relève les sources qui ont échoué, par la couche réseau

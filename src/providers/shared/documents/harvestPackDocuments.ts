@@ -117,6 +117,21 @@ function sniffDocumentExt(bytes: Buffer): string | null {
   return null;
 }
 
+/**
+ * Lien de partage d'un fichier public → lien de téléchargement direct. Un
+ * lien Google Drive `/file/d/<id>/view` rend la page de la visionneuse, pas
+ * le fichier ; `uc?export=download&id=<id>` rend les octets. Autre adresse :
+ * inchangée. `sourceUrl` reste le lien de partage (provenance).
+ */
+function directDownloadUrl(url: string): string {
+  const drive = url.match(
+    /^https:\/\/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)(?:\/|$|\?)/,
+  );
+  return drive
+    ? `https://drive.google.com/uc?export=download&id=${drive[1]}`
+    : url;
+}
+
 /** Resolve curated localPath under the pack (or `..` within dataRoot). */
 export function resolveCuratedLocalPath(
   packId: string,
@@ -199,7 +214,9 @@ export async function harvestPackDocuments(
     const existing = index.documents.find((d) => d.id === classified.id);
 
     const expectPdf =
-      looksLikePdfPath(classified.filename) || looksLikePdfPath(url);
+      looksLikePdfPath(classified.filename) ||
+      looksLikePdfPath(url) ||
+      looksLikePdfPath(curatedRow.localPath ?? "");
 
     const existingAbs0 = existing?.relativePath
       ? path.join(packDocumentsDir(packId), existing.relativePath)
@@ -236,14 +253,23 @@ export async function harvestPackDocuments(
           );
         }
         // Incomplete staging + waybackUrl → prefer network capture.
-      } else if (curatedRow.localPath && !wayback) {
-        throw new Error(`localPath missing: ${curatedRow.localPath}`);
       }
+      // Fichier local déclaré mais disparu (staging re-dérivable) : on va le
+      // chercher à son adresse, sans le prendre pour un PDF s'il n'en est pas.
+      const missingLocal =
+        curatedRow.localPath && !localAbs && !wayback
+          ? curatedRow.localPath
+          : null;
       if (!bytes) {
-        const fetchUrl = wayback || url;
+        const fetchUrl = wayback || directDownloadUrl(url);
         bytes = await fetchBytes(fetchUrl, signal);
       }
       const sniffedKind = sniffDocumentExt(bytes);
+      if (missingLocal && expectPdf && sniffedKind !== "pdf") {
+        throw new Error(
+          `localPath missing: ${missingLocal} ; ${url} n'a pas rendu un PDF (${sniffedKind ?? "inconnu"})`,
+        );
+      }
       if (
         (sniffedKind ? sniffedKind === "pdf" : expectPdf) &&
         !isCompletePdfBytes(bytes)

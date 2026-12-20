@@ -160,6 +160,83 @@ describe("harvestPackDocuments", () => {
     expect(row?.relativePath).toBe("fr/checklist/local-checklist.pdf");
   });
 
+  it("télécharge à l'adresse quand le fichier local déclaré a disparu", async () => {
+    const pdf = Buffer.from(
+      "%PDF-1.4\nfrom-cdn\ntrailer<<>>\nstartxref\n0\n%%EOF\n",
+    );
+    const asked: string[] = [];
+    const { harvestPackDocuments } = await import("./harvestPackDocuments");
+    const result = await harvestPackDocuments({
+      packId: "pokemon",
+      curated: [
+        {
+          url: "https://cdn.example.test/deck-checklist-en",
+          localPath: "staging/cdn/deck-checklist-en.pdf",
+          lang: "en",
+          kind: "checklist",
+        },
+      ],
+      fetchBytes: async (url) => {
+        asked.push(url);
+        return pdf;
+      },
+    });
+
+    expect(asked).toEqual(["https://cdn.example.test/deck-checklist-en"]);
+    expect(result.fetched).toBe(1);
+    expect(result.failed).toBe(0);
+  });
+
+  it("reste en échec si l'adresse ne rend pas le PDF attendu (lien de visionneuse)", async () => {
+    const { harvestPackDocuments } = await import("./harvestPackDocuments");
+    const result = await harvestPackDocuments({
+      packId: "pokemon",
+      curated: [
+        {
+          url: "https://drive.example.test/file/d/abc/view",
+          localPath: "staging/drive/checklist.pdf",
+          lang: "en",
+          kind: "checklist",
+        },
+      ],
+      fetchBytes: async () => Buffer.from("<!DOCTYPE html><html>viewer</html>"),
+    });
+
+    expect(result.fetched).toBe(0);
+    expect(result.failed).toBe(1);
+    expect(result.errors.join(" ")).toMatch(
+      /localPath missing.*staging\/drive\/checklist\.pdf.*pas rendu un PDF/,
+    );
+  });
+
+  it("télécharge un lien de partage Google Drive par son lien direct", async () => {
+    const pdf = Buffer.from(
+      "%PDF-1.4\ndrive\ntrailer<<>>\nstartxref\n0\n%%EOF\n",
+    );
+    const asked: string[] = [];
+    const { harvestPackDocuments } = await import("./harvestPackDocuments");
+    const result = await harvestPackDocuments({
+      packId: "pokemon",
+      curated: [
+        {
+          url: "https://drive.google.com/file/d/AbC_123-x/view?usp=sharing",
+          localPath: "staging/drive/checklist.pdf",
+          lang: "en",
+          kind: "checklist",
+        },
+      ],
+      fetchBytes: async (url) => {
+        asked.push(url);
+        return pdf;
+      },
+    });
+
+    expect(asked).toEqual([
+      "https://drive.google.com/uc?export=download&id=AbC_123-x",
+    ]);
+    expect(result.fetched).toBe(1);
+  });
+
   it("honours download:false even when waybackUrl is set", async () => {
     const { harvestPackDocuments } = await import("./harvestPackDocuments");
     const result = await harvestPackDocuments({

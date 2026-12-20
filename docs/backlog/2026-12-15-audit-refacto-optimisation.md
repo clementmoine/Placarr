@@ -154,8 +154,15 @@ de chaque point est dans les sections plus bas.
    `pnpm prisma migrate deploy` après un `pnpm db:backup`. Prisma ne
    décrit pas ces index d'expression : retirer tout `DROP INDEX` de ces
    deux index d'une future `prisma migrate dev`.
-7. **Sync Lorcana** : 23 documents en échec sur 85, fichiers de staging
-   absents du disque.
+7. ~~**Sync Lorcana** : 23 documents en échec sur 85~~ — fait le
+   20 décembre : leurs fichiers locaux (`staging/ravensburger-cdn/`,
+   `staging/drive-checklists/`) avaient disparu, et l'étape abandonnait au
+   lieu d'aller les chercher. `harvestPackDocuments` télécharge maintenant à
+   l'adresse quand le `localPath` déclaré manque (et reste en échec si
+   l'adresse ne rend pas le PDF attendu) ; un lien de partage Google Drive
+   passe par son lien direct (`uc?export=download`). Relu en vrai : 22 PDF
+   du CDN Ravensburger puis la check-list Drive récupérés, 85/85 sans
+   échec.
 8. **Build Docker** : ~~`pnpm build` à profiler~~ — passé le 19 décembre
    sur le Mac (serveur de dev arrêté) : 4 min 27 s (compilation 2,2 min,
    TypeScript 62 s, 72 pages), **pic de mémoire 8,1 Go** (`/usr/bin/time
@@ -554,9 +561,8 @@ sont ceux du fichier ce jour-là.
   fois pendant une session qui commitait dans `src/`. Tant qu'une Sync de
   plusieurs heures tourne, ne pas modifier le code, ou la lancer avec
   `pnpm worker:catalog` (sans superviseur).
-- La Sync Lorcana annonce 23 documents en échec sur 85 : leurs fichiers sont
-  attendus sous `data/lorcana/staging/ravensburger-cdn/` et
-  `staging/drive-checklists/`, absents du disque.
+- ~~La Sync Lorcana annonce 23 documents en échec sur 85~~ : corrigé le
+  20 décembre (point 7).
 - Le test `catalogContract` « mtg identity browse » (166 000 lignes réelles)
   dépasse parfois son délai de 15 s quand la machine est chargée.
 - Le dépôt de travail est dans le dossier Synology Drive. **Décision du

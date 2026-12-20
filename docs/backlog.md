@@ -95,6 +95,53 @@ dans l'app.
     manettes.
 11. Le reste du backlog, dans l'ordre de ses sections.
 
+## Nuit du 20 décembre — fait sans le propriétaire, et ce qui l'attend
+
+Onze commits sur `main` (celui-ci compris), **non poussés** (`git log origin/main..main`).
+Chacun est passé par `pnpm check` et la suite complète (11 636 tests à la
+fin) ; les sources touchées ont été relues en vrai.
+
+**Fait** :
+
+- Naruto Carddass : onze téléchargeurs d'images passent par
+  `downloadCardFaceBytes` (qui prend `accept`, `headers`, `requireImage`,
+  testé sur serveur local), le POST Primegame par
+  `fetchPostTextWithFlareFallback` (39b3ad48). Faces relues : Nikita, Goat,
+  Fril, Vintage (api2).
+- `identify/titleUtils.ts` découpé : la comparaison d'annonces part dans
+  `productTitleMatch.ts` (ffdf5127).
+- `fetchMetadata`, premier pas : repli des identifiants externes en un seul
+  endroit (`foldExternalIds`), quatre champs communs des contextes de
+  correspondance (b9d82beb). Le découpage en passes reste à faire.
+- Exports morts relevés par knip retirés (5cc404e5) ; knip ne signale plus
+  que `content-types.ts`, laissé.
+- AbeBooks : l'ISBN seul de la page « introuvable » n'est plus pris pour un
+  titre, et la page UTF-8 est bien lue (`responseBodyText(…, "auto")`) ;
+  `BARCODE_CACHE_VERSION` → v108 (34894bc7).
+- Doublons internes réunis : suites numérotées des descriptions, session
+  anti-robot de Chasse aux livres, logos des scellés (35e75b87), détail
+  d'étagère avec ou sans recherche (c08a64bd), avec deux tests nouveaux.
+- Docs : table « Modules forkés » recoupée avec le code (41095330), note
+  Vintage corrigée (eca5db24).
+
+**À décider par le propriétaire** :
+
+- **Pousser** les onze commits.
+- **ADR-057, proposée** (669d22a6) : relever par hôte, dans la couche
+  réseau, les sources en échec pendant une Sync et les écrire dans
+  `last-run.json`. Rien n'est codé avant l'accord.
+- **Chasse aux livres** rend « rien » à des recherches neuves, avec
+  l'ancien comme le nouveau code (relevé de la nuit) : déjà noté comme
+  site refait et reporté (lot D) ; à rouvrir si la source compte.
+- **Brouillon de la fabrique de récolte** (autre session) : le patch
+  `fabrique-harvest-brouillon.patch` n'est pas sur ce Mac ; le déposer dans
+  le dépôt pour le reprendre.
+
+**Laissé de côté, et pourquoi** : étiquette NES décentrée (photo de
+cartouche introuvable en base, à voir dans l'app) ; titres AchatMoinsCher
+(pas de fiche fautive sous la main) ; doublon d'accès de la route
+`containment` (chaque méthode déclare son accès, ADR-051).
+
 ## Foils Pokémon en CSS
 
 - ~~**CSS des foils Pokémon**~~ (17 décembre) : fait, ADR-055 et

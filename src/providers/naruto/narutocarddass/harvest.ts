@@ -2,6 +2,8 @@
  * Naruto Carddass harvest actions (vol1 faces, Drive hub, product packshots).
  */
 
+import { downloadCardFaceBytes } from "@/providers/shared/cardCatalogue/faceInstall";
+import { stageFaceFiles } from "@/providers/shared/cardCatalogue/faceStaging";
 import {
   existsSync,
   mkdirSync,
@@ -606,28 +608,24 @@ function stagingDir(folder: string, root?: string): string {
   return dir;
 }
 
-async function download(
+/** Packshot d'une boutique : octets, ou `null` (sans seuil de taille). */
+function downloadPackshot(
   url: string,
-  dest: string,
   referer?: string,
-): Promise<boolean> {
-  try {
-    const res = await httpGet(url, {
-      headers: {
-        "User-Agent": SAFARI_USER_AGENT,
-        ...(referer ? { Referer: referer } : {}),
-      },
-      responseType: "arraybuffer",
-      timeout: 30_000,
-      validateStatus: (status) => status === 200,
-    });
-    const data = (res as { data?: ArrayBuffer }).data;
-    if (!data) return false;
-    writeFileSync(dest, Buffer.from(data));
-    return true;
-  } catch {
-    return false;
-  }
+): Promise<Buffer | null> {
+  return downloadCardFaceBytes(url, {
+    ...(referer ? { referer } : {}),
+    minBytes: 1,
+    timeoutMs: 30_000,
+  });
+}
+
+/** Résultat de récolte au format des packshots (pas de compte des sautés). */
+function packshotResult(
+  folder: string,
+  staged: { ok: number; fail: number },
+): HarvestResult {
+  return { folder, written: staged.ok, failed: staged.fail };
 }
 
 /**
@@ -680,65 +678,63 @@ export async function harvestCarddassOfficial(
 export async function harvestComicplanetDe(
   opts: { root?: string; force?: boolean } = {},
 ): Promise<HarvestResult> {
-  const dir = stagingDir("comicplanet-de", opts.root);
-  let written = 0;
-  let failed = 0;
-  for (const row of comicplanet.products) {
-    if (!row.image) continue;
-    const dest = path.join(dir, `${row.slug}.png`);
-    if (!opts.force && existsSync(dest)) continue;
-    if (await download(row.image, dest, "https://www.comicplanet.de/"))
-      written += 1;
-    else failed += 1;
-    await sleep(DELAY_MS);
-  }
-  return { folder: "comicplanet-de", written, failed };
+  const staged = await stageFaceFiles(
+    comicplanet.products.filter((row) => row.image),
+    {
+      stagingDir: stagingDir("comicplanet-de", opts.root),
+      fileName: (row) => `${row.slug}.png`,
+      download: (row) =>
+        downloadPackshot(row.image!, "https://www.comicplanet.de/"),
+      force: opts.force,
+      delayMs: DELAY_MS,
+    },
+  );
+  return packshotResult("comicplanet-de", staged);
 }
 
 export async function harvestSurugaKaitori(
   opts: { root?: string; force?: boolean } = {},
 ): Promise<HarvestResult> {
-  const dir = stagingDir("suruga-kaitori", opts.root);
-  let written = 0;
-  let failed = 0;
-  for (const row of surugaLedger.products) {
-    const dest = path.join(dir, `${row.slug}.webp`);
-    if (!opts.force && existsSync(dest)) continue;
-    /*
-      Le site est derrière Cloudflare, son CDN ne l'est pas : on ne demande
-      jamais la page, seulement l'image, par son identifiant.
-    */
-    const url = `https://cdn.suruga-ya.jp/database/pics_webp/game/${row.id}.jpg.webp`;
-    if (await download(url, dest)) written += 1;
-    else failed += 1;
-    await sleep(DELAY_MS);
-  }
-  return { folder: "suruga-kaitori", written, failed };
+  /*
+    Le site est derrière Cloudflare, son CDN ne l'est pas : on ne demande
+    jamais la page, seulement l'image, par son identifiant.
+  */
+  const staged = await stageFaceFiles(surugaLedger.products, {
+    stagingDir: stagingDir("suruga-kaitori", opts.root),
+    fileName: (row) => `${row.slug}.webp`,
+    download: (row) =>
+      downloadPackshot(
+        `https://cdn.suruga-ya.jp/database/pics_webp/game/${row.id}.jpg.webp`,
+      ),
+    force: opts.force,
+    delayMs: DELAY_MS,
+  });
+  return packshotResult("suruga-kaitori", staged);
 }
 
 export async function harvestTvTokyo(
   opts: { root?: string; force?: boolean } = {},
 ): Promise<HarvestResult> {
-  const dir = stagingDir("tv-tokyo", opts.root);
-  let written = 0;
-  let failed = 0;
-  for (const row of tvtokyo.products) {
-    const stagingName =
+  const staged = await stageFaceFiles(tvtokyo.products, {
+    stagingDir: stagingDir("tv-tokyo", opts.root),
+    fileName: (row) =>
       ("stagingFile" in row && typeof row.stagingFile === "string"
         ? row.stagingFile
-        : null) || `${row.slug}.jpg`;
-    const dest = path.join(dir, stagingName);
-    if (!opts.force && existsSync(dest)) continue;
-    const rel =
-      "path" in row && typeof row.path === "string" && row.path.trim()
-        ? row.path.trim()
-        : `cardimg/${row.file}`;
-    const url = `${tvtokyo.base}${rel.replace(/^\//, "")}`;
-    if (await download(url, dest, tvtokyo.base)) written += 1;
-    else failed += 1;
-    await sleep(DELAY_MS);
-  }
-  return { folder: "tv-tokyo", written, failed };
+        : null) || `${row.slug}.jpg`,
+    download: (row) => {
+      const rel =
+        "path" in row && typeof row.path === "string" && row.path.trim()
+          ? row.path.trim()
+          : `cardimg/${row.file}`;
+      return downloadPackshot(
+        `${tvtokyo.base}${rel.replace(/^\//, "")}`,
+        tvtokyo.base,
+      );
+    },
+    force: opts.force,
+    delayMs: DELAY_MS,
+  });
+  return packshotResult("tv-tokyo", staged);
 }
 
 export async function harvestNarutoProductPackshots(

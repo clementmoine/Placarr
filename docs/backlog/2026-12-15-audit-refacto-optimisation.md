@@ -53,9 +53,16 @@ de chaque point est dans les sections plus bas.
    échec, Imadoki après une image trop petite. Relu en vrai dans un dossier
    temporaire : AnimeCollection 100/100, Inkworks, Blogger, Imadoki 2/2 ;
    Coleka Ultra non relue (liste derrière le CAPTCHA Turnstile de Coleka).
-   Reste : les autres `harvest*` (Ninja Ranks AnimeCollection, Coleka,
-   Arcade, Carddass…), dont plusieurs installent en même temps qu'ils
-   récoltent.
+   Suite le même jour : AnimeCollection de Ninja Ranks (rectos puis versos,
+   deux passages), versos seuls de Coleka Ninja Ranks, et les packshots
+   Comicplanet, Suruga-ya (rachat) et TV Tokyo de Carddass ; relus en vrai
+   dans un dossier temporaire (10, 3 et 15 fichiers, aucun échec).
+   Gardent leur boucle, pour une raison de fond : la boucle principale de
+   Coleka Ninja Ranks et Arcade (le verso se compare aux octets du recto,
+   et Coleka reconnaît un fichier déjà là sous plusieurs extensions). Reste
+   à recenser : les récoltes Pokémon (TCGdex, pkmcards, Limitless), Kayou,
+   Mythos, One Piece, Lorcana, dont plusieurs installent directement dans
+   `cards/` au lieu du staging.
 2. ~~**Copies navigateur des index visuels**~~ — fait le 19 décembre
    (91062b89) : `searchEmbeddingShards` (`lib/client/scan/`) porte la
    recherche des deux index du navigateur, `embeddingEntryCodec`

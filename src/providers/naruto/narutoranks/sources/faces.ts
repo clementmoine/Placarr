@@ -343,53 +343,36 @@ export async function harvestAnimeCollectionRanksFaces(
   });
 
   const staging = animeCollectionRanksStagingDir();
-  mkdirSync(staging, { recursive: true });
-  let ok = 0;
-  let skip = 0;
-  let fail = 0;
-  let backsOk = 0;
-  let backsSkip = 0;
-  let backsFail = 0;
-
-  for (const row of faces) {
-    const artDest = path.join(staging, stagingArtName(row));
-    if (!opts.force && existsSync(artDest)) {
-      skip += 1;
-    } else {
-      const buf = await downloadFirstAnimeCollectionImage(
+  // Rectos, puis versos des cartes dont le dos est connu.
+  const fronts = await stageFaceFiles(faces, {
+    stagingDir: staging,
+    fileName: stagingArtName,
+    download: (row) =>
+      downloadFirstAnimeCollectionImage(
         faceUrls(row.acId),
         referer,
         AC_MIN_BYTES,
-      );
-      if (!buf) fail += 1;
-      else {
-        writeFileSync(artDest, buf);
-        ok += 1;
-      }
-      await sleep(60);
-    }
-
-    if (!row.backImageId) {
-      backsFail += 1;
-      continue;
-    }
-    const backDest = path.join(staging, stagingBackName(row));
-    if (!opts.force && existsSync(backDest)) {
-      backsSkip += 1;
-      continue;
-    }
-    const backBuf = await downloadFirstAnimeCollectionImage(
-      backUrls(row.acId, row.backImageId),
-      referer,
-      AC_MIN_BYTES,
-    );
-    if (!backBuf) backsFail += 1;
-    else {
-      writeFileSync(backDest, backBuf);
-      backsOk += 1;
-    }
-    await sleep(60);
-  }
+      ),
+    force: opts.force,
+    delayMs: 60,
+  });
+  const withBack = faces.filter((row) => row.backImageId);
+  const backs = await stageFaceFiles(withBack, {
+    stagingDir: staging,
+    fileName: stagingBackName,
+    download: (row) =>
+      downloadFirstAnimeCollectionImage(
+        backUrls(row.acId, row.backImageId!),
+        referer,
+        AC_MIN_BYTES,
+      ),
+    force: opts.force,
+    delayMs: 60,
+  });
+  const { ok, skip, fail } = fronts;
+  const backsOk = backs.ok;
+  const backsSkip = backs.skip;
+  const backsFail = backs.fail + (faces.length - withBack.length);
 
   return {
     cards: faces.length,
@@ -889,24 +872,16 @@ export async function harvestColekaNinjaRanks(
     await sleep(120);
   }
 
-  for (const row of ledger.backOnly ?? []) {
-    const backDest = path.join(
-      staging,
-      colekaBackOnlyStagingFile(row.number, row.backUrl),
-    );
-    if (!opts.force && existsSync(backDest)) {
-      backSkip += 1;
-    } else {
-      const backBuf = await downloadColekaImage(row.backUrl);
-      if (!backBuf) {
-        backFail += 1;
-      } else {
-        writeFileSync(backDest, backBuf);
-        backOk += 1;
-      }
-    }
-    await sleep(120);
-  }
+  const backOnly = await stageFaceFiles(ledger.backOnly ?? [], {
+    stagingDir: staging,
+    fileName: (row) => colekaBackOnlyStagingFile(row.number, row.backUrl),
+    download: (row) => downloadColekaImage(row.backUrl),
+    force: opts.force,
+    delayMs: 120,
+  });
+  backOk += backOnly.ok;
+  backSkip += backOnly.skip;
+  backFail += backOnly.fail;
 
   return {
     pages,

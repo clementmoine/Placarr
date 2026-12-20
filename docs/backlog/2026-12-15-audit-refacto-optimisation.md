@@ -59,10 +59,13 @@ de chaque point est dans les sections plus bas.
    dans un dossier temporaire (10, 3 et 15 fichiers, aucun échec).
    Gardent leur boucle, pour une raison de fond : la boucle principale de
    Coleka Ninja Ranks et Arcade (le verso se compare aux octets du recto,
-   et Coleka reconnaît un fichier déjà là sous plusieurs extensions). Reste
-   à recenser : les récoltes Pokémon (TCGdex, pkmcards, Limitless), Kayou,
-   Mythos, One Piece, Lorcana, dont plusieurs installent directement dans
-   `cards/` au lieu du staging.
+   et Coleka reconnaît un fichier déjà là sous plusieurs extensions). Faces
+   officielles de Mythos migrées aussi (3 faces relues en vrai). Gardent leur
+   boucle après lecture : Kayou (redresse et encode chaque image en WebP,
+   progression en cours de boucle), Punk Records (JSON comparé à l'existant),
+   et les récoltes qui écrivent directement dans `cards/` au lieu du staging
+   (Pokémon : TCGdex, pkmcards, Coleka, Limitless ; Shippuden Carddas JP),
+   à reprendre seulement si on sépare récolte et installation.
 2. ~~**Copies navigateur des index visuels**~~ — fait le 19 décembre
    (91062b89) : `searchEmbeddingShards` (`lib/client/scan/`) porte la
    recherche des deux index du navigateur, `embeddingEntryCodec`

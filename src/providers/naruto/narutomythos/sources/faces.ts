@@ -4,6 +4,7 @@
  * Merged from: siteCardId, narutopiaMap, scanflipFaces, siteFaces,
  * officialFaces, narutopiaFaces, lorenzoneFaces.
  */
+import { stageFaceFiles } from "@/providers/shared/cardCatalogue/faceStaging";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
@@ -1011,32 +1012,23 @@ export async function harvestOfficialMythosFaces(
       };
     }
   }
-  mkdirSync(staging, { recursive: true });
-
-  let ok = 0;
-  let skip = 0;
-  let fail = 0;
-  for (const print of prints) {
-    const dest = path.join(staging, officialStagingName(print));
-    if (!print.faceUrl) {
-      skip += 1;
-      continue;
-    }
-    if (!opts.force && existsSync(dest)) {
-      skip += 1;
-      continue;
-    }
-    const buf = await downloadOfficialImage(print.faceUrl);
-    if (!buf) {
-      fail += 1;
-    } else {
-      mkdirSync(path.dirname(dest), { recursive: true });
-      writeFileSync(dest, buf);
-      ok += 1;
-    }
-    await sleep(25);
-  }
-  return { cards: prints.length, ok, skip, fail, checklistPath };
+  const withFace = prints.filter((print) => print.faceUrl);
+  const staged = await stageFaceFiles(withFace, {
+    stagingDir: staging,
+    fileName: officialStagingName,
+    download: (print) => downloadOfficialImage(print.faceUrl!),
+    force: opts.force,
+    delayMs: 25,
+  });
+  // Un tirage sans face connue compte comme sauté, comme avant.
+  const skip = staged.skip + (prints.length - withFace.length);
+  return {
+    cards: prints.length,
+    ok: staged.ok,
+    skip,
+    fail: staged.fail,
+    checklistPath,
+  };
 }
 
 export type OfficialFaceInstall = { faces: number; missing: string[] };

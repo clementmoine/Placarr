@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const readChasseSearchEvidence = vi.fn();
 const promoteChasseSearchEvidence = vi.fn();
+const trawlScrapePage = vi.fn();
 
 vi.mock("./durableEvidence", () => ({
   readChasseSearchEvidence: (...args: unknown[]) =>
@@ -17,6 +18,9 @@ vi.mock("axios", () => ({ default: { get: vi.fn() } }));
 vi.mock("@/lib/http/flareSolverr", () => ({
   flareSolverrRequestGet: vi.fn().mockResolvedValue(null),
   flareSolverrDestroySession: vi.fn().mockResolvedValue(undefined),
+}));
+vi.mock("@/lib/http/trawl", () => ({
+  trawlScrapePage: (...args: unknown[]) => trawlScrapePage(...args),
 }));
 
 import {
@@ -174,6 +178,8 @@ describe("parseChasseAuxLivresProductPage", () => {
     mockedFlare.mockResolvedValue(null);
     mockedFlareDestroy.mockReset();
     mockedFlareDestroy.mockResolvedValue(undefined);
+    trawlScrapePage.mockReset();
+    trawlScrapePage.mockResolvedValue({ html: null });
     readChasseSearchEvidence.mockReset();
     promoteChasseSearchEvidence.mockReset();
     readChasseSearchEvidence.mockResolvedValue(null);
@@ -623,6 +629,8 @@ describe("fetchFromChasseAuxLivres", () => {
     mockedFlare.mockResolvedValue(null);
     mockedFlareDestroy.mockReset();
     mockedFlareDestroy.mockResolvedValue(undefined);
+    trawlScrapePage.mockReset();
+    trawlScrapePage.mockResolvedValue({ html: null });
     readChasseSearchEvidence.mockReset();
     promoteChasseSearchEvidence.mockReset();
     readChasseSearchEvidence.mockResolvedValue(null);
@@ -712,6 +720,74 @@ describe("fetchFromChasseAuxLivres", () => {
     const session = mockedFlare.mock.calls[1]?.[1]?.session;
     expect(session).toMatch(/^placarr-chasse-/);
     expect(mockedFlareDestroy).toHaveBeenCalledWith(session, undefined);
+  });
+
+  it("teste directement REST après une page de recherche rendue par Trawl", async () => {
+    mockedGet
+      .mockResolvedValueOnce({
+        data: "<html><title>Connexion - Chasse aux livres</title></html>",
+        request: {
+          res: {
+            responseUrl: "https://www.chasse-aux-livres.fr/login?protect=true",
+          },
+        },
+      })
+      .mockResolvedValueOnce({
+        data: JSON.stringify({
+          c: 1,
+          d: '<a href="/prix/0140328726/fantastic-mr-fox-roald-dahl-9780140328721"><img src="https://img.example/fantastic-mr-fox.jpg" alt="Fantastic Mr Fox"/></a>',
+        }),
+      });
+    mockedFlare.mockResolvedValueOnce(
+      '<html><body><div id="hash-cont" data-hash="trawl-hash" data-duih=""></div></body></html>',
+    );
+
+    const products = await fetchFromChasseAuxLivres("9780140328721", "fr");
+
+    expect(products).toEqual([
+      expect.objectContaining({
+        name: "Fantastic Mr Fox",
+        productUrl: expect.stringContaining(
+          "/prix/0140328726/fantastic-mr-fox-roald-dahl-9780140328721",
+        ),
+      }),
+    ]);
+  });
+
+  it("retombe sur le scrape natif Trawl si REST reste vide", async () => {
+    mockedGet
+      .mockResolvedValueOnce({
+        data: "<html><title>Connexion - Chasse aux livres</title></html>",
+        request: {
+          res: {
+            responseUrl: "https://www.chasse-aux-livres.fr/login?protect=true",
+          },
+        },
+      })
+      .mockResolvedValueOnce({
+        data: '{"b4":true,"clear":true,"d":"","c":0}',
+      });
+    mockedFlare.mockResolvedValueOnce(
+      '<html><body><div id="hash-cont" data-hash="trawl-hash" data-duih=""></div></body></html>',
+    );
+    trawlScrapePage.mockResolvedValueOnce({
+      statusCode: 200,
+      html: JSON.stringify({
+        c: 1,
+        d: '<a href="/prix/0140328726/fantastic-mr-fox-roald-dahl-9780140328721"><img src="https://img.example/fantastic-mr-fox.jpg" alt="Fantastic Mr Fox"/></a>',
+      }),
+    });
+
+    const products = await fetchFromChasseAuxLivres("9780140328721", "fr");
+
+    expect(products).toEqual([
+      expect.objectContaining({
+        name: "Fantastic Mr Fox",
+        productUrl: expect.stringContaining(
+          "/prix/0140328726/fantastic-mr-fox-roald-dahl-9780140328721",
+        ),
+      }),
+    ]);
   });
 
   // 2026-12-05 : la recherche par code-barres de la fiche de VSO repassait

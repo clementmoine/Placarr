@@ -16,6 +16,7 @@ import {
   flareSolverrDestroySession,
   flareSolverrRequestGet,
 } from "@/lib/http/flareSolverr";
+import { trawlScrapePage } from "@/lib/http/trawl";
 import { isAbortError } from "@/lib/http/abort";
 import {
   promoteChasseSearchEvidence,
@@ -719,15 +720,6 @@ async function fetchChasseSearchResultsPage(
     context.duih,
   );
 
-  if (options.flareSession) {
-    const html = await flareSolverrRequestGet(resultsUrl, {
-      session: options.flareSession,
-      maxTimeoutMs: CHASSE_FLARESOLVERR_TIMEOUT_MS,
-      signal: options.signal,
-    });
-    return parseChasseSearchResultsPayload(html);
-  }
-
   try {
     const resultsRes = await httpGet(resultsUrl, {
       headers: {
@@ -742,6 +734,29 @@ async function fetchChasseSearchResultsPage(
     if (payload && (payload.c ?? 0) > 0) return payload;
   } catch (error) {
     if (isAbortError(error)) throw error;
+  }
+
+  if (options.flareSession) {
+    try {
+      const scraped = await trawlScrapePage(resultsUrl, {
+        signal: options.signal,
+        maxTimeoutMs: CHASSE_FLARESOLVERR_TIMEOUT_MS,
+        requestTimeoutMs: CHASSE_FLARESOLVERR_TIMEOUT_MS + 5_000,
+      });
+      const payload = parseChasseSearchResultsPayload(scraped.html);
+      if (payload && (payload.c ?? 0) > 0) return payload;
+    } catch (error) {
+      if (isAbortError(error)) throw error;
+    }
+  }
+
+  if (options.flareSession) {
+    const html = await flareSolverrRequestGet(resultsUrl, {
+      session: options.flareSession,
+      maxTimeoutMs: CHASSE_FLARESOLVERR_TIMEOUT_MS,
+      signal: options.signal,
+    });
+    return parseChasseSearchResultsPayload(html);
   }
 
   return null;

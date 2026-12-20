@@ -535,20 +535,33 @@ async function executeCatalogProviderSyncJob(
     });
     throwIfJobAborted(signal);
     const refreshOpts = catalogRefreshOptsFromPayload(catalogPayload);
-    const { resume } = await runWithCatalogSyncResumeScope(() =>
-      mdl.catalog!.refresh({ ...refreshOpts, signal }),
-    );
-    throwIfJobAborted(signal);
-    // Prix Coleka déclarés par les modules du pack (ADR-056) : après le
-    // refresh, qui écrit les relevés dont certaines cibles dépendent.
-    const { syncDeclaredColekaPrices } =
-      await import("@/providers/shared/coleka/priceSync");
-    for (const line of await syncDeclaredColekaPrices(mdl.catalog!.dataPack, {
-      signal,
-      only: refreshOpts.only,
-    })) {
-      rawLog.info(line);
-    }
+    const { runWithSyncReport } = await import("@/lib/http/syncReport");
+    const syncStartedAt = Date.now();
+    // Relevé des sites sur toute la Sync, prix Coleka compris (ADR-057) ;
+    // celui du refresh y est imbriqué, ce relevé-ci le complète.
+    const {
+      result: { resume },
+      sources,
+    } = await runWithSyncReport(async () => {
+      const refreshed = await runWithCatalogSyncResumeScope(() =>
+        mdl.catalog!.refresh({ ...refreshOpts, signal }),
+      );
+      throwIfJobAborted(signal);
+      // Prix Coleka déclarés par les modules du pack (ADR-056) : après le
+      // refresh, qui écrit les relevés dont certaines cibles dépendent.
+      const { syncDeclaredColekaPrices } =
+        await import("@/providers/shared/coleka/priceSync");
+      for (const line of await syncDeclaredColekaPrices(mdl.catalog!.dataPack, {
+        signal,
+        only: refreshOpts.only,
+      })) {
+        rawLog.info(line);
+      }
+      return refreshed;
+    });
+    const { replaceLastRunSources } =
+      await import("@/providers/shared/catalogCorpus");
+    replaceLastRunSources(mdl.catalog!.dataPack, sources, syncStartedAt);
     // Annulé pendant la dernière étape : pas de propagation d'une Sync à moitié.
     throwIfJobAborted(signal);
     await enqueueCatalogSyncResume({

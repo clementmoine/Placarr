@@ -2,11 +2,15 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { packLogsDir } from "@/lib/packPaths";
 
 import {
   buildCatalogLastGrowth,
+  lastRunSourceIssuesForPack,
   measureCatalogDbCorpus,
+  replaceLastRunSources,
 } from "./catalogCorpus";
 
 const roots: string[] = [];
@@ -14,6 +18,7 @@ afterEach(() => {
   for (const root of roots.splice(0)) {
     fs.rmSync(root, { recursive: true, force: true });
   }
+  vi.unstubAllEnvs();
 });
 
 describe("buildCatalogLastGrowth", () => {
@@ -110,5 +115,54 @@ describe("measureCatalogDbCorpus", () => {
       sets: 0,
       setIds: [],
     });
+  });
+});
+
+describe("replaceLastRunSources", () => {
+  function lastRunIn(pack: string, body: object): string {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "last-run-"));
+    roots.push(root);
+    vi.stubEnv("PLACARR_DATA_DIR", root);
+    const file = path.join(packLogsDir(pack), "last-run.json");
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, `${JSON.stringify(body)}\n`);
+    return file;
+  }
+
+  const coleka = {
+    source: "www.coleka.com",
+    requests: 2,
+    ok: 0,
+    failed: 2,
+    blocked: 0,
+    rescued: 0,
+    lastError: "HTTP 500",
+    status: "muet" as const,
+  };
+
+  it("complète le bilan que la Sync vient d'écrire, sans toucher au reste", () => {
+    const since = Date.now() - 1_000;
+    const file = lastRunIn("test/full", { cards: 3, sources: [] });
+    expect(replaceLastRunSources("test/full", [coleka], since)).toBe(true);
+    expect(JSON.parse(fs.readFileSync(file, "utf8"))).toEqual({
+      cards: 3,
+      sources: [coleka],
+    });
+    expect(lastRunSourceIssuesForPack("test/full")).toEqual([
+      {
+        source: "www.coleka.com",
+        status: "muet",
+        requests: 2,
+        ok: 0,
+        lastError: "HTTP 500",
+      },
+    ]);
+  });
+
+  it("ne réécrit pas un bilan d'une Sync précédente", () => {
+    const file = lastRunIn("test/old", { cards: 3 });
+    const since = Date.now() + 60_000;
+    expect(replaceLastRunSources("test/old", [coleka], since)).toBe(false);
+    expect(JSON.parse(fs.readFileSync(file, "utf8"))).toEqual({ cards: 3 });
   });
 });

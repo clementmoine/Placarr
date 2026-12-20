@@ -1956,7 +1956,10 @@ symbole du client>" }`. L'extraction n'écrit jamais une valeur sans
   - Code : `lib/http/syncReport.ts` (`runWithSyncReport`,
     `recordSyncRequest`, `reportSyncGap`), compté aux trois portes de
     `httpClient.ts` et au solveur de `scrapeFetch.ts` (page rattrapée) ;
-    écrit par `cardCatalogue/pipeline.ts` et `catalogueExtractRunner.ts` ;
+    écrit par `cardCatalogue/pipeline.ts` et `catalogueExtractRunner.ts`,
+    puis complété par le job de Sync (`workRunner.ts`,
+    `replaceLastRunSources`) pour les étapes qui suivent `catalog.refresh`
+    (prix Coleka, ADR-056) ;
     relu par `catalogCorpus.ts` (`lastSourceIssues` du statut) et montré
     par `CatalogueCorporaPanel`.
   - Tests : `lib/http/syncReport.test.ts` (comptes, statuts, relevés

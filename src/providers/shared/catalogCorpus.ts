@@ -13,8 +13,9 @@ import type {
 } from "@/types/providerModule";
 import { packLogsDir } from "@/lib/packPaths";
 import { dataRoot } from "@/lib/runtimeData";
-import { readJsonFile } from "@/lib/fs/jsonFile";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { readEnvNumber } from "@/lib/env";
+import type { SyncSourceReport } from "@/lib/http/syncReport";
 
 const DEFAULT_MAX_AGE_MS = 2 * 24 * 60 * 60 * 1000;
 
@@ -261,6 +262,25 @@ export function lastRunGrowthForPack(
     );
   }
   return Object.keys(out).length ? out : null;
+}
+
+/**
+ * Remplace le relevé des sites du bilan écrit pendant cette Sync (depuis
+ * `sinceMs`) : la Sync commune relève aussi les étapes qui suivent
+ * `catalog.refresh` (prix Coleka, ADR-056). Un bilan plus ancien, d'une autre
+ * Sync, n'est pas touché. `true` si le bilan a été complété.
+ */
+export function replaceLastRunSources(
+  dataPack: string,
+  sources: readonly SyncSourceReport[],
+  sinceMs: number,
+): boolean {
+  const p = path.join(packLogsDir(dataPack), "last-run.json");
+  if (!existsSync(p) || statSync(p).mtimeMs < sinceMs) return false;
+  const parsed = readLastRunFile(dataPack);
+  if (!parsed) return false;
+  writeJsonFile(p, { ...parsed, sources });
+  return true;
 }
 
 /** Sites en défaut (`partiel` ou `muet`) au relevé de la dernière Sync. */

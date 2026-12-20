@@ -163,7 +163,10 @@ export async function fetchColekaRubriqueDeals(
     /** Cap requested by Coleka UI (server may return fewer). */
     nbs?: number;
     location?: string;
-    /** Session cookie (`PHPSESSID=…; colekaID2=…`) — deals are empty without it. */
+    /**
+     * Session cookie (`PHPSESSID=…; colekaID2=…`), facultatif : les deals
+     * répondent sans (relevé du 20 décembre, 91 offres Ultra sans session).
+     */
     cookie?: string;
   } = {},
 ): Promise<ColekaDealsFetchResult> {

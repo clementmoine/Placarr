@@ -473,14 +473,6 @@ function parseProductLinks(
   return hits;
 }
 
-/** @internal exported for unit tests */
-export function parsePhilibertProductLinksForTests(
-  html: string,
-  preferredBarcode?: string,
-): PhilibertSearchHit[] {
-  return parseProductLinks(html, preferredBarcode);
-}
-
 export async function searchPhilibertHits(
   query: string,
   barcode?: string | null,

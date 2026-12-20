@@ -7,7 +7,6 @@ import {
 import { load, type CheerioAPI } from "cheerio";
 
 import { escapeRegExp } from "@/lib/text/regex";
-import { htmlToLine as stripHtml } from "@/lib/text/html";
 import { elementLine } from "@/providers/shared/jsonLdHtml";
 
 export const DBS_FW_CARDLIST_ORIGIN = "https://www.dbs-cardgame.com";
@@ -192,5 +191,3 @@ export function dbsFwSeriesSearchUrl(
   });
   return `${dbsFwCardlistUrls(locale).index}?${params.toString()}`;
 }
-
-export { stripHtml };

@@ -9,7 +9,7 @@ import { cataloguePackServerHooks } from "@/core/catalog/cataloguePackHooksStore
 import type { CataloguePackId } from "@/lib/admin/cataloguePackQueries";
 import type { PackStoryRow } from "@/types/cataloguePackHooks";
 
-export type { PackStoryRow, PackStorySource } from "@/types/cataloguePackHooks";
+export type { PackStoryRow } from "@/types/cataloguePackHooks";
 
 export function listPackStorytelling(
   packId: CataloguePackId | string,

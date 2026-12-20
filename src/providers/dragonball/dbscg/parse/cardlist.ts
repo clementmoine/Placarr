@@ -5,7 +5,6 @@ import {
 } from "../identity";
 import { load, type CheerioAPI } from "cheerio";
 
-import { htmlToLine as stripHtml } from "@/lib/text/html";
 import { elementLine } from "@/providers/shared/jsonLdHtml";
 
 export const DBS_CG_CARDLIST_ORIGIN = "https://www.dbs-cardgame.com";
@@ -194,5 +193,3 @@ export function parseDbsSeriesOptions(html: string): DbsSeriesOption[] {
   }
   return options;
 }
-
-export { stripHtml };

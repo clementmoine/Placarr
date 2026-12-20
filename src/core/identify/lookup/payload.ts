@@ -11,10 +11,8 @@ import { readEnvNumber } from "@/lib/env";
 import { asNamedListings } from "@/core/identify/lookup/listingSlots";
 
 export {
-  asArray,
   asNamedListings,
   CORE_BARCODE_LOOKUP_SLOT_DEFAULTS,
-  providerNamedListingGroups,
 } from "@/core/identify/lookup/listingSlots";
 
 export type BarcodeMetadataHit = {

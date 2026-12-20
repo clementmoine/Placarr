@@ -81,11 +81,7 @@ export function parseProductKey(
 /** Reuse key for a product face row. */
 export const productVisualEntryKey = visualFaceKey;
 
-export const productVisualIndexEntriesEqual = store.entriesEqual;
-
 export const productVisualIndexPath = store.indexPath;
-
-export const productVisualIndexCountPath = store.countPath;
 
 export const loadProductVisualIndex = store.load;
 

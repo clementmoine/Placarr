@@ -24,8 +24,6 @@ import {
   type CardFoilVariant,
 } from "./cardFoilLookups";
 
-export type { CardFoilVariant } from "./cardFoilLookups";
-
 const SELECT_COLS = `
   bundle_id AS bundleId,
   variant,

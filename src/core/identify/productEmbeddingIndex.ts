@@ -10,7 +10,6 @@ import { embedFullFrameBuffer } from "@/core/identify/cardEmbed";
 import {
   createEmbeddingIndexStore,
   EMBED_LANG_TIE_EPS,
-  type LoadedEmbeddingIndex,
 } from "@/core/identify/embeddingIndexStore";
 import {
   compactProductEmbeddingEntry,
@@ -35,11 +34,6 @@ const FULL_FRAME: { cropMode: "full" } = { cropMode: "full" };
 
 export type ProductEmbeddingIndexMeta =
   EmbeddingShardMeta<ProductEmbeddingIndexEntry> & typeof FULL_FRAME;
-
-export type LoadedProductIndex = LoadedEmbeddingIndex<
-  ProductEmbeddingIndexEntry,
-  ProductEmbeddingIndexMeta
->;
 
 const store = createEmbeddingIndexStore({
   files: {

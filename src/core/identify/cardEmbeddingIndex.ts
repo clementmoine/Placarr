@@ -29,7 +29,6 @@ import { printKeyMatchesCollectorHint } from "@/core/identify/collectorNumberHin
 import {
   createEmbeddingIndexStore,
   EMBED_LANG_TIE_EPS,
-  type LoadedEmbeddingIndex,
 } from "@/core/identify/embeddingIndexStore";
 import { CARD_EMBED_SHARD_FILES } from "@/lib/packAssetUrls";
 
@@ -41,11 +40,6 @@ export { EMBED_LANG_TIE_EPS };
 
 export type CardEmbeddingIndexMeta =
   EmbeddingShardMeta<CardEmbeddingIndexEntry>;
-
-export type LoadedIndex = LoadedEmbeddingIndex<
-  CardEmbeddingIndexEntry,
-  CardEmbeddingIndexMeta
->;
 
 const store = createEmbeddingIndexStore({
   files: {

@@ -96,9 +96,6 @@ export function isFrontArtRel(artRel: string): boolean {
   return /^art(\.|$)/i.test(base);
 }
 
-/** Same faces, same signals — order-sensitive, ignores `builtAt`. */
-export const visualIndexEntriesEqual = store.entriesEqual;
-
 export const cardVisualIndexPath = store.indexPath;
 
 /** Sidecar count for admin corpora — avoid scanning the full JSON on poll. */

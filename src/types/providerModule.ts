@@ -875,6 +875,12 @@ export interface ProviderModule {
   info: ProviderInfo;
   /** Prix Coleka de ce pack (voir `ProviderColekaPrices`). */
   colekaPrices?: ProviderColekaPrices;
+  /**
+   * Autres registres de prix que la Sync de ce module écrit au format commun
+   * (`ColekaPriceLedger` : printKey, cote, date d'observation, lien profond),
+   * lus par le catalogue après ceux de `colekaPrices`, sans requête.
+   */
+  catalogPriceLedgers?: () => readonly string[];
   /** Compte utilisateur lié depuis l'admin (voir `ProviderAccountLink`). */
   accountLink?: ProviderAccountLink;
   /**

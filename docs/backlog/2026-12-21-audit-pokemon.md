@@ -271,3 +271,6 @@ l'étagère (`printed = 0`).
 - **Liste pkmcards.fr figée** : corrigé (`2095074f`). `scrapePkmcardsCardIndex`
   laisse `scrapeDbscardsIndex` juger de la fraîcheur (12 h) ; la prochaine
   Sync relira la liste et les cotes. Non vérifié sur une Sync réelle.
+- **Cote McDo TCGdex** : lue par le catalogue depuis le 21 décembre
+  (`catalogPriceLedgers`, addendum à l'ADR-056). Vu dans l'API du
+  catalogue : campagne `2011bw` cotée (Vipélierre 1,13 €).

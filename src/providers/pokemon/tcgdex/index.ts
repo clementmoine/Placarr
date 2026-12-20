@@ -1,5 +1,6 @@
 import type { FoilSheetStyle } from "@/core/render/foil/types";
 import { colekaMcdoPrices } from "./scrape/coleka/colekaPrices";
+import { tcgdexMcdoPriceLedgerPath } from "./scrape/tcgdexMcdoPrices";
 import { simeyStyleForBundle } from "@/effects/pokemon/simeyStyle";
 import { type TcgdexSearchRow } from "./indexStore";
 import { tcgdexCatalog } from "./catalog";
@@ -724,6 +725,8 @@ export const tcgdexModule = defineProvider({
   },
   catalog: tcgdexCatalog,
   colekaPrices: colekaMcdoPrices,
+  // Cote Cardmarket des McDo, écrite par la Sync (`harvestTcgdexMcdoPrices`).
+  catalogPriceLedgers: () => [tcgdexMcdoPriceLedgerPath()],
   evidence: {
     label: PROVIDER_LABEL,
     sourceWeight: 0.9,

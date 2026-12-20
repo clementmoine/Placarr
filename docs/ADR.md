@@ -1920,6 +1920,15 @@ symbole du client>" }`. L'extraction n'écrit jamais une valeur sans
   s'appuie pour plusieurs lignes que sur des annonces mal rattachées. Le
   relevé reste récolté et lu par le navigateur du catalogue, comme avant.
   Mesures : `catalogue_sources_underexploited.md`, session du 20 décembre.
+- **Addendum du 21 décembre — autres registres au même format** : un module
+  déclare `catalogPriceLedgers` (`ProviderModule`) pour les registres de
+  prix que sa Sync écrit au format commun (printKey, cote, date, lien
+  profond) hors Coleka. Le catalogue les lit après ceux de `colekaPrices`
+  (`catalogPriceLedgerPathsForPack`) ; le premier qui cote un tirage
+  l'emporte. Premier usage : la cote Cardmarket des McDo via TCGdex,
+  récoltée à chaque Sync depuis novembre et lue par personne — 30 cartes
+  McDo cotées sur 258 avant, 234 après. Test :
+  `shared/coleka/priceIndex.test.ts`.
 
 ## ADR-057 — Le bilan d'une Sync relève les sources qui ont échoué, par la couche réseau
 

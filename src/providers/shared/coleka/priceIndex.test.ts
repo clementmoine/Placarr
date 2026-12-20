@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
+import { existsSync } from "node:fs";
+
+import { packTcgdexMcdoPricesPath } from "@/lib/packPaths";
+
 import {
+  catalogPriceLedgerPathsForPack,
   catalogueColekaPriceQuoteByPrintKey,
   colekaPriceLedgerPathsForPack,
 } from "./priceIndex";
@@ -54,4 +59,22 @@ describe("coleka priceIndex", () => {
       quotes.get("dbslamincards:argento-0010")?.priceCents,
     ).toBeGreaterThan(0);
   });
+
+  // 2026-12-21 : la cote Cardmarket des McDo (TCGdex) était récoltée à chaque
+  // Sync et lue par personne — 30 cartes cotées sur 258 (audit Pokémon).
+  it("lit aussi les registres de prix déclarés hors Coleka, après eux", () => {
+    const paths = catalogPriceLedgerPathsForPack("pokemon");
+    expect(paths[0]).toMatch(/coleka-mcdo-prices\.json$/);
+    expect(paths).toContain(packTcgdexMcdoPricesPath());
+    expect(catalogPriceLedgerPathsForPack("lorcana")).toEqual([]);
+  });
+
+  it.skipIf(!existsSync(packTcgdexMcdoPricesPath()))(
+    "cote une carte McDo ancienne depuis le registre TCGdex",
+    () => {
+      const quotes = catalogueColekaPriceQuoteByPrintKey("pokemon");
+      expect(quotes.get("pokemon:2011bw-1")?.priceCents).toBeGreaterThan(0);
+      expect(quotes.size).toBeGreaterThan(200);
+    },
+  );
 });

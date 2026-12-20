@@ -113,8 +113,6 @@ import { lddbModule } from "@/providers/lddb";
 import { cdandlpModule } from "@/providers/cdandlp";
 import { vivlioModule } from "@/providers/vivlio";
 
-import { withDeclaredColekaPriceOffers } from "@/providers/shared/coleka/priceOffers";
-
 import type { ProviderModule } from "@/types/providerModule";
 
 export const PROVIDER_MODULES: ProviderModule[] = [
@@ -222,9 +220,7 @@ export const PROVIDER_MODULES: ProviderModule[] = [
   ebayModule,
   cardnexusModule,
   scandexModule,
-  // Un module qui déclare des cotes Coleka répond aussi au prix de ses tirages
-  // (estimation, ADR-056) : l'objet reçoit ce que son catalogue affiche.
-].map(withDeclaredColekaPriceOffers);
+];
 
 // Le hub Catalogue se dérive de ce que les modules annoncent (ADR-050). Lu
 // au premier appel seulement : un module pris dans un cycle d'imports n'est

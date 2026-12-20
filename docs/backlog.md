@@ -144,15 +144,15 @@ cartouche introuvable en base, à voir dans l'app) ; titres AchatMoinsCher
 
 ## Prix des lignes Coleka : sources plus fiables (20 décembre)
 
-Les objets des packs qui déclarent des cotes Coleka (Ultra Challenge,
-Ninja Ranks, Lamincards, Bleach SCB, Pokémon McDo, Leclerc, et Carddass en
-complément) reçoivent la cote Coleka en estimation (ADR-056, addendum) :
-décision du propriétaire, « mieux que rien ». Cette cote repose en partie
-sur des annonces mal reliées (Ultra : eBay US et Chine, une annonce pour
-16 cartes) et ne couvre que les objets avec une offre en cours. **À faire** :
-chercher, ligne par ligne, une source de prix plus solide (ventes réalisées
-plutôt qu'annonces, marché français) qui prenne le pas sur l'estimation ;
-skill `source-research`. Constats et pièges :
+Les objets des packs qui n'ont que des cotes Coleka (Ultra Challenge,
+Ninja Ranks, Lamincards, Bleach SCB, Pokémon McDo, Leclerc) n'ont pas de
+prix : la cote Coleka, essayée sur les objets le 20 décembre, en a été
+retirée sur décision du propriétaire (lisible carte par carte seulement en
+premium, annonces mal rattachées sur plusieurs lignes). Le navigateur du
+catalogue l'affiche toujours. **À faire** : chercher, ligne par ligne, une
+source de prix plus solide (ventes réalisées plutôt qu'annonces, marché
+français) ; skill `source-research`. Constats, essais fermés (fourchette ×
+rareté) et pièges :
 [catalogue_sources_underexploited.md](catalogue_sources_underexploited.md),
 session du 20 décembre.
 

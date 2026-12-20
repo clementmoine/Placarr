@@ -1911,23 +1911,15 @@ symbole du client>" }`. L'extraction n'écrit jamais une valeur sans
   - **Un job de prix à part** : la récolte dépend des registres que la Sync
     vient d'écrire (cibles Bleach et Pokémon lues dans les faces Coleka
     récoltées juste avant) ; la séparer obligerait à ordonner deux jobs.
-- **Addendum du 20 décembre — prix des objets** : le relevé ne servait
-  qu'au navigateur du catalogue ; les objets n'en recevaient rien (96
-  cartes Ultra sans prix pour 88 cotes). Un module qui déclare
-  `colekaPrices` répond désormais aussi au prix de ses tirages
-  (`shared/coleka/priceOffers.ts`, appliqué par le registre) : la cote de
-  la carte, source « Coleka », marquée **estimation**
-  (`condition: "estimated"`), avec la date du relevé et la redirection
-  Coleka vers l'annonce relevée comme lien (sans lien, pas de prix). Le
-  module garde ses propres prix devant. Décision du propriétaire, prise en
-  connaissance de cause : mesurée le même jour, la cote s'écarte de plus de
-  50 % de l'offre la moins chère qu'elle cite pour un tiers à la moitié
-  des cartes, et vaut en médiane 12,7 fois les estimations Collection
-  Naruto (123 cartes Carddass en commun). La valeur est bien la cote Coleka, lisible sans compte : recoupée avec les résumés publics des rubriques (`catalogue_sources_underexploited.md`, session du 20 décembre).
-  Maintenu le même jour après relecture avec la session du propriétaire
-  (non premium) : « mieux que rien, ça reste une estimation » ; une source
-  plus solide prendra le pas. Tests :
-  `shared/coleka/priceOffers.test.ts`.
+- **Addendum du 20 décembre — prix des objets, essayé puis retiré** : le
+  même jour, un crochet a donné aux objets la cote Coleka de leur carte, en
+  estimation (`ab060f99`). Retiré sur décision du propriétaire, avec les 115
+  prix qu'il avait enregistrés : la cote n'est lisible carte par carte
+  qu'avec un compte premium (fiche masquée à 88,88 € sinon), et celle que
+  donne le deals ajax, même vérifiée à l'échelle de la rubrique, ne
+  s'appuie pour plusieurs lignes que sur des annonces mal rattachées. Le
+  relevé reste récolté et lu par le navigateur du catalogue, comme avant.
+  Mesures : `catalogue_sources_underexploited.md`, session du 20 décembre.
 
 ## ADR-057 — Le bilan d'une Sync relève les sources qui ont échoué, par la couche réseau
 

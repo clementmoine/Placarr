@@ -1911,3 +1911,56 @@ symbole du client>" }`. L'extraction n'écrit jamais une valeur sans
   - **Un job de prix à part** : la récolte dépend des registres que la Sync
     vient d'écrire (cibles Bleach et Pokémon lues dans les faces Coleka
     récoltées juste avant) ; la séparer obligerait à ordonner deux jobs.
+
+## ADR-057 — Le bilan d'une Sync relève les sources qui ont échoué, par la couche réseau
+
+- **Date** : 2026-12-20
+- **Statut** : Proposé
+- **Contexte** : le bilan d'une Sync de catalogue (`data/<pack>/logs/last-run.json`,
+  écrit par `shared/cardCatalogue/pipeline.ts` et
+  `lib/admin/catalogueExtractRunner.ts`) ne garde que des compteurs (cartes,
+  produits, sets et leurs écarts). Chaque pack lance ses étapes à sa façon
+  (`selectCatalogueSteps`, une vingtaine d'`extract.ts`), et une source en
+  échec y est le plus souvent absorbée : `null`, `rawLog.warn`, on passe à la
+  suivante (51 dossiers de providers écrivent des `rawLog.warn`). Une Sync
+  peut donc réussir avec une source muette depuis des semaines sans que
+  l'admin le montre ; seul le journal texte le dit, s'il est relu. Constat de
+  l'audit du 16 décembre (« Sync automatique des catalogues »).
+- **Décision** (proposée) :
+  1. Pendant une Sync, la **couche réseau** (`lib/http/`) relève chaque
+     requête par hôte dans un contexte de job (`AsyncLocalStorage`, comme
+     `jobAbort.ts`) : nombre de requêtes, réussies, en échec (statut ou
+     erreur), bloquées (`scrapeAccessBlocked`, défi non résolu), et le
+     dernier motif. Rien à écrire dans les packs : tout passe déjà par
+     `httpGet` / `fetchHtmlPage` / `downloadCardFaceBytes` (ADR-008).
+  2. `last-run.json` gagne un champ `sources` : un hôte par ligne avec ces
+     compteurs, et un statut `ok` / `partiel` / `muet` (aucune réponse
+     utile). Un hôte requis à chaque Sync et devenu muet est signalé dans
+     l'onglet Catalogue de l'admin, à côté de la date de dernier passage.
+  3. Pour un échec qui n'est pas réseau (fichier de staging absent, format
+     changé, parseur qui rend 0 ligne sur une page lue), un pack peut le
+     **déclarer** par un appel commun (`reportSyncGap(source, motif)`), relevé
+     dans le même champ. Facultatif : le relevé réseau suffit à la plupart
+     des cas.
+  4. Le relevé n'arrête jamais une Sync et ne change pas son issue ; c'est
+     un diagnostic, pas une règle d'acceptation.
+- **Conséquences** :
+  - Une source muette se voit dans l'admin au lieu de rester dans un
+    journal ; la Sync Lorcana du 16 décembre (23 documents en échec sur 85)
+    se serait vue.
+  - Aucun pack à modifier pour le relevé réseau ; le core ne nomme aucune
+    source (les hôtes viennent des requêtes elles-mêmes).
+  - Le contexte de job doit être posé par les deux écrivains de
+    `last-run.json` (Sync commune et Extract) ; une requête hors contexte
+    (serveur Next, scan) n'est pas relevée.
+  - Tests à écrire : relevé par hôte sur serveur local (réussite, 404,
+    blocage, erreur réseau), champ `sources` écrit et relu par
+    `catalogCorpus.ts`, absence de relevé hors contexte de job.
+- **Alternatives écartées** :
+  - Faire déclarer à chaque pack ses étapes et leur issue : une vingtaine
+    d'`extract.ts` à reprendre, et un oubli rend une source invisible ; c'est
+    le chantier de l'ADR-049, pas un préalable.
+  - Lire le journal texte de la Sync pour y chercher les avertissements :
+    fragile (le texte change) et muet sur les échecs non journalisés.
+  - Le disjoncteur persistant par hôte : il dit qu'un hôte est fermé, pas
+    qu'une Sync donnée n'en a rien tiré, et il est partagé avec le serveur.

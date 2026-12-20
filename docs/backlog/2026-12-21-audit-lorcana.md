@@ -344,3 +344,10 @@ retail) ou plus bas annonceur CardNexus (aberrant, § 5). Aucune
   mais ses tests (`attestedFinishes.test.ts`, `lorcanajson/index.test.ts`)
   s'appuient sur cette entrée de fill Lorcast : la retirer ou la renommer
   change le mécanisme, pas seulement une clé.
+- **CardNexus** (`c4ec5c28`) : liens produit sous
+  `/fr/explore/<jeu>/<extension>/<card|sealed>/<slug>-<id>` (le site redirige
+  vers l'adresse canonique ; vérifié dans un navigateur sur une carte et un
+  scellé), langue d'un scellé seulement si une seule est déclarée. Les liens
+  déjà enregistrés changent à la prochaine Sync. **Reste à trancher** : les
+  prix du plus bas annonceur sans garde (booster à 100 €, deck à 1 000 €) —
+  écarter ou marquer « indicatif ».

@@ -304,9 +304,12 @@ ne se voient pas à cette taille de collection. Le vrai point lent était la
 
 - ~~Niveau d'accès implicite~~ — fait le 15 décembre (ADR-051) : chaque
   méthode déclare `readSession`, `requireOwner` ou `requireAdmin`, l'aide
-  dépréciée est supprimée, un garde refuse une écriture sans contrôle. Reste
-  le rapport d'erreur recopié (une quarantaine de `catch` et de réponses
-  d'erreur écrits à la main).
+  dépréciée est supprimée, un garde refuse une écriture sans contrôle.
+  ~~Rapport d'erreur recopié~~ — examiné le 20 décembre, écarté : sur 42
+  `catch` de routes, 9 rendent une 500 et aucun n'a la même forme
+  (`message` ou `error`, `jobs: []`, `success: false`, `candidates: []`…
+  que les clients lisent). Une aide commune changerait ces contrats pour
+  un gain de quelques lignes.
 - ~~Validation des corps de requête~~ — fait le 16 décembre (ADR-052) :
   tout corps JSON passe par `readJsonBody` et un schéma zod, un garde refuse
   une lecture directe. Les deux routes `formData` (`upload`,
@@ -315,10 +318,12 @@ ne se voient pas à cette taille de collection. Le vrai point lent était la
   les pages publiques l'appellent : un visiteur reçoit 401 (vu dans la
   console). À trancher : route publique sous un autre chemin, ou foils
   réservés aux sessions. Elle nomme aussi `pokemon` et `lorcana` en dur.
-- `prisma.item.create` existe à quatre endroits ; le POST et le PATCH de
-  `api/items/route.ts` font environ 400 lignes chacun. Piste : services
-  `createItem` / `updateItem` dans `core/collect`, appelés par les routes
-  (reprend le point « API objets » du lot 5 de l'audit d'harmonisation).
+- ~~`prisma.item.create` à quatre endroits~~ — entrée périmée, vérifié le
+  20 décembre : le POST passe par `lib/collect/createItem.ts`
+  (`createItemFromBody`), `api/items/route.ts` fait 362 lignes. Les trois
+  autres créations font autre chose (lot découpé en tranches, coquille d'un
+  scellé ouvert, cycle de vie d'un scellé) et partagent déjà l'allocation
+  du slug (`allocateUniqueItemSlug`).
 
 ## Reste — file de jobs (risque faible)
 

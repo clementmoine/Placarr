@@ -879,17 +879,14 @@ export async function scrapePkmcardsCardIndex(
 ): Promise<{ file: string; cards: number; pages: number }> {
   const lang = (opts.lang ?? "fr").toLowerCase();
   const file = pkmcardsIndexPath(lang);
-  if (!opts.force && existsSync(file)) {
-    const entries = loadIndex(file);
-    if (entries.length > 0) {
-      return { file, cards: entries.length, pages: 0 };
-    }
-  }
+  // La liste partagée relit le site quand le fichier a passé son âge maximal
+  // (cotes comprises) : pas de raccourci ici, il figeait la liste.
   const result = await scrapeDbscardsIndex({
     packId: "pokemon",
     lang,
     site: PKMCARDS_CARD_SITE,
     indexPath: file,
+    force: opts.force ?? false,
     maxPages: opts.maxPages ?? 700,
     delayMs: opts.delayMs ?? 300,
   });

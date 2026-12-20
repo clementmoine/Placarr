@@ -543,6 +543,19 @@ carddassFr.ts`, copie Wayback dans `curated/`) : 80 lignes, identiques ;
    renvoie un corps vide. Constituer le corpus demande de rejouer ce
    parcours ; la fixture `search-results-byparr.html` ne suffit pas.
 
+   **Chasse aux livres, relevé du 20 décembre (`recheck`)** : la source ne
+   rend plus rien. Cause : à la requête du client partagé (en-têtes
+   `browserHeaders("html")`), la page de recherche est une vérification
+   reCAPTCHA (« Vérification robot »), sans jeton `data-hash` ; la requête
+   de résultats rend alors `c: 0`, enregistrée comme réponse vide pour
+   30 minutes. Un agent minimal (curl) reçoit la vraie page, et le parcours
+   page → jeton → `rest/search-results?h=…&p=1&l=1&duih=` rend bien les
+   résultats (`c`, `redir` vers la fiche). Non contourné : changer les
+   en-têtes pour éviter la vérification reviendrait à esquiver la détection
+   de robots. À voir avec le propriétaire (accès officiel, ou source
+   abandonnée). Piège : ne pas lire le « 0 résultat » comme une réponse du
+   site quand la page de recherche n'avait pas de jeton.
+
    **Nautiljon, pas fait** : Trawl est refusé (« Tier 3 failed (http-403) »,
    il réclame un proxy résidentiel `RESIDENTIAL_PROXY_URL`). Sans vraies
    pages, pas de migration ; la source elle-même passe-t-elle encore en

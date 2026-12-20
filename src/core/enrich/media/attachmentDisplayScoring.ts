@@ -195,7 +195,9 @@ export function buildAttachmentDisplayScoreDetails(
     if (attachment.isFullWrapCoverSource) {
       addSignal(-250, "full wrap cover penalty");
     }
-    if (
+    if (semantics.kind === "poster") {
+      addSignal(-120, "work poster, not the edition");
+    } else if (
       isCoverCandidateKind(semantics.kind) &&
       /(front|cover|box[-_\s]?art|box[-_\s]?2d|jaquette|poster|keyart|official)/.test(
         signal,

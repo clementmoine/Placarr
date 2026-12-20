@@ -12,6 +12,7 @@ describe("imageRole", () => {
     expect(imageRole("back", "fr")).toBe("back-fr");
     expect(imageRole("spine")).toBe("spine");
     expect(imageRole("manual", "us")).toBe("manual-us");
+    expect(imageRole("poster", "fr")).toBe("poster-fr");
   });
 
   it("chaque face écrite (l'avant typé « cover ») se relit dans la même nature et la même région", () => {
@@ -26,6 +27,7 @@ describe("imageRole", () => {
       support: "media",
       manual: "manual",
       page: "page",
+      poster: "poster",
     };
     for (const face of IMAGE_FACES) {
       for (const region of [undefined, "eu"] as const) {

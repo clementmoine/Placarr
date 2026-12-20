@@ -25,6 +25,8 @@ export type AttachmentDisplayKind =
   | "manual"
   /** Page intérieure (planche de BD, page de livre). */
   | "page"
+  /** Affiche de l'œuvre (film, série), pas la jaquette de l'édition. */
+  | "poster"
   | "cover3d"
   | "grid"
   | "grid3d"
@@ -104,6 +106,7 @@ const KIND_LABELS: Record<
     spine: "Tranche",
     manual: "Notice",
     page: "Planche",
+    poster: "Affiche de l'œuvre",
     cover3d: "Packshot",
     grid: "Grille",
     grid3d: "Grille 3D",
@@ -127,6 +130,7 @@ const KIND_LABELS: Record<
     spine: "Spine",
     manual: "Manual",
     page: "Page",
+    poster: "Poster",
     cover3d: "Packshot",
     grid: "Grid",
     grid3d: "3D grid",
@@ -415,7 +419,7 @@ function parseRegionFromRole(role?: string | null): LocaleRegion | null {
 
   const compoundMatch =
     normalized.match(
-      /^(?:back|disc|label|spine|3d|cart-end|cart|support|manual|page)-(.+)$/,
+      /^(?:back|disc|label|spine|3d|cart-end|cart|support|manual|page|poster)-(.+)$/,
     ) || normalized.match(/^(.+)-(?:back|support|3d)$/);
   if (compoundMatch?.[1]) {
     return parseRegionToken(compoundMatch[1]);
@@ -459,6 +463,10 @@ function parseKindFromRole(role?: string | null): AttachmentDisplayKind | null {
     return "manual";
   }
   if (normalized === "page" || normalized.startsWith("page-")) return "page";
+  // Affiche de l'œuvre (`imageRole("poster", région)`).
+  if (normalized === "poster" || normalized.startsWith("poster-")) {
+    return "poster";
+  }
   // ScreenScraper `support-2D` : disque ou cartouche selon la plateforme.
   if (
     normalized.endsWith("-support") ||
@@ -631,6 +639,7 @@ export function isCoverCandidateKind(kind: AttachmentDisplayKind): boolean {
   return (
     kind === "cover" ||
     kind === "face" ||
+    kind === "poster" ||
     kind === "cover3d" ||
     kind === "grid" ||
     kind === "grid3d"
@@ -649,7 +658,15 @@ const IMAGE_ROLE_KINDS: Record<
   ImageRole,
   ReadonlySet<AttachmentDisplayKind>
 > = {
-  face: new Set(["cover", "cover3d", "face", "disc", "cart", "media"]),
+  face: new Set([
+    "cover",
+    "cover3d",
+    "face",
+    "poster",
+    "disc",
+    "cart",
+    "media",
+  ]),
   back: new Set(["back"]),
   spine: new Set(["spine"]),
   background: new Set([

@@ -24,6 +24,7 @@ vendeur prises de face). **Si la source ne le dit pas, on ne le dit pas.**
 
 | **Notice** | Rôle `manual-*` (MobyGames « Manual Front/Back », PriceCharting « Manual »). |
 | **Planche** | Rôle `page-*` : page intérieure (Bédéthèque « Planches »). |
+| **Affiche de l'œuvre** | Rôle `poster-*` : affiche d'un film ou d'une série (TMDB, OMDb, SensCritique films), pas la jaquette d'une édition. Toujours classée après les faces de l'édition (jaquette, photo d'annonce, packshot), même françaises (20 décembre 2026, révision d'enrichissement 12). |
 
 Grille, Bannière, Logo, Capture, Fond, Flyer, Face (cartes) : inchangés.
 
@@ -46,6 +47,7 @@ main :
 | `support`  | `support-…`      | Disque ou cartouche (plateforme) |
 | `manual`   | `manual-…`       | Notice                           |
 | `page`     | `page-…`         | Planche                          |
+| `poster`   | `poster-…`       | Affiche de l'œuvre               |
 
 Une image dont la source ne dit pas la face garde la région seule et le type
 `image` : nature inconnue, honnêtement (galeries des boutiques).

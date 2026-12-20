@@ -12,6 +12,7 @@ import type {
 } from "@/types/metadataProvider";
 import { buildFranchiseFact } from "@/core/enrich/facts/franchiseFact";
 import { catalogAliasesFromNames } from "@/core/enrich/aliases";
+import { imageRole } from "@/core/enrich/media/imageRoles";
 import { readEnv } from "@/lib/env";
 import { createLog } from "@/lib/log";
 
@@ -144,6 +145,15 @@ export function tmdbImageRole(iso?: string | null): string | undefined {
     return "eu";
   }
   return undefined;
+}
+
+/**
+ * Les « posters » de TMDB sont les affiches de l'œuvre (sortie, diffusion),
+ * pas la jaquette d'une édition DVD ou Blu-ray : face `poster` du vocabulaire
+ * commun, avec la région de leur langue.
+ */
+export function tmdbPosterRole(iso?: string | null): string {
+  return imageRole("poster", tmdbImageRole(iso));
 }
 
 export function parseTMDBSeriesIntent(
@@ -411,7 +421,7 @@ function tmdbVisualAttachments(
   const tmdbPosters = (imagesData.posters || []).slice(0, 30).map((img) => ({
     type: "cover" as const,
     url: `https://image.tmdb.org/t/p/w780${img.file_path}`,
-    role: tmdbImageRole(img.iso_639_1),
+    role: tmdbPosterRole(img.iso_639_1),
     source: "tmdb",
   }));
 
@@ -439,6 +449,7 @@ function tmdbVisualAttachments(
           {
             type: "cover" as const,
             url: coverUrl,
+            role: imageRole("poster"),
             source: "tmdb",
           },
         ]
@@ -653,7 +664,7 @@ export function createTMDBResolver(deps: TmdbResolverDeps) {
       .map((img) => ({
         type: "cover" as const,
         url: `https://image.tmdb.org/t/p/w780${img.file_path}`,
-        role: tmdbImageRole(img.iso_639_1),
+        role: tmdbPosterRole(img.iso_639_1),
         source: "tmdb",
       }));
 

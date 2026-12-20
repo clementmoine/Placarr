@@ -29,6 +29,7 @@ type OmdbDetails = {
 
 import type { MetadataFact, MetadataResult } from "@/types/metadataProvider";
 import { catalogAliasesFromNames } from "@/core/enrich/aliases";
+import { imageRole } from "@/core/enrich/media/imageRoles";
 import { readEnv } from "@/lib/env";
 import { createLog } from "@/lib/log";
 import { parseTextDate } from "@/lib/text/dates";
@@ -209,7 +210,7 @@ function buildFactsFromOmdbDetails(details: OmdbDetails): MetadataFact[] {
   return facts;
 }
 
-function buildMetadataFromOmdbDetails(
+export function buildMetadataFromOmdbDetails(
   details: OmdbDetails,
   fallbackTitle?: string,
 ): MetadataResult | null {
@@ -257,6 +258,8 @@ function buildMetadataFromOmdbDetails(
           {
             type: "cover",
             url: poster,
+            // Le champ « Poster » d'OMDb : affiche de l'œuvre, pas une jaquette.
+            role: imageRole("poster"),
             source: "omdb",
           },
         ]

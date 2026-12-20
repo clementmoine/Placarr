@@ -6,6 +6,7 @@ import {
   parseTMDBSeriesIntent,
   pickBestTMDBMatch,
   tmdbImageRole,
+  tmdbPosterRole,
   tmdbRegionalTitles,
 } from "./resolver";
 
@@ -283,5 +284,13 @@ describe("pickBestTMDBMatch", () => {
         { id: 7, name: "Kaamelott", original_name: "Kaamelott" },
       ])?.id,
     ).toBe(7);
+  });
+});
+
+describe("tmdbPosterRole — une affiche n'est pas une jaquette d'édition", () => {
+  it("écrit la face poster avec la région de la langue", () => {
+    expect(tmdbPosterRole("fr")).toBe("poster-fr");
+    expect(tmdbPosterRole(null)).toBe("poster-wor");
+    expect(tmdbPosterRole("zh")).toBe("poster");
   });
 });

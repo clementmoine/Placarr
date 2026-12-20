@@ -221,6 +221,17 @@ describe("mapSensCritiqueMetadata", () => {
     expect(metadata.observationSchemaVersion).toBeDefined();
   });
 
+  it("déclare les images d'un film comme affiches de l'œuvre, pas celles d'un jeu", () => {
+    const game = mapSensCritiqueProductPayload(PRODUCT_PAYLOAD)!;
+    const film = { ...game, universe: "movie" };
+    const roles = (product: typeof game) =>
+      mapSensCritiqueMetadata(product)
+        .attachments?.filter((att) => att.type === "cover")
+        .map((att) => att.role ?? null);
+    expect(roles(game)).toEqual(["fr", null, null]);
+    expect(roles(film)).toEqual(["poster-fr", "poster", "poster"]);
+  });
+
   it("n'hérite pas la plateforme shelf sans signal produit", () => {
     const product = mapSensCritiqueProductPayload(PRODUCT_PAYLOAD)!;
     const metadata = mapSensCritiqueMetadata(product, {

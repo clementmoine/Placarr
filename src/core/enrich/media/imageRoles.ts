@@ -29,6 +29,11 @@ export const IMAGE_FACES = [
   "manual",
   /** Page intérieure (planche de BD, page de livre). */
   "page",
+  /**
+   * Affiche de l'œuvre (sortie en salle, diffusion), pas la jaquette d'une
+   * édition : montrée seulement faute de vraie face de l'objet.
+   */
+  "poster",
 ] as const;
 
 export type ImageFace = (typeof IMAGE_FACES)[number];

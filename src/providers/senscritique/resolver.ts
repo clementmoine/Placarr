@@ -29,11 +29,22 @@ import {
   SENSCRITIQUE_UNIVERSES_BY_TYPE,
   type SensCritiqueProduct,
 } from "./fetch";
+import { imageRole } from "@/core/enrich/media/imageRoles";
 import { logHttpFailure } from "@/lib/http/failureLog";
 import { countFactText } from "@/providers/shared/factText";
 import { pageLinkFact } from "@/providers/shared/productPage";
 
 const SENSCRITIQUE_REGION = "fr";
+
+/** Univers dont les images sont des affiches (`SENSCRITIQUE_UNIVERSES_BY_TYPE.movies`). */
+export function isSensCritiqueScreenWork(
+  product: SensCritiqueProduct,
+): boolean {
+  const universe = product.universe?.trim();
+  return Boolean(
+    universe && SENSCRITIQUE_UNIVERSES_BY_TYPE.movies?.includes(universe),
+  );
+}
 
 function buildSensCritiqueFacts(product: SensCritiqueProduct): MetadataFact[] {
   const facts: MetadataFact[] = [
@@ -98,17 +109,25 @@ function buildSensCritiqueAttachments(
     attachments.push(attachment);
   };
 
+  // Films et séries : SensCritique montre l'affiche de l'œuvre, pas la
+  // jaquette d'une édition ; jeux, livres, albums : la couverture du produit.
+  const posterFace = isSensCritiqueScreenWork(product);
   if (product.coverUrl) {
     push({
       type: "cover",
       url: product.coverUrl,
-      role: SENSCRITIQUE_REGION,
+      role: imageRole(posterFace ? "poster" : "front", SENSCRITIQUE_REGION),
       source: "senscritique",
     });
   }
 
   for (const url of product.posterUrls ?? []) {
-    push({ type: "cover", url, source: "senscritique" });
+    push({
+      type: "cover",
+      url,
+      ...(posterFace ? { role: imageRole("poster") } : {}),
+      source: "senscritique",
+    });
   }
 
   if (product.backdropUrl) {

@@ -45,5 +45,8 @@
  *     ISBN cité dans l'annonce vaut reliure.
  * 11 : les sources scrape cherchent aussi avec les titres et codes-barres
  *     appris des résultats alignés sur la demande.
+ * 12 : l'affiche d'un film ou d'une série (TMDB, OMDb, SensCritique) porte la
+ *     face `poster` : elle ne passe qu'après une jaquette de l'édition, même
+ *     sans région ou photographiée.
  */
-export const ENRICHMENT_REVISION = 11;
+export const ENRICHMENT_REVISION = 12;

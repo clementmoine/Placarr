@@ -104,7 +104,7 @@ const HTML_ENTITY_SELECTORS = [
 // `${region}-support`, role: "back") : passe par imageRole(face, région) de
 // @/core/enrich/media/imageRoles, la seule grammaire relue par le cœur.
 const IMAGE_FACE_PREFIX =
-  "back|spine|disc|label|cart|cart-end|support|manual|page";
+  "back|spine|disc|label|cart|cart-end|support|manual|page|poster";
 // Accents : un seul pliage, `@/lib/text/fold` (foldDiacritics, foldMarks,
 // foldCompatMarks, textMatchKey). Onze copies de `normalize("NFKD")` puis
 // retrait des marques avaient poussé à côté (audit du 11 décembre 2026).

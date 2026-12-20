@@ -59,6 +59,9 @@ export function coverDisplayTypeRank(
   if (!isFrontCover) {
     return 5;
   }
+  // Affiche de l'œuvre : ce n'est pas l'objet, elle ne passe qu'après toute
+  // face d'une édition (jaquette, photo d'annonce, packshot).
+  if (semantics.kind === "poster") return 4;
   // Box fronts rank after disc art when showing a loose copy.
   if (options?.preferDiscCover || options?.preferSystemOnlyCover) {
     if (semantics.kind === "cover3d") return 3;

@@ -152,6 +152,20 @@ function formatGrowthPart(
 }
 
 /** Sync growth snippet — empty when the pack did not report counts. */
+/**
+ * Alerte au-dessus du navigateur d'un pack : ses sites en défaut à la
+ * dernière Sync (ADR-057). Vide quand tous ont répondu.
+ */
+export function packSourceIssuesNotice(
+  issues: CatalogueCorpusRow["status"]["lastSourceIssues"],
+  fr: boolean,
+): string {
+  const parts = formatCorpusSourceIssues(issues, fr);
+  if (!parts) return "";
+  const head = fr ? "Dernière Sync" : "Last Sync";
+  return `${head}${parts}`;
+}
+
 export function formatCorpusLastGrowth(
   growth: CatalogueCorpusRow["status"]["lastGrowth"],
   fr: boolean,

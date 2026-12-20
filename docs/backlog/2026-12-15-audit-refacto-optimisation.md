@@ -165,7 +165,7 @@ de chaque point est dans les sections plus bas.
   aucune étape de Sync n'est déclarée « recherche de nouveautés », donc le
   recontrôle d'une ligne terminée repasse par ses étapes de découverte ; le
   bilan d'une Sync (`last-run.json`) ne garde que des compteurs, une source en
-  échec dans une Sync réussie ne s'y voit pas (fait le 20 décembre, ADR-057 : relevé par hôte dans la couche réseau, champ `sources` de `last-run.json`, sites muets ou partiels dans l'admin ; à voir à la prochaine Sync) ; pas vérifié ligne par ligne
+  échec dans une Sync réussie ne s'y voit pas (fait le 20 décembre, ADR-057 : relevé par hôte dans la couche réseau, champ `sources` de `last-run.json`, sites muets ou partiels dans l'admin, au-dessus du navigateur de cartes du pack. Sync Naruto Ultra du 20 décembre : champ écrit, vide à juste titre (tout était déjà sur disque). Reste hors du relevé : la récolte des prix Coleka, lancée par la Sync commune après `catalog.refresh` et l'écriture du bilan) ; pas vérifié ligne par ligne
   que chaque source est relue et qu'un nouveau set serait détecté.
 
 ### Reste à faire, à garder pour une session de fond

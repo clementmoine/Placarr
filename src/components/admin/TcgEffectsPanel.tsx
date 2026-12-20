@@ -10,6 +10,7 @@ import {
 } from "@/components/admin/FoilPlayroom";
 import {
   CorpusPanel,
+  packSourceIssuesNotice,
   SyncAllCorporaButton,
   useCatalogueCorpora,
 } from "@/components/admin/CatalogueCorporaPanel";
@@ -144,6 +145,19 @@ export function TcgEffectsPanel({ locale }: { locale: string }) {
       ? null
       : corpusFromUrl;
 
+  // Sites en défaut à la dernière Sync du pack ouvert (ADR-057).
+  const activePackIssues = activePackId
+    ? packSourceIssuesNotice(
+        corpora
+          .filter(
+            (corpus) =>
+              cataloguePackForDataPack(corpus.dataPack)?.id === activePackId,
+          )
+          .flatMap((corpus) => corpus.status.lastSourceIssues ?? []),
+        fr,
+      )
+    : "";
+
   const activeTopValue = activeFranchise
     ? `franchise:${activeFranchise.id}`
     : activeCorpus
@@ -261,7 +275,18 @@ export function TcgEffectsPanel({ locale }: { locale: string }) {
           samples={samples}
           packArts={catalog?.packArts}
           locale={locale}
-          chromeLeading={nav}
+          chromeLeading={
+            activePackIssues ? (
+              <>
+                {nav}
+                <p className="text-xs text-amber-700 dark:text-amber-400">
+                  {activePackIssues}
+                </p>
+              </>
+            ) : (
+              nav
+            )
+          }
           cataloguePackId={activePackId}
         />
       ) : activeCorpus ? (

@@ -4,6 +4,7 @@ import {
   corpusStatusLabel,
   formatCorpusLastGrowth,
   formatCorpusSourceIssues,
+  packSourceIssuesNotice,
   formatIdentifyIndexes,
 } from "./CatalogueCorporaPanel";
 import type { CatalogueCorpusRow } from "@/lib/client/catalogueCorpora";
@@ -143,5 +144,17 @@ describe("formatCorpusSourceIssues", () => {
     expect(formatCorpusSourceIssues(issues, false)).toBe(
       " · silent sites: a.test, c.test · partial: b.test",
     );
+  });
+});
+
+describe("packSourceIssuesNotice", () => {
+  it("annonce les sites en défaut du pack, rien sinon", () => {
+    expect(packSourceIssuesNotice([], true)).toBe("");
+    expect(
+      packSourceIssuesNotice(
+        [{ source: "a.test", status: "muet", requests: 2, ok: 0 }],
+        true,
+      ),
+    ).toBe("Dernière Sync · sites muets : a.test");
   });
 });

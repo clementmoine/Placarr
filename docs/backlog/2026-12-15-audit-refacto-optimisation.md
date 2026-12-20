@@ -71,11 +71,11 @@ de chaque point est dans les sections plus bas.
    prend maintenant `accept`, `headers` (ex. `Origin`) et `requireImage`
    (rejette des octets qui ne sont pas une image), testés sur serveur local
    (`faceDownload.test.ts`). Gain : les nouvelles tentatives de
-   `softRetryNull`. Relus en vrai : Nikita 71 Ko, Goat 36 Ko, Fril 648 Ko.
-   **À revoir** : l'asset CCG Trader de Vintage stocké dans
-   `staging/vintage-naruto-ccg/cards.json` (`7le1t5u9evswcck4`) répond 404
-   avec ou sans en-têtes (l'ancien code aussi) : les identifiants d'assets
-   de CCG Trader ont pu changer, à relire avant la prochaine extraction.
+   `softRetryNull`. Relus en vrai : Nikita 71 Ko, Goat 36 Ko, Fril 648 Ko,
+   Vintage 404 Ko (image `api2.ccgtrader.co.uk/assets/…` ; les anciens ids
+   du registre de staging répondent 404 depuis la migration de CCG Trader,
+   et l'Extract relie déjà chaque carte à sa nouvelle image : voir l'audit
+   du 9 décembre, CCG Trader).
    Restent à part, pour une raison de fond : le sitemap XML de
    narutocards.net, le JSON de Collectors Comet et de Chitoro, l'index
    CDX de la Wayback, et les pages SHIFT_JIS de Hinokunian et d'Avalon

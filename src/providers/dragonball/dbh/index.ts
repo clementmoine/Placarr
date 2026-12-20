@@ -48,6 +48,13 @@ const built = createEmptyLocalTcgProvider({
     websiteUrl: "https://www.carddass.com/dbh/cardlist/",
     notes:
       "Dragon Ball Heroes / Super DBH → `data/dragonball/heroes/`. Cardlist officiel JA carddass.com. Pas de trad EN inventée.",
+    /**
+     * Ligne close : MM6 (8 août 2024) est le dernier set annoncé, la série
+     * continue sous « Dragon Ball Super Divers » (稼働決定 le 9 mai 2024).
+     * https://www.carddass.com/dbh/sdbh_mm/news/notice02.php (relevé le
+     * 2026-12-20). La Sync automatique la recontrôle de loin en loin.
+     */
+    catalogLifecycle: "finished",
     printFacts: dbhPrintFacts,
     sealedCitation: dbhSealedDistributionCitation,
   },

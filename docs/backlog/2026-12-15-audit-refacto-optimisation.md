@@ -189,8 +189,9 @@ de chaque point est dans les sections plus bas.
   addendum) : une ligne terminée est recontrôlée tous les 30 jours. Les
   albums Leclerc de 2015 à 2025 sont déclarés terminés, `disney26` reste
   vivant.
-- **Reste** : `dbh` ne déclare aucun cycle de vie (traité comme vivant) ;
-  aucune étape de Sync n'est déclarée « recherche de nouveautés », donc le
+- **Reste** : ~~`dbh` ne déclare aucun cycle de vie~~ (déclaré terminé le
+  20 décembre : MM6 dernier set, la série continue sous Dragon Ball Super
+  Divers, d'après les nouvelles du site officiel) ; aucune étape de Sync n'est déclarée « recherche de nouveautés », donc le
   recontrôle d'une ligne terminée repasse par ses étapes de découverte ; le
   bilan d'une Sync (`last-run.json`) ne garde que des compteurs, une source en
   échec dans une Sync réussie ne s'y voit pas (fait le 20 décembre, ADR-057 : relevé par hôte dans la couche réseau, champ `sources` de `last-run.json`, sites muets ou partiels dans l'admin, au-dessus du navigateur de cartes du pack. Sync Naruto Ultra du 20 décembre : champ écrit, vide à juste titre (tout était déjà sur disque). La récolte des prix Coleka, lancée après `catalog.refresh`, est comptée depuis le même jour : bilan complété par le job de Sync, vu sur une seconde Sync de Naruto Ultra, `www.coleka.com` ok) ; pas vérifié ligne par ligne

@@ -19,6 +19,10 @@ describe("dbh", () => {
     expect(dbhModule.info.defaultLanguage).toBe("ja");
   });
 
+  it("declares a finished line (MM6 last set, succeeded by Super Divers)", () => {
+    expect(dbhModule.info.catalogLifecycle).toBe("finished");
+  });
+
   it("registers alphabetic promo chapters for catalogueSetFromPrintKey", () => {
     expect(DBH_CATALOGUE_SET_CODES).toEqual(
       expect.arrayContaining(["pb", "pbc", "pj", "pm"]),

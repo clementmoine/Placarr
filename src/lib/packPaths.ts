@@ -104,6 +104,11 @@ export function packLogsDir(pack: string): string {
   return path.join(dataRoot(), canonicalDataPack(pack), "logs");
 }
 
+/** Sondes absentes retenues entre deux Syncs (`lib/http/probeAbsences`). */
+export function packProbeAbsencesPath(pack: string): string {
+  return path.join(packLogsDir(pack), "probe-absences.json");
+}
+
 export function packCatalogDb(pack: string): string {
   return path.join(dataRoot(), canonicalDataPack(pack), "catalog.sqlite");
 }

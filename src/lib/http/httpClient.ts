@@ -49,6 +49,7 @@ import { fullJitter, retryWithBackoff } from "@/lib/http/retryBackoff";
 import { noteHostCut } from "@/lib/http/syncResume";
 import { isAbortError } from "@/lib/http/abort";
 import { recordSyncRequest, syncReportActive } from "@/lib/http/syncReport";
+import { knownProbeAbsence, noteProbeOutcome } from "@/lib/http/probeAbsences";
 import { readEnvFlag } from "@/lib/env";
 
 /** Third-party JSON object whose members the caller narrows itself. */
@@ -615,6 +616,52 @@ function trackSyncRequest<T>(
   );
 }
 
+/** Absence mémorisée d'une sonde : la même forme qu'un 404 reçu. */
+function rememberedAbsenceError(url: string): Error {
+  return Object.assign(new Error(`Absente (sonde mémorisée) : ${url}`), {
+    isAxiosError: true,
+    code: "ERR_BAD_REQUEST",
+    response: {
+      status: 404,
+      statusText: "Not Found",
+      data: "",
+      headers: {},
+      config: {},
+    },
+  });
+}
+
+/**
+ * Sonde pendant une Sync : une absence connue ne repart pas sur le réseau
+ * (ni comptée au relevé), une issue nouvelle est retenue (`probeAbsences`).
+ */
+function withProbeMemory<T>(
+  url: string,
+  probe: boolean | undefined,
+  send: () => Promise<AxiosResponse<T>>,
+): Promise<AxiosResponse<T>> {
+  if (!probe) return send();
+  if (knownProbeAbsence(url)) {
+    return Promise.reject(rememberedAbsenceError(url));
+  }
+  const note = (status: number, data: unknown) => {
+    const kind = syncOutcomeOfResponse(status, data, true).kind;
+    if (kind === "absent") noteProbeOutcome(url, true);
+    else if (kind === "ok") noteProbeOutcome(url, false);
+  };
+  return send().then(
+    (response) => {
+      note(response.status, response.data);
+      return response;
+    },
+    (error: unknown) => {
+      const response = isAbortError(error) ? null : responseFromError(error);
+      if (response) note(response.status, response.data);
+      throw error;
+    },
+  );
+}
+
 /**
  * GET with a default timeout, the ambient job signal, and in-flight dedup.
  * Responses are shared between joined callers — treat them as read-only.
@@ -623,10 +670,8 @@ export function httpGet<T = unknown>(
   url: string,
   options: HttpGetOptions = {},
 ): Promise<AxiosResponse<T>> {
-  return trackSyncRequest(
-    url,
-    httpGetUntracked<T>(url, options),
-    options.probe,
+  return withProbeMemory(url, options.probe, () =>
+    trackSyncRequest(url, httpGetUntracked<T>(url, options), options.probe),
   );
 }
 
@@ -642,6 +687,7 @@ async function httpGetUntracked<T>(
     retries = HTTP_DEFAULT_ATTEMPTS,
     challengeFallback = true,
     signal: explicitSignal,
+    probe: _probe,
     ...rest
   } = options;
   const signal = resolveRequestAbortSignal(explicitSignal);
@@ -804,7 +850,9 @@ export function httpHead(
     "cacheTtlMs" | "noDedup" | "challengeFallback"
   > = {},
 ): Promise<AxiosResponse<unknown>> {
-  return trackSyncRequest(url, httpHeadUntracked(url, options), options.probe);
+  return withProbeMemory(url, options.probe, () =>
+    trackSyncRequest(url, httpHeadUntracked(url, options), options.probe),
+  );
 }
 
 async function httpHeadUntracked(
@@ -816,6 +864,7 @@ async function httpHeadUntracked(
     minIntervalMs,
     hostProfile,
     retries = HTTP_DEFAULT_ATTEMPTS,
+    probe: _probe,
     ...rest
   } = options;
   const signal = resolveRequestAbortSignal(explicitSignal);

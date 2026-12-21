@@ -13,6 +13,8 @@ import type { ProviderClientOutcome } from "@/types/providerModule";
 import { cataloguePackServerHooks } from "@/core/catalog/cataloguePackHooksStore";
 import { catalogueExtractSkipArgs } from "@/lib/admin/catalogueExtractCheckpoint";
 import { runWithJobAbortSignal } from "@/lib/http/jobAbort";
+import { runWithProbeAbsences } from "@/lib/http/probeAbsences";
+import { packProbeAbsencesPath } from "@/lib/packPaths";
 import {
   runWithSyncReport,
   type SyncSourceReport,
@@ -345,9 +347,14 @@ export async function runCatalogueExtractCommand(
       // pas `signal` voit quand même ses requêtes échouer à l'annulation, au
       // lieu de continuer en arrière-plan après le rejet de la course.
       // Relevé des sites interrogés pendant l'Extract (ADR-057).
+      // Sondes déjà répondues absentes non redemandées (même mémoire que la Sync).
       const runPipeline = async () => {
+        const packId = cataloguePackForExtractTarget(target)?.id;
+        const invoke = () => invokePackPipeline(target, argv, options.signal);
         const { sources } = await runWithSyncReport(() =>
-          invokePackPipeline(target, argv, options.signal),
+          packId
+            ? runWithProbeAbsences(packProbeAbsencesPath(packId), invoke)
+            : invoke(),
         );
         syncSources = sources;
       };

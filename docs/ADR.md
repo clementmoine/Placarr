@@ -2009,3 +2009,12 @@ symbole du client>" }`. L'extraction n'écrit jamais une valeur sans
   pokemontcg.io, Limitless, Pokellector, Pokécardex) sont des sondes.
   Tests : `syncReport.test.ts` (sonde 404, clé absente, 403 ordinaire
   toujours bloqué, sans sonde inchangé).
+  **Mémoire des absences** (même jour) : la Sync redemandait ces ~13 000
+  adresses à chaque passage. Une sonde répondue absente est retenue avec sa
+  date dans `data/<pack>/logs/probe-absences.json`
+  (`lib/http/probeAbsences.ts`, `runWithProbeAbsences`, posé par le job de
+  Sync et par l'Extract autour du relevé) ; tant qu'elle a moins de 30 jours
+  (`PROBE_ABSENCE_TTL_MS`), la sonde suivante rend un 404 sans requête, non
+  compté au relevé. Une sonde présente sort de la mémoire, une absence
+  périmée est revérifiée, la mémoire est enregistrée même si la Sync échoue.
+  Hors Sync, rien n'est retenu ni sauté. Tests : `probeAbsences.test.ts`.

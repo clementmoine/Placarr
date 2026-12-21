@@ -12,6 +12,8 @@ export async function downloadScan(url: string): Promise<Buffer | null> {
       },
       responseType: "arraybuffer",
       timeout: 40_000,
+      // Adresse candidate : son absence est une réponse, pas un échec.
+      probe: true,
       noDedup: true,
       validateStatus: (status: number) => status === 200,
     });

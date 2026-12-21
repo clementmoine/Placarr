@@ -26,6 +26,11 @@ export type SyncSourceReport = {
   blocked: number;
   /** Pages bloquées en direct puis obtenues par le solveur anti-robot. */
   rescued: number;
+  /**
+   * Sondes répondues « absente » (404, clé absente d'un stockage objet) :
+   * une réponse du site, ni un échec ni un blocage. Absent des anciens bilans.
+   */
+  absent?: number;
   lastError?: string;
   status: SyncSourceStatus;
 };
@@ -33,9 +38,13 @@ export type SyncSourceReport = {
 export type SyncRequestOutcome =
   | { kind: "ok" }
   | { kind: "rescued" }
+  /** Une sonde (`probe`) apprend que la ressource n'existe pas. */
+  | { kind: "absent" }
   | { kind: "failed" | "blocked"; reason?: string };
 
-type Tally = Omit<SyncSourceReport, "source" | "status">;
+type Tally = Omit<SyncSourceReport, "source" | "status" | "absent"> & {
+  absent: number;
+};
 type Report = Map<string, Tally>;
 
 /** Relevés actifs, du plus englobant au plus proche. */
@@ -55,6 +64,7 @@ function record(source: string, outcome: SyncRequestOutcome): void {
       failed: 0,
       blocked: 0,
       rescued: 0,
+      absent: 0,
     };
     if (outcome.kind === "rescued") {
       // Rattrapage d'une requête déjà comptée (bloquée) : pas une de plus.
@@ -63,6 +73,7 @@ function record(source: string, outcome: SyncRequestOutcome): void {
     } else {
       tally.requests += 1;
       if (outcome.kind === "ok") tally.ok += 1;
+      else if (outcome.kind === "absent") tally.absent += 1;
       else {
         tally[outcome.kind] += 1;
         if (outcome.reason) tally.lastError = outcome.reason;
@@ -90,14 +101,19 @@ export function reportSyncGap(source: string, reason: string): void {
 }
 
 function statusOf(tally: Tally): SyncSourceStatus {
-  if (tally.ok === 0) return "muet";
+  if (tally.ok === 0 && tally.absent === 0) return "muet";
   const unresolved = tally.failed + tally.blocked - tally.rescued;
   return unresolved > 0 ? "partiel" : "ok";
 }
 
 function summarize(report: Report): SyncSourceReport[] {
   return [...report.entries()]
-    .map(([source, tally]) => ({ source, ...tally, status: statusOf(tally) }))
+    .map(([source, { absent, ...tally }]) => ({
+      source,
+      ...tally,
+      ...(absent > 0 ? { absent } : {}),
+      status: statusOf({ ...tally, absent }),
+    }))
     .sort((a, b) => a.source.localeCompare(b.source));
 }
 

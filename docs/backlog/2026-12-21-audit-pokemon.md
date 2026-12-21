@@ -236,9 +236,15 @@ l'étagère (`printed = 0`).
    un champ déclaratif de registre de prix, le même mécanisme que
    `colekaPrices` mais sans le nommer Coleka. 234 cartes de 30 à 234 cotées.
    Petite ADR ou ajout à ADR-056.
-4. **`assets.tcgdex.net` à 1 000 échecs ronds** (§2.7) : lire le journal de
-   l'étape `paper-faces` pour savoir si c'est un plafond. Si oui, le signaler
-   dans le relevé plutôt que de le compter en échecs.
+4. ~~**`assets.tcgdex.net` à 1 000 échecs ronds**~~ (§2.7) — réglé le
+   21 décembre : pas de plafond. La Sync suivante (20 décembre, 23 h 08) en
+   compte 2 718, toutes en 404, et `limitlesstcg…digitaloceanspaces.com`
+   10 328 « bloquées » en 403. Ce sont des sondes d'adresses candidates pour
+   des faces que ces sites n'ont pas (les faces présentes ne sont pas
+   redemandées) ; le CDN Limitless répond `403 AccessDenied` pour une clé
+   absente. Ces téléchargements se déclarent désormais sondes : addendum à
+   l'ADR-057. Reste : la Sync redemande ces ~13 000 adresses à chaque
+   passage, faute de mémoire des absences.
 5. **Relevé `tcgdex-live-set-map.json`** du 22/11 (§2.6) : vérifier qu'une
    Sync le réécrit. Sinon, brancher son écriture sur l'étape d'index Live.
 6. **Variantes hors Live** (§2.6) : quand aucun bundle Live n'est joint,

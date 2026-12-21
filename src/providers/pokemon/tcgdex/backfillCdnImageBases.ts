@@ -60,6 +60,7 @@ async function cdnBaseExists(
         const response = await httpGet(url, {
           method: "HEAD",
           timeout: 10_000,
+          probe: true,
           validateStatus: () => true,
           responseType: "arraybuffer",
         });

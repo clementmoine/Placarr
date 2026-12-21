@@ -48,6 +48,19 @@ function challengeBodyText(body: unknown): string {
   return "";
 }
 
+/**
+ * Réponse d'erreur XML d'un stockage objet (S3 et compatibles) pour une clé
+ * absente : `NoSuchKey`, ou `AccessDenied` quand le seau n'accorde pas la
+ * liste. Ce n'est pas un anti-robot ; une sonde y lit « absente ».
+ */
+export function isObjectStoreMissingKey(body: unknown): boolean {
+  const text = challengeBodyText(body);
+  return (
+    /<Error>/.test(text) &&
+    /<Code>(?:NoSuchKey|AccessDenied)<\/Code>/.test(text)
+  );
+}
+
 /** Detect known challenge markers, including Turnstile pages with HTTP 200. */
 export function isChallengePage(body: unknown): boolean {
   const text = challengeBodyText(body);

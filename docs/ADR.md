@@ -1993,3 +1993,19 @@ symbole du client>" }`. L'extraction n'écrit jamais une valeur sans
     fragile (le texte change) et muet sur les échecs non journalisés.
   - Le disjoncteur persistant par hôte : il dit qu'un hôte est fermé, pas
     qu'une Sync donnée n'en a rien tiré, et il est partagé avec le serveur.
+- **Addendum du 21 décembre — sondes** : la première Sync Pokémon relevée
+  montrait `limitlesstcg.nyc3.cdn.digitaloceanspaces.com` « muet » (10 328
+  requêtes, toutes « bloquées » en 403) et `assets.tcgdex.net` « muet »
+  (2 718 requêtes en 404). Ni l'un ni l'autre n'était en panne : les faces
+  déjà présentes ne sont pas redemandées, il ne restait que des adresses
+  candidates pour des cartes que ces sites n'ont pas, et un stockage objet
+  sans droit de liste répond `403 AccessDenied` (XML) pour une clé absente
+  (vérifié : 200 pour une face présente). Une requête peut désormais se
+  déclarer **sonde** (`probe: true` de `httpGet` / `httpHead`) : un 404, un
+  410 ou la clé absente d'un stockage objet (`isObjectStoreMissingKey`)
+  compte alors `absent`, ni échec ni blocage, et un site qui a répondu
+  « absente » n'est pas muet. Sans `probe`, rien ne change : un 403 reste
+  un blocage. Les téléchargements de faces candidates de TCGdex (CDN TCGdex,
+  pokemontcg.io, Limitless, Pokellector, Pokécardex) sont des sondes.
+  Tests : `syncReport.test.ts` (sonde 404, clé absente, 403 ordinaire
+  toujours bloqué, sans sonde inchangé).

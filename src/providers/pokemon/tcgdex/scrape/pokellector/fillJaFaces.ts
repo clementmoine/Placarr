@@ -112,6 +112,8 @@ async function downloadPokellectorFace(url: string): Promise<Buffer | null> {
       },
       responseType: "arraybuffer",
       timeout: 20_000,
+      // Adresse candidate : son absence est une réponse, pas un échec.
+      probe: true,
       minIntervalMs: 0,
       noDedup: true,
       validateStatus: (s) => s === 200,

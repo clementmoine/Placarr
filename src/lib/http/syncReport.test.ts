@@ -18,6 +18,12 @@ beforeAll(async () => {
     if (req.url === "/ok") {
       res.writeHead(200, { "content-type": "text/plain" });
       res.end("ok");
+    } else if (req.url === "/bucket-missing") {
+      // Stockage objet (S3, Spaces) : clé absente sans droit de liste.
+      res.writeHead(403, { "content-type": "application/xml" });
+      res.end(
+        '<?xml version="1.0" encoding="UTF-8"?><Error><Code>AccessDenied</Code></Error>',
+      );
     } else if (req.url === "/blocked") {
       res.writeHead(403);
       res.end("forbidden");
@@ -62,6 +68,26 @@ describe("runWithSyncReport", () => {
         lastError: "HTTP 500",
       }),
       expect.objectContaining({ source: "c.test", blocked: 1, status: "muet" }),
+    ]);
+  });
+
+  it("une absence répondue à une sonde n'est ni un échec ni un silence", async () => {
+    const { sources } = await runWithSyncReport(async () => {
+      recordSyncRequest("https://f.test/1", { kind: "absent" });
+      recordSyncRequest("https://f.test/2", { kind: "absent" });
+      recordSyncRequest("https://g.test/1", { kind: "ok" });
+      recordSyncRequest("https://g.test/2", { kind: "absent" });
+    });
+    expect(sources).toEqual([
+      expect.objectContaining({
+        source: "f.test",
+        requests: 2,
+        ok: 0,
+        absent: 2,
+        failed: 0,
+        status: "ok",
+      }),
+      expect.objectContaining({ source: "g.test", absent: 1, status: "ok" }),
     ]);
   });
 
@@ -144,6 +170,45 @@ describe("relevé des requêtes de httpGet", () => {
         status: "partiel",
       }),
     ]);
+  });
+
+  it("une sonde compte l'absence d'une ressource, pas un blocage", async () => {
+    resetHttpClient();
+    const host = new URL(base).host;
+    const probe = {
+      noDedup: true,
+      retries: 1,
+      challengeFallback: false,
+      probe: true,
+    } as const;
+    const { sources } = await runWithSyncReport(async () => {
+      await httpGet(`${base}/missing`, probe).catch(() => null);
+      await httpGet(`${base}/bucket-missing`, probe).catch(() => null);
+      await httpGet(`${base}/blocked`, probe).catch(() => null);
+    });
+    expect(sources).toEqual([
+      expect.objectContaining({
+        source: host,
+        requests: 3,
+        absent: 2,
+        failed: 0,
+        blocked: 1,
+      }),
+    ]);
+  });
+
+  it("sans sonde, le 403 d'un stockage objet reste un blocage", async () => {
+    resetHttpClient();
+    const { sources } = await runWithSyncReport(async () => {
+      await httpGet(`${base}/bucket-missing`, {
+        noDedup: true,
+        retries: 1,
+        challengeFallback: false,
+      }).catch(() => null);
+    });
+    expect(sources[0]).toEqual(
+      expect.objectContaining({ blocked: 1, status: "muet" }),
+    );
   });
 
   it("ne compte pas une requête annulée", async () => {

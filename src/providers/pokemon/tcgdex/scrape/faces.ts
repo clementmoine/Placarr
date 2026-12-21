@@ -421,6 +421,8 @@ async function download(url: string): Promise<Buffer | null> {
       headers: { "User-Agent": CHROME_USER_AGENT },
       responseType: "arraybuffer",
       timeout: 40_000,
+      // Adresse candidate : son absence est une réponse, pas un échec.
+      probe: true,
       noDedup: true,
       validateStatus: (s) => s === 200,
     });
@@ -439,6 +441,8 @@ async function downloadTcgdexFace(url: string): Promise<Buffer | null> {
         headers: { "User-Agent": CHROME_USER_AGENT },
         responseType: "arraybuffer",
         timeout: 12_000,
+        // Adresse candidate : son absence est une réponse, pas un échec.
+        probe: true,
         // Pace a bit even in parallel workers — CDN rate-limits this egress.
         minIntervalMs: 150,
         noDedup: true,

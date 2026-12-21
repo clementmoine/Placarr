@@ -36,6 +36,7 @@ import {
 import {
   getChallengeSolver,
   isChallengePage,
+  isObjectStoreMissingKey,
   isChallengeSolverConfigured,
 } from "@/lib/http/challengeSolver";
 import {
@@ -102,6 +103,12 @@ export type HttpGetOptions = AxiosRequestConfig & {
    * Enabled by default for GETs; disable when the caller owns its fallback.
    */
   challengeFallback?: boolean;
+  /**
+   * La requête vérifie si une ressource existe (face candidate, variante
+   * d'adresse) : dans le relevé de Sync (ADR-057), un 404 / 410 ou la clé
+   * absente d'un stockage objet compte « absente », pas en échec ni bloquée.
+   */
+  probe?: boolean;
 };
 
 /** Un rejeu par défaut : assez pour un hoquet réseau, pas de quoi immobiliser un worker. */
@@ -549,7 +556,15 @@ function plainHeaders(
 }
 
 /** Issue d'une réponse pour le relevé de Sync (ADR-057). */
-function syncOutcomeOfResponse(status: number, data: unknown) {
+function syncOutcomeOfResponse(status: number, data: unknown, probe = false) {
+  if (
+    probe &&
+    (status === 404 ||
+      status === 410 ||
+      (status === 403 && isObjectStoreMissingKey(data)))
+  ) {
+    return { kind: "absent" as const };
+  }
   if (status === 401 || status === 403 || status === 429 || status === 503) {
     return { kind: "blocked" as const, reason: `HTTP ${status}` };
   }
@@ -568,13 +583,14 @@ function syncOutcomeOfResponse(status: number, data: unknown) {
 function trackSyncRequest<T>(
   url: string,
   request: Promise<AxiosResponse<T>>,
+  probe = false,
 ): Promise<AxiosResponse<T>> {
   if (!syncReportActive()) return request;
   return request.then(
     (response) => {
       recordSyncRequest(
         url,
-        syncOutcomeOfResponse(response.status, response.data),
+        syncOutcomeOfResponse(response.status, response.data, probe),
       );
       return response;
     },
@@ -584,7 +600,7 @@ function trackSyncRequest<T>(
         recordSyncRequest(
           url,
           response
-            ? syncOutcomeOfResponse(response.status, response.data)
+            ? syncOutcomeOfResponse(response.status, response.data, probe)
             : {
                 kind: "failed",
                 reason:
@@ -607,7 +623,11 @@ export function httpGet<T = unknown>(
   url: string,
   options: HttpGetOptions = {},
 ): Promise<AxiosResponse<T>> {
-  return trackSyncRequest(url, httpGetUntracked<T>(url, options));
+  return trackSyncRequest(
+    url,
+    httpGetUntracked<T>(url, options),
+    options.probe,
+  );
 }
 
 async function httpGetUntracked<T>(
@@ -784,7 +804,7 @@ export function httpHead(
     "cacheTtlMs" | "noDedup" | "challengeFallback"
   > = {},
 ): Promise<AxiosResponse<unknown>> {
-  return trackSyncRequest(url, httpHeadUntracked(url, options));
+  return trackSyncRequest(url, httpHeadUntracked(url, options), options.probe);
 }
 
 async function httpHeadUntracked(

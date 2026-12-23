@@ -26,6 +26,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { CartridgeFaceFit } from "@/core/enrich/media/resolveBoxFaces";
 import {
   cartridgeEndLabelCrop,
+  cartridgeShape,
   cartridgeLabelCrop,
   traceCartridgeLabel,
 } from "@/core/render/cartridgeGeometry";
@@ -472,13 +473,18 @@ export async function createCartridgeModel(
         // A label print already is the sticker and fills it edge to edge. A
         // photo of the whole cartridge is cropped to the label read from its
         // pixels (sources frame the shell differently), else to a typical box.
+        // The crop is what shows from the front: it sits below the part of the
+        // sticker folded over the top, which a flat scan fills by itself.
         const crop = cartridgeLabelCrop(image, fit, platformKey);
+        const { labelFold } = cartridgeShape(platformKey);
+        const scaleY = (1 - labelFold) / crop.height;
+        ctx.fillRect(0, 0, 1, 1);
         ctx.drawImage(
           image,
           -crop.left / crop.width,
-          -crop.top / crop.height,
+          labelFold - crop.top * scaleY,
           1 / crop.width,
-          1 / crop.height,
+          scaleY,
         );
         map.needsUpdate = true;
         previous = "";

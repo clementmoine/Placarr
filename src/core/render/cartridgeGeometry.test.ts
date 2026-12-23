@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   CARTRIDGE_LABEL_CLIP_PATH,
+  cartridgeLabelCrop,
   cartridgeShape,
   endLabelCrop,
   photoLabelCrop,
@@ -32,6 +33,41 @@ describe("cartridgeShape", () => {
     expect(atari.labelWindow.width).toBeGreaterThan(0.8);
   });
 
+  it("dessine la cartouche Neo Geo AES en paysage, étiquette en haut au centre", () => {
+    const { aspect, isCard, labelWindow: w } = cartridgeShape("neogeo");
+    expect(aspect).toBe("1.344");
+    expect(isCard).toBe(false);
+    expect(w.left + w.width / 2).toBeCloseTo(0.5, 1);
+    expect(w.top + w.height).toBeLessThan(0.5);
+    // Photo entière sans cadre lu : celui des scans, marge comprise.
+    const crop = photoLabelCrop(null, "neogeo");
+    expect(crop.left).toBeGreaterThan(w.left);
+    expect(crop.width).toBeLessThan(w.width);
+  });
+
+  it("replie le haut de l'étiquette Neo Geo sur le dessus sans déformer les scans à plat", () => {
+    const { aspect, labelWindow: w, labelFold } = cartridgeShape("neogeo");
+    expect(labelFold).toBeGreaterThan(0);
+    // Un scan à plat (600 × 441) contient aussi la part repliée.
+    const ratio = ((w.width * Number(aspect)) / w.height) * (1 - labelFold);
+    expect(ratio).toBeCloseTo(600 / 441, 2);
+    // De face, la tuile n'en montre que le reste ; ailleurs, toute l'étiquette.
+    const image = {} as HTMLImageElement;
+    expect(cartridgeLabelCrop(image, "label", "neogeo")).toEqual({
+      left: 0,
+      top: labelFold,
+      width: 1,
+      height: 1 - labelFold,
+    });
+    expect(cartridgeShape("nes").labelFold).toBe(0);
+    expect(cartridgeLabelCrop(image, "label", "nes")).toEqual({
+      left: 0,
+      top: 0,
+      width: 1,
+      height: 1,
+    });
+  });
+
   it("place une fenêtre d'étiquette à l'intérieur de la face", () => {
     for (const key of [
       "ds",
@@ -51,6 +87,7 @@ describe("cartridgeShape", () => {
       "gamegear",
       "psvita",
       "atari2600",
+      "neogeo",
       null,
     ]) {
       const { labelWindow: w } = cartridgeShape(key);

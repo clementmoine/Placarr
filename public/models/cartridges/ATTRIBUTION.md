@@ -18,6 +18,9 @@ Every model is distributed under [CC BY 4.0](https://creativecommons.org/license
 | `gg.glb` | Game Gear | Game Gear Cartridge | [Guigashow](https://github.com/guisaifora-lab) |
 | `umd.glb` | PSP (UMD) | [PSP UMD](https://sketchfab.com/3d-models/psp-umd-c7948faaa2f14d65a0c701cebbf93729) | Cutlass Digital (exported as topoleer) |
 | `atari2600.glb` | Atari 2600 | [ATARI 2600](https://sketchfab.com/3d-models/atari-2600-f9ec8aa8e4fa454cbbe821a23ca6e83d) | [Rusty Hardy](https://sketchfab.com/rustificus) |
+| `neogeo.glb` | Neo Geo AES | [Neogeo cartridge](https://www.thingiverse.com/thing:3505166) | [ryosama](https://www.thingiverse.com/ryosama/designs) |
+
+`neogeo.glb` comes from the STL file (`negeo_cartridge.stl`, sha256 `66d46988…57a267`). Placarr reoriented and centered it, dropped its vertex colors, recomputed normals, applied a shell material, darkened the front grooves and added a replaceable label fitted to the front recess and wrapped over the top edge. Rebuild it with `node scripts/build-neogeo-cartridge.mjs /path/to/negeo_cartridge.stl`. This work is based on "Neogeo cartridge" by ryosama, licensed under CC-BY-4.0.
 
 `atari2600.glb` comes from [RetroXR](https://github.com/RetroXR/RetroXR/tree/main/RetroXR/imported-assets/carts/atari_2600) (`atari_2600_cart.glb`, sha256 `321f25c8…6a63a1`), which adapted Rusty Hardy's scene: the cartridge only, every game label removed (the front label kept as a blank `media_label` mesh), reoriented, shell meshes joined, decimated from 190,822 to 3,995 triangles. This work is based on "ATARI 2600" by Rusty Hardy, licensed under CC-BY-4.0.
 

@@ -5,6 +5,44 @@ la ligne « Vita, Neo Geo — modèle 3D » du tableau « Ouvert, avec exemple d
 la collection » de [`docs/backlog.md`](../backlog.md). Rien n'a été téléchargé,
 aucun compte créé, aucun code modifié.
 
+## Suite du 2026-12-23
+
+Fait :
+
+- **`neogeocd` séparé de `neogeo`** (`platformList.ts`) : disque optique, nom
+  LaunchBox `SNK Neo Geo CD`, système ScreenScraper 70
+  (`screenScraperPlatforms.json`), prix PriceCharting `neo-geo-cd`.
+  `BARCODE_CACHE_VERSION` v110. Pas d'id TheGamesDB ni de code HDJV : non
+  attestés, donc non déclarés (le Neo Geo CD n'interroge plus ces deux sources
+  avec l'identifiant du Neo Geo).
+- **`neogeo` déclaré `cartridgeMedia`**.
+- **Forme AES** : les scans « Cart - Front » de LaunchBox sont des maquettes
+  (même gabarit « NEO GEO » pour tous les jeux), pas des photos ; ils ne
+  servent qu'au cadre type d'une image de cartouche entière, car
+  `detectCartridgeLabelCrop` ne lit pas l'étiquette AES (7 scans sur 8). La
+  référence est la
+  [photo d'Evan-Amos](https://commons.wikimedia.org/wiki/File:Neo-Geo-AES-Cartridge-Front.jpg) :
+  redressée, sa fenêtre d'étiquette tombe à 1,5 mm de celle du modèle.
+- **Un seul autocollant, replié sur le dessus** (même photo) : pas d'étiquette
+  de tranche à part, donc pas d'`endLabel`. Les étiquettes à plat de
+  ScreenScraper (`support-texture`, 600 × 441) s'arrêtent juste après l'arête.
+  Le maillage `Label` s'enroule jusque-là et `labelFold` (0,081) déclare la
+  part invisible de face, que la tuile coupe.
+
+- **Modèle 3D branché** : `neogeo.glb`, depuis `negeo_cartridge.stl` de ryosama
+  (Thingiverse, CC BY 4.0, sans compte par « Download as a guest » ; un appel
+  hors navigateur reçoit un 403). Construit par
+  `scripts/build-neogeo-cartridge.mjs`, qui vérifie le SHA-256 du STL. Le
+  modèle est à l'échelle réelle (197,2 × 146,8 × 34 mm). La
+  tuile suit sa face (ADR-033) : `aspect` vaut 1,344.
+- Rendu contrôlé dans le navigateur (tuile, 3D au repos et vue agrandie ;
+  étiquettes ScreenScraper de Garou et Magician Lord, scan LaunchBox, visuel
+  indisponible) sur une page temporaire, supprimée depuis.
+
+Reste : la vue dans l'app avec un vrai Neo Geo loose. Sur le dessus, les 15 mm
+du fond du renfoncement restent nus : aucune source ne publie cette fin
+d'autocollant. Les sections ci-dessous décrivent l'état du 21 décembre.
+
 ## En bref
 
 | Support                                     | Statut                                           | Conclusion                                                                                                                                                                                                                                                                                                                                         |

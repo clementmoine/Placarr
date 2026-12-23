@@ -25,6 +25,8 @@ export type CartridgeShape = {
   isCard: boolean;
   /** Fenêtre de l'étiquette sur la face, en fractions de la face. */
   labelWindow: LabelCrop;
+  /** Part haute de l'étiquette repliée sur le dessus, invisible de face. */
+  labelFold: number;
   labelRadius?: string;
 };
 
@@ -151,6 +153,17 @@ const SHAPES: Record<string, ShapeSpec> = {
     radius: "3%",
     labelWindow: { left: 0.053, top: 0.065, width: 0.893, height: 0.864 },
   },
+  // Mesurée sur son modèle 3D (`neogeo.glb`, coque AES), dont la fenêtre tombe
+  // à 1,5 mm de celle d'une vraie cartouche (photo citée dans
+  // docs/backlog/2026-12-21-modeles-3d-vita-neogeo.md).
+  // L'autocollant s'enroule sur l'arête du haut ; un scan à plat (600 × 441)
+  // contient ce repli.
+  neogeo: {
+    aspect: "1.344",
+    depth: "18px",
+    labelWindow: { left: 0.261, top: 0, width: 0.477, height: 0.433 },
+    labelFold: 0.081,
+  },
 };
 
 const GENERIC: ShapeSpec = { aspect: "5 / 4", depth: "14px" };
@@ -166,6 +179,7 @@ export function cartridgeShape(platformKey?: string | null): CartridgeShape {
     backRadius: spec.backRadius ?? radius,
     isCard,
     labelWindow: spec.labelWindow ?? CARTRIDGE_LABEL,
+    labelFold: spec.labelFold ?? 0,
     labelRadius: spec.labelRadius,
   };
 }
@@ -226,6 +240,7 @@ const PHOTO_LABEL_FRAMES: Record<string, LabelCrop> = {
   gba: { left: 0.125, top: 0.22, width: 0.75, height: 0.666 },
   nes: { left: 0.405, top: 0.006, width: 0.506, height: 0.68 },
   psvita: { left: 0.105, top: 0.09, width: 0.79, height: 0.76 },
+  neogeo: { left: 0.278, top: 0.03, width: 0.447, height: 0.415 },
   atari2600: { left: 0.066, top: 0.065, width: 0.862, height: 0.864 },
 };
 
@@ -256,17 +271,18 @@ export function photoLabelCrop(
 }
 
 /**
- * Cadre de l'étiquette dans une image chargée : l'image entière pour une
- * étiquette seule, la zone lue dans les pixels pour une photo.
+ * Cadre, dans une image chargée, de l'étiquette vue de face : la zone lue dans
+ * les pixels pour une photo ; pour une étiquette seule, l'image entière moins
+ * la part repliée sur le dessus.
  */
 export function cartridgeLabelCrop(
   image: HTMLImageElement,
   fit: "label" | "photo",
   platformKey?: string | null,
 ): LabelCrop {
-  return fit === "label"
-    ? FULL_IMAGE
-    : photoLabelCrop(readLabelCrop(image), platformKey);
+  if (fit === "photo") return photoLabelCrop(readLabelCrop(image), platformKey);
+  const { labelFold } = cartridgeShape(platformKey);
+  return { ...FULL_IMAGE, top: labelFold, height: 1 - labelFold };
 }
 
 /** Écart toléré entre le cadre lu et le cadre type, par bord (fraction). */

@@ -714,7 +714,9 @@ export function filterPlatformRedundancies(suggestions: string[]): string[] {
 //   titre, et lit en UTF-8 les pages servies en UTF-8.
 // v109: un titre admis par le nom qualifié par l'étagère doit porter un mot
 // distinctif de la demande (« Console Atari 2600+ » pour Volleyball).
-export const BARCODE_CACHE_VERSION = "canonical-v109";
+// v110: le Neo Geo CD (disque) est une plateforme à part du Neo Geo
+//   (cartouche) : la plateforme d'un code en cache peut changer.
+export const BARCODE_CACHE_VERSION = "canonical-v110";
 export function versionProvider(provider: string): string {
   return provider.includes(BARCODE_CACHE_VERSION)
     ? provider

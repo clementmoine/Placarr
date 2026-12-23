@@ -375,7 +375,8 @@ export const VIDEO_GAME_PLATFORMS = [
   {
     key: "neogeo",
     label: "Neo Geo",
-    // AES / MVS / CD appear in marketplace titles ("… sur NEOGEO AES+") and
+    // Cartouches (AES, MVS) ; le Neo Geo CD, sur disque, est `neogeocd`.
+    // AES / MVS appear in marketplace titles ("… sur NEOGEO AES+") and
     // must strip as trailing platform suffixes — not unexplained leftovers.
     aliases: [
       "neo geo",
@@ -384,12 +385,25 @@ export const VIDEO_GAME_PLATFORMS = [
       "neogeo aes",
       "neo geo mvs",
       "neogeo mvs",
-      "neo geo cd",
-      "neogeo cd",
     ],
-    launchBoxNames: ["SNK Neo Geo AES", "SNK Neo Geo MVS", "SNK Neo Geo CD"],
+    launchBoxNames: ["SNK Neo Geo AES", "SNK Neo Geo MVS"],
     theGamesDbId: 24,
     screenScraperSystemId: 142,
+    cartridgeMedia: true,
+  },
+  {
+    key: "neogeocd",
+    label: "Neo Geo CD",
+    aliases: [
+      "neo geo cd",
+      "neogeo cd",
+      "neogeocd",
+      "neo geo cdz",
+      "neogeo cdz",
+    ],
+    launchBoxNames: ["SNK Neo Geo CD"],
+    screenScraperSystemId: 70,
+    opticalDiscMedia: true,
   },
   {
     key: "atari2600",

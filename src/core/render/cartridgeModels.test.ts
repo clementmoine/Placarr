@@ -33,6 +33,7 @@ const PLATFORMS = [
   "gamegear",
   "atari2600",
   "psvita",
+  "neogeo",
 ];
 
 /**
@@ -247,7 +248,14 @@ describe("modèles 3D des cartouches", () => {
       expect(measured).not.toBeNull();
       const shape = cartridgeShape(key);
       expect(measured!.aspect).toBeCloseTo(Number(shape.aspect), 2);
-      const window = shape.labelWindow;
+      const visible = shape.labelWindow;
+      // À plat, l'étiquette dépasse de la face de sa part repliée sur le dessus.
+      const height = visible.height / (1 - shape.labelFold);
+      const window = {
+        ...visible,
+        top: visible.top + visible.height - height,
+        height,
+      };
       expect(measured!.window.left).toBeCloseTo(window.left, 2);
       expect(measured!.window.width).toBeCloseTo(window.width, 2);
       expect(measured!.window.top).toBeCloseTo(window.top, 2);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { platformRetailMedia } from "@/core/identify/platforms/platformList";
 import {
   canonicalizeVideoGamePlatformAliasSpan,
   createSequelNumberBeforePlatformMatcher,
@@ -51,6 +52,29 @@ describe("videoGamePlatforms", () => {
     expect(
       detectVideoGamePlatformKey("Garou: Mark of the Wolves sur NEOGEO AES+"),
     ).toBe("neogeo");
+  });
+
+  it("sépare le Neo Geo CD (disque) du Neo Geo (cartouche)", () => {
+    for (const name of [
+      "Neo Geo CD",
+      "NEOGEO CD",
+      "SNK Neo-Geo CD",
+      "neogeocd",
+      "Neo Geo CDZ",
+      "Metal Slug sur Neo-Geo CD-Rom",
+    ]) {
+      expect(detectVideoGamePlatformKey(name), name).toBe("neogeocd");
+    }
+    expect(detectVideoGamePlatformKey("Neo Geo MVS")).toBe("neogeo");
+    expect(platformRetailMedia("neogeocd")).toBe("optical");
+    expect(platformRetailMedia("neogeo")).toBe("cartridge");
+    expect(getScreenScraperSystemId("neogeocd")).toBe(70);
+    expect(resolveLaunchBoxPlatformNames("Neo Geo CD")).toEqual([
+      "SNK Neo Geo CD",
+    ]);
+    expect(resolveLaunchBoxPlatformNames("Neo Geo")).not.toContain(
+      "SNK Neo Geo CD",
+    );
   });
 
   it("marks low listing-type-signal precision on the platform row, not in core logic", () => {

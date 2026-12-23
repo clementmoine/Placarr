@@ -68,6 +68,7 @@ describe("priceCharting platform slugs", () => {
       }),
     ).toBe("neo-geo-aes");
     expect(resolvePriceChartingPlatformSlug("Neo Geo MVS")).toBe("neo-geo-mvs");
+    expect(resolvePriceChartingPlatformSlug("Neo Geo CD")).toBe("neo-geo-cd");
     expect(
       priceChartingNeoGeoVariantMatchesShelf("Neo Geo MVS", "NEO GEO AES+"),
     ).toBe(false);

@@ -46,6 +46,7 @@ const PRICE_CHARTING_PLATFORM_SLUGS: Partial<
     pal: "pal-sega-master-system",
     default: "sega-master-system",
   },
+  neogeocd: { default: "neo-geo-cd" },
   gamegear: { pal: "pal-sega-game-gear", default: "sega-game-gear" },
   saturn: { pal: "pal-sega-saturn", default: "sega-saturn" },
   atari2600: { pal: "pal-atari-2600", default: "atari-2600" },
@@ -64,7 +65,7 @@ export function getPriceChartingPlatformSlugs(
   return PRICE_CHARTING_PLATFORM_SLUGS[platformKey] ?? null;
 }
 
-/** Neo Geo AES/MVS/CD share one canonical key but PriceCharting uses separate slugs. */
+/** Neo Geo AES/MVS share one canonical key but PriceCharting uses separate slugs. */
 export function resolvePriceChartingPlatformSlug(
   platformOrShelf: string | null | undefined,
   options?: { barcode?: string | null; isPal?: boolean },
@@ -78,7 +79,6 @@ export function resolvePriceChartingPlatformSlug(
 
   const norm = normalizeVideoGamePlatformText(platformOrShelf || "");
   if (/\bmvs\b/.test(norm)) return "neo-geo-mvs";
-  if (/\bcd\b/.test(norm)) return "neo-geo-cd";
 
   const cleanedBarcode = options?.barcode?.replace(/\D/g, "") ?? "";
   const isJapaneseBarcode = /^49/.test(cleanedBarcode);

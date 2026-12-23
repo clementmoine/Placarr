@@ -90,8 +90,9 @@ export function Cartridge3D({
   const { radius, backRadius, isCard } = shape;
   /** Proportions de l'autocollant (largeur / hauteur), pour son visuel de repli. */
   const labelAspect =
-    (shape.labelWindow.width * parseFloat(shape.aspect)) /
-    shape.labelWindow.height;
+    ((shape.labelWindow.width * parseFloat(shape.aspect)) /
+      shape.labelWindow.height) *
+    (1 - shape.labelFold);
   const canvasBox = cartridgeCanvasBox(parseFloat(shape.aspect));
   const faceX = canvasBox.face.x;
   const faceY = canvasBox.face.y;

@@ -215,6 +215,15 @@ const MODELS: Record<string, CartridgeModelSpec> = {
     labelTop: "up",
     fill: "#242427",
   },
+  // Coque AES (la MVS, d'arcade, a une autre forme).
+  neogeo: {
+    file: "neogeo.glb",
+    revision: "5",
+    labelMaterial: "Label",
+    label: FULL,
+    labelTop: "up",
+    fill: "#29292b",
+  },
 };
 
 /** Modèle 3D de la plateforme, ou `null` (repli dessiné). */

@@ -3,9 +3,9 @@
  *
  * Un site protégé (Cloudflare « just a moment »…) ne se fetch pas, il se
  * *résout* : un navigateur externe passe le challenge et rend le HTML ou les
- * cookies de session. L'implémentation du jour est Trawl (API FlareSolverr
- * `/v1`) ; un autre sidecar compatible ne touche que le câblage ci-dessous,
- * pas les appelants — `scrapeFetch` ne connaît que cette interface.
+ * cookies de session. Trawl est tenté par son API native `/scrape`, avec
+ * `/v1` en compatibilité ; un autre sidecar ne touche que le câblage
+ * ci-dessous, pas les appelants — `scrapeFetch` ne connaît que cette interface.
  */
 import {
   flareSolverrCookiesFor,
@@ -14,6 +14,7 @@ import {
   flareSolverrRequestPost,
 } from "@/lib/http/flareSolverr";
 import { challengeSolverUrl } from "@/lib/http/challengeSolverUrl";
+import { isAbortError } from "@/lib/http/abort";
 import { isImpervaBlockPage } from "@/lib/http/impervaBlockPage";
 import { EnvSource } from "@/lib/env";
 
@@ -129,16 +130,43 @@ export interface ChallengeSolver {
 }
 
 /**
- * Implémentation par défaut : Byparr via le client Flare-compatible. Les
- * appels sont délégués à l'invocation (pas au chargement du module) pour que
- * les tests qui mockent `@/lib/http/flareSolverr` interceptent aussi ce solver.
+ * Implémentation par défaut : Trawl natif, puis API FlareSolverr compatible.
  */
 export const flareSolverrChallengeSolver: ChallengeSolver = {
-  fetchHtml: (url, options) =>
-    flareSolverrRequestGet(url, {
+  fetchHtml: async (url, options) => {
+    if (isChallengeSolverConfigured()) {
+      try {
+        // Import dynamique : trawl dépend de httpClient, qui dépend de ce solver.
+        const { trawlScrapePage } = await import("@/lib/http/trawl");
+        const scrape = await trawlScrapePage(url, {
+          ...(options?.maxTimeoutMs != null
+            ? {
+                maxTimeoutMs: options.maxTimeoutMs,
+                requestTimeoutMs: options.maxTimeoutMs + 5_000,
+              }
+            : {}),
+          signal: options?.signal,
+        });
+        if (
+          typeof scrape.html === "string" &&
+          scrape.html.trim() &&
+          typeof scrape.statusCode === "number" &&
+          scrape.statusCode >= 200 &&
+          scrape.statusCode < 400 &&
+          !isChallengePage(scrape.html)
+        ) {
+          return scrape.html;
+        }
+      } catch (error) {
+        if (isAbortError(error)) throw error;
+      }
+    }
+
+    return flareSolverrRequestGet(url, {
       maxTimeoutMs: options?.maxTimeoutMs,
       signal: options?.signal,
-    }),
+    });
+  },
   fetchPostHtml: (url, postData, options) =>
     flareSolverrRequestPost(url, postData, {
       headers: options?.headers,

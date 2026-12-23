@@ -445,13 +445,16 @@ describe("Booknode provider", () => {
       status: 403,
       data: "Attention Required! | Cloudflare",
     });
-    mockedPost.mockResolvedValueOnce({
-      data: {
-        solution: {
-          status: 200,
-          response: bookHtml(),
+    mockedPost.mockImplementation(async (url: string) => {
+      if (url.endsWith("/scrape")) throw new Error("Trawl indisponible");
+      return {
+        data: {
+          solution: {
+            status: 200,
+            response: bookHtml(),
+          },
         },
-      },
+      };
     });
 
     const book = await fetchBooknodeMetadata(

@@ -2018,3 +2018,36 @@ symbole du client>" }`. L'extraction n'écrit jamais une valeur sans
   compté au relevé. Une sonde présente sort de la mémoire, une absence
   périmée est revérifiée, la mémoire est enregistrée même si la Sync échoue.
   Hors Sync, rien n'est retenu ni sauté. Tests : `probeAbsences.test.ts`.
+
+## ADR-058 — Trawl natif comme premier transport du fallback challenge partagé
+
+- **Date** : 2026-12-21
+- **Statut** : Accepté
+- **Contexte** : le client partagé détecte déjà les challenges sur les GET
+  (`httpGet`, ADR-027), mais son `ChallengeSolver` n'utilisait que l'API
+  compatible FlareSolverr `/v1`. Trawl expose aussi `/scrape`, qui rend les
+  résultats là où une session `/v1` ne suffit pas. Câbler ce chemin provider
+  par provider duplique la plomberie et laisse les prochains GET vulnérables.
+- **Décision** :
+  1. Le `ChallengeSolver` partagé tente `/scrape` de Trawl pour une page
+     challenge et n'accepte qu'une réponse HTTP réussie, non vide et sans
+     marqueur de challenge.
+  2. Si `/scrape` échoue, reste protégé ou n'est pas disponible, il conserve
+     `/v1` comme compatibilité.
+  3. Ce fallback ne s'applique qu'aux GET déjà identifiés comme challenge
+     (ou aux chemins scrape qui l'appellent explicitement). Il ne rejoue pas
+     les POST, les erreurs réseau ordinaires ni les refus 403 sans signature.
+- **Conséquences** :
+  - Les appels passant par `httpGet` ou `scrapeFetch` bénéficient du transport
+    natif Trawl sans changement dans les providers.
+  - Une source dont le workflow retourne une réponse sémantiquement vide mais
+    techniquement valide (par exemple un JSON `c: 0`) reste responsable de son
+    interprétation ; le transport générique ne peut pas la deviner.
+  - Gardes : `challengeSolver.test.ts` vérifie la priorité `/scrape` et le
+    repli `/v1` ; `httpClient.test.ts` et `scrapeFetch.test.ts` verrouillent
+    les méthodes et détections couvertes.
+- **Alternatives écartées** :
+  - Ajouter un fallback séparé dans chaque provider : duplication et oubli
+    des prochains providers.
+  - Rejouer tout 403 ou toute réponse vide par Trawl : confondrait défi,
+    refus d'accès et résultat légitimement vide.

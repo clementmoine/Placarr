@@ -35,6 +35,7 @@ import { fillLimitlessJaFaces } from "./limitless/fillJaFaces";
 import { fillLimitlessPocketMissingFaces } from "./limitless/fillPocketFaces";
 import { fillPokecardexMcdoFaces } from "./pokecardex/fillMcdo";
 import { fillPokecardexRetailFaces } from "./pokecardex/fillSets";
+import { fillPokemontcgGapFaces } from "./pokemontcg/fillGapFaces";
 import { learnPkmcardsSetCrosswalk } from "./setCrosswalks";
 import { fillPokellectorJaFaces } from "./pokellector/fillJaFaces";
 import { fillTrainersJaFaces } from "./trainers/fillJaFaces";
@@ -58,6 +59,7 @@ export type PokemonPaperFacesReport = {
   dittobaseJa: Awaited<ReturnType<typeof fillDittobaseJaFaces>>;
   alamedyangJa: Awaited<ReturnType<typeof fillAlamedyangJaFaces>>;
   pokellectorJa: Awaited<ReturnType<typeof fillPokellectorJaFaces>>;
+  pokemontcgGaps: Awaited<ReturnType<typeof fillPokemontcgGapFaces>>;
   cardnexus: Awaited<ReturnType<typeof fillPokemonCardnexusFaces>>;
   indexCards: number;
 };
@@ -335,6 +337,15 @@ export async function runPokemonPaperFacesHarvest(
     `   pokellector JA: ${pokellectorJa.written} écrites / ${pokellectorJa.skipped} skip / ${pokellectorJa.unmapped} hors map / ${pokellectorJa.failed} fail (${pokellectorJa.prints} cibles → assets ${pokellectorJa.assetsSynced})`,
   );
 
+  rawLog.info("── Pokémon paper faces — pokemontcg.io EN (gaps)");
+  const pokemontcgGaps = await fillPokemontcgGapFaces({
+    cardsRoot: opts.cardsRoot,
+    onProgress: (message) => rawLog.info(`   ${message}`),
+  });
+  rawLog.info(
+    `   pokemontcg.io EN: ${pokemontcgGaps.written} écrites / ${pokemontcgGaps.unmapped} hors map / ${pokemontcgGaps.failed} fail (${pokemontcgGaps.prints} cibles)`,
+  );
+
   rawLog.info("── Pokémon paper faces — CardNexus catalogue CDN (gaps)");
   let lastCardnexusLog = 0;
   const cardnexus = await fillPokemonCardnexusFaces({
@@ -379,6 +390,7 @@ export async function runPokemonPaperFacesHarvest(
     dittobaseJa,
     alamedyangJa,
     pokellectorJa,
+    pokemontcgGaps,
     cardnexus,
     indexCards: index.cards,
   };

@@ -772,6 +772,16 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
   (contraire à la cécité et au « pas de liste globale ») ; garder les alias
   curés comme vérité (ils se périment et l'un d'eux était faux) ; lire
   `/api/series` de PokéCardex (403, on ne force pas).
+- **Addendum du 24 décembre 2026 — sets renumérotés** : une Classic
+  Collection porte `CC001`… au catalogue et son numéro d'origine (`4/102`)
+  chez les sources, souvent à la suite du set principal : numéro et titre ne
+  concordent jamais. Après le rattachement ordinaire, les cartes d'une série
+  que rien n'explique peuvent donc former un set catalogue **encore orphelin**
+  d'au moins 10 cartes, si 80 % des titres se désignent un pour un, rapportés
+  au plus grand des deux (lien `basis: "titles"`). Deux sets ou deux séries
+  possibles : aucun lien. Deux cartes au même titre : vides. Mesuré sur les
+  trois sources Pokémon : 10 liens, tous justes (les deux Classic
+  Collection en FR et en EN, six galeries françaises), aucun faux.
 
 ## ADR-030 — Un correctif d'enrichissement s'applique à toutes les fiches
 
@@ -2018,6 +2028,11 @@ symbole du client>" }`. L'extraction n'écrit jamais une valeur sans
   compté au relevé. Une sonde présente sort de la mémoire, une absence
   périmée est revérifiée, la mémoire est enregistrée même si la Sync échoue.
   Hors Sync, rien n'est retenu ni sauté. Tests : `probeAbsences.test.ts`.
+- **Addendum du 24 décembre — absence qui peut cesser** : `probe: "fresh"`
+  compte l'absence sans jamais la mémoriser. Il sert aux dossiers datés du CDN
+  de Pokémon Live, sondés jour par jour : la plupart n'existent pas, mais
+  celui d'un nouveau set peut paraître le lendemain, et 30 jours de mémoire
+  l'auraient caché.
 
 ## ADR-058 — Trawl natif comme premier transport du fallback challenge partagé
 

@@ -368,25 +368,6 @@ export const POKEMONTCG_MCDO_STEMS: Readonly<Record<string, string>> = {
  */
 export const POKEMONTCG_IO_LANGS: readonly string[] = ["en"];
 
-/** Extra TCGdex sets with pokemontcg.io coverage (not McDo). */
-export const POKEMONTCG_SET_STEMS: Readonly<Record<string, string>> = {
-  ...POKEMONTCG_MCDO_STEMS,
-  ecard2: "ecard2",
-  ecard3: "ecard3",
-  "tk.hs.r": "tk1a",
-  "tk-hs-r": "tk1a",
-  "tk.hs.g": "tk1a",
-  "tk.ex.latia": "tk1a",
-  "tk.ex.latio": "tk1b",
-  "tk.ex.m": "tk2a",
-  "tk.ex.p": "tk2b",
-  "tk.dp.m": "tk2a",
-  "tk.dp.l": "tk2b",
-  hgssp: "hsp",
-  swshp: "swshp",
-  pop6: "pop6",
-};
-
 export function pokemontcgIoMcdoImageUrl(
   stem: string,
   localId: string,
@@ -415,7 +396,7 @@ export function pokemontcgIoImageUrls(stem: string, localId: string): string[] {
   return urls;
 }
 
-async function download(url: string): Promise<Buffer | null> {
+export async function downloadPokemonFace(url: string): Promise<Buffer | null> {
   return softRetryNull(async () => {
     const res = await httpGet<ArrayBuffer>(url, {
       headers: { "User-Agent": CHROME_USER_AGENT },
@@ -472,16 +453,12 @@ export async function fillPokemontcgIoFacesForSet(opts: {
   lang?: string;
   force?: boolean;
   cardsRoot?: string;
-  /** Override stem map lookup (defaults {@link POKEMONTCG_SET_STEMS}). */
+  /** Override stem map lookup (defaults {@link POKEMONTCG_MCDO_STEMS}). */
   stem?: string | null;
   /** Test seam — defaults to the shared paced download. */
   downloadImage?: (url: string) => Promise<Buffer | null>;
 }): Promise<PokemontcgFillReport> {
-  const stem =
-    opts.stem?.trim() ||
-    POKEMONTCG_SET_STEMS[opts.setId] ||
-    POKEMONTCG_MCDO_STEMS[opts.setId] ||
-    null;
+  const stem = opts.stem?.trim() || POKEMONTCG_MCDO_STEMS[opts.setId] || null;
   const lang = (opts.lang ?? "en").toLowerCase();
   const report: PokemontcgFillReport = {
     setId: opts.setId,
@@ -492,7 +469,7 @@ export async function fillPokemontcgIoFacesForSet(opts: {
     failed: 0,
   };
   if (!stem || !POKEMONTCG_IO_LANGS.includes(lang)) return report;
-  const fetchImage = opts.downloadImage ?? download;
+  const fetchImage = opts.downloadImage ?? downloadPokemonFace;
 
   for (const localId of opts.localIds) {
     report.tried += 1;
@@ -652,7 +629,7 @@ export async function fillTcgplayerFacesForSet(opts: {
       );
       return res.data;
     });
-  const downloadImage = opts.downloadImage ?? download;
+  const downloadImage = opts.downloadImage ?? downloadPokemonFace;
 
   for (const localId of opts.localIds) {
     report.tried += 1;
@@ -790,7 +767,7 @@ export async function fillPokemonComMcdoCampaign(opts: {
     skipped: 0,
     failed: 0,
   };
-  const downloadImage = opts.downloadImage ?? download;
+  const downloadImage = opts.downloadImage ?? downloadPokemonFace;
 
   for (let n = 1; n <= opts.campaign.cardCount; n++) {
     report.tried += 1;
@@ -1014,7 +991,7 @@ export async function fillPkmcardsFaces(
           report.tried += 1;
           processed += 1;
           if (delay > 0 && report.tried > 1) await sleep(delay);
-          const buf = await download(url);
+          const buf = await downloadPokemonFace(url);
           if (!buf) {
             report.failed += 1;
           } else {
@@ -1107,7 +1084,7 @@ export async function resolveMcdnGalleryCode(opts: {
   aliases?: Readonly<Record<string, string>>;
   downloadImage?: (url: string) => Promise<Buffer | null>;
 }): Promise<string | null> {
-  const downloadImage = opts.downloadImage ?? download;
+  const downloadImage = opts.downloadImage ?? downloadPokemonFace;
   const aliases = opts.aliases ?? loadMcdnGalleryAliases();
   const codes = opts.preferred
     ? [opts.preferred, ...pokemonMcdnGalleryCodes(opts.setId, aliases)]
@@ -1139,7 +1116,7 @@ export async function fillMcdnFacesForSet(opts: {
   aliases?: Readonly<Record<string, string>>;
   downloadImage?: (url: string) => Promise<Buffer | null>;
 }): Promise<McdnFillReport> {
-  const downloadImage = opts.downloadImage ?? download;
+  const downloadImage = opts.downloadImage ?? downloadPokemonFace;
   const lang = opts.lang;
   const report: McdnFillReport = {
     campaignId: opts.campaignId ?? `${opts.setId}-${lang}`,

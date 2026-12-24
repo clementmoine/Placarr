@@ -10,7 +10,6 @@ import {
   fillCardnexusFaces,
   type CardnexusFaceFillReport,
 } from "@/providers/commerce/cardnexus/fillFaces";
-import { DatabaseSync } from "node:sqlite";
 import { existsSync } from "node:fs";
 
 import {
@@ -18,81 +17,15 @@ import {
   resolvePokemonArtFilename,
 } from "../../disk/faceChoice";
 import { pokemonPaperCardDir } from "../../disk/paperCardDisk";
-import { syncTcgdexPrintAssetsFromDisk, tcgdexDbPath } from "../../indexStore";
+import { syncTcgdexPrintAssetsFromDisk } from "../../indexStore";
+import {
+  listPokemonFaceGapTargets,
+  type PokemonFaceGapTarget,
+} from "../faceGaps";
 
 export type PokemonCardnexusFillReport = CardnexusFaceFillReport & {
   assetsSynced: number;
 };
-
-export type PokemonCardnexusPrintTarget = {
-  printKey: string;
-  setId: string;
-  localId: string;
-  lang: string;
-};
-
-/** Prints that still lack any ranked face on disk (lang-first paper layout). */
-export function listPokemonCardnexusGapTargets(opts?: {
-  dbPath?: string;
-  languages?: readonly string[];
-  setIds?: readonly string[];
-  limit?: number;
-}): PokemonCardnexusPrintTarget[] {
-  const pathToDb = opts?.dbPath ?? tcgdexDbPath();
-  if (!existsSync(pathToDb)) return [];
-  const langs = (opts?.languages ?? ["ja", "en", "fr"]).map((l) =>
-    l.trim().toLowerCase(),
-  );
-  const db = new DatabaseSync(pathToDb, { readOnly: true });
-  try {
-    const setFilter = opts?.setIds?.length
-      ? `AND lower(p.set_id) IN (${opts.setIds.map(() => "?").join(", ")})`
-      : "";
-    const langFilter = `AND lower(t.lang) IN (${langs.map(() => "?").join(", ")})`;
-    const rows = db
-      .prepare(
-        `
-        SELECT p.print_key AS printKey, p.set_id AS setId, p.local_id AS localId, t.lang AS lang
-        FROM prints p
-        JOIN print_titles t ON t.print_key = p.print_key
-        WHERE 1=1
-          ${langFilter}
-          ${setFilter}
-        ORDER BY t.lang, p.set_id, p.local_id
-        `,
-      )
-      .all(
-        ...langs,
-        ...(opts?.setIds ?? []).map((s) => s.toLowerCase()),
-      ) as Array<{
-      printKey: string;
-      setId: string;
-      localId: string;
-      lang: string;
-    }>;
-
-    const out: PokemonCardnexusPrintTarget[] = [];
-    for (const row of rows) {
-      const lang = row.lang.trim().toLowerCase();
-      const cardDir = pokemonPaperCardDir({
-        setId: row.setId,
-        lang,
-        localId: row.localId,
-      });
-      if (resolvePokemonArtFilename(cardDir, lang)) continue;
-      out.push({
-        printKey: row.printKey,
-        setId: row.setId,
-        localId: row.localId,
-        lang,
-      });
-      if (opts?.limit && out.length >= opts.limit) break;
-    }
-    return out;
-  } finally {
-    db.close();
-  }
-}
 
 export async function fillPokemonCardnexusFaces(
   opts: {
@@ -101,13 +34,13 @@ export async function fillPokemonCardnexusFaces(
     languages?: readonly string[];
     setIds?: readonly string[];
     limit?: number;
-    prints?: readonly PokemonCardnexusPrintTarget[];
+    prints?: readonly PokemonFaceGapTarget[];
     onProgress?: (done: number, total: number) => void;
   } = {},
 ): Promise<PokemonCardnexusFillReport> {
   const prints =
     opts.prints ??
-    listPokemonCardnexusGapTargets({
+    listPokemonFaceGapTargets({
       languages: opts.languages,
       setIds: opts.setIds,
       limit: opts.limit,

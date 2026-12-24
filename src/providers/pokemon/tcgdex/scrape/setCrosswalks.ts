@@ -1,6 +1,6 @@
 /**
- * Crosswalks Pokémon : sets TCGdex ↔ séries PokéCardex / tuiles pkmcards
- * (ADR-029). Le provider fournit les deux index et les indices ; le
+ * Crosswalks Pokémon : sets TCGdex ↔ séries PokéCardex / tuiles pkmcards /
+ * sets pokemontcg.io (ADR-029). Le provider fournit les deux index et les indices ; le
  * rattachement est décidé par `providers/shared/setCrosswalk`.
  *
  * Indices = alias curés (`curated/sources/pokecardex-series.json`) et
@@ -29,9 +29,15 @@ import {
   readPokecardexSeriesIndex,
   type PokecardexSeriesIndex,
 } from "./pokecardex/seriesIndex";
+import {
+  pokemontcgCrosswalkSourceSets,
+  readPokemontcgCardIndex,
+  type PokemontcgCardIndex,
+} from "./pokemontcg/cardIndex";
 
 export const POKECARDEX_CROSSWALK_SOURCE = "pokecardex";
 export const PKMCARDS_CROSSWALK_SOURCE = "pkmcards";
+export const POKEMONTCG_CROSSWALK_SOURCE = "pokemontcg";
 
 /** Sets du catalogue avec leurs titres dans `lang` (sqlite SSOT). */
 export function loadPokemonCatalogueSets(
@@ -144,6 +150,33 @@ export function learnPkmcardsSetCrosswalk(opts: {
     observedAt: opts.observedAt ?? new Date().toISOString(),
     sourceSets,
     catalogueSets: opts.catalogueSets ?? loadPokemonCatalogueSets(lang),
+    hints: opts.abbrHints ?? pokemonSetAbbrHints(),
+  });
+  const file =
+    opts.persist === false
+      ? null
+      : writeSetCrosswalk(POKEMON_PACK_ID, crosswalk);
+  return { crosswalk, file };
+}
+
+/** Apprend le crosswalk pokemontcg.io (cartes anglaises) depuis son index. */
+export function learnPokemontcgSetCrosswalk(
+  opts: {
+    index?: PokemontcgCardIndex | null;
+    catalogueSets?: readonly CrosswalkCatalogueSet[];
+    abbrHints?: readonly CrosswalkHint[];
+    persist?: boolean;
+  } = {},
+): LearnedCrosswalk | null {
+  const index =
+    opts.index === undefined ? readPokemontcgCardIndex() : opts.index;
+  if (!index || index.sets.length === 0) return null;
+  const crosswalk = learnSetCrosswalk({
+    sourceId: POKEMONTCG_CROSSWALK_SOURCE,
+    lang: index.lang,
+    observedAt: index.observedAt,
+    sourceSets: pokemontcgCrosswalkSourceSets(index),
+    catalogueSets: opts.catalogueSets ?? loadPokemonCatalogueSets(index.lang),
     hints: opts.abbrHints ?? pokemonSetAbbrHints(),
   });
   const file =

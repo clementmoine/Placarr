@@ -57,8 +57,11 @@ export type SetCrosswalkLink = {
   catalogueCards: number;
   /** `agreed / min(sourceCards, catalogueCards)`. */
   score: number;
-  /** `content` : seuils atteints ; `hint` : repêché par un indice. */
-  basis: "content" | "hint";
+  /**
+   * `content` : seuils atteints ; `hint` : repêché par un indice ; `titles` :
+   * set renuméroté, reconnu par la liste complète de ses titres.
+   */
+  basis: "content" | "hint" | "titles";
   url: string;
 };
 
@@ -82,6 +85,14 @@ export type SetCrosswalk = {
 /** Seuils par défaut : au moins 3 cartes et la moitié du plus petit set. */
 export const CROSSWALK_MIN_AGREEMENT = 3;
 export const CROSSWALK_MIN_SHARE = 0.5;
+
+/**
+ * Rattachement par les titres seuls (set que le catalogue renumérote, comme
+ * une Classic Collection) : sans le numéro, il faut presque tout le set, et
+ * que ce set explique presque tout ce qui reste de la série.
+ */
+export const CROSSWALK_TITLES_MIN_CARDS = 10;
+export const CROSSWALK_TITLES_MIN_SHARE = 0.8;
 
 /**
  * Numéro comparable : avant le `/total`, majuscules, sans espaces, zéros de
@@ -154,6 +165,32 @@ type Claim = SetCrosswalkCard & {
 /** Titre normalisé **avec** son contenu entre parenthèses. */
 function fullTitleKey(raw: string): string {
   return crosswalkTitleKey(raw.replace(/[()]/g, " "));
+}
+
+type TitledCard = { tokens: readonly string[]; fullKey: string };
+
+/** Cartes qui portent ce titre : à l'identique, sinon par mots entiers. */
+function titleMatches(card: TitledCard, pool: readonly TitledCard[]): number[] {
+  const indexes = pool.map((_, i) => i);
+  const exact = indexes.filter((i) => pool[i]!.fullKey === card.fullKey);
+  return exact.length > 0
+    ? exact
+    : indexes.filter((i) => tokensAgree(card.tokens, pool[i]!.tokens));
+}
+
+/** Paires `[source, catalogue]` qui se désignent l'une l'autre sans rival. */
+function mutualTitlePairs(
+  source: readonly TitledCard[],
+  catalogue: readonly TitledCard[],
+): [number, number][] {
+  const pairs: [number, number][] = [];
+  source.forEach((card, i) => {
+    const there = titleMatches(card, catalogue);
+    if (there.length !== 1) return;
+    const back = titleMatches(catalogue[there[0]!]!, source);
+    if (back.length === 1 && back[0] === i) pairs.push([i, there[0]!]);
+  });
+  return pairs;
 }
 
 function round(value: number): number {
@@ -310,16 +347,97 @@ export function learnSetCrosswalk(opts: {
     }
   }
 
-  // 3. Cartes : une carte source → un tirage, sans ambiguïté.
   const links: SetCrosswalkLink[] = [];
   /** `setId\0localId` → cartes source candidates. */
   const claims = new Map<string, Claim[]>();
+
+  // 3. Sets renumérotés : les cartes source que rien n'explique forment, au
+  //    titre près et une pour une, un set catalogue encore orphelin.
+  const titled = (raw: string): TitledCard => ({
+    tokens: titleTokens(raw),
+    fullKey: fullTitleKey(raw),
+  });
+  const linkedSetIds = new Set(
+    matches.flatMap((match) => [...match.candidates.keys()]),
+  );
+  const orphans = opts.catalogueSets
+    .filter(
+      (set) =>
+        !linkedSetIds.has(set.setId) &&
+        set.cards.length >= CROSSWALK_TITLES_MIN_CARDS,
+    )
+    .map((set) => ({ set, cards: set.cards.map((c) => titled(c.title)) }));
+  const renumbered = matches.flatMap((match) => {
+    const rest = match.source.cards.filter(
+      (_, i) =>
+        !match.hitsPerCard[i]!.some((hit) => match.candidates.has(hit.setId)),
+    );
+    const restTitles = rest.map((card) => titled(card.title));
+    return orphans
+      .map((orphan) => ({
+        match,
+        set: orphan.set,
+        rest,
+        larger: Math.max(rest.length, orphan.cards.length),
+        cards: orphan.cards,
+      }))
+      .filter(
+        ({ cards, larger }) =>
+          Math.min(rest.length, cards.length) / larger >=
+          CROSSWALK_TITLES_MIN_SHARE,
+      )
+      .map(({ cards, larger, ...found }) => {
+        const pairs = mutualTitlePairs(restTitles, cards);
+        return { ...found, pairs, score: pairs.length / larger };
+      })
+      .filter(({ score }) => score >= CROSSWALK_TITLES_MIN_SHARE);
+  });
+  const claimedByTitle = new Set<CrosswalkSourceCard>();
+  for (const found of renumbered) {
+    // Deux sets possibles d'un côté ou de l'autre : rien ne tranche.
+    const rivals = renumbered.filter(
+      (other) =>
+        other.set.setId === found.set.setId || other.match === found.match,
+    );
+    if (rivals.length !== 1) continue;
+    const { source } = found.match;
+    links.push({
+      setId: found.set.setId,
+      code: source.code,
+      agreed: found.pairs.length,
+      sourceCards: source.cards.length,
+      catalogueCards: found.set.cards.length,
+      score: round(found.score),
+      basis: "titles",
+      url: source.url,
+    });
+    for (const [from, to] of found.pairs) {
+      const card = found.rest[from]!;
+      const { localId } = found.set.cards[to]!;
+      claimedByTitle.add(card);
+      claims.set(`${found.set.setId}\u0000${localId}`, [
+        {
+          setId: found.set.setId,
+          localId,
+          code: source.code,
+          key: card.key,
+          url: card.url ?? null,
+          hinted: false,
+          exact: true,
+          strict: true,
+        },
+      ]);
+    }
+  }
+
+  // 4. Cartes : une carte source → un tirage, sans ambiguïté.
   for (const match of matches) {
     const { source, hitsPerCard, nearPerCard, candidates: linked } = match;
     for (const candidate of linked.values()) links.push(candidate.link);
     if (linked.size === 0) continue;
 
     source.cards.forEach((card, index) => {
+      if (claimedByTitle.has(card)) return;
       const strict = hitsPerCard[index]!.filter((hit) => linked.has(hit.setId));
       // Set prouvé par le contenu : le numéro fait foi, un premier mot commun
       // suffit (`Malvalame Téracristal EX` / `Malvalame-ex`).

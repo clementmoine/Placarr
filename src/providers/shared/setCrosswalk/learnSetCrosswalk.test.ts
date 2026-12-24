@@ -574,3 +574,94 @@ describe("reconcileCuratedCodes", () => {
     expect(report.unattested).toEqual([{ setId: "kit", curated: "TK1-LA" }]);
   });
 });
+
+describe("sets renumérotés par le catalogue", () => {
+  const MAIN: [string, string][] = Array.from({ length: 12 }, (_, i) => [
+    String(i + 1),
+    `Principal${i + 1}`,
+  ]);
+  const CLASSIC = [
+    "Tortank",
+    "Dracaufeu",
+    "Florizarre",
+    "Mélo",
+    "Kaorine",
+    "Donphan",
+    "Reshiram",
+    "Zekrom",
+    "Pikachu",
+    "Pikachu et Zekrom GX",
+  ];
+  /** Numéro d'origine de la carte chez la source, dans un autre ordre. */
+  const reprints: [string, string][] = CLASSIC.map(
+    (title, i): [string, string] => [`${40 + i}/102`, title],
+  ).reverse();
+  const classic = catalogueSet(
+    "classic",
+    CLASSIC.map((title, i) => [`CC${i + 1}`, title]),
+  );
+
+  it("rattache le reste d'une série dont le début est un autre set", () => {
+    const cw = learn(
+      [sourceSet("CEL", [...MAIN, ...reprints])],
+      [catalogueSet("main", MAIN), classic],
+    );
+    expect(crosswalkLinksForSet(cw, "classic")).toMatchObject([
+      { code: "CEL", basis: "titles", agreed: 10, score: 1 },
+    ]);
+    // Dixième titre du catalogue, première carte du reste (rang 13).
+    expect(crosswalkCardForPrint(cw, "classic", "CC10")?.key).toBe("13");
+    expect(crosswalkCardForPrint(cw, "classic", "CC9")?.key).toBe("14");
+    expect(crosswalkCardForPrint(cw, "main", "1")?.key).toBe("1");
+  });
+
+  it("tolère quelques cartes de la série absentes du catalogue", () => {
+    const cw = learn(
+      [sourceSet("30C", [...MAIN, ...reprints, ["R/RGB", "Mew"]])],
+      [catalogueSet("main", MAIN), classic],
+    );
+    expect(crosswalkCardForPrint(cw, "classic", "CC1")?.key).toBe("22");
+    expect(cw.cards.some((card) => card.key === "23")).toBe(false);
+  });
+
+  it("laisse vides deux cartes au même titre, garde les autres", () => {
+    const titles = [...CLASSIC, ...MAIN.map(([, title]) => title)];
+    const twins = [...titles, "Darkrai LÉGENDE", "Darkrai LÉGENDE"];
+    const cw = learn(
+      [
+        sourceSet(
+          "X",
+          twins.map((t, i) => [String(200 + i), t]),
+        ),
+      ],
+      [
+        catalogueSet(
+          "twins",
+          twins.map((t, i) => [String(i + 1), t]),
+        ),
+      ],
+    );
+    expect(crosswalkCardForPrint(cw, "twins", "1")?.key).toBe("1");
+    expect(crosswalkCardForPrint(cw, "twins", "23")).toBeNull();
+    expect(crosswalkCardForPrint(cw, "twins", "24")).toBeNull();
+  });
+
+  it("refuse une taille différente, des titres trop différents ou deux séries rivales", () => {
+    const links = (sources: CrosswalkSourceSet[]) =>
+      crosswalkLinksForSet(learn(sources, [classic]), "classic");
+    expect(links([sourceSet("A", [...reprints, ...MAIN])])).toEqual([]);
+    expect(
+      links([
+        sourceSet("A", [
+          ...reprints.slice(3),
+          ["1/9", "Autre"],
+          ["2/9", "Encore"],
+          ["3/9", "Inconnu"],
+        ]),
+      ]),
+    ).toEqual([]);
+    expect(links([sourceSet("A", reprints), sourceSet("B", reprints)])).toEqual(
+      [],
+    );
+  });
+});

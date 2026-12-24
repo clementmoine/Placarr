@@ -1,4 +1,4 @@
-import { mkdtempSync } from "node:fs";
+import { cpSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -87,5 +87,40 @@ describe("resolveLiveContentDirs — durable dated buckets", () => {
       expect.arrayContaining(["20260915_1700", "20261105_1700"]),
     );
     expect(probed.length).toBeLessThanOrEqual(61);
+  });
+
+  it("oublie un dossier retiré par une nouvelle version, pas sur un refus", async () => {
+    const cacheRoot = mkdtempSync(path.join(tmpdir(), "live-dirs-"));
+    await resolveLiveContentDirs({
+      contentBase: base,
+      cacheRoot,
+      now,
+      headStatus: head,
+    });
+    const next = base.replace("1.44.0", "1.45.1");
+    const statusFor = (withdrawn: number) => async (url: string) =>
+      url.includes("/20260915_1700/") ? withdrawn : await head(url);
+
+    // Refus passager : on garde.
+    const cautious = mkdtempSync(path.join(tmpdir(), "live-dirs-"));
+    cpSync(cacheRoot, cautious, { recursive: true });
+    expect(
+      await resolveLiveContentDirs({
+        contentBase: next,
+        cacheRoot: cautious,
+        now,
+        headStatus: statusFor(503),
+      }),
+    ).toContain("20260915_1700");
+
+    // Absence prouvée : on oublie.
+    expect(
+      await resolveLiveContentDirs({
+        contentBase: next,
+        cacheRoot,
+        now,
+        headStatus: statusFor(404),
+      }),
+    ).toEqual([DEFAULT_CONTENT_DIR, "20261105_1700"]);
   });
 });

@@ -1,6 +1,7 @@
 import path from "node:path";
 
 import { DEFAULT_CONTENT_DIR, DEFAULT_UA } from ".";
+import { isObjectStoreMissingKey } from "@/lib/http/challengeSolver";
 import { httpGet } from "@/lib/http/httpClient";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { manifestUrl } from "./dumpCdnManifest";
@@ -53,6 +54,7 @@ export type ProbeLiveContentDirsOpts = {
   now?: Date;
   /** Locale used for the cheap manifest HEAD probe (EN is always published). */
   probeLocale?: string;
+  /** 404 = absence prouvée ; un autre refus (403, 503) ne prouve rien. */
   headStatus?: (url: string) => Promise<number>;
 };
 
@@ -72,7 +74,8 @@ async function defaultHeadStatus(url: string): Promise<number> {
     // La plupart des dates n'ont pas de dossier ; il peut paraître demain.
     probe: "fresh",
   });
-  return res.status;
+  // Le CDN n'accorde pas la liste : une clé absente y répond 403 AccessDenied.
+  return isObjectStoreMissingKey(res.data) ? 404 : res.status;
 }
 
 /**
@@ -110,15 +113,36 @@ export const LIVE_CONTENT_DIRS_FILE = "cdn-content-dirs.json";
 /** Sans mémoire (premier passage, staging perdu) : on remonte un an. */
 export const COLD_START_LOOKBACK_DAYS = 365;
 
-function readKnownDatedDirs(file: string): string[] {
+function readKnownDatedDirs(file: string): {
+  dirs: string[];
+  contentBase: string | null;
+} {
   try {
-    const raw = readJsonFile<{ dirs?: unknown }>(file);
-    return Array.isArray(raw.dirs)
-      ? raw.dirs.filter((d): d is string => typeof d === "string")
-      : [];
+    const raw = readJsonFile<{ dirs?: unknown; contentBase?: unknown }>(file);
+    return {
+      dirs: Array.isArray(raw.dirs)
+        ? raw.dirs.filter((d): d is string => typeof d === "string")
+        : [],
+      contentBase: typeof raw.contentBase === "string" ? raw.contentBase : null,
+    };
   } catch {
-    return [];
+    return { dirs: [], contentBase: null };
   }
+}
+
+/** Retire les dossiers dont l'absence est prouvée sous `contentBase`. */
+async function dropWithdrawnDirs(
+  dirs: readonly string[],
+  contentBase: string,
+  head: (url: string) => Promise<number>,
+): Promise<string[]> {
+  const kept: string[] = [];
+  for (const dir of dirs) {
+    if ((await head(manifestUrl(contentBase, dir, "en"))) !== 404) {
+      kept.push(dir);
+    }
+  }
+  return kept;
 }
 
 /**
@@ -127,6 +151,11 @@ function readKnownDatedDirs(file: string): string[] {
  * récente. Un nouveau set Live (me5-5 → `20260915_1700`) n'est publié que
  * dans son bucket daté ; sans cette liste, la Sync ne voyait que
  * `10101_0000` et comptait ses bundles comme indisponibles.
+ *
+ * La racine porte la version du client, et une nouvelle version n'a plus tous
+ * les anciens dossiers (7 sur 23 sous 1.45.1). La liste est donc revérifiée à
+ * chaque changement de racine : un seul dossier retiré suffisait à déclarer
+ * les manifestes incomplets et à chercher chaque bundle dossier par dossier.
  */
 export async function resolveLiveContentDirs(opts: {
   contentBase: string;
@@ -136,7 +165,15 @@ export async function resolveLiveContentDirs(opts: {
   headStatus?: (url: string) => Promise<number>;
 }): Promise<string[]> {
   const file = path.join(opts.cacheRoot, "logs", LIVE_CONTENT_DIRS_FILE);
-  const remembered = readKnownDatedDirs(file);
+  const known = readKnownDatedDirs(file);
+  const remembered =
+    known.contentBase === opts.contentBase
+      ? known.dirs
+      : await dropWithdrawnDirs(
+          known.dirs,
+          opts.contentBase,
+          opts.headStatus ?? defaultHeadStatus,
+        );
   const probed = await probeLiveContentDirs({
     contentBase: opts.contentBase,
     knownDirs: [...(opts.knownDirs ?? []), ...remembered],
@@ -150,6 +187,7 @@ export async function resolveLiveContentDirs(opts: {
     .reverse();
   writeJsonFile(file, {
     updatedAt: (opts.now ?? new Date()).toISOString(),
+    contentBase: opts.contentBase,
     dirs: dated,
   });
   return mergeContentDirLists(opts.knownDirs ?? [], dated);

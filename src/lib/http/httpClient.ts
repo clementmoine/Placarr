@@ -108,8 +108,10 @@ export type HttpGetOptions = AxiosRequestConfig & {
    * La requête vérifie si une ressource existe (face candidate, variante
    * d'adresse) : dans le relevé de Sync (ADR-057), un 404 / 410 ou la clé
    * absente d'un stockage objet compte « absente », pas en échec ni bloquée.
+   * `"fresh"` : pareil, mais l'absence n'est jamais mémorisée — la ressource
+   * peut paraître d'un jour à l'autre (dossier daté d'un CDN).
    */
-  probe?: boolean;
+  probe?: boolean | "fresh";
 };
 
 /** Un rejeu par défaut : assez pour un hoquet réseau, pas de quoi immobiliser un worker. */
@@ -637,10 +639,10 @@ function rememberedAbsenceError(url: string): Error {
  */
 function withProbeMemory<T>(
   url: string,
-  probe: boolean | undefined,
+  probe: HttpGetOptions["probe"],
   send: () => Promise<AxiosResponse<T>>,
 ): Promise<AxiosResponse<T>> {
-  if (!probe) return send();
+  if (probe !== true) return send();
   if (knownProbeAbsence(url)) {
     return Promise.reject(rememberedAbsenceError(url));
   }
@@ -671,7 +673,11 @@ export function httpGet<T = unknown>(
   options: HttpGetOptions = {},
 ): Promise<AxiosResponse<T>> {
   return withProbeMemory(url, options.probe, () =>
-    trackSyncRequest(url, httpGetUntracked<T>(url, options), options.probe),
+    trackSyncRequest(
+      url,
+      httpGetUntracked<T>(url, options),
+      Boolean(options.probe),
+    ),
   );
 }
 
@@ -851,7 +857,11 @@ export function httpHead(
   > = {},
 ): Promise<AxiosResponse<unknown>> {
   return withProbeMemory(url, options.probe, () =>
-    trackSyncRequest(url, httpHeadUntracked(url, options), options.probe),
+    trackSyncRequest(
+      url,
+      httpHeadUntracked(url, options),
+      Boolean(options.probe),
+    ),
   );
 }
 

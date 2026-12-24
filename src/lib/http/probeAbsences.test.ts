@@ -131,6 +131,21 @@ describe("runWithProbeAbsences", () => {
     expect(hits.get("/ok")).toBe(2);
   });
 
+  it("une sonde « fresh » compte absente mais repart à chaque Sync", async () => {
+    const file = ledgerFile("fresh");
+    const fresh = { ...probe, probe: "fresh" } as const;
+    const sync = () =>
+      runWithSyncReport(() =>
+        runWithProbeAbsences(file, () =>
+          httpGet(`${base}/bucket-missing`, fresh).catch(() => null),
+        ),
+      );
+    const { sources } = await sync();
+    expect(sources).toMatchObject([{ absent: 1, blocked: 0, status: "ok" }]);
+    await sync();
+    expect(hits.get("/bucket-missing")).toBe(2);
+  });
+
   it("hors d'une Sync, une sonde part toujours", async () => {
     const file = ledgerFile("outside");
     await runWithProbeAbsences(file, () =>

@@ -69,6 +69,8 @@ async function defaultHeadStatus(url: string): Promise<number> {
     headers: { "User-Agent": DEFAULT_UA },
     validateStatus: () => true,
     noDedup: true,
+    // La plupart des dates n'ont pas de dossier ; il peut paraître demain.
+    probe: "fresh",
   });
   return res.status;
 }

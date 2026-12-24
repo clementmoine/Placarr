@@ -14,8 +14,18 @@ import { DEFAULT_CONTENT_DIR } from ".";
 
 describe("cdnEpochProbe", () => {
   it("emits YYYYMMDD_1700 candidates covering lookback", () => {
-    const dirs = candidateDatedContentDirs(new Date("2026-09-16T12:00:00Z"), 2);
+    const dirs = candidateDatedContentDirs(new Date("2026-09-16T18:00:00Z"), 2);
     expect(dirs).toEqual(["20260916_1700", "20260915_1700", "20260914_1700"]);
+  });
+
+  it("ne demande pas le dossier du jour avant son heure (17 h UTC)", () => {
+    // 2026-12-24 : le CDN refuse une date à venir, la Sync y lisait un blocage.
+    expect(
+      candidateDatedContentDirs(new Date("2026-09-16T16:59:59Z"), 2),
+    ).toEqual(["20260915_1700", "20260914_1700"]);
+    expect(
+      candidateDatedContentDirs(new Date("2026-09-16T17:00:00Z"), 2)[0],
+    ).toBe("20260916_1700");
   });
 
   it("always keeps primary first when merging", () => {
@@ -33,7 +43,7 @@ describe("cdnEpochProbe", () => {
         "https://cdn.studio-prod.pokemon.com/rainier/Content/Android/1.42.0/",
       knownDirs: [DEFAULT_CONTENT_DIR, "20260820_1700"],
       lookbackDays: 2,
-      now: new Date("2026-09-16T12:00:00Z"),
+      now: new Date("2026-09-16T18:00:00Z"),
       headStatus: async (url) => {
         if (url.includes("20260915_1700")) return 200;
         if (url.includes("20260916_1700")) return 200;

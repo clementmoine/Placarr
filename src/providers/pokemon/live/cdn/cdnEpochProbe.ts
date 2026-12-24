@@ -8,14 +8,22 @@ import { manifestUrl } from "./dumpCdnManifest";
 
 /** Live dated epochs observed as ``YYYYMMDD_1700``. */
 export const DATED_EPOCH_SUFFIX = "1700";
+/** L'heure (UTC) que porte le suffixe : avant elle, le dossier est à venir. */
+const DATED_EPOCH_HOUR_UTC = 17;
 
+/**
+ * Les dossiers datés déjà ouverts à `now`, du plus récent au plus ancien. Le
+ * CDN refuse une date à venir : ce n'est ni une absence ni un blocage, on ne
+ * la demande donc pas avant son heure.
+ */
 export function candidateDatedContentDirs(
   now: Date = new Date(),
   lookbackDays = 60,
 ): string[] {
   const days = Math.max(0, Math.floor(lookbackDays));
   const out: string[] = [];
-  for (let i = 0; i <= days; i++) {
+  const first = now.getUTCHours() < DATED_EPOCH_HOUR_UTC ? 1 : 0;
+  for (let i = first; i <= days; i++) {
     const d = new Date(
       Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
     );

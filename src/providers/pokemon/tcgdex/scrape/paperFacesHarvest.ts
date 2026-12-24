@@ -33,6 +33,7 @@ import { fillPokemonCardnexusFaces } from "./cardnexus/fillFaces";
 import { fillDittobaseJaFaces } from "./dittobase/fillJaFaces";
 import { fillLimitlessJaFaces } from "./limitless/fillJaFaces";
 import { fillLimitlessPocketMissingFaces } from "./limitless/fillPocketFaces";
+import { fillPokecardexJaFaces } from "./pokecardex/fillJaFaces";
 import { fillPokecardexMcdoFaces } from "./pokecardex/fillMcdo";
 import { fillPokecardexRetailFaces } from "./pokecardex/fillSets";
 import { fillPokemontcgGapFaces } from "./pokemontcg/fillGapFaces";
@@ -59,6 +60,7 @@ export type PokemonPaperFacesReport = {
   dittobaseJa: Awaited<ReturnType<typeof fillDittobaseJaFaces>>;
   alamedyangJa: Awaited<ReturnType<typeof fillAlamedyangJaFaces>>;
   pokellectorJa: Awaited<ReturnType<typeof fillPokellectorJaFaces>>;
+  pokecardexJa: Awaited<ReturnType<typeof fillPokecardexJaFaces>>;
   pokemontcgGaps: Awaited<ReturnType<typeof fillPokemontcgGapFaces>>;
   cardnexus: Awaited<ReturnType<typeof fillPokemonCardnexusFaces>>;
   indexCards: number;
@@ -337,6 +339,18 @@ export async function runPokemonPaperFacesHarvest(
     `   pokellector JA: ${pokellectorJa.written} écrites / ${pokellectorJa.skipped} skip / ${pokellectorJa.unmapped} hors map / ${pokellectorJa.failed} fail (${pokellectorJa.prints} cibles → assets ${pokellectorJa.assetsSynced})`,
   );
 
+  rawLog.info("── Pokémon paper faces — PokéCardex JA (gaps)");
+  const pokecardexJa = await fillPokecardexJaFaces({
+    cardsRoot: opts.cardsRoot,
+    onProgress: (done, total) => {
+      if (done !== total && done % 100 !== 0) return;
+      rawLog.info(`   pokecardex JA progress ${done}/${total}`);
+    },
+  });
+  rawLog.info(
+    `   pokecardex JA: ${pokecardexJa.written} écrites / ${pokecardexJa.skipped} skip / ${pokecardexJa.unmapped} hors map / ${pokecardexJa.failed} fail (${pokecardexJa.prints} cibles → assets ${pokecardexJa.assetsSynced})`,
+  );
+
   rawLog.info("── Pokémon paper faces — pokemontcg.io EN (gaps)");
   const pokemontcgGaps = await fillPokemontcgGapFaces({
     cardsRoot: opts.cardsRoot,
@@ -390,6 +404,7 @@ export async function runPokemonPaperFacesHarvest(
     dittobaseJa,
     alamedyangJa,
     pokellectorJa,
+    pokecardexJa,
     pokemontcgGaps,
     cardnexus,
     indexCards: index.cards,

@@ -44,3 +44,8 @@ export function pokecardexScanUrl(opts: {
   const origin = (opts.origin ?? POKECARDEX_SCANS_ORIGIN).replace(/\/$/, "");
   return `${origin}/sets/${code}/${opts.zone}/${n}.jpg?class=${cls}`;
 }
+
+/** Zone japonaise : `sets_jp/{code}/{rang}.jpg`, sans segment de langue. */
+export function pokecardexJaScanUrl(code: string, rank: string): string {
+  return `${POKECARDEX_SCANS_ORIGIN}/sets_jp/${code}/${rank}.jpg?class=hd`;
+}

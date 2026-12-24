@@ -106,7 +106,7 @@ export function parsePokecardexSeriesPage(html: string): PokecardexSeriesPage {
   const cards: CrosswalkSourceCard[] = [];
   for (const link of block.find("a[href]").toArray()) {
     const url = $(link).attr("href")?.trim() ?? "";
-    if (!/\/carte\/\d+$/.test(url)) continue;
+    if (!/\/carte\/(?:jp\/)?\d+$/.test(url)) continue;
     const label = elementLine($(link)) ?? "";
     const split = /^(\S+)\s+(.+)$/.exec(label);
     if (!split) continue;
@@ -149,7 +149,7 @@ function writeIndex(index: PokecardexSeriesIndex): string {
   return file;
 }
 
-async function defaultFetchHtml(url: string): Promise<string | null> {
+export async function fetchPokecardexHtml(url: string): Promise<string | null> {
   return fetchTextWithFlareFallback(url, {
     headers: { "User-Agent": CHROME_USER_AGENT, Accept: "text/html" },
     timeout: 40_000,
@@ -179,7 +179,7 @@ export async function refreshPokecardexSeriesIndex(
     onProgress?: (message: string) => void;
   } = {},
 ): Promise<PokecardexSeriesIndexRefresh> {
-  const fetchHtml = opts.fetchHtml ?? defaultFetchHtml;
+  const fetchHtml = opts.fetchHtml ?? fetchPokecardexHtml;
   const now = opts.now ?? new Date();
   const maxAgeMs = (opts.maxAgeDays ?? DEFAULT_MAX_AGE_DAYS) * 86_400_000;
   const delayMs = opts.delayMs ?? 700;

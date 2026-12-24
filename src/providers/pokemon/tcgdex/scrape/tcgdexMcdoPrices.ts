@@ -20,6 +20,7 @@ import {
 } from "../fetch";
 import { loadPokecardexMcdoLedger } from "./pokecardex/fillMcdo";
 import { POKEMONTCG_MCDO_STEMS } from "./faces";
+import { loadPokemonCatalogueSets } from "./setCrosswalks";
 
 export function tcgdexMcdoPriceLedgerPath(): string {
   return packTcgdexMcdoPricesPath();
@@ -59,6 +60,25 @@ export function tcgdexMcdoPriceTargets(ledgerPath?: string): McdoSetTarget[] {
   return [...bySet.values()].sort((a, b) => a.setId.localeCompare(b.setId));
 }
 
+/**
+ * Langue où TCGdex tient la fiche d'un set : la langue demandée, sinon
+ * l'anglais quand le set n'existe que là (McDo US 2018 / 2019, distincts des
+ * séries françaises `2018sm-fr`).
+ */
+export function mcdoSetLanguage(
+  setId: string,
+  wanted: string,
+  setIdsByLang: Readonly<Record<string, ReadonlySet<string>>>,
+): string {
+  const id = setId.toLowerCase();
+  if (setIdsByLang[wanted]?.has(id)) return wanted;
+  return setIdsByLang.en?.has(id) ? "en" : wanted;
+}
+
+function catalogueSetIds(lang: string): Set<string> {
+  return new Set(loadPokemonCatalogueSets(lang).map((set) => set.setId));
+}
+
 function preferredCents(card: {
   cmPriceCents: number | null;
   cmFoilPriceCents: number | null;
@@ -85,11 +105,18 @@ export async function harvestTcgdexMcdoPrices(
 ): Promise<{ ledger: ColekaPriceLedger; outPath: string }> {
   const language = resolveTcgdexLanguage(opts.language?.trim() || "fr");
   const targets = tcgdexMcdoPriceTargets(opts.ledgerPath);
+  const setIdsByLang = {
+    [language]: catalogueSetIds(language),
+    en: catalogueSetIds("en"),
+  };
   const rows: ColekaPriceRow[] = [];
   const rubriques: ColekaPriceLedger["rubriques"] = [];
   let offerCount = 0;
 
   for (const target of targets) {
+    const setLanguage = resolveTcgdexLanguage(
+      mcdoSetLanguage(target.setId, language, setIdsByLang),
+    );
     let withQuotation = 0;
     let uniqueItems = 0;
     for (let n = 1; n <= target.cardCount; n++) {
@@ -99,7 +126,7 @@ export async function harvestTcgdexMcdoPrices(
       uniqueItems += 1;
       offerCount += 1;
       const card = await fetchTcgdexCardByPrintKey(printKey, {
-        language,
+        language: setLanguage,
         signal: opts.signal,
       });
       const cents = card ? preferredCents(card) : null;

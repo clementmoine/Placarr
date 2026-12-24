@@ -199,9 +199,13 @@ describe("sets dont l'id porte un tiret", () => {
       "sv03-5-006",
     ]);
     expect(tcgdexIdCandidatesFromPrintKey("pokemon:tk.xy.latia-1")).toEqual([
-      "tk.xy.latia-1",
       "tk-xy-latia-1",
+      "tk.xy.latia-1",
     ]);
+    // McDo FR : la forme à point n'existe jamais chez TCGdex (80 404 par Sync).
+    expect(tcgdexIdCandidatesFromPrintKey("pokemon:2018sm.fr-20")[0]).toBe(
+      "2018sm-fr-20",
+    );
   });
 
   it("prefers the TCGdex API card id when the local set was remapped", () => {

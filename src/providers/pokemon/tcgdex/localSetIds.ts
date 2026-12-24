@@ -70,6 +70,11 @@ export function tcgdexApiCardIdCandidates(
   const local = localSetId.trim().toLowerCase();
   const number = normalizeTcgdexLocalId(localId);
   if (!local || !number) return [];
+  // Un point suivi d'un chiffre est un vrai point (`sv03.5`) ; devant une
+  // lettre, c'est le tiret d'origine (`tk.xy.latia`, `2018sm.fr`) : on
+  // commence par la forme qui existe.
+  const dashed = local.replace(/\./g, "-");
+  const dashFirst = /\.[a-z]/.test(local);
   const api = tcgdexApiSetId(local) ?? local;
   const out: string[] = [];
   const push = (set: string, num: string) => {
@@ -84,11 +89,10 @@ export function tcgdexApiCardIdCandidates(
   const numbers =
     number === "?" ? ["%3F", "?"] : number === "!" ? ["!", "%21"] : [number];
   for (const num of numbers) {
+    if (dashFirst) push(dashed, num);
     push(api, num);
     if (api !== local) push(local, num);
-    if (local.includes(".")) {
-      push(local.replace(/\./g, "-"), num);
-    }
+    push(dashed, num);
   }
   return out;
 }

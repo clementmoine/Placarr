@@ -2066,3 +2066,54 @@ symbole du client>" }`. L'extraction n'écrit jamais une valeur sans
     des prochains providers.
   - Rejouer tout 403 ou toute réponse vide par Trawl : confondrait défi,
     refus d'accès et résultat légitimement vide.
+
+## ADR-059 — Une série absente de la source principale entre au catalogue sur deux témoins
+
+- **Date** : 2026-12-25
+- **Statut** : Accepté
+- **Contexte** : chaque pack a une source principale (TCGdex, YGOPRODeck,
+  les sites des éditeurs…) et elle seule créait des séries. Les autres
+  sources ne faisaient que remplir ce qu'elle connaît : une série qu'elle
+  ignore était laissée de côté sans un mot. Mesuré le 2026-12-25 :
+  McDonald's 2026 (15 cartes) était dans notre index PokéCardex depuis le 6
+  décembre, invisible ; Yu-Gi-Oh! n'avait ni `SGX4`, ni `STP7`, ni `SBC2`.
+  Lorcana, Dragon Ball et Naruto ne manquent d'aucune série connue de
+  TCGplayer ; Magic écarte exprès les séries d'illustrations. Le
+  propriétaire demande que les nouvelles séries arrivent seules, pour tous
+  les TCG.
+- **Décision** :
+  1. Une série entre **automatiquement** quand deux sources indépendantes
+     l'attestent, jamais sur une seule. La règle est partagée et aveugle aux
+     sources : `providers/shared/setCrosswalk/discoverSets.ts`.
+  2. Deux preuves admises : deux **listes de cartes** qui concordent
+     (numéro + titre) sur au moins 90 % de la plus grande, avec des numéros
+     tous distincts ; ou un **code imprimé** sur les cartes d'une source,
+     qu'une autre enregistre avec son nom et sa date. Toujours au moins 10
+     cartes, et une date de sortie passée.
+  3. Une série dont la moitié des cartes est déjà dans un même set du
+     catalogue, dans n'importe quelle langue, y est déjà. Deux candidates
+     pour une même jumelle : aucune n'entre.
+  4. L'identifiant est le **code imprimé** (`m26`, `sgx4`). Il est gardé dans
+     `data/<pack>/sources/discovered-sets.json` avec ses deux preuves datées
+     et leurs liens. Si la source principale publie la série plus tard, son
+     contenu la fait reconnaître (`primaryId`) : elle remplit la même série,
+     au même numéro, et les cartes déjà rangées ne changent pas de clé.
+  5. TCGplayer est le témoin commun (`shared/tcgplayerCatalogue/`, export
+     public de tcgcsv.com) ; une série lue et sortie depuis plus de 120 jours
+     n'est plus redemandée. Pokémon le croise avec PokéCardex, Yu-Gi-Oh! avec
+     Fullset.fr.
+- **Conséquences** : sur les 70 séries PokéCardex non reliées, une seule
+  entre, McDonald's 2026 ; jumbos, Championnats du monde, calendriers et
+  Lamincards restent dehors. Yu-Gi-Oh! gagne 4 séries et 378 cartes. Les
+  réimpressions qui gardent leur numéro d'origine (Trick or Trade, Académies
+  de Combat) ne passent pas : leurs numéros se répètent. Brancher un autre jeu
+  = fournir ses deux listes. One Piece, Dragon Ball, Lorcana et Magic lisent
+  la liste de l'éditeur ou de Scryfall à chaque Sync et n'en ont pas besoin
+  aujourd'hui. Gardes : `discoverSets.test.ts`, `discoveredSetStore.test.ts`,
+  `groupIndex.test.ts`, `tcgdex/discoveredSets.test.ts`,
+  `yugioh/install/missingSets.test.ts`.
+- **Alternatives écartées** : ajouter toute série vue par une source (ferait
+  entrer 70 séries, dont les jumbos) ; signaler et attendre un accord (le
+  propriétaire veut que ce soit automatique) ; une liste curée de séries
+  (à tenir à la main) ; deviner le futur identifiant TCGdex (rien ne
+  l'atteste).

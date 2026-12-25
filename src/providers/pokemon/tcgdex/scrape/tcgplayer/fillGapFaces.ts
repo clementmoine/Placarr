@@ -14,6 +14,7 @@ import { runWithConcurrency } from "@/lib/async";
 import type { CrosswalkCatalogueSet } from "@/providers/shared/setCrosswalk/learnSetCrosswalk";
 import { crosswalkTitleKey } from "@/providers/shared/setCrosswalk/learnSetCrosswalk";
 
+import { discoveredTcgplayerId } from "../../discoveredSets";
 import {
   pokemonFaceFilename,
   refreshPokemonFaceDecision,
@@ -106,13 +107,14 @@ export async function fillTcgplayerGapFaces(
   );
   const productIds = new Map<string, number>();
   const claims = new Map<number, number>();
-  await runWithConcurrency([...cards.keys()], 4, async (id) => {
-    const raw = await fetchCard(id).catch(() => null);
+  await runWithConcurrency([...cards], 4, async ([id, card]) => {
+    const known = discoveredTcgplayerId(card.setId, card.localId);
+    const raw = known ? null : await fetchCard(id).catch(() => null);
     const productId = raw
       ? tcgplayerIdFromCardPayload(
           raw as Parameters<typeof tcgplayerIdFromCardPayload>[0],
         )
-      : null;
+      : known;
     if (!productId) return;
     productIds.set(id, productId);
     claims.set(productId, (claims.get(productId) ?? 0) + 1);

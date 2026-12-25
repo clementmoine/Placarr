@@ -11,6 +11,7 @@ import { tcgdexImageUrl } from "@/core/enrich/media/tcgdexAssetUrls";
 
 import { buildPrintKey, parsePrintKey } from "@/core/identify/printKey";
 import { digitalOnlySetIds } from "./digitalOnly";
+import { discoveredLocalId } from "./discoveredSets";
 import {
   canonicalTcgdexSetId,
   normalizeTcgdexLocalId,
@@ -341,7 +342,7 @@ export function printKeyFromTcgdexIds(
 ): string | null {
   const local = canonicalTcgdexSetId(setId);
   if (!local) return null;
-  const number = normalizeTcgdexLocalId(localId);
+  const number = discoveredLocalId(local, normalizeTcgdexLocalId(localId));
   if (!number) return null;
   return buildPrintKey({
     game: POKEMON_GAME,

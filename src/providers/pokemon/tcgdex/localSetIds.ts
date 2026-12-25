@@ -7,6 +7,8 @@
  *
  * API traffic keeps using the remote id (`provider_id`, `/sets/30th`).
  */
+import { discoveredLocalSetId, discoveredRemoteSetId } from "./discoveredSets";
+
 export const TCGDEX_API_TO_LOCAL_SET: Readonly<Record<string, string>> = {
   "30th": "me05.5",
   "30th-c": "me05.5c",
@@ -22,7 +24,7 @@ export function canonicalTcgdexSetId(
 ): string | null {
   const raw = setId?.trim().toLowerCase();
   if (!raw) return null;
-  return TCGDEX_API_TO_LOCAL_SET[raw] ?? raw;
+  return TCGDEX_API_TO_LOCAL_SET[raw] ?? discoveredLocalSetId(raw) ?? raw;
 }
 
 /** Remote `/sets/{id}` / card-id prefix when talking to the API. */
@@ -31,7 +33,7 @@ export function tcgdexApiSetId(
 ): string | null {
   const raw = setId?.trim().toLowerCase();
   if (!raw) return null;
-  return LOCAL_TO_API[raw] ?? raw;
+  return LOCAL_TO_API[raw] ?? discoveredRemoteSetId(raw) ?? raw;
 }
 
 /**
@@ -88,6 +90,11 @@ export function tcgdexApiCardIdCandidates(
   */
   const numbers =
     number === "?" ? ["%3F", "?"] : number === "!" ? ["!", "%21"] : [number];
+  // Série découverte puis publiée : TCGdex peut numéroter `1` pour `001`.
+  const unpadded = number.replace(/^0+(?=\d)/, "");
+  if (discoveredRemoteSetId(local) && unpadded !== number) {
+    numbers.push(unpadded);
+  }
   for (const num of numbers) {
     if (dashFirst) push(dashed, num);
     push(api, num);

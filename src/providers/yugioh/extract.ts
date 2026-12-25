@@ -31,6 +31,7 @@ import {
   installYugiohScanflip,
   promoteAndPurgeYugiohScanflipStaging,
 } from "./install/scanflip";
+import { installMissingYugiohSets } from "./install/missingSets";
 import { scrapeYgocardsProducts } from "./sources/ygocards";
 import { harvestYgocardsDistinctBacks } from "./ygocardsBacks";
 import { fillYgoresourcesFrFaces } from "./install/ygoresources";
@@ -269,6 +270,27 @@ export async function runYugiohPackPipeline(
               rawLog.info("── ScanFlip staging — purgé (ledger → logs/)");
             }
           }
+        }
+      }
+
+      // Après YGOPRODeck, ScanFlip et Fullset : seulement ce qui manque encore.
+      if (steps.includes("seed") && !offline) {
+        try {
+          const missing = await installMissingYugiohSets(index, {
+            downloadFaces,
+            limit: Number.isFinite(limit) ? limit : undefined,
+            onProgress: (message) => rawLog.info(`   ${message}`),
+          });
+          prints += missing.prints;
+          titles += missing.titles;
+          faces += missing.faces;
+          rawLog.info(
+            `── YGO séries absentes de YGOPRODeck — ${missing.sets.join(", ") || "aucune"} : ${missing.prints} prints, ${missing.faces} faces`,
+          );
+        } catch (err) {
+          rawLog.warn(
+            `── YGO séries absentes — échec : ${err instanceof Error ? err.message : err}`,
+          );
         }
       }
 

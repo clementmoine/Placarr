@@ -13,9 +13,13 @@ const harvest = vi.fn();
 const enrich = vi.fn();
 const logos = vi.fn();
 const fullset = vi.fn();
+const discover = vi.fn();
 
 vi.mock("./scrapeCards", () => ({
   harvestTcgdexCatalogue: (opts: unknown) => harvest(opts),
+}));
+vi.mock("./discoveredSets", () => ({
+  syncDiscoveredPokemonSets: () => discover(),
 }));
 vi.mock("./setLogos", () => ({
   ensureTcgdexSetLogoIndex: (opts: unknown) => logos(opts),
@@ -64,6 +68,11 @@ beforeEach(() => {
   );
   logos.mockResolvedValue(null);
   fullset.mockResolvedValue({});
+  discover.mockResolvedValue({
+    sets: ["Promo McDonald's 2026 (15 cartes)"],
+    added: ["Promo McDonald's 2026 (15 cartes)"],
+    prints: 30,
+  });
 });
 
 afterEach(() => {
@@ -89,12 +98,14 @@ describe("refreshTcgdexCatalog logs", () => {
   it("says why an optional step was skipped instead of swallowing it", async () => {
     logos.mockRejectedValue(new Error("CDN down"));
     fullset.mockRejectedValue(new Error("fullset 503"));
+    discover.mockRejectedValue(new Error("TCGplayer 503"));
 
     await refreshTcgdexCatalog();
 
     const log = lines.join("\n");
     expect(log).toContain("CDN down");
     expect(log).toContain("fullset 503");
+    expect(log).toContain("TCGplayer 503");
   });
 
   it("stops between steps once the job is cancelled", async () => {

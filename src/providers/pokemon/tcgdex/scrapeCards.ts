@@ -34,6 +34,7 @@ import {
 } from "./indexStore";
 import { digitalOnlySetIds } from "./digitalOnly";
 import { printKeyFromTcgdexIds, tcgdexCardDisplayName } from "./fetch";
+import { adoptPublishedTcgdexSet, discoveredLocalId } from "./discoveredSets";
 import { canonicalTcgdexSetId, normalizeTcgdexLocalId } from "./localSetIds";
 import { sleep } from "@/lib/async";
 
@@ -171,7 +172,7 @@ export async function harvestTcgdexCatalogue(
     for (const brief of index) {
       const remoteSetId = brief.id?.trim();
       if (!remoteSetId) continue;
-      const setId = canonicalTcgdexSetId(remoteSetId) ?? remoteSetId;
+      let setId = canonicalTcgdexSetId(remoteSetId) ?? remoteSetId;
       if (opts.limit && seen >= opts.limit) break;
       seen += 1;
 
@@ -222,6 +223,22 @@ export async function harvestTcgdexCatalogue(
         continue;
       }
 
+      // Série entrée au catalogue avant que TCGdex la publie : même identifiant.
+      if (already === 0) {
+        const adopted = adoptPublishedTcgdexSet({
+          remoteSetId,
+          lang: language,
+          cards: cards.map((card) => ({
+            number: normalizeTcgdexLocalId(card.localId),
+            title: card.name ?? "",
+          })),
+        });
+        if (adopted) {
+          report(`${language} : ${remoteSetId} rattaché à la série ${adopted}`);
+          setId = adopted;
+        }
+      }
+
       const setName = detail?.name?.trim() || setId;
       const serieName = detail?.serie?.name?.trim() || null;
       const serieId = detail?.serie?.id?.trim() || null;
@@ -231,7 +248,10 @@ export async function harvestTcgdexCatalogue(
 
       for (const card of cards) {
         const providerId = card.id?.trim();
-        const localId = normalizeTcgdexLocalId(card.localId);
+        const localId = discoveredLocalId(
+          setId,
+          normalizeTcgdexLocalId(card.localId),
+        );
         const name = card.name?.trim();
         if (!providerId || !localId || !name) continue;
         const printKey = printKeyFromTcgdexIds(setId, localId);

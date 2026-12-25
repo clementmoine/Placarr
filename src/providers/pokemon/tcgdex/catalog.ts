@@ -114,6 +114,26 @@ export async function refreshTcgdexCatalog(
   });
   checkpoint();
 
+  // Séries que TCGdex ne publie pas encore, attestées par deux autres sources.
+  log("── tcgdex : séries absentes de TCGdex");
+  let discovered: string[] = [];
+  try {
+    const { syncDiscoveredPokemonSets } = await import("./discoveredSets");
+    const report = await syncDiscoveredPokemonSets({
+      signal: opts?.signal,
+      onProgress: progress,
+    });
+    discovered = report.sets;
+    progress(
+      report.sets.length > 0
+        ? `${report.sets.join(", ")} — ${report.added.length} nouvelle(s)`
+        : "aucune",
+    );
+  } catch (error) {
+    progress(`découverte ignorée : ${reason(error)}`);
+  }
+  checkpoint();
+
   log("── tcgdex : logos de set");
   try {
     await ensureTcgdexSetLogoIndex({ force: !opts?.auto });
@@ -203,6 +223,7 @@ export async function refreshTcgdexCatalog(
       prints: harvest.prints,
       titles: harvest.titles,
       detailsPatched: details.patched,
+      discoveredSets: discovered,
       fullsetTitles,
     })}\n`,
   );

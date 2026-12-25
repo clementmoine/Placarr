@@ -553,7 +553,8 @@ export type TcgplayerFillReport = {
 
 /**
  * Catalogue set id → TCGdex EN API set segment when they diverge
- * (`me05.5c` → `30th-c`, `tk.xy.b` → `tk-xy-b`).
+ * (`me05.5c` → `30th-c`, `tk.xy.b` → `tk-xy-b`). A dot before a digit is part
+ * of the id (`ex5.5`).
  */
 export const TCGPLAYER_API_SET_IDS: Readonly<Record<string, string>> = {
   "me05.5c": "30th-c",
@@ -575,7 +576,7 @@ export const TCGPLAYER_API_SET_IDS: Readonly<Record<string, string>> = {
 
 export function tcgplayerApiSetId(setId: string): string {
   const raw = setId.trim();
-  return TCGPLAYER_API_SET_IDS[raw] ?? raw.replace(/\./g, "-");
+  return TCGPLAYER_API_SET_IDS[raw] ?? raw.replace(/\.(?=[a-z])/gi, "-");
 }
 
 export function tcgplayerApiCardId(setId: string, localId: string): string {
@@ -587,6 +588,24 @@ export function tcgplayerApiCardId(setId: string, localId: string): string {
     return `${apiSet}-${local === "?" ? "?" : local.toUpperCase()}`;
   }
   return `${apiSet}-${local}`;
+}
+
+/** Fiche TCGdex anglaise : elle porte l'identifiant produit TCGplayer. */
+export async function fetchTcgdexEnCard(
+  tcgdexId: string,
+): Promise<Record<string, unknown>> {
+  const res = await httpGet<Record<string, unknown>>(
+    `${API_BASE}/en/cards/${encodeURIComponent(tcgdexId)}`,
+    {
+      headers: {
+        "User-Agent": CHROME_USER_AGENT,
+        Accept: "application/json",
+      },
+      timeout: 30_000,
+      validateStatus: (s) => s === 200,
+    },
+  );
+  return res.data;
 }
 
 /**
@@ -613,22 +632,7 @@ export async function fillTcgplayerFacesForSet(opts: {
     failed: 0,
   };
 
-  const fetchCard =
-    opts.fetchCard ??
-    (async (tcgdexId: string) => {
-      const res = await httpGet<Record<string, unknown>>(
-        `${API_BASE}/en/cards/${encodeURIComponent(tcgdexId)}`,
-        {
-          headers: {
-            "User-Agent": CHROME_USER_AGENT,
-            Accept: "application/json",
-          },
-          timeout: 30_000,
-          validateStatus: (s) => s === 200,
-        },
-      );
-      return res.data;
-    });
+  const fetchCard = opts.fetchCard ?? fetchTcgdexEnCard;
   const downloadImage = opts.downloadImage ?? downloadPokemonFace;
 
   for (const localId of opts.localIds) {

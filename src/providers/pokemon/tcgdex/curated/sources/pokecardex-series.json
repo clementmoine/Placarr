@@ -39,8 +39,116 @@
   },
   "foreignScans": {
     "fr": {
-      "hgssp": ["HGSS06", "HGSS12", "HGSS13", "HGSS16", "HGSS17"]
+      "hgssp": [
+        "HGSS06",
+        "HGSS12",
+        "HGSS13",
+        "HGSS16",
+        "HGSS17"
+      ],
+      "xyp": [
+        "XY94"
+      ],
+      "tk-xy-b": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "22",
+        "23",
+        "24",
+        "25",
+        "26",
+        "27",
+        "28",
+        "29",
+        "30"
+      ],
+      "tk-xy-w": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "22",
+        "23",
+        "24",
+        "25",
+        "26",
+        "27",
+        "28",
+        "29",
+        "30"
+      ],
+      "tk-xy-latia": [
+        "14"
+      ]
     }
+  },
+  "gapSets": {
+    "fr": [
+      "2021swsh",
+      "2022swsh",
+      "ecard2",
+      "hgss1",
+      "hgss2",
+      "hgss3",
+      "hgss4",
+      "me05.5",
+      "xyp"
+    ],
+    "en": [
+      "ecard2",
+      "hgssp",
+      "tk-bw-e",
+      "tk-bw-z",
+      "tk-hs-g",
+      "tk-sm-l",
+      "tk-sm-r",
+      "tk-xy-b",
+      "tk-xy-latia",
+      "tk-xy-latio",
+      "tk-xy-n",
+      "tk-xy-p",
+      "tk-xy-su",
+      "tk-xy-sy",
+      "tk-xy-w",
+      "xya",
+      "xyp"
+    ]
   },
   "noScans": {
     "sm3.5": "Shining Legends / Légendes Irisées — absent du CDN intl PokéCardex (pas de SLG ni SM35)."

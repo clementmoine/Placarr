@@ -366,6 +366,7 @@ describe("tcgplayerApiCardId", () => {
     expect(tcgplayerApiCardId("me05.5c", "001")).toBe("30th-c-001");
     expect(tcgplayerApiCardId("tk.xy.b", "1")).toBe("tk-xy-b-1");
     expect(tcgplayerApiCardId("exu", "?")).toBe("exu-?");
+    expect(tcgplayerApiCardId("ex5.5", "1")).toBe("ex5.5-1");
   });
 });
 

@@ -59,7 +59,8 @@ export function limitlessPocketFaceUrl(
 
 /**
  * TCGdex Pocket CDN path carries Limitless casing (`…/tcgp/A3b/001`).
- * Falls back to the sqlite set id when the base is missing / non-tcgp.
+ * Without a base (B2a, not scanned by TCGdex) the lower-case sqlite id is put
+ * back in that casing — the CDN answers 403 to `b2a`.
  */
 export function limitlessPocketSetCodeFromImageBase(
   imageBaseUrl: string | null | undefined,
@@ -68,7 +69,9 @@ export function limitlessPocketSetCodeFromImageBase(
   const raw = imageBaseUrl?.trim() ?? "";
   const fromCdn = /assets\.tcgdex\.net\/[a-z]{2}\/tcgp\/([^/]+)/i.exec(raw);
   if (fromCdn?.[1]) return fromCdn[1];
-  return (fallbackSetId ?? "").trim();
+  return (fallbackSetId ?? "")
+    .trim()
+    .replace(/^[a-z](?=\d)|^[a-z]-[a-z]$/, (code) => code.toUpperCase());
 }
 
 async function download(url: string): Promise<Buffer | null> {

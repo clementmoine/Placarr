@@ -36,8 +36,10 @@ describe("limitlessPocketSetCodeFromImageBase", () => {
     ).toBe("B1");
   });
 
-  it("falls back to set id when CDN base is absent", () => {
-    expect(limitlessPocketSetCodeFromImageBase(null, "b2a")).toBe("b2a");
+  it("restores Limitless casing when CDN base is absent", () => {
+    expect(limitlessPocketSetCodeFromImageBase(null, "b2a")).toBe("B2a");
+    expect(limitlessPocketSetCodeFromImageBase(null, "p-a")).toBe("P-A");
+    expect(limitlessPocketSetCodeFromImageBase(null, "miscp")).toBe("miscp");
     expect(limitlessPocketSetCodeFromImageBase("")).toBe("");
   });
 });

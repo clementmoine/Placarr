@@ -33,12 +33,14 @@ import { fillPokemonCardnexusFaces } from "./cardnexus/fillFaces";
 import { fillDittobaseJaFaces } from "./dittobase/fillJaFaces";
 import { fillLimitlessJaFaces } from "./limitless/fillJaFaces";
 import { fillLimitlessPocketMissingFaces } from "./limitless/fillPocketFaces";
+import { fillPokecardexGapFaces } from "./pokecardex/fillGapFaces";
 import { fillPokecardexJaFaces } from "./pokecardex/fillJaFaces";
 import { fillPokecardexMcdoFaces } from "./pokecardex/fillMcdo";
 import { fillPokecardexRetailFaces } from "./pokecardex/fillSets";
 import { fillPokemontcgGapFaces } from "./pokemontcg/fillGapFaces";
 import { learnPkmcardsSetCrosswalk } from "./setCrosswalks";
 import { fillPokellectorJaFaces } from "./pokellector/fillJaFaces";
+import { fillTcgplayerGapFaces } from "./tcgplayer/fillGapFaces";
 import { fillTrainersJaFaces } from "./trainers/fillJaFaces";
 import { createLog } from "@/lib/log";
 
@@ -63,6 +65,8 @@ export type PokemonPaperFacesReport = {
   pokecardexJa: Awaited<ReturnType<typeof fillPokecardexJaFaces>>;
   pokemontcgGaps: Awaited<ReturnType<typeof fillPokemontcgGapFaces>>;
   cardnexus: Awaited<ReturnType<typeof fillPokemonCardnexusFaces>>;
+  pokecardexGaps: Awaited<ReturnType<typeof fillPokecardexGapFaces>>[];
+  tcgplayerGaps: Awaited<ReturnType<typeof fillTcgplayerGapFaces>>;
   indexCards: number;
 };
 
@@ -228,20 +232,24 @@ export async function runPokemonPaperFacesHarvest(
   }
 
   rawLog.info("── Pokémon paper faces — Limitless Pocket (unprinted gaps)");
-  const pocket = await fillLimitlessPocketMissingFaces({
-    lang: "fr",
-    force: opts.force,
-    cardsRoot: opts.cardsRoot,
-    // Final sync-from-disk below covers all langs.
-    syncAssets: false,
-  });
-  for (const set of pocket.sets) {
-    rawLog.info(
-      `   limitless pocket ${set.setId}: ${set.written} écrites / ${set.skipped} skip / ${set.failed} fail`,
-    );
-  }
-  if (pocket.sets.length === 0) {
-    rawLog.info("   limitless pocket: 0 gaps");
+  const pocket = [];
+  for (const lang of ["fr", "en"]) {
+    const row = await fillLimitlessPocketMissingFaces({
+      lang,
+      force: opts.force,
+      cardsRoot: opts.cardsRoot,
+      // Final sync-from-disk below covers all langs.
+      syncAssets: false,
+    });
+    for (const set of row.sets) {
+      rawLog.info(
+        `   limitless pocket ${set.setId}/${lang}: ${set.written} écrites / ${set.skipped} skip / ${set.failed} fail`,
+      );
+    }
+    if (row.sets.length === 0) {
+      rawLog.info(`   limitless pocket ${lang}: 0 gaps`);
+    }
+    pocket.push(row);
   }
 
   rawLog.info("── Pokémon paper faces — pkmcards.fr");
@@ -375,6 +383,29 @@ export async function runPokemonPaperFacesHarvest(
     `   cardnexus: ${cardnexus.written} écrites / ${cardnexus.skipped} skip / ${cardnexus.unmapped} hors map / ${cardnexus.failed} fail (${cardnexus.prints} cibles → assets ${cardnexus.assetsSynced})`,
   );
 
+  rawLog.info("── Pokémon paper faces — PokéCardex FR + EN (gaps)");
+  const pokecardexGaps = [];
+  for (const lang of ["fr", "en"] as const) {
+    const row = await fillPokecardexGapFaces({
+      lang,
+      cardsRoot: opts.cardsRoot,
+    });
+    rawLog.info(
+      `   pokecardex gaps ${lang}: ${row.written} écrites / ${row.unmapped} hors map / ${row.failed} fail (${row.prints} cibles)`,
+    );
+    pokecardexGaps.push(row);
+  }
+
+  // Après PokéCardex, plus net que la photo produit de TCGplayer.
+  rawLog.info("── Pokémon paper faces — TCGplayer EN (gaps)");
+  const tcgplayerGaps = await fillTcgplayerGapFaces({
+    cardsRoot: opts.cardsRoot,
+    onProgress: (message) => rawLog.info(`   ${message}`),
+  });
+  rawLog.info(
+    `   TCGplayer EN: ${tcgplayerGaps.written} écrites / ${tcgplayerGaps.unmapped} sans identifiant / ${tcgplayerGaps.ambiguous} ambigus / ${tcgplayerGaps.failed} fail (${tcgplayerGaps.prints} cibles)`,
+  );
+
   // Index new faces + clear ghost `print_assets.art` (basename without file).
   const assetsSynced = syncTcgdexPrintAssetsFromDisk({
     cardsRoot: opts.cardsRoot,
@@ -407,6 +438,8 @@ export async function runPokemonPaperFacesHarvest(
     pokecardexJa,
     pokemontcgGaps,
     cardnexus,
+    pokecardexGaps,
+    tcgplayerGaps,
     indexCards: index.cards,
   };
 }

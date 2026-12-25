@@ -6,7 +6,7 @@
  * absent de l'index), repli historique : alias curé, sinon `officialAbbr` du
  * logo index (`dp2` → `MT`) et numéro = fichier. Zone `FR` pour l'étagère FR.
  */
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import {
   pokemonSourcePath,
@@ -281,6 +281,38 @@ export async function fillPokecardexFacesForSet(opts: {
   return report;
 }
 
+/**
+ * Retire les `art.pokecardex.jpg` posés avant que leur scan soit reconnu d'une
+ * autre langue (`foreignScans`). Les faces des autres sources restent.
+ */
+export function removeForeignPokecardexFaces(opts: {
+  lang: string;
+  cardsRoot?: string;
+}): number {
+  const provenance = readFaceProvenance(opts.lang, opts.cardsRoot);
+  let removed = 0;
+  for (const key of loadPokecardexForeignScanKeys(opts.lang)) {
+    const [setId, localId] = key.split("/") as [string, string];
+    const cardDir = pokemonPaperCardDir({
+      setId,
+      lang: opts.lang,
+      localId,
+      cardsRoot: opts.cardsRoot,
+    });
+    const face = path.join(
+      cardDir,
+      pokemonFaceFilename("pokecardex", "art", "jpg"),
+    );
+    if (!existsSync(face)) continue;
+    rmSync(face);
+    delete provenance[`${setId}/${opts.lang}/${localId}`];
+    refreshPokemonFaceDecision(cardDir, opts.lang);
+    removed += 1;
+  }
+  if (removed > 0) writeFaceProvenance(opts.lang, opts.cardsRoot, provenance);
+  return removed;
+}
+
 export type PokecardexRetailFillTarget = {
   setId: string;
   localIds: string[];
@@ -427,6 +459,15 @@ export async function fillPokecardexRetailFaces(
         );
       }
     }
+  }
+  const removed = removeForeignPokecardexFaces({
+    lang,
+    cardsRoot: opts.cardsRoot,
+  });
+  if (removed > 0) {
+    opts.onProgress?.(
+      `PokéCardex : ${removed} faces d'une autre langue retirées`,
+    );
   }
   const targets = listPokecardexRetailFillTargets({
     language: lang,

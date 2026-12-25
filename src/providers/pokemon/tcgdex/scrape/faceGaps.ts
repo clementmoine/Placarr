@@ -22,6 +22,11 @@ export function listPokemonFaceGapTargets(opts?: {
   languages?: readonly string[];
   setIds?: readonly string[];
   limit?: number;
+  /**
+   * Écarte aussi les tirages que le catalogue montre déjà : une face TCG Live
+   * est rangée set d'abord, hors du dossier papier regardé ici.
+   */
+  withoutCatalogueArt?: boolean;
 }): PokemonFaceGapTarget[] {
   const pathToDb = opts?.dbPath ?? tcgdexDbPath();
   if (!existsSync(pathToDb)) return [];
@@ -33,6 +38,12 @@ export function listPokemonFaceGapTargets(opts?: {
     const setFilter = opts?.setIds?.length
       ? `AND lower(p.set_id) IN (${opts.setIds.map(() => "?").join(", ")})`
       : "";
+    const shownFilter = opts?.withoutCatalogueArt
+      ? `AND NOT EXISTS (
+            SELECT 1 FROM print_assets a
+             WHERE a.print_key = p.print_key AND a.lang = t.lang
+               AND TRIM(COALESCE(a.art, '')) <> '')`
+      : "";
     const langFilter = `AND lower(t.lang) IN (${langs.map(() => "?").join(", ")})`;
     const rows = db
       .prepare(
@@ -43,6 +54,7 @@ export function listPokemonFaceGapTargets(opts?: {
         WHERE 1=1
           ${langFilter}
           ${setFilter}
+          ${shownFilter}
         ORDER BY t.lang, p.set_id, p.local_id
         `,
       )

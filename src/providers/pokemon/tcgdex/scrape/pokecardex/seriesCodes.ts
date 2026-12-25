@@ -12,6 +12,11 @@ type SeriesAliasLedger = {
   foreignScans?: Readonly<
     Record<string, Readonly<Record<string, readonly string[]>>>
   >;
+  /**
+   * Par langue, sets dont les scans ont été contrôlés sur planche contact
+   * (2026-12-25) et peuvent combler les tirages sans image.
+   */
+  gapSets?: Readonly<Record<string, readonly string[]>>;
 };
 
 function aliasLedgerPath(): string {
@@ -51,6 +56,14 @@ export function loadPokecardexNoScanSetIds(
       .map((id) => id.trim().toLowerCase())
       .filter(Boolean),
   );
+}
+
+/** Sets contrôlés dont les trous de `lang` peuvent être comblés. */
+export function loadPokecardexGapSetIds(
+  lang: string,
+  filePath = aliasLedgerPath(),
+): ReadonlySet<string> {
+  return new Set(readSeriesLedger(filePath).gapSets?.[lang] ?? []);
 }
 
 /** `setId/localId` (minuscules) dont le scan de `lang` est d'une autre langue. */

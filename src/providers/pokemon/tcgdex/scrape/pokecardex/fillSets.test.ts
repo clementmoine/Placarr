@@ -8,6 +8,7 @@ import {
   listPokecardexRetailFillTargets,
   pokecardexScanForPrint,
   pokecardexSeriesCodeForSet,
+  removeForeignPokecardexFaces,
 } from "./fillSets";
 
 describe("pokecardexSeriesCodeForSet", () => {
@@ -50,6 +51,42 @@ describe("pokecardexSeriesCodeForSet", () => {
   it("reads officialAbbr from the logo index for DP", () => {
     expect(pokecardexSeriesCodeForSet("dp1")).toBe("DP");
     expect(pokecardexSeriesCodeForSet("dp2")).toBe("MT");
+  });
+});
+
+describe("removeForeignPokecardexFaces", () => {
+  it("retire la face anglaise d'un kit français, et elle seule", async () => {
+    const root = path.join(
+      mkdtempSync(path.join(os.tmpdir(), "poke-pcdx-foreign-")),
+      "cards",
+    );
+    // TK7-S/FR est anglais en entier ; TK8-LA/FR seulement au rang 14.
+    for (const [setId, localIds] of [
+      ["tk-xy-b", ["1"]],
+      ["tk-xy-latia", ["13", "14"]],
+    ] as const) {
+      await fillPokecardexFacesForSet({
+        setId,
+        localIds,
+        lang: "fr",
+        cardsRoot: root,
+        downloadImage: async () => Buffer.alloc(800, 1),
+      });
+    }
+    const face = (setId: string, folder: string, source = "pokecardex") =>
+      path.join(root, "fr", setId, folder, `art.${source}.jpg`);
+    writeFileSync(face("tk-xy-b", "001", "coleka"), Buffer.alloc(800, 1));
+
+    expect(removeForeignPokecardexFaces({ lang: "fr", cardsRoot: root })).toBe(
+      2,
+    );
+    expect(existsSync(face("tk-xy-b", "001"))).toBe(false);
+    expect(existsSync(face("tk-xy-latia", "014"))).toBe(false);
+    expect(existsSync(face("tk-xy-latia", "013"))).toBe(true);
+    expect(existsSync(face("tk-xy-b", "001", "coleka"))).toBe(true);
+    expect(removeForeignPokecardexFaces({ lang: "fr", cardsRoot: root })).toBe(
+      0,
+    );
   });
 });
 

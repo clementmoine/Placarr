@@ -265,9 +265,8 @@ function main() {
       break;
     }
     case "victor-queue": {
-      const dump =
-        process.argv[3] ??
-        "/Users/clement.moine/.cursor/browser-logs/cdp-response-Runtime.evaluate-2026-09-02T12-34-40-617Z.json";
+      const dump = process.argv[3];
+      if (!dump) usage();
       victorQueue(dump);
       break;
     }

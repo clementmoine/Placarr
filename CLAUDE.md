@@ -30,24 +30,26 @@ pnpm vitest run path/to/file.test.ts -t "name"   # one test
 - Tests sit next to sources (`src/**/*.test.ts`) plus `tests/` and `scripts/`. `@` aliases `src/`, `server-only` is stubbed. `maxWorkers: 4` is deliberate (Postgres pool limits).
 - Prisma client is generated into `src/generated/prisma` (never edit; `postinstall` regenerates).
 - `eslint-ts6-alias.cjs` must stay the first import of `eslint.config.mjs` (typescript-eslint needs the TS 6 API; `tsc`/`next build` use TS 7).
-- Preview server: `.claude/launch.json` → `placarr-dev` (`pnpm dev`, port 3000). `next.config.js` sets `agentRules: false` so Next does not write its own AGENTS.md/CLAUDE.md.
+- Preview server: `.claude/launch.json` → `placarr-dev` (`pnpm dev`, port 3000), `placarr-dev-ssl`, `placarr-testdb` (`pnpm dev:testdb`, port 3001, database `placarr_test` restored by `pnpm db:restore latest placarr_test`, no workers — use it for anything that writes). The owner usually has `pnpm dev` running on :3000 already: reuse it, never start a second one. `next.config.js` sets `agentRules: false` so Next does not write its own AGENTS.md/CLAUDE.md.
 - **Hooks** (`.claude/hooks/`, wired in `.claude/settings.json`): every Edit/Write runs Prettier on the file and ESLint on code, and ESLint errors come back to you at once; writes to `src/generated/**`, `*.generated.ts`, `data/**` and `.env*` (except `.env.example`) are refused with what to do instead. Fix the generator, not its output.
 - `.env` (copy of `.env.example`): only `DATABASE_URL` and `NEXTAUTH_SECRET` are mandatory; a missing provider key just marks that provider `blocked`.
 
 ## Skills (`.claude/skills/`)
 
-| Skill                | Use for                                                            |
-| -------------------- | ------------------------------------------------------------------ |
-| `add-provider`       | New or under-exploited metadata / price / retailer source          |
-| `add-tcg-line`       | New card game line, growing a pack's sets / cards / faces / sealed |
-| `foil-finish`        | Foil CSS/WebGL, effect packs, new upstream finish                  |
-| `barcode-regression` | Wrong scan result, golden-master tests, recording fixtures         |
-| `catalogue-sync`     | Admin Sync / Extract, job queue, workers, stale `data/`            |
-| `source-research`    | Probing a site, archive or app before writing code                 |
-| `db-ops`             | Prisma migrations, backups, restores, Docker volumes               |
-| `write-adr`          | Recording or checking an architecture decision                     |
+| Skill                 | Use for                                                                     |
+| --------------------- | --------------------------------------------------------------------------- |
+| `add-provider`        | New or under-exploited metadata / price / retailer source                   |
+| `add-tcg-line`        | New card game line, growing a pack's sets / cards / faces / sealed          |
+| `foil-finish`         | Foil CSS/WebGL, effect packs, new upstream finish                           |
+| `barcode-regression`  | Wrong scan result, golden-master tests, recording fixtures                  |
+| `catalogue-sync`      | Admin Sync / Extract, job queue, workers, stale `data/`                     |
+| `source-research`     | Probing a site, archive or app before writing code                          |
+| `db-ops`              | Prisma migrations, backups, restores, Docker volumes                        |
+| `write-adr`           | Recording or checking an architecture decision                              |
+| `object-presentation` | Shelf tile / idle 3D / zoom, media mockups, cartridge and console 3D models |
+| `code-health`         | Audit, factorisation, dead or duplicate code, locking a rule, profiling     |
 
-Folder-scoped rules load automatically from `src/core/CLAUDE.md`, `src/providers/CLAUDE.md`, `src/effects/CLAUDE.md`.
+Folder-scoped rules load automatically from `src/core/CLAUDE.md`, `src/providers/CLAUDE.md`, `src/effects/CLAUDE.md`, `src/app/CLAUDE.md`, `src/components/CLAUDE.md`.
 
 ## Architecture
 
@@ -76,12 +78,30 @@ Reading path (`ARCHITECTURE.md`): `src/core/schemas/content-types.ts` (item cont
 - Read `docs/ADR.md` before structural refactors; add an ADR after deciding (`write-adr` skill).
 - Commits: Conventional Commits with a scope — `fix(dbsfw): …`, `feat(identify): …`, `docs: …`.
 
+## Working with the owner
+
+One owner, one user, private use; the target is a self-managing, Plex-like container on a NAS. They write French (often dictated, with typos — read by context) and answer in one word.
+
+- **Reply in French**, simply. « go », « continue », « oui » mean: do the whole proposed plan, in the order you judge best, and finish it.
+- **Decide when asked to** (« fais le mieux ») and say what you chose. Hand back only real product choices, as one clear question.
+- **Final report, every time**: what is in place and verified (and how: tests, browser, real source), what is only proposed, what is left, and exactly what the owner should click. No self-praise.
+- **Verify before saying it works**: tests, then the running app for anything visible; a 403/404 or an empty answer is checked for a wrong path or a challenge page before concluding the data does not exist.
+- **Leave touched files clean**: fix lint, format and test problems in files you touch even if they predate you; fix the defects you report instead of listing them.
+- **Root cause over guard**: explain which evidence produced a wrong result, fix that, then add the guard.
+- **Everything the product needs runs from the admin + worker.** Never hand the owner a terminal command to densify, repair or link data; what you did by hand or by script must be replayed by the Sync.
+- **Research exhaustively** (indexes, archives, community repos) before declaring a gap, and give completeness as counts. Findings from other AIs are leads to verify, never facts.
+- **Not done now → `docs/backlog.md`**, dated. At the end of a session, list what was raised and not treated.
+- **Git**: commit and push only when asked; then work goes straight to `main` (or a branch merged with `git merge --no-ff`), no pull request offered. The owner checks « arbre propre ? » at the end. Another Claude session may be editing the same checkout: commit by explicit paths and never stash or revert files you did not change.
+- **Long Syncs**: fix everything first, launch once on a clean base, let them run; report their state unprompted.
+
 ## Environment traps
 
 - The working copy lives in the Synology Drive folder (`~/Library/CloudStorage/SynologyDrive-Clément/Projets/Personnel/Web/Placarr`) by the user's decision (2026-12-16): do not move it or propose moving it. Known risk: in Nov 2026 a Synology Drive sync of the whole project (including the constantly rewritten `data/`) crawled for days, then wiped most tracked files and `.git`. Never put the live Postgres volume in a synced folder; GitHub is the code backup, dumps are the DB backup. `.env` is local-only (keep a copy in a password manager).
 - If tracked files suddenly vanish or `git` reports no commits, stop writing and tell the user — recover from GitHub, never by "fixing" files one by one.
 - Live Postgres is the Docker volume `placarr-db`; dumps go to `./backups/postgres/`. Never run `docker compose down -v`, volume removal/prunes or a forced restore without a fresh `pnpm db:backup` and the user's OK (`db-ops` skill, `docs/database.md`).
 - `data/` holds ~120 GB of runtime data: never `rm -rf` it or a pack folder; prefer narrow re-Syncs.
+- Worktrees (`.claude/worktrees/`) sit in the synced folder and weigh ~2.5 GB each with their own `node_modules`: remove one as soon as its branch is merged. Synology flips files to mode 755 there — a `git status` full of mode-only changes is that, not work. Never run `pnpm` in a worktree whose `node_modules` is a symlink to the main one (it relinks the main checkout); call `./node_modules/.bin/<tool>` instead.
+- `pnpm dev` supervises the workers and restarts them on a source change: editing `src/` or `scripts/` during a long Sync restarts that Sync. Wait for it, or run it on `pnpm worker:catalog`.
 
 ## Docs
 

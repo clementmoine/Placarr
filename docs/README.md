@@ -1,6 +1,6 @@
 # Docs Placarr — index
 
-> Pour Claude Code : règles dans [`../CLAUDE.md`](../CLAUDE.md) (+ `src/core|providers|effects/CLAUDE.md`), procédures dans `.claude/skills/`. Ces skills renvoient aux docs ci-dessous, qui restent la source de vérité.
+> Pour Claude Code : règles dans [`../CLAUDE.md`](../CLAUDE.md) (+ `src/core|providers|effects|app|components/CLAUDE.md`), procédures dans `.claude/skills/`. Ces skills renvoient aux docs ci-dessous, qui restent la source de vérité.
 
 | Doc                                                                        | Rôle                                                                                                                                                                                                                                                                                                                                                                            | Statut     |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
@@ -49,7 +49,7 @@ Voir [data-layout.md](data-layout.md). Résumé :
 ```
 data/uploads/          → /uploads (stream)
 data/<pack>/foil/      → /foil/<pack>/… (stream)
-data/launchbox|icollect|pokemon|lorcana|dbs|naruto/
+data/<pack>/           → corpus d'un pack (pokemon, lorcana, dragonball, naruto, launchbox, icollect…)
 data/indexes/title-idf/
 ```
 

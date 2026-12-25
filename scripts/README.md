@@ -47,14 +47,15 @@ depuis l'admin (onglet Providers).
 
 ## Modèles 3D
 
-| Script                           | Rôle                                    |
-| -------------------------------- | --------------------------------------- |
-| `build-psvita-cartridge.mjs`     | Assemble le GLB de la cartouche PS Vita |
-| `export-cartouche-cartridges.gd` | Export Godot des modèles de cartouche   |
-| `export-cartouche-consoles.gd`   | Export Godot des modèles de consoles    |
-| `pack-console-models.mjs`        | Un GLB par console (textures intégrées) |
-| `render-console-thumbnails.gd`   | Rend les miniatures PNG des consoles    |
-| `console-thumbnails-webp.mjs`    | Miniatures PNG → WebP détourés          |
+| Script                           | Rôle                                                                  |
+| -------------------------------- | --------------------------------------------------------------------- |
+| `build-psvita-cartridge.mjs`     | Assemble le GLB de la cartouche PS Vita                               |
+| `build-neogeo-cartridge.mjs`     | Assemble le GLB de la cartouche Neo Geo AES (STL vérifié par SHA-256) |
+| `export-cartouche-cartridges.gd` | Export Godot des modèles de cartouche                                 |
+| `export-cartouche-consoles.gd`   | Export Godot des modèles de consoles                                  |
+| `pack-console-models.mjs`        | Un GLB par console (textures intégrées)                               |
+| `render-console-thumbnails.gd`   | Rend les miniatures PNG des consoles                                  |
+| `console-thumbnails-webp.mjs`    | Miniatures PNG → WebP détourés                                        |
 
 ## Migrations et rattrapages ponctuels
 

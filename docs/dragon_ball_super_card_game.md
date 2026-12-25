@@ -263,7 +263,16 @@ L'hôte est tombé en fin de session : `static.dbscards.fr` **et**
 `www.dbscards.fr` expirent tous deux à 30 s. Avant ça il tarpittait par
 intermittence — mesuré entre 0,07 s et 28 s sur la même URL.
 
-### 8.1 Le JSON-LD de `/cards` est l'index qu'on cherchait
+### 8.1 Le JSON-LD de `/cards` — piste abandonnée, l'index se lit dans les tuiles
+
+> **Corrigé depuis.** Le JSON-LD est à moitié aveugle : une page de liste
+> affiche 30 tuiles et n'en publie que 15 dans son `ItemList` (3 884 entrées
+> françaises là où les tuiles en portent environ 7 770). L'index se lit donc
+> dans les tuiles, pas dans le JSON-LD : `src/providers/shared/tcgcards/tile.ts`
+> et `list.ts`. La tuile porte en plus le prix, le code avec sa rareté et les
+> deux faces, nommées `item-image-recto` et `item-image-verso` dans `data-src`
+> (`src` n'est qu'un dos générique de chargement différé). Le texte ci-dessous
+> est la note d'origine du 15 août 2026, gardée pour l'historique.
 
 Leur page de liste embarque un `ItemList` schema.org qui donne, **par carte**,
 son `url`, son `name` et surtout son `image` — l'URL réelle, sans construction
@@ -286,6 +295,9 @@ que l'hôte répond** : la pagination de ce JSON-LD. S'il se parcourt, il
 remplace toute la construction de slug et supprime la requête perdue par carte.
 
 ### 8.2 Ce que le JSON-LD confirme déjà
+
+> Les deux constats restent vrais, mais le verso ne se devine plus par son
+> suffixe : la tuile nomme le recto et le verso (voir 8.1).
 
 - Le suffixe de verso est bien **`-back.webp`**, y compris en français.
 - Le slug d'un Leader utilise le **nom d'éveil**, pas le nom de face — le champ

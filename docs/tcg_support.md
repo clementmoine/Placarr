@@ -181,7 +181,9 @@ C'est de la variante déguisée en état. Le jour où l'axe variante existe,
 
 Reste à couvrir :
 
-- **La langue de l'exemplaire.** Rien ne la porte aujourd'hui.
+- ~~**La langue de l'exemplaire.**~~ Fait : la colonne `Item.language`
+  (`prisma/schema.prisma`) la porte, et elle entre dans la clé de regroupement
+  du tableau ci-dessus. Elle n'est jamais dans la `printKey`.
 - **La gradation** (PSA / CGC / Beckett) — **hors périmètre**, décidé. À
   rouvrir le jour où une carte sous coque entre dans la collection.
 
@@ -280,6 +282,11 @@ Plein écran : onglets **Face / Dos** (+ flip). Grille : le dos pack/set peut se
   signalait. Lorcast les publie ; `lorcanatcg/scrape/lorcastFill.ts` les verse en
   **remplissage seul**, sans jamais contredire un fait de LorcanaJSON. Restent
   ouverts `25/P1` et `5/C1`, attestés par dotgg seul.
+  **Depuis (relevé du 2026-12-21, revérifié le 2026-12-25 dans
+  `data/lorcana/catalog.sqlite`)** : LorcanaJSON publie maintenant `36/P2`,
+  sous la clé `lorcana:1-36-p2`, avec la finition `Glitter`. La liste des 28
+  date d'août : la recompter avant de s'y fier
+  ([audit Lorcana](backlog/2026-12-21-audit-lorcana.md), § 8).
 - **La référence imprimée ne se cherchait pas.** Taper `36/P2` rendait zéro, et
   `18/P2` aussi — donc les 189 promos que LorcanaJSON tenait **déjà**, pas
   seulement les 28 ajoutées par le remplissage. Aucune colonne ne porte
@@ -388,7 +395,10 @@ Plein écran : onglets **Face / Dos** (+ flip). Grille : le dos pack/set peut se
   le dépôt n'utilisait cet endpoint que pour les logos de sets. Il confirme de
   première main le `Glitter` de `25/P2`, masque compris.
 - **Fouille du 2026-08-22 : le masque de `36/P2` n'existe nulle part, et c'est
-  structurel.** Les quatre catalogues de langue plafonnent P2 à 35 (plus
+  structurel.** _(État d'août 2026. Depuis, LorcanaJSON publie le tirage sous
+  `lorcana:1-36-p2` avec la finition `Glitter` ; l'attestation
+  `lorcana:p2-36` de `curated/attestedFinishes.json` vise une clé qui n'existe
+  plus, décision laissée au propriétaire : audit Lorcana du 2026-12-21, § 8.)_ Les quatre catalogues de langue plafonnent P2 à 35 (plus
   `24A`/`24B`) — aucun ne porte nos six. Interrogé par `deck_building_id`
   (`a393e1fb…`), qui relie les impressions d'une même carte, l'officiel ne
   connaît que trois `Mickey Mouse – True Friend` : `12/204`, `13/204` et

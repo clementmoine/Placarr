@@ -32,6 +32,7 @@ import {
   bandaiFaceUrl,
   dbsMastersFaceUrls,
   fetchDbsCgFaces,
+  isNotWhatTheSourceServes,
   isWebpBuffer,
   resolveDbsArtFilename,
 } from "./fetchFaces";
@@ -51,9 +52,21 @@ const mockedGet = vi.mocked(httpGet);
   path. Built once — encoding is the slow part.
 */
 let tinyWebpCache: Buffer | null = null;
+let tinyPngCache: Buffer | null = null;
 
 beforeAll(async () => {
   const { default: sharp } = await import("sharp");
+  tinyPngCache = await sharp({
+    create: {
+      width: 40,
+      height: 56,
+      channels: 3,
+      background: "#808080",
+      noise: { type: "gaussian", mean: 128, sigma: 60 },
+    },
+  })
+    .png()
+    .toBuffer();
   tinyWebpCache = await sharp({
     // Big enough to clear MIN_WEBP_BYTES; noise so it does not compress to
     // nothing.
@@ -72,6 +85,12 @@ beforeAll(async () => {
 function tinyWebp(): Buffer {
   if (!tinyWebpCache) throw new Error("tinyWebp not initialised");
   return tinyWebpCache;
+}
+
+/** Bandai's cardlist serves PNG: a held Bandai face is a `.png`. */
+function tinyPng(): Buffer {
+  if (!tinyPngCache) throw new Error("tinyPng not initialised");
+  return tinyPngCache;
 }
 
 function artPath(lang = "fr"): string {
@@ -104,6 +123,42 @@ describe("dbsMastersFaceUrls", () => {
     expect(bandaiFaceUrl("BT1-001", "en")).toBe(
       "https://www.dbs-cardgame.com/images/cardlist/cardimg/BT1-001.png",
     );
+  });
+});
+
+describe("isNotWhatTheSourceServes", () => {
+  const bandai = [
+    "https://www.dbs-cardgame.com/europe-fr/images/cartes/cardimg/BT1-001.png",
+  ];
+
+  it("flags a file whose format no URL of its source names", () => {
+    expect(isNotWhatTheSourceServes("art.bandai.webp", bandai)).toBe(true);
+    expect(isNotWhatTheSourceServes("art.bandai.png", bandai)).toBe(false);
+  });
+
+  it("reads jpeg and jpg as one format, and ignores a query string", () => {
+    expect(
+      isNotWhatTheSourceServes("art.bandai.jpg", ["https://x.test/a.JPEG?v=2"]),
+    ).toBe(false);
+  });
+
+  it("says nothing when a URL names no format, or there is none", () => {
+    expect(
+      isNotWhatTheSourceServes("art.bandai.webp", [
+        ...bandai,
+        "https://x.test/image/123",
+      ]),
+    ).toBe(false);
+    expect(isNotWhatTheSourceServes("art.bandai.webp", [])).toBe(false);
+  });
+
+  it("accepts any of the formats a source's URLs name", () => {
+    expect(
+      isNotWhatTheSourceServes("art.dbscards.webp", [
+        "https://x.test/a.png",
+        "https://x.test/a.webp",
+      ]),
+    ).toBe(false);
   });
 });
 
@@ -334,8 +389,8 @@ describe("fetchDbsCgFaces", () => {
     // held one alone, without `--force`.
     mkdirSync(path.dirname(artPath()), { recursive: true });
     writeFileSync(
-      path.join(path.dirname(artPath()), "art.bandai.webp"),
-      tinyWebp(),
+      path.join(path.dirname(artPath()), "art.bandai.png"),
+      tinyPng(),
     );
     mockedGet.mockResolvedValue({ data: tinyWebp(), status: 200 } as never);
     await fetchDbsCgFaces({ delayMs: 0, concurrency: 1, langs: ["fr"] });
@@ -344,12 +399,47 @@ describe("fetchDbsCgFaces", () => {
     expect(tried.some((url) => url.includes("dbs-cardgame.com"))).toBe(false);
   });
 
+  it("takes back a Bandai face kept in a format Bandai does not serve", async () => {
+    // Before 2026-08-15 the pass re-encoded Bandai's PNG to a lossy WebP.
+    // Bandai's URL names a `.png`, so a held `.webp` is not what it served:
+    // the pass asks again, and the old file leaves once the original is in.
+    const dir = path.dirname(artPath());
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(path.join(dir, "art.dbscards.webp"), tinyWebp());
+    writeFileSync(path.join(dir, "art.bandai.webp"), tinyWebp());
+    mockedGet.mockResolvedValue({ data: tinyPng(), status: 200 } as never);
+    const result = await fetchDbsCgFaces({
+      delayMs: 0,
+      concurrency: 1,
+      langs: ["fr"],
+    });
+    const tried = mockedGet.mock.calls.map((call) => String(call[0]));
+    expect(tried).toEqual([
+      "https://www.dbs-cardgame.com/europe-fr/images/cartes/cardimg/BT1-001.png",
+    ]);
+    expect(result.ok).toBe(1);
+    expect(existsSync(path.join(dir, "art.bandai.png"))).toBe(true);
+    expect(existsSync(path.join(dir, "art.bandai.webp"))).toBe(false);
+    // The other source's file is in the format its URL names: left alone.
+    expect(existsSync(path.join(dir, "art.dbscards.webp"))).toBe(true);
+  });
+
+  it("keeps the old Bandai face when Bandai no longer has the card", async () => {
+    const dir = path.dirname(artPath());
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(path.join(dir, "art.dbscards.webp"), tinyWebp());
+    writeFileSync(path.join(dir, "art.bandai.webp"), tinyWebp());
+    mockedGet.mockRejectedValue({ response: { status: 404 } });
+    await fetchDbsCgFaces({ delayMs: 0, concurrency: 1, langs: ["fr"] });
+    expect(existsSync(path.join(dir, "art.bandai.webp"))).toBe(true);
+    expect(existsSync(path.join(dir, "art.bandai.png"))).toBe(false);
+  });
+
   it("asks for nothing once every source is held", async () => {
     const dir = path.dirname(artPath());
     mkdirSync(dir, { recursive: true });
-    for (const name of ["art.dbscards.webp", "art.bandai.webp"]) {
-      writeFileSync(path.join(dir, name), tinyWebp());
-    }
+    writeFileSync(path.join(dir, "art.dbscards.webp"), tinyWebp());
+    writeFileSync(path.join(dir, "art.bandai.png"), tinyPng());
     const result = await fetchDbsCgFaces({
       delayMs: 0,
       concurrency: 1,
@@ -378,16 +468,16 @@ describe("fetchDbsCgFaces", () => {
         noise: { type: "gaussian", mean: 128, sigma: 60 },
       },
     })
-      .webp()
+      .png()
       .toBuffer();
     // Bandai holds the larger file here; the ranking must prefer it over the
     // nominally better-ranked source.
     writeFileSync(path.join(dir, "art.dbscards.webp"), tinyWebp());
-    writeFileSync(path.join(dir, "art.bandai.webp"), big);
+    writeFileSync(path.join(dir, "art.bandai.png"), big);
     await fetchDbsCgFaces({ delayMs: 0, concurrency: 1, langs: ["fr"] });
     // Ranking prefers Bandai's larger file, though dbscards outranks it
     // on source order.
-    expect(await chosenFace()).toBe("art.bandai.webp");
+    expect(await chosenFace()).toBe("art.bandai.png");
     const shown = await sharp(
       path.join(path.dirname(artPath()), (await chosenFace())!),
     ).metadata();

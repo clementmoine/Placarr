@@ -7,7 +7,7 @@
  * a gap-filler. Bandai SAMPLE URLs stay in sqlite as `artUrl`. Leader
  * `_b.webp` is not the pack sleeve.
  */
-import { readdirSync } from "node:fs";
+import { readdirSync, rmSync } from "node:fs";
 import path from "node:path";
 
 import { httpGet } from "@/lib/http/httpClient";
@@ -457,6 +457,74 @@ function storedFaceFile(
   return null;
 }
 
+/** `…/BT1-001.png?v=2` → `png`; `jpeg` reads as `jpg`, like {@link faceFormat}. */
+function urlImageFormat(url: string): string | null {
+  let pathname: string;
+  try {
+    pathname = new URL(url).pathname;
+  } catch {
+    return null;
+  }
+  const ext = path.extname(pathname).slice(1).toLowerCase();
+  if (!ext) return null;
+  return ext === "jpeg" ? "jpg" : ext;
+}
+
+/**
+ * A held file in a format none of its source's URLs name is not what the
+ * source served.
+ *
+ * That is the trace the old re-encode left: Bandai's cardlist names a `.png`
+ * and the pass stored `art.bandai.webp`, lossy, until 2026-08-15. The per-source
+ * skip then kept those files for good — they counted as "held". Reading the
+ * mismatch off the URLs rather than off a source name means the pass takes back
+ * exactly the files it once degraded, and nothing a source really served.
+ *
+ * Conservative on purpose: a URL with no extension says nothing, so the file
+ * stays. And should a source answer in another format than its URL names, the
+ * file would be asked again at each pass — measured on Bandai, it does not
+ * (`image/png` behind every `.png`).
+ */
+export function isNotWhatTheSourceServes(
+  file: string,
+  urls: readonly string[],
+): boolean {
+  if (urls.length === 0) return false;
+  const held = urlImageFormat(`file:///${file}`);
+  const named = urls.map(urlImageFormat);
+  if (!held || named.some((format) => format == null)) return false;
+  return !named.includes(held);
+}
+
+/**
+ * Drop the other formats of a face that has just been written.
+ *
+ * One source, one role, one file: two would both reach the ranking, and the
+ * stale one could win a tie.
+ */
+function removeOtherFormats(cardDir: string, kept: string): void {
+  const keptFace = dbsFaceFileOf(kept);
+  if (!keptFace) return;
+  let names: string[];
+  try {
+    names = readdirSync(cardDir);
+  } catch {
+    return;
+  }
+  for (const name of names) {
+    if (name === kept) continue;
+    const face = dbsFaceFileOf(name);
+    if (face?.source !== keptFace.source || face.role !== keptFace.role) {
+      continue;
+    }
+    try {
+      rmSync(path.join(cardDir, name));
+    } catch {
+      /* still there next pass, when it is tried again */
+    }
+  }
+}
+
 /**
  * Displayed art filename — re-rank by pixels + provenance every time.
  * `face.json` is not SSOT (optional dig audit only).
@@ -654,7 +722,10 @@ export async function fetchDbsCgFaces(
         gets asked for the dbscards one, so a run interrupted by a ban is
         repaired by simply running again, no `--force` needed.
       */
-        if (!force && storedFaceFile(cardDir, candidate.source)) continue;
+        const held = storedFaceFile(cardDir, candidate.source);
+        if (!force && held && !isNotWhatTheSourceServes(held, candidate.urls)) {
+          continue;
+        }
         /*
         Try the pool that has been answering for this set first.
 
@@ -685,6 +756,7 @@ export async function fetchDbsCgFaces(
         );
         try {
           writeFileAtomic(file, buf);
+          removeOtherFormats(cardDir, path.basename(file));
           fetched += 1;
         } catch {
           stats.fail += 1;

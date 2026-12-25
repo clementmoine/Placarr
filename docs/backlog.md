@@ -568,6 +568,45 @@ de réorganisation :
 - ~~**Staging 疾風伝 hors de `carddass/staging/`**~~ — **livré** : `promoteShippudenDiskAssetsFromCarddass` copie faces (`shi/mju/msa/gaku`) + staging `nikita-nrt` / `nikita-backs` vers `data/naruto/shippuden/` (scellé `carddas-jp` déjà local).
 - ~~**Densité narutocarddass (phase 6.1)**~~ — **livré partiel** : `sources/` pour collecteurs externes ; parse/scrape/harvest/install déjà en place ; voir `src/providers/naruto/narutocarddass/README.md`.
 
+### P3 — Faces Bandai de Dragon Ball Masters réencodées avec perte (2026-12-25) — livré
+
+Dette restée jusqu'ici dans la seule archive
+([card_pack_contract.md](archive/card_pack_contract.md), § 4). Avant le
+15 août 2026, la récolte réencodait le PNG de la cardlist Bandai en WebP
+qualité 92, avec perte. Depuis, les octets sont écrits tels qu'ils arrivent
+(`art.bandai.png`), mais les fichiers d'avant n'ont jamais été repris.
+
+- **Mesuré le 25 décembre** dans `data/dragonball/cg` : 7 983
+  `art.bandai.webp`, tous datés des 14 et 15 août, dans des dossiers de carte
+  qui n'ont aucun `art.bandai.png` (l'archive en comptait 7 637) ; 8 116
+  cartes ont déjà le PNG d'origine.
+- **Ce que le code fait aujourd'hui** (lu le 25 décembre dans
+  `src/providers/dragonball/dbscg/disk/fetchFaces.ts`) : sans forçage, la
+  passe saute une source dès qu'un fichier de cette source existe, donc ces
+  WebP ne seront jamais repris ; `--force` vaut pour toutes les sources à la
+  fois (dbscards et Deckplanet seraient redemandés aussi, avec le risque de
+  refroidissement de dbscards) ; et le PNG s'écrirait à côté de l'ancien WebP
+  sans le retirer.
+- **Codé le 25 décembre, pas encore passé en vrai.** La passe `faces` reprend
+  maintenant une face tenue dans un format qu'aucune adresse de sa source ne
+  nomme (`isNotWhatTheSourceServes` : l'adresse Bandai finit en `.png`, le
+  fichier tenu en `.webp`), et retire l'ancien fichier une fois le nouveau
+  écrit. Si Bandai ne répond plus pour une carte, l'ancien fichier reste. La
+  règle se lit sur les adresses, pas sur un nom de source. Relevé sur disque :
+  seuls les 7 983 `art.bandai.webp` sont dans ce cas, aucune face dbscards ni
+  Deckplanet.
+- **Passé en vrai le 25 décembre.** La « Sync tout » lancée de l'admin à
+  13 h 39 UTC a porté le job `dbscg`, fini à 19 h 13 UTC après huit départs
+  (les workers ont redémarré sept fois, la passe sautant chaque fois les faces
+  déjà reprises). Compté ensuite dans `data/dragonball/cg` : 0
+  `art.bandai.webp`, 16 099 `art.bandai.png` (8 116 + 7 983), aucun PNG vide.
+  Bandai a servi toutes les cartes : aucune ne reste à redemander.
+- **Pourquoi P3** : cette face est un repli rarement affiché, Bandai
+  (260×363) perd le classement face à dbscards (400×560).
+- **Fusion World n'est pas concerné** : ses 3 735 `art.bandai.webp` datent de
+  novembre et décembre, après le correctif, et sa récolte écrit les octets
+  tels que Bandai les sert (du WebP), sans réencodage.
+
 ### Foil via TCG Live
 
 **Sync produit :** Catalogue Extract (admin / worker in-process). Audits

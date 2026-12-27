@@ -100,6 +100,14 @@ partiel dans le dessin, la page ne dit pas où, le dessin entier brille. Pour le
 Super, Ultra et Secrète, le foil est en réalité derrière le personnage : le dessin
 entier brille en attendant un détourage.
 
+## Client officiel examiné : pas de masque par carte
+
+Master Duel n'a que neuf masques, un par mise en page (cadre, illustration, relief ;
+chacun en normal, Pendule et Lien), les mêmes pour toutes les cartes. Vu dans
+[MDPro3](https://github.com/SethPDA/MDPro3/tree/HEAD/Assets/Texture/CardFrames/OCG_Masks),
+sous GPL : rien n'en est repris. Celui de l'illustration est un simple rectangle, comme
+nos zones mesurées : le brancher n'apporterait rien.
+
 ## À reprendre
 
 - 15 945 faces françaises notées dans `catalog.sqlite` manquent sur le disque

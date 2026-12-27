@@ -6,15 +6,17 @@
  * 3. Densify Scryfall CDN → `art.scryfall.*` (`scryfall-faces`, on by default)
  * 4. Classic card back → curated/cards/back.webp
  * 5. mtgcards.fr sealed SKUs + optional FR shop faces (TCG Cards family)
+ * 6. Masques de foil officiels de Magic Online (`underprint/`)
  *
  * STEPS (`--only` / `--skip` / `--offline`) :
- * `seed` · `scryfall-faces` · `faces` · `products` · `documents`.
+ * `seed` · `scryfall-faces` · `faces` · `products` · `documents` · `foil-masks`.
  * Shop faces (`faces`) stay off by default (opt-in `--mtgcards-faces`).
  **/
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { httpGet, HTTP_DEFAULT_USER_AGENT } from "@/lib/http/httpClient";
+import { throwIfJobAborted } from "@/lib/http/jobAbort";
 import {
   catalogueArgList,
   selectCatalogueSteps,
@@ -55,6 +57,7 @@ export const MTG_STEPS = [
   "faces",
   "products",
   "documents",
+  "foil-masks",
 ] as const;
 export type MtgStep = (typeof MTG_STEPS)[number];
 
@@ -64,6 +67,7 @@ const MTG_ONLINE = new Set<MtgStep>([
   "faces",
   "products",
   "documents",
+  "foil-masks",
 ]);
 /** Shop faces remain opt-in (same as former `--mtgcards-faces`). */
 const MTG_OFF_BY_DEFAULT = new Set<MtgStep>(["faces"]);
@@ -388,12 +392,62 @@ export async function runMtgPackPipeline(
     );
   }
 
+  // Personnages des illustrations et decks officiels (ADR-060).
+  if (steps.includes("seed") && !offline && !skipToken(argv, "relations")) {
+    const keepPrevious = (what: string, err: unknown) =>
+      rawLog.warn(
+        `── ${what} — relevé précédent gardé : ${err instanceof Error ? err.message : err}`,
+      );
+    try {
+      const { syncMtgArtCharacters } = await import("./harvest/artCharacters");
+      const characters = await syncMtgArtCharacters();
+      rawLog.info(
+        `── Scryfall personnages — ${characters ?? "relevé déjà du jour"}`,
+      );
+    } catch (err) {
+      keepPrevious("Scryfall personnages", err);
+    }
+    try {
+      const { syncMtgDecks } = await import("./harvest/mtgjsonDecks");
+      const decks = await syncMtgDecks({
+        onProgress: (done, total) => rawLog.info(`   mtgjson ${done}/${total}`),
+      });
+      rawLog.info(
+        `── MTGJSON decks — ${decks.added} ajoutés, ${decks.failed} échecs, ${decks.total} au total`,
+      );
+    } catch (err) {
+      keepPrevious("MTGJSON decks", err);
+    }
+  }
+
   if (steps.includes("seed") && !skipToken(argv, "ccgtrader")) {
     const { syncMtgCcgtraderSets } = await import("./sources/ccgtrader");
     const sets = await syncMtgCcgtraderSets({ offline });
     if (sets) {
       rawLog.info(
         `── CCG Trader sets — ${sets.codes} reliés au catalogue, ${sets.unmatched} absents${sets.fromDisk ? " (registre disque)" : ""}`,
+      );
+    }
+  }
+
+  if (steps.includes("foil-masks")) {
+    try {
+      const { syncMtgUnderprints } =
+        await import("./underprint/syncUnderprints");
+      const masks = await syncMtgUnderprints({
+        onProgress: (done, total) =>
+          rawLog.info(`   foil-masks progress ${done}/${total}`),
+      });
+      const refused = Object.entries(masks.refused)
+        .map(([reason, count]) => `${reason} ${count}`)
+        .join(", ");
+      rawLog.info(
+        `── Masques de foil — ${masks.written} posés, ${masks.kept} déjà là, ${masks.failed} échecs, ${masks.surge} surge (carte entière) ; sans masque : ${refused}`,
+      );
+    } catch (err) {
+      throwIfJobAborted();
+      rawLog.warn(
+        `── Masques de foil — masques précédents gardés : ${err instanceof Error ? err.message : err}`,
       );
     }
   }

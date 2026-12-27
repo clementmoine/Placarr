@@ -17,6 +17,7 @@ import {
   parseShaderDefaults,
   type FoilShaderDefaults,
 } from "@/core/render/foil/shaderDefaults";
+import { HOUSE_FOIL_SOURCE } from "@/core/render/foil/foilSource";
 import { parseFoilScene } from "@/core/render/foil/scene";
 import { defineCatalogueOnlyPack } from "@/effects/defineCatalogueOnlyPack";
 import type {
@@ -55,6 +56,11 @@ export const DBS_FW_EFFECT_PACK_ID = "dbs-fw";
 /** Dossier du pack sous `data/`. */
 const PACK_DATA_ID = "dragonball/fw";
 const ASSET_BASE = `/assets/${PACK_DATA_ID}`;
+
+const CLIENT_SOURCE = {
+  name: "Fusion World Digital",
+  url: "https://www.dbs-cardgame.com/fw/digital_member/?lang=en",
+};
 
 export const DBS_FW_FULL_FOIL_MASK_URL = `${ASSET_BASE}/full_foil_mask.webp`;
 
@@ -243,6 +249,8 @@ export const dbsFwEffectPack = defineCatalogueOnlyPack({
   finishShader: FINISH_SHADER,
   fallbackFoilMaskUrl: DBS_FW_FULL_FOIL_MASK_URL,
   playroomArtForMaterial: (name) => artsFor(name)[0] ?? null,
+  foilSource: (_name, { backend }) =>
+    backend === "webgl" ? CLIENT_SOURCE : HOUSE_FOIL_SOURCE,
 });
 
 dbsFwEffectPack.listMaterials = () => DBS_FW_CLIENT_RENDERS.map(({ id }) => id);

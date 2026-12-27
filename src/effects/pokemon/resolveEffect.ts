@@ -6,6 +6,7 @@
  * never invent a confident foil from rarity alone.
  */
 
+import { sharesCardNumbers } from "@/core/identify/localeNumbering";
 import { parsePrintKey } from "@/core/identify/printKey";
 import { pokemonCardTextureUrl } from "@/lib/packAssetUrls";
 
@@ -19,6 +20,7 @@ import { remapCollectorNumberForLive } from "./liveJoin";
 import { lookupByName, lookupBySetNum } from "./liveCardsLookups";
 import { liveSetCandidatesForResolve } from "./liveSetId";
 import { paperMaterial } from "./materials";
+import { POKEMON_OWN_NUMBERING_LOCALES } from "./ownNumbering";
 
 export type PaperCardVariant = {
   foil: string;
@@ -111,9 +113,13 @@ export function paperBundleId(
 /**
  * Live CDN dumps default to FR+EN. Prefer the caller's lang, then the other
  * paper locales so a FR shelf can still use an EN-only dump (and vice versa).
+ * Japanese numbers name other cards: no Live bundle at all.
  */
 export function liveBundleLangsToTry(lang?: string | null): string[] {
-  const primary = lang?.trim().toLowerCase() || "fr" || "fr";
+  const primary = lang?.trim().toLowerCase() || "fr";
+  if (!sharesCardNumbers(POKEMON_OWN_NUMBERING_LOCALES, primary, "en")) {
+    return [];
+  }
   const ordered = [primary, "fr", "en"];
   return [...new Set(ordered)];
 }

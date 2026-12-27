@@ -6,6 +6,7 @@ import {
   cssFinishResolveKey,
   HOUSE_FOIL_FALLBACK_CSS_ID,
   pickDefaultCardBack,
+  pickFinishCssId,
   rankCardBacks,
   registerEffectPack,
   resolveCardBackCandidates,
@@ -27,6 +28,7 @@ function fakePack(
     resolveMaterial: () => null,
     resolveMaterialForPrint: () => null,
     resolveCss: () => ({ finishShaderId: null, varnishShaderId: null }),
+    foilSource: () => ({ name: "test", url: null }),
     listMaterials: () => [],
     material: () => null,
     ...overrides,
@@ -155,6 +157,26 @@ describe("cssFinishResolveKey", () => {
     expect(cssFinishResolveKey({ materialName: "PikachuFoil" })).toBe(
       "PikachuFoil",
     );
+  });
+});
+
+describe("pickFinishCssId", () => {
+  it("garde le rendu du matériau quand le pack n'a que le secours", () => {
+    expect(pickFinishCssId(HOUSE_FOIL_FALLBACK_CSS_ID, "squareConfetti")).toBe(
+      "squareConfetti",
+    );
+  });
+
+  it("suit le pack dès qu'il a un rendu à lui", () => {
+    expect(pickFinishCssId("lava", "silver")).toBe("lava");
+  });
+
+  it("retombe sur ce qui existe, sinon rien", () => {
+    expect(pickFinishCssId(null, "silver")).toBe("silver");
+    expect(pickFinishCssId(HOUSE_FOIL_FALLBACK_CSS_ID, null)).toBe(
+      HOUSE_FOIL_FALLBACK_CSS_ID,
+    );
+    expect(pickFinishCssId(null, null)).toBeNull();
   });
 });
 

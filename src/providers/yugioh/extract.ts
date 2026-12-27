@@ -35,7 +35,11 @@ import { installMissingYugiohSets } from "./install/missingSets";
 import { scrapeYgocardsProducts } from "./sources/ygocards";
 import { harvestYgocardsDistinctBacks } from "./ygocardsBacks";
 import { fillYgoresourcesFrFaces } from "./install/ygoresources";
-import { harvestYugiohYgoprodeck, installYugiohYgoprodeck } from "./ygoprodeck";
+import {
+  harvestYugiohYgoprodeck,
+  installYugiohYgoprodeck,
+  loadYgoprodeckLedger,
+} from "./ygoprodeck";
 import { argvSkips as skipToken } from "@/providers/shared/cliArgs";
 import { createLog } from "@/lib/log";
 
@@ -154,6 +158,32 @@ export async function runYugiohPackPipeline(
     } catch (err) {
       rawLog.warn(
         `── YGOPRODeck — échec : ${err instanceof Error ? err.message : err}`,
+      );
+    }
+  }
+
+  // Codes de toutes les langues, séries, cartes citées, decks (ADR-060).
+  if (steps.includes("seed") && !offline && !skipToken(argv, "yugipedia")) {
+    try {
+      const { syncYugipedia } = await import("./sources/yugipedia");
+      const ledger = loadYgoprodeckLedger();
+      const wiki = await syncYugipedia({
+        cards: Object.entries(ledger?.enNames ?? {}).map(
+          ([passcode, name]) => ({
+            passcode,
+            name,
+            konamiId: ledger?.cards?.[passcode]?.konamiId,
+          }),
+        ),
+        onProgress: (done, total) =>
+          rawLog.info(`   yugipedia ${done}/${total}`),
+      });
+      rawLog.info(
+        `── Yugipedia — ${wiki.read} pages lues, ${wiki.cards} cartes, ${wiki.decks} listes de decks`,
+      );
+    } catch (err) {
+      rawLog.warn(
+        `── Yugipedia — relevé précédent gardé : ${err instanceof Error ? err.message : err}`,
       );
     }
   }
@@ -365,6 +395,24 @@ export async function runYugiohPackPipeline(
     if (sets) {
       rawLog.info(
         `── CCG Trader sets — ${sets.codes} reliés au catalogue, ${sets.unmatched} absents${sets.fromDisk ? " (registre disque)" : ""}`,
+      );
+    }
+  }
+  // En dernier : le masque dépend de la face, de la carte et de la date du set.
+  if ((steps.includes("seed") || downloadFaces) && !skipToken(argv, "foils")) {
+    try {
+      const { syncYugiohFoilMasks } = await import("./foil/syncFoilMasks");
+      const run = await syncYugiohFoilMasks({
+        onProgress: (done, total) => rawLog.info(`   foils ${done}/${total}`),
+      });
+      if (run) {
+        rawLog.info(
+          `── Foils — ${Object.keys(run.prints).length} tirages, ${run.written} masques dessinés, ${run.unnamed} noms illisibles`,
+        );
+      }
+    } catch (err) {
+      rawLog.warn(
+        `── Foils — relevé précédent gardé : ${err instanceof Error ? err.message : err}`,
       );
     }
   }

@@ -205,6 +205,9 @@ export type FoilCssRecipe = {
   landscapeFace?: boolean;
 };
 
+/** Origine d'un foil : un nom, et sa page (`null` = rien à ouvrir). */
+export type FoilSource = { name: string; url: string | null };
+
 export type EffectPackModule = {
   id: string;
   /** Human label for admin UI (tabs, pickers). Falls back to `id`. */
@@ -308,6 +311,16 @@ export type EffectPackModule = {
       title?: string | null;
     },
   ): FoilCssRecipe;
+  /**
+   * Qui a fait ce rendu. À lire par `foilSourceOf`, qui répond déjà pour les
+   * rendus CSS maison.
+   */
+  foilSource(
+    name: string,
+    rendering: { backend: "css" | "webgl"; sheet: FoilSheetStyle | null },
+  ): FoilSource;
+  /** Autres noms du même foil, chacun avec la page qui l'emploie. */
+  foilAliases?(name: string): readonly FoilSource[];
   /** All dumped material names (playroom). */
   listMaterials(): string[];
   material(name: string): FoilMaterial | null;

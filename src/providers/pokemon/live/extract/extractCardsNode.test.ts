@@ -360,3 +360,17 @@ describe("mergeKeyedCards", () => {
     expect(Object.keys(merged).sort()).toEqual(["new_en_002", "old_en_001"]);
   });
 });
+
+describe("extractCardsNode sans bundles", () => {
+  // La purge de fin de Sync retire `cdn-bundles` : une reprise limitée aux
+  // images papier passe ensuite par ici sans rien avoir téléchargé.
+  it("rend un bilan vide quand le dossier a été purgé", async () => {
+    const repo = mkdtempSync(path.join(tmpdir(), "no-bundles-"));
+    const result = await extractCardsNode({
+      repo,
+      bundlesDir: path.join(repo, "staging", "cdn-bundles"),
+      textureMode: "none",
+    });
+    expect(result).toMatchObject({ ok: true, bundles: 0, errors: 0, rows: [] });
+  });
+});

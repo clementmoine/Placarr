@@ -21,16 +21,16 @@ import type {
   CrosswalkSourceSet,
 } from "@/providers/shared/setCrosswalk/learnSetCrosswalk";
 
-const DATA_BASE =
+export const POKEMONTCG_DATA_BASE =
   "https://raw.githubusercontent.com/PokemonTCG/pokemon-tcg-data/master";
-export const POKEMONTCG_SETS_URL = `${DATA_BASE}/sets/en.json`;
+export const POKEMONTCG_SETS_URL = `${POKEMONTCG_DATA_BASE}/sets/en.json`;
 export const POKEMONTCG_CARD_INDEX_FILE = "pokemontcg-card-index.en.json";
 
 /** Un set relu au-delà de cet âge (les promos en cours grossissent). */
 const DEFAULT_MAX_AGE_DAYS = 30;
 
 export function pokemontcgSetCardsUrl(setId: string): string {
-  return `${DATA_BASE}/cards/en/${encodeURIComponent(setId)}.json`;
+  return `${POKEMONTCG_DATA_BASE}/cards/en/${encodeURIComponent(setId)}.json`;
 }
 
 export type PokemontcgSetEntry = {

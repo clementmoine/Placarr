@@ -11,13 +11,14 @@
  * exactly as `liveCardsIndex` documents.
  */
 import { existsSync, statSync } from "node:fs";
-import { DatabaseSync } from "node:sqlite";
+import type { DatabaseSync } from "node:sqlite";
 
 import "@/lib/foilMetaLoad.server";
 import {
   ensurePokemonDbLayout,
   pokemonLiveDbPath,
 } from "@/providers/pokemon/paths";
+import { openSqliteReadOnly } from "@/providers/shared/sqliteIndexHandle";
 
 import {
   installCardFoilLookups,
@@ -60,7 +61,7 @@ function openDb(dbPath = cardFoilDbPath()): DatabaseSync | null {
   } catch {
     /* ignore */
   }
-  const db = new DatabaseSync(dbPath, { readOnly: true });
+  const db = openSqliteReadOnly(dbPath);
   cachedDb = db;
   cachedHasTable = null;
   cachedPath = dbPath;

@@ -2,6 +2,7 @@
  * Ce que ce provider annonce au hub Catalogue (ADR-050) : données seules,
  * lisibles côté client. Branché sur le module par `catalog.hubPacks`.
  */
+import { POKEMON_OWN_NUMBERING_LOCALES } from "@/effects/pokemon/ownNumbering";
 import {
   CATALOGUE_EXTRACT_FULL_TIMEOUT_MS,
   CATALOGUE_EXTRACT_TIMEOUT_MS,
@@ -30,6 +31,7 @@ export const hubPack: CataloguePackInfo = {
    */
   expandLocales: true,
   catalogueLocales: ["ja", "fr", "en"],
+  ownNumberingLocales: POKEMON_OWN_NUMBERING_LOCALES,
   extractTarget: "pokemon",
   extractMarkers: [
     "foil/shaders",

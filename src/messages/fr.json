@@ -625,6 +625,22 @@
     "associated": "Associé",
     "otherItems": "Autres objets sur cette étagère",
     "includedIn": "Inclus dans",
+    "relations": {
+      "variants": "Autres versions de la même série",
+      "reprints": "Rééditions dans d'autres séries",
+      "character": "Autres cartes avec {name}",
+      "owned": "Possédée",
+      "ownedOf": "{owned} sur {total} dans ta collection",
+      "deduced": "Déduit",
+      "less": "Réduire",
+      "capped": "Les {count} premières cartes sont affichées.",
+      "deckTitle": "Chercher des cartes pour un deck",
+      "deckHint": "Coche des critères : seules les cartes qui les ont tous s'affichent.",
+      "decks": "Decks publiés avec cette carte",
+      "deckCards": "Voir les cartes",
+      "deckCopies": "cette carte en {count} ex.",
+      "sources": "Sources :"
+    },
     "otherVolumes": "Autres tomes de la série",
     "moreFromFranchise": "Plus de {name}",
     "viewAll": "Tout voir",
@@ -982,6 +998,12 @@
     "description": "Tout votre inventaire, toujours dans votre poche."
   },
   "admin": {
+    "sections": {
+      "catalogue": "Catalogue",
+      "refresh": "Collection",
+      "providers": "Sources",
+      "playground": "Outils"
+    },
     "status": {
       "title": "Statut du Système",
       "subtitle": "Surveillez la configuration, la santé et les limites des services d'API externes.",
@@ -1085,6 +1107,39 @@
       "paused": "En pause : les mises à jour de métadonnées et de prix en cours finissent, aucune nouvelle ne démarre.",
       "running": "Les mises à jour de métadonnées et de prix tournent."
     },
+    "maskLab": {
+      "title": "Banc d'essai des masques",
+      "description": "Choisis une carte de n'importe quel jeu : l'outil calcule où elle brille et compare aux masques déjà connus. Rien n'est enregistré.",
+      "search": "Nom ou numéro de la carte",
+      "none": "Aucune carte trouvée avec une image sur le disque.",
+      "zone": "Ce qui brille",
+      "zones": {
+        "background": "Le décor",
+        "subject": "Le personnage",
+        "body": "Hors illustration"
+      },
+      "layout": "Cadre déclaré",
+      "finish": "Foil",
+      "window": "Cadre de l'illustration",
+      "edges": {
+        "left": "Gauche",
+        "top": "Haut",
+        "right": "Droite",
+        "bottom": "Bas"
+      },
+      "run": "Calculer le masque",
+      "running": "Calcul…",
+      "wait": "Une dizaine de secondes par carte, un peu plus la première fois.",
+      "failed": "Échec du calcul : {error}",
+      "clear": "Détourage net : une Sync le garderait.",
+      "unclear": "Détourage incertain : une Sync l'écarterait.",
+      "card": "Carte",
+      "cardMask": "carte",
+      "computed": "Masque calculé",
+      "computedFoil": "Rendu {finish} avec ce masque",
+      "existing": "Masque connu : {finish}",
+      "existingScore": "Masque connu : {finish}, {score} d'accord"
+    },
     "titleIdf": {
       "title": "Index IDF des titres",
       "description": "L'identification y lit quels mots d'un titre sont rares. À reconstruire quand la collection a beaucoup changé.",
@@ -1140,6 +1195,35 @@
         "timeout": "Délais dépassés",
         "medianMs": "Médiane (ms)"
       }
+    },
+    "catalogue": {
+      "cards": "Cartes",
+      "indexes": "Index de cartes",
+      "games": "Jeux vidéo",
+      "images": "Images",
+      "logos": "Logos d’étagère",
+      "pick": "Choisir un catalogue",
+      "sync": "Sync",
+      "syncRunning": "En cours",
+      "syncAll": "Tout synchroniser",
+      "logs": "Journal",
+      "more": "Autres actions",
+      "scopes": "Contenu du catalogue"
+    },
+    "foils": {
+      "layout": "Disposition",
+      "grid": "Grille",
+      "focus": "Une carte",
+      "compare": "Comparer",
+      "engine": "Moteur de rendu",
+      "pair": "Paire comparée",
+      "tilt": "Inclinaison",
+      "settings": "Réglages du rendu",
+      "previous": "Foil précédent",
+      "next": "Foil suivant",
+      "foil": "Foil",
+      "search": "Chercher un foil",
+      "noMatch": "Aucun foil de ce nom"
     }
   },
   "home": {

@@ -60,6 +60,9 @@ export function useWebglSlot(
     return () => {
       unsubscribe();
       releaseFoilSlot(slotId);
+      // Sinon, au retour à l'écran, reprendre une place ne changerait pas
+      // l'état : aucun rendu, et l'objet resterait en CSS.
+      setAcquired(false);
     };
   }, [inView, slotId]);
 
@@ -73,4 +76,16 @@ export function useWebglSlot(
 export function loseCanvasContext(canvas: HTMLCanvasElement) {
   const gl = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
   gl?.getExtension("WEBGL_lose_context")?.loseContext();
+}
+
+/**
+ * Même chose au nettoyage d'un effet, quand la toile peut resservir : React la
+ * laisse en place en mode strict ou au changement de moteur, et un contexte
+ * perdu ne se rouvre pas. Sans cela, les tuiles sorties de l'écran gardaient
+ * leur contexte et le navigateur détruisait ceux des tuiles visibles.
+ */
+export function releaseDetachedCanvas(canvas: HTMLCanvasElement) {
+  queueMicrotask(() => {
+    if (!canvas.isConnected) loseCanvasContext(canvas);
+  });
 }

@@ -19,10 +19,14 @@ import {
   foilLookSuppressed,
   foilSurfacesReady,
 } from "@/components/foilFaceReady";
-import { useWebglSlot } from "@/lib/client/hooks/useWebglSlot";
+import {
+  releaseDetachedCanvas,
+  useWebglSlot,
+} from "@/lib/client/hooks/useWebglSlot";
 import {
   applyHouseFoilFallback,
   cssFinishResolveKey,
+  pickFinishCssId,
   FOIL_MAX_TILT_DEG,
   foilScrollModeForInteraction,
   getEffectPack,
@@ -423,7 +427,7 @@ export function FoilCardImage({
   // when the user forced Unity: then a CSS fallback must stay flat, not paint
   // house holofoil over every WebGL leaf waiting on the pool / shader.
   // Packaging-only bags stay flat; foil+bag demos keep the shine.
-  const packCssId = fromPack.finishShaderId ?? cssFinishShaderId ?? null;
+  const packCssId = pickFinishCssId(fromPack.finishShaderId, cssFinishShaderId);
   const forceUnity = preference === "webgl";
   const resolvedFinishShaderId =
     packagingOnly || material?.webgl === false || foilMaskMissing
@@ -595,6 +599,9 @@ export function FoilCardImage({
 
     let cancelled = false;
     setRendererReady(false);
+    // Contexte repris par le navigateur : la carte repasse en CSS, pas en blanc.
+    const onContextLost = () => setFailed(true);
+    canvas.addEventListener("webglcontextlost", onContextLost);
 
     void (async () => {
       try {
@@ -649,9 +656,11 @@ export function FoilCardImage({
 
     return () => {
       cancelled = true;
+      canvas.removeEventListener("webglcontextlost", onContextLost);
       const renderer = rendererRef.current;
       rendererRef.current = null;
       renderer?.destroy();
+      releaseDetachedCanvas(canvas);
       setRendererReady(false);
     };
   }, [
@@ -831,8 +840,8 @@ export function FoilCardImage({
   }
 
   // Eligible: keep a stable frame for IntersectionObserver. Without this
-  // wrapper, inView never flips and WebGL never starts. Face stays empty until
-  // the canvas is ready so the parent card-back skeleton shows (no CSS flash).
+  // wrapper, inView never flips and WebGL never starts. The plain artwork shows
+  // until the canvas is ready: a grid has nothing else behind the face.
   const webglFace = (
     <div
       className={cn(
@@ -852,11 +861,13 @@ export function FoilCardImage({
       <div className="relative h-full w-full rounded-[inherit]">
         <img
           src={imageUrl}
-          alt={rendererReady ? alt : ""}
-          aria-hidden={!rendererReady}
+          alt={alt}
           draggable={false}
           onLoad={onLoad}
-          className="pointer-events-none h-full w-full object-fill opacity-0"
+          className={cn(
+            "pointer-events-none h-full w-full object-fill",
+            rendererReady && "opacity-0",
+          )}
         />
         <canvas
           ref={canvasRef}

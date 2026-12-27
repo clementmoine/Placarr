@@ -16,6 +16,7 @@ import {
   listPokemonFoilNames,
   type PokemonPaperFoilName,
 } from "./foilNames";
+import { houseFoil } from "./houseFoils";
 import {
   liveFoilMaskForBundle,
   liveLaminatePreferForBundle,
@@ -556,8 +557,11 @@ function artFromDump(
  */
 export function listPlayroomArtsForMaterial(
   name: string,
-  limit = PLAYROOM_FACES_PER_MATERIAL,
+  maxFaces?: number,
 ): PlayroomArt[] {
+  const house = houseFoil(name);
+  if (house) return house.samples.slice(0, maxFaces).map((art) => ({ ...art }));
+  const limit = maxFaces ?? PLAYROOM_FACES_PER_MATERIAL;
   const shader = resolveShaderName(name);
   if (!shader) return [];
   // Pull extra dumps so faces without a resolvable image can be skipped.

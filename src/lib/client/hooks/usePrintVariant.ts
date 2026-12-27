@@ -22,6 +22,8 @@ import { isPrintRoleAssetUrl } from "@/lib/packAssetUrls";
 export type PrintVariantInfo = {
   finishes?: string[];
   plainFinishes?: string[];
+  /** See `PrintCandidate.defaultFinish`. */
+  defaultFinish?: string;
   /** Sealed PE bag when `sealed` is offered. See `PrintCandidate.sealedBag`. */
   sealedBag?: boolean | null;
   /** Effect pack id from `src/effects/<id>`. See `PrintCandidate.effectPack`. */
@@ -258,7 +260,11 @@ export function variantRendering(
   const storedAttempt = Boolean(variant?.trim());
   const resolved =
     resolveStoredVariant(variant, info.finishes) ??
-    (!storedAttempt && finishes.length === 1 ? finishes[0]! : null);
+    (storedAttempt
+      ? null
+      : finishes.length === 1
+        ? finishes[0]!
+        : (info.defaultFinish ?? null));
   // Keep pack id even without a finish: backs (flip / skeleton) resolve from
   // the pack; foil layers stay null until a finish is known.
   if (!resolved) {

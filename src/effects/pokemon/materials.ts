@@ -20,6 +20,7 @@ import {
   listPokemonFoilNames,
   type PokemonPaperFoilName,
 } from "./foilNames";
+import { houseFoil, listHouseFoilNames } from "./houseFoils";
 import { laminateForFoilMask } from "./laminates";
 
 /**
@@ -169,9 +170,13 @@ function materialForSheet(
   };
 }
 
-/** Playroom / admin picker — foiled leaves; no NonFoil. */
+/** Playroom / admin picker — foiled leaves (no NonFoil), then house foils. */
 export function listPokemonMaterialNames(): string[] {
-  return listPokemonEffectFoilNames();
+  const client = listPokemonEffectFoilNames();
+  const house = listHouseFoilNames().filter((name) =>
+    client.includes(houseFoil(name)!.base),
+  );
+  return [...client, ...house];
 }
 
 /**
@@ -208,6 +213,15 @@ const BASE_MATERIALS = new Map<string, FoilMaterial>();
 function baseMaterialFor(name: string): FoilMaterial | null {
   const cached = BASE_MATERIALS.get(name);
   if (cached) return cached;
+
+  const house = houseFoil(name);
+  if (house) {
+    const base = baseMaterialFor(house.base);
+    if (!base) return null;
+    const m = { ...base, textures: { ...base.textures, ...house.textures } };
+    BASE_MATERIALS.set(name, m);
+    return m;
+  }
 
   const names = listPokemonFoilNames();
   if (names.includes(name)) {

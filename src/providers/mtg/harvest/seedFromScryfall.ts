@@ -20,6 +20,14 @@ import {
   type ScryfallCard,
 } from "./scryfallBulk";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import {
+  createMtgRelationsCollector,
+  writeMtgRelationsSource,
+} from "./relationsSource";
+import {
+  createFoilFactsCollector,
+  writeFoilFacts,
+} from "../underprint/foilFacts";
 
 export type MtgFinishesMap = Record<string, string[]>;
 export type { MtgArtUrlMap };
@@ -39,7 +47,7 @@ export function normalizeScryfallLang(lang?: string | null): string | null {
   return code;
 }
 
-function shouldKeepPaper(card: ScryfallCard): boolean {
+export function shouldKeepPaper(card: ScryfallCard): boolean {
   if (card.digital) return false;
   if (card.layout && SKIP_LAYOUTS.has(card.layout)) return false;
   if (!card.set || !card.collector_number) return false;
@@ -164,6 +172,8 @@ export async function seedMtgFromScryfallBulk(
   const artByKey: MtgArtUrlMap = {};
   let skipped = 0;
   const langsSeen = new Set<string>();
+  const relations = createMtgRelationsCollector();
+  const foils = createFoilFactsCollector();
 
   const rl = createInterface({
     input: createReadStream(bulkPath, { encoding: "utf8" }),
@@ -179,6 +189,10 @@ export async function seedMtgFromScryfallBulk(
     } catch {
       skipped += 1;
       continue;
+    }
+    if (shouldKeepPaper(card)) {
+      relations.add(card);
+      foils.add(card);
     }
     const result = mergeScryfallCardIntoSeed(card, byKey, finishes, artByKey, {
       titlesOnlyCatalogueLangs: true,
@@ -224,6 +238,8 @@ export async function seedMtgFromScryfallBulk(
   mkdirSync(finDir, { recursive: true });
   writeJsonFile(finishesPath(), finishes);
   writeJsonFile(artUrlsPath(), artByKey);
+  writeMtgRelationsSource(relations.finish());
+  writeFoilFacts(foils.finish());
 
   let artUrlCount = 0;
   for (const byLang of Object.values(artByKey)) {

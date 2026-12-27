@@ -3,12 +3,13 @@ import { describe, expect, it } from "vitest";
 import { selectMtgSteps } from "./extract";
 
 describe("selectMtgSteps", () => {
-  it("defaults to seed + scryfall-faces + products + documents (shop faces opt-in)", () => {
+  it("defaults to seed + scryfall-faces + products + documents + foil-masks (shop faces opt-in)", () => {
     expect(selectMtgSteps([])).toEqual([
       "seed",
       "scryfall-faces",
       "products",
       "documents",
+      "foil-masks",
     ]);
   });
 
@@ -17,20 +18,23 @@ describe("selectMtgSteps", () => {
     expect(selectMtgSteps(["--only", "scryfall-faces"])).toEqual([
       "scryfall-faces",
     ]);
+    expect(selectMtgSteps(["--only", "foil-masks"])).toEqual(["foil-masks"]);
     expect(selectMtgSteps(["--only", "products"])).toEqual(["products"]);
     expect(selectMtgSteps(["--skip", "products"])).toEqual([
       "seed",
       "scryfall-faces",
       "documents",
+      "foil-masks",
     ]);
     expect(selectMtgSteps(["--skip", "scryfall-faces"])).toEqual([
       "seed",
       "products",
       "documents",
+      "foil-masks",
     ]);
   });
 
-  it("drops online densify/products/documents under --offline", () => {
+  it("drops online densify/products/documents/masks under --offline", () => {
     expect(selectMtgSteps(["--offline"])).toEqual(["seed"]);
   });
 
@@ -40,6 +44,7 @@ describe("selectMtgSteps", () => {
       "scryfall-faces",
       "products",
       "documents",
+      "foil-masks",
       "faces",
     ]);
   });

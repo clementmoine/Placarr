@@ -5,6 +5,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type CSSProperties,
   type SyntheticEvent,
 } from "react";
 
@@ -146,6 +147,25 @@ type HoloCardImageProps = {
   className?: string;
   children?: React.ReactNode;
 };
+
+/**
+ * The box shared by the artwork and every layer above it: the scan's own ratio,
+ * as wide as the frame. A scan narrower than the frame (a Yu-Gi-Oh! card in 5:7)
+ * comes out taller, and the frame crops art and masks together. Capping the
+ * height instead crops the art alone: the masks then slide off the print.
+ */
+export function artSurfaceStyle(
+  fit: "cover" | "contain",
+  artRatio: string | null,
+): CSSProperties {
+  if (!artRatio) return { width: "100%", height: "100%" };
+  return {
+    aspectRatio: artRatio,
+    width: "100%",
+    flexShrink: 0,
+    ...(fit === "cover" ? { minHeight: "100%" } : {}),
+  };
+}
 
 function objectFitClass(fit: "cover" | "contain"): string {
   return fit === "contain" ? "object-contain" : "object-cover";
@@ -521,14 +541,8 @@ export function HoloCardImage({
               className="relative h-full w-full"
               style={
                 useLenticularArt
-                  ? { width: "100%", height: "100%" }
-                  : fit === "contain" && artRatio
-                    ? {
-                        aspectRatio: artRatio,
-                        width: "100%",
-                        maxHeight: "100%",
-                      }
-                    : { width: "100%", height: "100%" }
+                  ? artSurfaceStyle(fit, null)
+                  : artSurfaceStyle(fit, artRatio)
               }
             >
               {artLayer}
@@ -664,10 +678,8 @@ export function HoloCardImage({
         */}
         <div className="relative isolate h-full w-full overflow-hidden rounded-[inherit]">
           {/*
-          The surface box: the painted artwork, exactly. Width-driven with the
-          height capped — the spec transfers the cap back through the ratio, so
-          this is `object-contain` as a box the layers can share. Until the
-          ratio is known (or when the art covers), it simply fills the frame.
+          The surface box: the artwork's own ratio, see `artSurfaceStyle`. Until
+          the ratio is known, it simply fills the frame.
         */}
           <div className="relative flex h-full w-full items-center justify-center rounded-[inherit]">
             {/*
@@ -680,14 +692,8 @@ export function HoloCardImage({
               className="relative overflow-hidden rounded-[inherit]"
               style={
                 useLenticularArt
-                  ? { width: "100%", height: "100%" }
-                  : fit === "contain" && artRatio
-                    ? {
-                        aspectRatio: artRatio,
-                        width: "100%",
-                        maxHeight: "100%",
-                      }
-                    : { width: "100%", height: "100%" }
+                  ? artSurfaceStyle(fit, null)
+                  : artSurfaceStyle(fit, artRatio)
               }
             >
               {artLayer}

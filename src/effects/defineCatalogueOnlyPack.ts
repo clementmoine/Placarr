@@ -15,6 +15,7 @@ import {
   applyHouseFoilFallback,
   registerEffectPack,
 } from "@/core/render/foil/backend";
+import { HOUSE_FOIL_SOURCE } from "@/core/render/foil/foilSource";
 import type { EffectPackModule } from "@/core/render/foil/types";
 
 export type CatalogueOnlyPackOptions = {
@@ -41,6 +42,8 @@ export type CatalogueOnlyPackOptions = {
   playroomArtForMaterial?: EffectPackModule["playroomArtForMaterial"];
   /** Override default finishShader → resolveCss mapping. */
   resolveCss?: EffectPackModule["resolveCss"];
+  /** Défaut : création maison, seul rendu d'un pack sans extraction. */
+  foilSource?: EffectPackModule["foilSource"];
 };
 
 export function defineCatalogueOnlyPack(
@@ -58,6 +61,7 @@ export function defineCatalogueOnlyPack(
     resolveCardBack,
     playroomArtForMaterial,
     resolveCss: resolveCssOverride,
+    foilSource,
   } = options;
 
   const houseFinishes = finishShader ? Object.keys(finishShader) : [];
@@ -91,6 +95,7 @@ export function defineCatalogueOnlyPack(
             };
           }
         : () => ({ finishShaderId: null, varnishShaderId: null })),
+    foilSource: foilSource ?? (() => HOUSE_FOIL_SOURCE),
     listMaterials: () =>
       listHouseFinishesAsMaterials ? [...houseFinishes] : [],
     material: () => null,

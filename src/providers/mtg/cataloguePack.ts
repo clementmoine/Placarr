@@ -31,8 +31,16 @@ export const hubPack: CataloguePackInfo = {
       "Magic: The Gathering: Scryfall bulk all_cards → data/mtg",
       "Titres multi-lang + art-urls CDN + dos classique ; scellé mtgcards.fr",
       "Densify Scryfall → art.scryfall.* (scryfall-faces) ; boutique : --mtgcards-faces",
+      "Masques de foil officiels de Magic Online (foil-masks)",
     ],
-    pipelineSteps: ["seed", "scryfall-faces", "products", "documents", "faces"],
+    pipelineSteps: [
+      "seed",
+      "scryfall-faces",
+      "products",
+      "documents",
+      "foil-masks",
+      "faces",
+    ],
     timeoutMs: CATALOGUE_EXTRACT_FULL_TIMEOUT_MS,
   },
   blurbFr:

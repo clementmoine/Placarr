@@ -3,7 +3,7 @@
  * Full orchestration: {@link extractAllNode}.
  */
 
-import { readdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 
 import { packCardsDir, foilPackDir } from "@/providers/shared/foilPaths";
@@ -65,7 +65,10 @@ export async function extractCardsNode(
   }
   const ledgerRoot = opts.ledgerRoot ?? path.dirname(opts.bundlesDir);
   const ledger = loadBundleLedger(ledgerRoot);
-  let cardFiles = readdirSync(opts.bundlesDir)
+  // Dossier absent = rien à extraire : la purge de fin de Sync le retire.
+  let cardFiles = (
+    existsSync(opts.bundlesDir) ? readdirSync(opts.bundlesDir) : []
+  )
     .filter((n) => BUNDLE_RE.test(n))
     .map((n) => path.join(opts.bundlesDir, n))
     .filter((p) => statSync(p).isFile())

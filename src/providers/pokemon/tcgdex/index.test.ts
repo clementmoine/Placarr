@@ -15,6 +15,18 @@ vi.mock("./disk/paperCardDisk", async (importOriginal) => {
   };
 });
 
+vi.mock("@/effects/pokemon/simeyStyle", async (original) => ({
+  ...(await original<typeof import("@/effects/pokemon/simeyStyle")>()),
+  simeyStyleForPattern: vi.fn(({ effect }: { effect: string }) => ({
+    scope: `feuille-${effect}`,
+  })),
+}));
+vi.mock("./reprintFoils", () => ({ reprintFoilFor: vi.fn(() => null) }));
+vi.mock("./communityFoils", async (original) => ({
+  ...(await original<typeof import("./communityFoils")>()),
+  communityFoilFor: vi.fn(() => null),
+}));
+
 import { httpGet } from "@/lib/http/httpClient";
 import { localPokemonCatalogueArtUrl } from "./disk/paperCardDisk";
 import {
@@ -24,6 +36,8 @@ import {
   toPrintCandidate,
 } from "./index";
 import { mapTcgdexCard } from "./fetch";
+import { communityFoilFor } from "./communityFoils";
+import { reprintFoilFor } from "./reprintFoils";
 import { pickTcgdexPlayroomSamples } from "./playroomSamples";
 
 function detailPayload() {
@@ -298,6 +312,152 @@ describe("toPrintCandidate / mapTcgdexMetadata", () => {
     expect(card?.stage).toBe("TURBO");
     const candidate = toPrintCandidate(card!);
     expect(candidate.faceQuarterTurns).toBe(1);
+  });
+});
+
+describe("série absente de TCGdex", () => {
+  const card = {
+    ...mapTcgdexCard(
+      {
+        id: "m26-002",
+        localId: "002",
+        name: "Lugulabre",
+        set: { id: "m26", name: "Promo McDonald's 2026" },
+      },
+      "fr",
+    )!,
+    finishes: [],
+  };
+
+  it("prend la finition vendue, le foil et le masque écrits par la Sync", () => {
+    vi.mocked(reprintFoilFor).mockReturnValueOnce({
+      finishes: ["holo"],
+      sourceUrl: "https://www.tcgplayer.com/product/730417",
+      foil: {
+        finish: "holo",
+        material: "SquareConfetti",
+        reprintOf: "sv3_fr_038",
+        similarity: 0.93,
+        maskUrls: { fr: "/fr.webp", en: "/en.webp" },
+      },
+    });
+    const candidate = toPrintCandidate(card);
+    expect(candidate.finishes).toEqual(["holo"]);
+    expect(candidate.finishShaders).toEqual({ holo: "SquareConfetti" });
+    expect(candidate.finishFoilMaskUrls).toEqual({ holo: "/fr.webp" });
+  });
+
+  it("préfère la finition vendue à celle de TCGdex", () => {
+    vi.mocked(reprintFoilFor).mockReturnValueOnce({
+      finishes: ["normal"],
+      sourceUrl: "https://www.tcgplayer.com/product/284282",
+    });
+    const candidate = toPrintCandidate({ ...card, finishes: ["holo"] });
+    expect(candidate.finishes).toEqual(["normal"]);
+    expect(candidate.plainFinishes).toEqual(["normal"]);
+  });
+
+  it("n'invente pas de foil sans face reconstituée", () => {
+    vi.mocked(reprintFoilFor).mockReturnValueOnce({
+      finishes: ["normal"],
+      sourceUrl: "https://www.tcgplayer.com/product/730416",
+    });
+    const candidate = toPrintCandidate(card);
+    expect(candidate.finishes).toEqual(["normal"]);
+    expect(candidate.finishShaders).toBeUndefined();
+  });
+});
+
+describe("holo d'avant 2011, absente de TCG Live", () => {
+  const card = mapTcgdexCard(
+    {
+      id: "base1-4",
+      localId: "4",
+      name: "Dracaufeu",
+      set: { id: "base1", name: "Set de base" },
+    },
+    "fr",
+  )!;
+  const foil = {
+    material: "Galaxy",
+    maskUrls: { fr: "/fr.webp", en: "/en.webp" },
+    maskFrom: [{ name: "dépôt", url: "https://example.org/masques" }],
+    faces: {},
+    method: "1",
+  };
+
+  it("pose le motif et le masque sur la holo et la première édition", () => {
+    vi.mocked(communityFoilFor).mockReturnValueOnce(foil);
+    const candidate = toPrintCandidate({
+      ...card,
+      finishes: ["holo", "firstEdition"],
+    });
+    expect(candidate.finishShaders).toEqual({
+      holo: "Galaxy",
+      firstEdition: "Galaxy",
+    });
+    expect(candidate.finishFoilMaskUrls?.holo).toBe("/fr.webp");
+    // Sans feuille, le rendu CSS laisserait la carte plate.
+    expect(candidate.finishSheets?.holo?.scope).toBe("feuille-Galaxy");
+  });
+
+  it("ne fait pas briller la version mate", () => {
+    vi.mocked(communityFoilFor).mockReturnValueOnce(foil);
+    const candidate = toPrintCandidate({
+      ...card,
+      finishes: ["normal", "holo", "reverse"],
+    });
+    expect(candidate.finishShaders).toEqual({ holo: "Galaxy" });
+  });
+
+  it("rend la finition brillante quand la recherche n'en donne aucune", () => {
+    vi.mocked(communityFoilFor).mockReturnValueOnce(foil);
+    expect(toPrintCandidate({ ...card, finishes: [] }).finishes).toEqual([
+      "holo",
+    ]);
+  });
+});
+
+describe("tcgdexModule metadata d'un tirage affirmé", () => {
+  const resolve = (printKey: string | null) =>
+    tcgdexModule.createMetadataAdapter!()!.resolve({
+      name: "Lugulabre",
+      type: "tcg",
+      printKey,
+    } as never);
+
+  beforeEach(() => {
+    vi.mocked(httpGet).mockReset();
+    // TCGdex ignore la série mais connaît un homonyme dans une autre.
+    vi.mocked(httpGet).mockImplementation((async (url: string) => {
+      if (/\/cards$/.test(url)) {
+        return {
+          data: [{ id: "sm2-13", localId: "13", name: "Lugulabre" }],
+        };
+      }
+      if (/\/cards\/sm2-13$/.test(url)) {
+        return {
+          data: {
+            ...detailPayload(),
+            id: "sm2-13",
+            localId: "13",
+            name: "Lugulabre",
+            set: { id: "sm2", name: "Gardiens Ascendants" },
+          },
+        };
+      }
+      throw new Error("404");
+    }) as never);
+  });
+
+  // 2026-12-25 : 13 des 15 cartes McDo 2026 ont pris le numéro, l'illustrateur
+  // et parfois l'image d'un homonyme d'une autre extension.
+  it("se tait quand TCGdex ne connaît pas ce tirage", async () => {
+    expect(await resolve("pokemon:m26-002")).toBeNull();
+  });
+
+  it("cherche encore par nom quand aucun tirage n'est affirmé", async () => {
+    expect((await resolve(null))?.title).toBe("Lugulabre");
   });
 });
 

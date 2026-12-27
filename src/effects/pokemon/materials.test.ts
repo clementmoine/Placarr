@@ -7,6 +7,7 @@ import { foilTextureFile } from "@/effects/foilTextureFile";
 import { loadMaterialSheets } from "@/lib/foilMetaLoad";
 
 import { POKEMON_FOIL_NAMES } from "./foilNames";
+import { houseFoil } from "./houseFoils";
 import {
   listPokemonMaterialNames,
   paperMaterial,
@@ -239,7 +240,9 @@ describe("pokemon materials shared motifs", () => {
     >;
     for (const name of listPokemonMaterialNames()) {
       const material = paperMaterial(name)!;
-      expect(material.floats, name).toEqual(sheets[name]?.floats ?? {});
+      // Une finition maison répond du shader client qu'elle reprend.
+      const leaf = houseFoil(name)?.base ?? name;
+      expect(material.floats, name).toEqual(sheets[leaf]?.floats ?? {});
     }
   });
 

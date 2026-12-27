@@ -9,6 +9,7 @@ import type { ProviderInfo } from "@/types/providerRegistry";
 import type { BarcodeLookupPayload } from "@/core/identify/lookup/payload";
 import type { PriceOfferInput } from "@/core/enrich/evidence";
 import type { PrintFaceHit, PrintFaceRole } from "@/lib/media/resolvePrintFace";
+import type { ProviderCardRelations } from "@/types/cardRelations";
 import type { ColekaDealsRubriqueTarget } from "@/providers/shared/coleka/dealsHarvest";
 
 export type InferredImageAttachmentSemantics = {
@@ -337,6 +338,11 @@ export type PrintCandidate = {
    * Includes packaging finishes such as `sealed` (bag overlay, not foil).
    */
   plainFinishes?: string[];
+  /**
+   * Finish of a copy whose choice was never recorded, when the other finishes
+   * are separate releases of the same number (a cereal-box promo, a blister).
+   */
+  defaultFinish?: string;
   /**
    * Heat-seal layout when this print offers a `sealed` finish (`top` = seal on
    * top only; `both` = top + bottom). Used by {@link SealedBagOverlay}.
@@ -689,17 +695,6 @@ export type ProviderCatalogRefreshOpts = {
  * `data/<pack>/`. Core/admin discover these via the registry — never by id.
  * @see docs/provider_supply_modes.md
  */
-/** Input for admin-confirmed shelf → corpus print write. */
-export type CorpusPromoteApplyInput = {
-  printKey: string;
-  title?: string | null;
-  language?: string | null;
-  barcode?: string | null;
-};
-
-export type CorpusPromoteApplyResult =
-  { written: true; printKey: string } | { written: false; reason: string };
-
 /** Résultat de {@link ProviderCatalogHooks.ensureClient} (ADR-026). */
 export type ProviderClientOutcome =
   | { status: "skipped" }
@@ -788,14 +783,6 @@ export interface ProviderCatalogHooks {
   refresh: (opts?: ProviderCatalogRefreshOpts) => Promise<void>;
   /** Optional browseable preview of this Catalogue corpus. */
   preview?: ProviderCatalogPreview;
-  /**
-   * Apply an accepted promote candidate into this pack's identity corpus
-   * (LocalPrintsIndex, or pack-specific e.g. Pokémon TCGdex `catalog.sqlite`).
-   * Opt-in — packs without a write path leave this unset.
-   */
-  applyCorpusPromote?: (
-    input: CorpusPromoteApplyInput,
-  ) => CorpusPromoteApplyResult | Promise<CorpusPromoteApplyResult>;
 }
 
 /** Visuel d'étagère d'un corpus local, avec l'objet qu'il habille. */
@@ -871,6 +858,12 @@ export interface ProviderColekaPrices {
   targets: () => readonly ColekaDealsRubriqueTarget[];
 }
 
+/** Offre de prix déjà en base, telle que sa source l'a relevée. */
+export type StoredPriceOffer = Pick<
+  PriceOfferInput,
+  "source" | "productName" | "sourceUrl" | "rawValue"
+>;
+
 export interface ProviderModule {
   info: ProviderInfo;
   /** Prix Coleka de ce pack (voir `ProviderColekaPrices`). */
@@ -881,6 +874,11 @@ export interface ProviderModule {
    * lus par le catalogue après ceux de `colekaPrices`, sans requête.
    */
   catalogPriceLedgers?: () => readonly string[];
+  /**
+   * Liens entre cartes, facettes et decks de ce corpus (ADR-060), rangés dans
+   * `data/<pack>/relations.sqlite` par la Sync commune après `catalog.refresh`.
+   */
+  cardRelations?: ProviderCardRelations;
   /** Compte utilisateur lié depuis l'admin (voir `ProviderAccountLink`). */
   accountLink?: ProviderAccountLink;
   /**
@@ -1147,6 +1145,16 @@ export interface ProviderModule {
   refreshBarcodePriceOffers?: (
     ctx: BarcodePriceRefreshContext,
   ) => Promise<PriceOfferInput[]>;
+  /**
+   * `true` quand une offre gardée de CETTE source vient d'une autre carte que
+   * `printKey` : elle est alors retirée au rafraîchissement (ADR-061). Se juge
+   * sur ce que l'offre a relevé ; dans le doute, `false`. Une panne ou une
+   * recherche vide n'est jamais un désaveu.
+   */
+  disownsStoredPriceOffer?: (
+    offer: StoredPriceOffer,
+    ctx: { printKey: string },
+  ) => boolean | Promise<boolean>;
   /** Registers barcode lookup fetchers for dependency injection. */
   contributeBarcodeLookupDeps?: () => Partial<BarcodeLookupDeps>;
   /**

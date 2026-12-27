@@ -1,8 +1,23 @@
 import type { FoilSheetStyle } from "@/core/render/foil/types";
 import { colekaMcdoPrices } from "./scrape/coleka/colekaPrices";
 import { tcgdexMcdoPriceLedgerPath } from "./scrape/tcgdexMcdoPrices";
-import { simeyStyleForBundle } from "@/effects/pokemon/simeyStyle";
+import {
+  simeyStyleForBundle,
+  simeyStyleForPattern,
+} from "@/effects/pokemon/simeyStyle";
 import { type TcgdexSearchRow } from "./indexStore";
+import {
+  communityFoilFinishes,
+  communityFoilFor,
+  listedFinishes,
+} from "./communityFoils";
+import {
+  REVERSE_FINISH,
+  reverseFoilFor,
+  withReverseFinishes,
+} from "./reverseFoils";
+import { reprintFoilFor } from "./reprintFoils";
+import { addSoldFoils, soldFoilsFor } from "./soldFoils";
 import { tcgdexCatalog } from "./catalog";
 import { createMetadataHealthCheck, pingUrl } from "@/core/catalog/healthUtils";
 import { catalogAliasesFromNames } from "@/core/enrich/aliases";
@@ -32,6 +47,7 @@ import {
 import {
   localPokemonCatalogueArtUrl,
   buildPokemonDiskArtAttachments,
+  tcgdexScanIsForeign,
 } from "./disk/paperCardDisk";
 import { lookupByBundle } from "@/effects/pokemon/liveCardsLookups";
 import {
@@ -283,11 +299,12 @@ function buildFacts(card: TcgdexCard): MetadataFact[] {
     });
   }
 
-  if (card.finishes.length > 0) {
+  const finishes = reprintFoilFor(card.printKey)?.finishes ?? card.finishes;
+  if (finishes.length > 0) {
     facts.push({
       kind: "tag",
       label: "Finitions existantes",
-      value: card.finishes.join(" • "),
+      value: finishes.join(" • "),
       source: PROVIDER_ID,
       confidence: 0.85,
       priority: 24,
@@ -336,7 +353,32 @@ export function toPrintCandidate(card: TcgdexCard): PrintCandidate {
   const liveEntry = liveBundleId ? paperCard(liveBundleId) : null;
   // Expose Live std/ph foil rows TCGdex finishes cannot reach (e.g. dual-foil
   // dumps when the catalogue only lists holo or only reverse).
-  const finishes = appendUnreachableLiveFinishes(card.finishes, liveEntry);
+  // Une finition vendue vaut mieux que celle de TCGdex, qui dit « holo » toute
+  // une série McDonald's dont six cartes seulement brillent.
+  const reprint = liveEntry ? null : reprintFoilFor(card.printKey);
+  const community =
+    liveEntry || reprint
+      ? null
+      : communityFoilFor(card.printKey, card.language);
+  const reverse =
+    liveEntry || reprint ? null : reverseFoilFor(card.printKey, card.language);
+  const sold = reprint ? null : soldFoilsFor(card.printKey);
+  // Une recherche locale ne connaît pas les finitions : le relevé les a.
+  const known = card.finishes.length > 0 ? card.finishes : sold?.finishes;
+  const listed = withReverseFinishes(
+    listedFinishes(known ?? [], community),
+    reverse,
+  );
+  const finishes = appendUnreachableLiveFinishes(
+    reprint?.finishes ?? listed,
+    liveEntry,
+  );
+  const housePrint = reprint?.foil ?? community;
+  const houseFinishes = reprint?.foil
+    ? [reprint.foil.finish]
+    : community
+      ? communityFoilFinishes(finishes)
+      : [];
 
   for (const finish of finishes) {
     if (finish === PLAIN_FINISH) {
@@ -357,7 +399,40 @@ export function toPrintCandidate(card: TcgdexCard): PrintCandidate {
       lang: card.language,
       name: card.name,
     });
-    if (!joined) continue;
+    if (!joined) {
+      if (reverse && finish === REVERSE_FINISH) {
+        finishShaders[finish] = reverse.material;
+        finishFoilMaskUrls[finish] = reverse.maskUrl;
+        foilMaskUrl ??= reverse.maskUrl;
+        const sheet = simeyStyleForPattern({
+          effect: reverse.material,
+          setId: card.setId,
+          category: card.category,
+          variant: "ph",
+        });
+        if (sheet) finishSheets[finish] = sheet;
+        continue;
+      }
+      if (!housePrint || !houseFinishes.includes(finish)) continue;
+      finishShaders[finish] = housePrint.material;
+      // Un foil maison a son propre CSS ; un motif du client prend sa feuille.
+      const patternSheet =
+        community &&
+        simeyStyleForPattern({
+          effect: community.material,
+          setId: card.setId,
+          category: card.category,
+        });
+      if (patternSheet) finishSheets[finish] = patternSheet;
+      const mask =
+        housePrint.maskUrls[card.language] ??
+        Object.values(housePrint.maskUrls)[0];
+      if (mask) {
+        finishFoilMaskUrls[finish] = mask;
+        foilMaskUrl ??= mask;
+      }
+      continue;
+    }
     const { resolution } = joined;
     finishShaders[finish] = resolution.shader;
     const sheet = simeyStyleForBundle({
@@ -384,6 +459,30 @@ export function toPrintCandidate(card: TcgdexCard): PrintCandidate {
       resolution.coldFoilTex,
     );
   }
+
+  const defaultFinish =
+    sold &&
+    addSoldFoils(
+      {
+        finishes,
+        finishShaders,
+        finishFoilMaskUrls,
+        finishSheets,
+        variantImageUrls,
+      },
+      sold,
+      {
+        language: card.language,
+        live: liveEntry !== null,
+        sheetOf: (effect) =>
+          simeyStyleForPattern({
+            effect,
+            setId: card.setId,
+            category: card.category,
+          }),
+      },
+    );
+  foilMaskUrl ??= Object.values(finishFoilMaskUrls)[0] ?? null;
 
   // Prefer Live front when dumped. Otherwise keep TCGdex low.webp for the
   // picker grid (high.png is multi-second per tile on assets.tcgdex.net).
@@ -424,6 +523,7 @@ export function toPrintCandidate(card: TcgdexCard): PrintCandidate {
     language: card.language,
     finishes,
     plainFinishes: finishes.filter((finish) => finish === PLAIN_FINISH),
+    ...(defaultFinish ? { defaultFinish } : {}),
     finishShaders:
       Object.keys(finishShaders).length > 0 ? finishShaders : undefined,
     finishSheets:
@@ -585,6 +685,9 @@ async function resolveTcgdexCard(
     « Haku » → « *Haku*na Matata ». Quatre objets sur trente-six, tous
     confidemment faux.
 
+    Même jeu, tirage inconnu de TCGdex (série trop récente, panne) : on se tait
+    aussi, sinon `pokemon:m26-002` devient `sm2-13` (même Lugulabre).
+
     Une clé illisible ne bloque pas : c'est l'absence d'affirmation, pas une
     affirmation contraire, et la recherche par nom reste alors le seul recours.
   */
@@ -592,11 +695,7 @@ async function resolveTcgdexCard(
   if (identity && identity.game !== POKEMON_GAME) return null;
 
   if (printKey && identity?.game === POKEMON_GAME) {
-    const byKey = await fetchTcgdexCardByPrintKey(printKey, {
-      ...options,
-      name: ctx.name,
-    });
-    if (byKey) return byKey;
+    return fetchTcgdexCardByPrintKey(printKey, { ...options, name: ctx.name });
   }
 
   const queries =
@@ -653,7 +752,10 @@ export function cardFromLocalRow(row: TcgdexSearchRow): TcgdexCard {
   const language = (
     isTcgdexLanguage(row.lang) ? row.lang : "fr"
   ) as TcgdexCard["language"];
-  const imageBaseUrl = tcgdexLocalizedImageBase(row.imageBaseUrl, language);
+  // Une adresse `/fr/` qui sert la carte anglaise n'est pas une image française.
+  const imageBaseUrl = tcgdexScanIsForeign(row, language)
+    ? null
+    : tcgdexLocalizedImageBase(row.imageBaseUrl, language);
   /*
     Local-first (same gate as catalogue browse): existsSync via
     {@link localPokemonCatalogueArtUrl}. Never invent `/assets/…` from a
@@ -724,6 +826,10 @@ export const tcgdexModule = defineProvider({
     referencePriceSource: true,
   },
   catalog: tcgdexCatalog,
+  cardRelations: {
+    // Chargé à la Sync seulement : lit l'index des cartes TCG Live.
+    build: async () => (await import("./cardRelations")).loadPokemonRelations(),
+  },
   colekaPrices: colekaMcdoPrices,
   // Cote Cardmarket des McDo, écrite par la Sync (`harvestTcgdexMcdoPrices`).
   catalogPriceLedgers: () => [tcgdexMcdoPriceLedgerPath()],

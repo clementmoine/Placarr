@@ -6,6 +6,7 @@
  */
 import type { CardsIndexV1 } from "@/effects/cardsIndex";
 import type { CatalogueCardRow } from "@/lib/admin/catalogueCards";
+import type { MaskLayout } from "@/providers/shared/cardFoilMask/foilMask";
 import type { CatalogueExtractScope } from "@/types/cataloguePack";
 
 export type CatalogueFaceBrowsePageInput = {
@@ -86,7 +87,12 @@ export type PackStoryRow = {
   sources: readonly PackStorySource[];
 };
 
+/** Mise en page de foil d'une partie du pack, telle que la Sync s'en sert. */
+export type PackMaskLayout = { label: string; layout: MaskLayout };
+
 export type CataloguePackServerHooks = {
+  /** Mises en page qui conviennent à ce tirage, la plus précise en premier. */
+  maskLayouts?: (printKey: string) => PackMaskLayout[];
   /**
    * Page de navigation servie par l'index du pack (SQL). Absent : le moteur
    * commun matérialise depuis l'index partagé.

@@ -1,0 +1,542 @@
+{
+  "version": 1,
+  "note": [
+    "Cartes reverse d'avant 2011.",
+    "La finition reverse d'une carte vient de ses variantes TCGdex, jamais de ce fichier : une série absente d'ici, ou une Énergie, n'a pas encore de zone attestée.",
+    "window : illustration mate (gauche, haut, droite, bas) ; frame : épaisseur mate du bord (gauche, haut, droite, bas) ; corners : arrondi des coins gauches de l'illustration. Sur 600 x 825, relevés le 2026-12-27 sur l'écart entre les cartes d'une même mise en page.",
+    "material : Rainbow est le foil du client pour les reverses Noir & Blanc, que « All 39 Pokemon Card Holo Patterns Explained » (https://www.youtube.com/watch?v=wQ2TvnHVdys, 8:09) dit identique depuis Platine et HeartGold SoulSilver. Refractor est l'arc-en-ciel uni d'Expedition (2:49) et des premières séries EX.",
+    "Preuves par série : docs/backlog/2026-12-26-motifs-foil-pokemon.md.",
+    "zone : body = tout brille sauf l'illustration et le bord ; window = l'illustration seule ; background = l'illustration moins le Pokémon, un masque par carte. badge : pastille d'évolution posée sur l'illustration.",
+    "Motifs dessinés par Placarr d'après la même vidéo (1:36, 4:20, 4:54, 5:41, 6:10, 6:31). Le logo de la série, tamponné en bas à droite de l'illustration à partir d'ex7, n'est pas rendu : aucune image nette.",
+    "ecard-jumbo : cartes géantes d'Expedition et d'Aquapolis, absentes du catalogue (d'où sets vide) ; le bord jaune brille aussi, vu sur une vraie Cizayox 7/12 le 2026-12-27 (https://images.finncdn.no/dynamic/1600w/item/481889716/cbb412c1-dbef-452e-b25a-31cfa54d4e5c). Zone de l'exemple BigGlitter du catalogue de foils.",
+    "refused : détourages faux, relus sur planche. Ces reverses restent sans foil."
+  ],
+  "layouts": [
+    {
+      "id": "dp-pokemon",
+      "sets": [
+        "dp1",
+        "dp2",
+        "dp3",
+        "dp4",
+        "dp5",
+        "dp6",
+        "dp7",
+        "pl1",
+        "pl2",
+        "pl3",
+        "pl4"
+      ],
+      "category": "Pokemon",
+      "material": "Rainbow",
+      "window": [
+        39,
+        75,
+        561,
+        414
+      ],
+      "frame": [
+        13,
+        12,
+        12,
+        11
+      ],
+      "zone": "body"
+    },
+    {
+      "id": "dp-trainer",
+      "sets": [
+        "dp1",
+        "dp2",
+        "dp3",
+        "dp4",
+        "dp5",
+        "dp6",
+        "dp7",
+        "pl1",
+        "pl2",
+        "pl3",
+        "pl4"
+      ],
+      "category": "Trainer",
+      "material": "Rainbow",
+      "window": [
+        54,
+        118,
+        545,
+        414
+      ],
+      "frame": [
+        13,
+        12,
+        12,
+        11
+      ],
+      "zone": "body"
+    },
+    {
+      "id": "hgss-pokemon",
+      "sets": [
+        "hgss1",
+        "hgss2",
+        "hgss3",
+        "hgss4",
+        "col1"
+      ],
+      "category": "Pokemon",
+      "material": "Rainbow",
+      "window": [
+        30,
+        71,
+        569,
+        432
+      ],
+      "frame": [
+        10,
+        10,
+        10,
+        9
+      ],
+      "zone": "body"
+    },
+    {
+      "id": "hgss-trainer",
+      "sets": [
+        "hgss1",
+        "hgss2",
+        "hgss3",
+        "hgss4",
+        "col1"
+      ],
+      "category": "Trainer",
+      "material": "Rainbow",
+      "window": [
+        45,
+        118,
+        554,
+        440
+      ],
+      "frame": [
+        10,
+        10,
+        10,
+        9
+      ],
+      "zone": "body"
+    },
+    {
+      "id": "ex-pokemon",
+      "sets": [
+        "ex1",
+        "ex2",
+        "ex3",
+        "ex4"
+      ],
+      "category": "Pokemon",
+      "material": "Refractor",
+      "window": [
+        42,
+        75,
+        559,
+        387
+      ],
+      "frame": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "zone": "body"
+    },
+    {
+      "id": "ex-trainer",
+      "sets": [
+        "ex1",
+        "ex2",
+        "ex3",
+        "ex4"
+      ],
+      "category": "Trainer",
+      "material": "Refractor",
+      "window": [
+        58,
+        118,
+        543,
+        404
+      ],
+      "frame": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "zone": "body"
+    },
+    {
+      "id": "ecard-pokemon",
+      "sets": [
+        "ecard1"
+      ],
+      "category": "Pokemon",
+      "material": "Refractor",
+      "window": [
+        56,
+        96,
+        580,
+        401
+      ],
+      "frame": [
+        17,
+        19,
+        18,
+        14
+      ],
+      "corners": 65,
+      "zone": "body"
+    },
+    {
+      "id": "ecard-jumbo",
+      "sets": [],
+      "category": "Pokemon",
+      "material": "BigGlitter",
+      "window": [56, 96, 580, 401],
+      "frame": [0, 0, 0, 0],
+      "corners": 65,
+      "zone": "body"
+    },
+    {
+      "id": "ecard-trainer",
+      "sets": [
+        "ecard1"
+      ],
+      "category": "Trainer",
+      "material": "Refractor",
+      "window": [
+        55,
+        131,
+        541,
+        418
+      ],
+      "frame": [
+        17,
+        19,
+        18,
+        14
+      ],
+      "corners": 65,
+      "zone": "body"
+    },
+    {
+      "id": "lc-pokemon",
+      "sets": [
+        "lc"
+      ],
+      "category": "Pokemon",
+      "material": "Fireworks",
+      "window": [
+        64,
+        94,
+        536,
+        423
+      ],
+      "frame": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "zone": "body"
+    },
+    {
+      "id": "lc-trainer",
+      "sets": [
+        "lc"
+      ],
+      "category": "Trainer",
+      "material": "Fireworks",
+      "window": [
+        55,
+        190,
+        551,
+        460
+      ],
+      "frame": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "zone": "body"
+    },
+    {
+      "id": "ex5-pokemon",
+      "sets": [
+        "ex5"
+      ],
+      "category": "Pokemon",
+      "material": "EnergySymbols",
+      "window": [
+        43,
+        77,
+        555,
+        385
+      ],
+      "frame": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "zone": "background",
+      "badge": [
+        62,
+        402,
+        44,
+        44
+      ]
+    },
+    {
+      "id": "ex5-trainer",
+      "sets": [
+        "ex5"
+      ],
+      "category": "Trainer",
+      "material": "EnergySymbols",
+      "window": [
+        58,
+        118,
+        543,
+        404
+      ],
+      "frame": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "zone": "window"
+    },
+    {
+      "id": "ex6-pokemon",
+      "sets": [
+        "ex6",
+        "ex7"
+      ],
+      "category": "Pokemon",
+      "material": "EnergyCosmos",
+      "window": [
+        43,
+        77,
+        555,
+        385
+      ],
+      "frame": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "zone": "background",
+      "badge": [
+        62,
+        402,
+        44,
+        44
+      ]
+    },
+    {
+      "id": "ex6-trainer",
+      "sets": [
+        "ex6",
+        "ex7"
+      ],
+      "category": "Trainer",
+      "material": "EnergyCosmos",
+      "window": [
+        58,
+        118,
+        543,
+        404
+      ],
+      "frame": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "zone": "window"
+    },
+    {
+      "id": "ex8-pokemon",
+      "sets": [
+        "ex8"
+      ],
+      "category": "Pokemon",
+      "material": "Pinwheel",
+      "window": [
+        43,
+        77,
+        555,
+        385
+      ],
+      "frame": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "zone": "background",
+      "badge": [
+        62,
+        402,
+        44,
+        44
+      ]
+    },
+    {
+      "id": "ex8-trainer",
+      "sets": [
+        "ex8"
+      ],
+      "category": "Trainer",
+      "material": "Pinwheel",
+      "window": [
+        58,
+        118,
+        543,
+        404
+      ],
+      "frame": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "zone": "window"
+    },
+    {
+      "id": "ex9-pokemon",
+      "sets": [
+        "ex9"
+      ],
+      "category": "Pokemon",
+      "material": "PokeBalls",
+      "window": [
+        43,
+        77,
+        555,
+        385
+      ],
+      "frame": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "zone": "background",
+      "badge": [
+        62,
+        402,
+        44,
+        44
+      ]
+    },
+    {
+      "id": "ex9-trainer",
+      "sets": [
+        "ex9"
+      ],
+      "category": "Trainer",
+      "material": "PokeBalls",
+      "window": [
+        58,
+        118,
+        543,
+        404
+      ],
+      "frame": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "zone": "window"
+    },
+    {
+      "id": "ex10-pokemon",
+      "sets": [
+        "ex10"
+      ],
+      "category": "Pokemon",
+      "material": "PokeBallsDeep",
+      "window": [
+        43,
+        77,
+        555,
+        385
+      ],
+      "frame": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "zone": "background",
+      "badge": [
+        62,
+        402,
+        44,
+        44
+      ]
+    },
+    {
+      "id": "ex10-trainer",
+      "sets": [
+        "ex10"
+      ],
+      "category": "Trainer",
+      "material": "PokeBallsDeep",
+      "window": [
+        58,
+        118,
+        543,
+        404
+      ],
+      "frame": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "zone": "window"
+    }
+  ],
+  "refused": [
+    "ex5-25",
+    "ex5-30",
+    "ex5-77",
+    "ex6-65",
+    "ex6-66",
+    "ex6-78",
+    "ex7-24",
+    "ex7-50",
+    "ex8-27",
+    "ex8-36",
+    "ex8-38",
+    "ex8-44",
+    "ex8-47",
+    "ex8-48",
+    "ex8-60",
+    "ex8-64",
+    "ex8-68",
+    "ex8-74",
+    "ex8-77",
+    "ex9-60",
+    "ex10-20",
+    "ex10-28",
+    "ex10-48",
+    "ex10-54",
+    "ex10-62",
+    "ex10-65"
+  ]
+}

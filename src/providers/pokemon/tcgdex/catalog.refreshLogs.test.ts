@@ -14,12 +14,24 @@ const enrich = vi.fn();
 const logos = vi.fn();
 const fullset = vi.fn();
 const discover = vi.fn();
+const facts = vi.fn();
+const officialDecks = vi.fn();
+const tournamentDecks = vi.fn();
 
 vi.mock("./scrapeCards", () => ({
   harvestTcgdexCatalogue: (opts: unknown) => harvest(opts),
 }));
 vi.mock("./discoveredSets", () => ({
   syncDiscoveredPokemonSets: () => discover(),
+}));
+vi.mock("./cardFacts", () => ({
+  syncTcgdexCardFacts: () => facts(),
+}));
+vi.mock("./scrape/pokemontcg/decks", () => ({
+  syncPokemontcgDecks: () => officialDecks(),
+}));
+vi.mock("./scrape/limitless/tournamentDecks", () => ({
+  syncLimitlessDecks: () => tournamentDecks(),
 }));
 vi.mock("./setLogos", () => ({
   ensureTcgdexSetLogoIndex: (opts: unknown) => logos(opts),
@@ -68,6 +80,9 @@ beforeEach(() => {
   );
   logos.mockResolvedValue(null);
   fullset.mockResolvedValue({});
+  facts.mockResolvedValue(undefined);
+  officialDecks.mockResolvedValue(188);
+  tournamentDecks.mockResolvedValue(240);
   discover.mockResolvedValue({
     sets: ["Promo McDonald's 2026 (15 cartes)"],
     added: ["Promo McDonald's 2026 (15 cartes)"],
@@ -92,6 +107,8 @@ describe("refreshTcgdexCatalog logs", () => {
     expect(log).toMatch(/── tcgdex : détails/);
     expect(log).toContain("12 titres sans rareté");
     expect(log).toMatch(/── tcgdex : titres FR/);
+    expect(log).toContain("188 decks");
+    expect(log).toContain("240 decks");
     expect(log).toMatch(/── tcgdex : terminé .*180 sets/);
   });
 
@@ -99,6 +116,9 @@ describe("refreshTcgdexCatalog logs", () => {
     logos.mockRejectedValue(new Error("CDN down"));
     fullset.mockRejectedValue(new Error("fullset 503"));
     discover.mockRejectedValue(new Error("TCGplayer 503"));
+    facts.mockRejectedValue(new Error("GraphQL 500"));
+    officialDecks.mockRejectedValue(new Error("GitHub 503"));
+    tournamentDecks.mockRejectedValue(new Error("Limitless 429"));
 
     await refreshTcgdexCatalog();
 
@@ -106,6 +126,9 @@ describe("refreshTcgdexCatalog logs", () => {
     expect(log).toContain("CDN down");
     expect(log).toContain("fullset 503");
     expect(log).toContain("TCGplayer 503");
+    expect(log).toContain("GraphQL 500");
+    expect(log).toContain("GitHub 503");
+    expect(log).toContain("Limitless 429");
   });
 
   it("stops between steps once the job is cancelled", async () => {

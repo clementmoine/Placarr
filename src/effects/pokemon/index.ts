@@ -9,9 +9,12 @@
  * Pack back: `/assets/pokemon/cards/back.webp`.
  */
 
+import { HOUSE_FOIL_SOURCE } from "@/core/render/foil/foilSource";
 import type { EffectPackModule } from "@/core/render/foil/types";
 import { registerEffectPack } from "@/core/render/foil/backend";
 
+import { foilAliases } from "./foilAliases";
+import { houseFoil } from "./houseFoils";
 import { resolveCssRecipe } from "./cssRecipes";
 import {
   isLiveFoilMaskOverride,
@@ -98,6 +101,17 @@ function materialFromName(name: string, opts?: { foilMask?: string | null }) {
   );
 }
 
+const CLIENT_SOURCE = {
+  name: "Pokémon TCG Live",
+  url: "https://play.google.com/store/apps/details?id=com.pokemon.pokemontcgl",
+};
+
+/** Un dépôt par feuille de style (`docs/foil_css_sources.md`). */
+const SHEET_SOURCE_URLS: Readonly<Record<string, string>> = {
+  "sheet-poke-holo": "https://github.com/simeydotme/pokemon-cards-css",
+  "sheet-poke-151": "https://github.com/simeydotme/pokemon-cards-151",
+};
+
 export const pokemonPaperEffectPack: EffectPackModule = {
   id: POKEMON_EFFECT_PACK_ID,
   label: "Pokémon",
@@ -127,6 +141,15 @@ export const pokemonPaperEffectPack: EffectPackModule = {
   },
   // Le style de la rareté est joint par le catalogue (`finishSheets`).
   resolveCss: (finish, varnish) => resolveCssRecipe(finish, varnish),
+  foilSource: (name, { backend, sheet }) => {
+    if (backend === "webgl") {
+      return houseFoil(name) ? HOUSE_FOIL_SOURCE : CLIENT_SOURCE;
+    }
+    return sheet
+      ? { name: "Simey", url: SHEET_SOURCE_URLS[sheet.scope] ?? null }
+      : HOUSE_FOIL_SOURCE;
+  },
+  foilAliases,
   listMaterials: () => listPokemonMaterialNames(),
   material: (name) => paperMaterial(name),
   materialForPrint: (name, opts) => {

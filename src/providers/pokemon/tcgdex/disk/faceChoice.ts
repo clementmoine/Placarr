@@ -15,6 +15,8 @@ import {
   type StoredFace as SharedStoredFace,
 } from "@/providers/shared/cardFaces";
 
+import { isForeignPokemonFace } from "./foreignFaces";
+
 export const POKEMON_FACE_SOURCES = [
   "live",
   "mcdn",
@@ -31,6 +33,8 @@ export const POKEMON_FACE_SOURCES = [
   "tcgplayer",
   "pokemontcg",
   "pkmcards",
+  // Écrite par la Sync pour une réimpression (`scrape/reprints/`).
+  "reconstructed",
 ] as const;
 
 export type PokemonFaceSource = (typeof POKEMON_FACE_SOURCES)[number];
@@ -70,14 +74,24 @@ export function pokemonFaceSourceOf(
   return choice.faceSourceOf(base);
 }
 
-export function listPokemonArtFiles(cardDir: string): string[] {
+/** Toutes les faces du dossier, y compris celles d'une autre langue. */
+export function listStoredPokemonArtFiles(cardDir: string): string[] {
   if (!existsSync(cardDir) || !statSync(cardDir).isDirectory()) return [];
   return readdirSync(cardDir).filter((name) => {
     const low = name.toLowerCase();
     if (!low.startsWith("art.")) return false;
-    if (low === "art.reconstructed.webp") return false;
     return pokemonFaceSourceOf(name) != null;
   });
+}
+
+/**
+ * Faces du dossier qui montrent bien sa langue. Une carte anglaise servie sous
+ * une adresse française reste sur disque, mais n'est pas une face française.
+ */
+export function listPokemonArtFiles(cardDir: string): string[] {
+  return listStoredPokemonArtFiles(cardDir).filter(
+    (file) => !isForeignPokemonFace(cardDir, file),
+  );
 }
 
 function loadStoredPokemonFaces(

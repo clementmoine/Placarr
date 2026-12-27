@@ -625,6 +625,22 @@
     "associated": "Associated",
     "otherItems": "Other items on this shelf",
     "includedIn": "Included in",
+    "relations": {
+      "variants": "Other versions in the same set",
+      "reprints": "Reprints in other sets",
+      "character": "Other cards with {name}",
+      "owned": "Owned",
+      "ownedOf": "{owned} of {total} in your collection",
+      "deduced": "Deduced",
+      "less": "Show less",
+      "capped": "Showing the first {count} cards.",
+      "deckTitle": "Find cards for a deck",
+      "deckHint": "Pick criteria: only cards that match all of them are shown.",
+      "decks": "Published decks with this card",
+      "deckCards": "Show cards",
+      "deckCopies": "this card ×{count}",
+      "sources": "Sources:"
+    },
     "otherVolumes": "Other volumes in this series",
     "moreFromFranchise": "More from {name}",
     "viewAll": "View all",
@@ -982,6 +998,12 @@
     "description": "All your inventory, always in your pocket."
   },
   "admin": {
+    "sections": {
+      "catalogue": "Catalogue",
+      "refresh": "Collection",
+      "providers": "Sources",
+      "playground": "Tools"
+    },
     "status": {
       "title": "System Status",
       "subtitle": "Monitor configuration, health, and limits of external API services.",
@@ -1085,6 +1107,39 @@
       "paused": "Paused: metadata and price refreshes already running finish, no new one starts.",
       "running": "Metadata and price refreshes are running."
     },
+    "maskLab": {
+      "title": "Mask test bench",
+      "description": "Pick a card from any game: the tool works out where it shines and compares with known masks. Nothing is saved.",
+      "search": "Card name or number",
+      "none": "No card found with an image on disk.",
+      "zone": "What shines",
+      "zones": {
+        "background": "The background",
+        "subject": "The character",
+        "body": "Around the artwork"
+      },
+      "layout": "Declared frame",
+      "finish": "Foil",
+      "window": "Artwork frame",
+      "edges": {
+        "left": "Left",
+        "top": "Top",
+        "right": "Right",
+        "bottom": "Bottom"
+      },
+      "run": "Compute the mask",
+      "running": "Computing…",
+      "wait": "About ten seconds per card, a little more the first time.",
+      "failed": "Computation failed: {error}",
+      "clear": "Clean cut-out: a Sync would keep it.",
+      "unclear": "Uncertain cut-out: a Sync would drop it.",
+      "card": "Card",
+      "cardMask": "card",
+      "computed": "Computed mask",
+      "computedFoil": "{finish} drawn with this mask",
+      "existing": "Known mask: {finish}",
+      "existingScore": "Known mask: {finish}, {score} agreement"
+    },
     "titleIdf": {
       "title": "Title IDF index",
       "description": "Identification reads which words of a title are rare from it. Rebuild it when the collection has changed a lot.",
@@ -1140,6 +1195,35 @@
         "timeout": "Timeouts",
         "medianMs": "Median (ms)"
       }
+    },
+    "catalogue": {
+      "cards": "Cards",
+      "indexes": "Card indexes",
+      "games": "Video games",
+      "images": "Images",
+      "logos": "Shelf logos",
+      "pick": "Choose a catalogue",
+      "sync": "Sync",
+      "syncRunning": "Running",
+      "syncAll": "Sync everything",
+      "logs": "Log",
+      "more": "More actions",
+      "scopes": "Catalogue content"
+    },
+    "foils": {
+      "layout": "Layout",
+      "grid": "Grid",
+      "focus": "Single card",
+      "compare": "Compare",
+      "engine": "Render engine",
+      "pair": "Compared pair",
+      "tilt": "Tilt",
+      "settings": "Render settings",
+      "previous": "Previous foil",
+      "next": "Next foil",
+      "foil": "Foil",
+      "search": "Search a foil",
+      "noMatch": "No foil by that name"
     }
   },
   "home": {

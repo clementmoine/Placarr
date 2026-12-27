@@ -13,6 +13,7 @@ export {
 export {
   applyHouseFoilFallback,
   cssFinishResolveKey,
+  pickFinishCssId,
   getEffectPack,
   resolveDefaultCardBack,
   resolveSharedCardBackSkeleton,

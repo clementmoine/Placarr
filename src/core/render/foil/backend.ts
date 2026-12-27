@@ -94,6 +94,20 @@ export function applyHouseFoilFallback(
 }
 
 /**
+ * Rendu CSS d'une finition, entre celui que le pack tire de son nom et celui
+ * que la tuile a déjà résolu par le matériau du tirage. Le pack passe devant,
+ * sauf quand il n'a que le balayage de secours : « holo » ne dit pas quel foil,
+ * le matériau si.
+ */
+export function pickFinishCssId(
+  fromPack: string | null | undefined,
+  preResolved: string | null | undefined,
+): string | null {
+  if (fromPack && fromPack !== HOUSE_FOIL_FALLBACK_CSS_ID) return fromPack;
+  return preResolved ?? fromPack ?? null;
+}
+
+/**
  * Catalogue finish string for `pack.resolveCss`.
  *
  * Prefer `finish` (`Lava`) over Unity `materialName` (`CardFoilLava`) — the

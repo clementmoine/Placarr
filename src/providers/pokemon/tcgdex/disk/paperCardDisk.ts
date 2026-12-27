@@ -18,8 +18,10 @@ import { packCardsDir } from "@/lib/packPaths";
 import { buildCatalogueDiskFaceAttachments } from "@/providers/shared/cardCatalogue/catalogueDiskFaceAttachments";
 import type { MetadataAttachment } from "@/types/metadataProvider";
 
+import { isForeignPokemonFace } from "./foreignFaces";
 import {
   listPokemonArtFiles,
+  listStoredPokemonArtFiles,
   pokemonFaceSourceOf,
   resolvePokemonArtFilename,
 } from "./faceChoice";
@@ -48,6 +50,18 @@ export function pokemonPaperCardDir(opts: {
     opts.lang.trim().toLowerCase(),
     opts.setId.trim().toLowerCase(),
     pokemonCardFolderId(opts.localId),
+  );
+}
+
+/** Le scan TCGdex de cette langue montre en fait une autre langue. */
+export function tcgdexScanIsForeign(
+  print: { setId: string; localId: string },
+  lang: string,
+): boolean {
+  const dir = pokemonPaperCardDir({ ...print, lang });
+  return listStoredPokemonArtFiles(dir).some(
+    (file) =>
+      pokemonFaceSourceOf(file) === "tcgdex" && isForeignPokemonFace(dir, file),
   );
 }
 

@@ -19,6 +19,9 @@ import {
   tcgdexDbPath,
   type TcgdexSearchRow,
 } from "@/providers/pokemon/tcgdex/indexStore";
+import { communityFoilFor } from "@/providers/pokemon/tcgdex/communityFoils";
+import { reverseFoilFor } from "@/providers/pokemon/tcgdex/reverseFoils";
+import { reprintFoilFor } from "@/providers/pokemon/tcgdex/reprintFoils";
 
 /** Locales admin / checklist (original JA + FR + EN). */
 export const POKEMON_CATALOGUE_BROWSE_LOCALES = ["ja", "fr", "en"] as const;
@@ -40,7 +43,8 @@ function printsMtimeMs(): number {
 const hasFoilCache = new Map<string, boolean>();
 
 /**
- * Live dump has a non-`NonFoil` leaf for this print (prefer reverse/holo).
+ * Live dump has a non-`NonFoil` leaf for this print (prefer reverse/holo), or
+ * the Sync rebuilt the foil Live lacks.
  * No invent from rarity — same gate as the playroom resolver.
  */
 export function pokemonCatalogueHasFoil(
@@ -48,6 +52,13 @@ export function pokemonCatalogueHasFoil(
   lang: string,
   name?: string | null,
 ): boolean {
+  // Foils écrits par la Sync : leurs index ont déjà leur propre cache.
+  if (
+    reprintFoilFor(printKey)?.foil ||
+    communityFoilFor(printKey, lang) ||
+    reverseFoilFor(printKey, lang)
+  )
+    return true;
   const cacheKey = `${printKey}\0${lang}\0${name?.trim() ?? ""}`;
   const cached = hasFoilCache.get(cacheKey);
   if (cached !== undefined) return cached;

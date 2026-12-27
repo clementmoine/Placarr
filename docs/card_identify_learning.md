@@ -64,7 +64,7 @@ visual index et mtime embedding ≥ mtime visual → skip ; sinon rebuild
 incrémental (delta seulement). Un Sync sans nouvelle carte ne décode donc
 aucune image et n’écrit aucun index (mesuré : Yu‑Gi‑Oh 73 k faces → 1–3 s).
 
-Rattrapage : admin Catalogue → **Sync** (pack affiché) ou **Sync tout**.
+Rattrapage : admin Catalogue → **Sync** (pack affiché) ou menu « ⋮ » → **Tout synchroniser**.
 Le Sync inclut dHash + CLIP — pas de bouton indexes séparé. Le statut corpora
 affiche encore `vis / CLIP` (info, pas une action).
 
@@ -107,7 +107,7 @@ Quand un extract Sync ramène un nouveau set :
 | --------------------------------------- | ----------------------- | ---------------------------------------- |
 | Faces sur disque / ledger               | Extract / refresh admin | I/O + réseau                             |
 | Visual index                            | Sync                    | CPU léger                                |
-| CLIP embeddings des **nouvelles** faces | Sync (pack / Sync tout) | ONNX CPU/GPU — **pas** de training       |
+| CLIP embeddings des **nouvelles** faces | Sync (pack ou tout)     | ONNX CPU/GPU — **pas** de training       |
 | Fine-tune CLIP                          | **Non**                 | Dataset + GPU + eval + re-embed **tout** |
 
 Donc : « on aura de nouvelles cartes régulièrement » → **ops d’index**, pas

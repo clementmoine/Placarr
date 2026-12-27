@@ -14,11 +14,13 @@ import {
   listPokemonCatalogueBrowsePage,
 } from "./catalogueBrowse";
 import { tcgdexDbPath } from "./indexStore";
+import { pokemonMaskLayouts } from "./maskLayouts";
 
 /** Identifiant de bundle Live (`me5_fr_001`), sans préfixe de jeu. */
 const LIVE_BUNDLE_KEY = /^[a-z0-9.-]+_[a-z]{2,4}_\d/i;
 
 export const hubHooks: CataloguePackServerHooks = {
+  maskLayouts: pokemonMaskLayouts,
   // L'index des cartes porte des ids de bundle Live ; les sources de prix
   // attendent le printKey.
   priceLookupKey: (printKey) =>

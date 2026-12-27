@@ -15,6 +15,8 @@ import {
   ccgtraderSetInfo,
   ccgtraderSetSortKey,
 } from "@/providers/shared/ccgtrader/setIndex";
+import { loadYugiohRelations } from "./cardRelations";
+import { decorateYugiohCandidate } from "./foil/foilIndex";
 import { hubPack } from "./cataloguePack";
 import { hubHooks } from "./catalogueHubHooks";
 
@@ -33,7 +35,8 @@ const built = createEmptyLocalTcgProvider({
     defaultLanguage: "en",
     catalogLifecycle: "living",
     listSetLanguages: ["en", "fr"],
-    formatReference: (set, number) => formatYugiohReference(set, number),
+    formatReference: (cardType, number, _grouping, _language, setCode) =>
+      formatYugiohReference(setCode ?? cardType, number),
     normalizeSearchQuery: normalizeYugiohSearchQuery,
     setLabel: (code, language) =>
       fullsetSetLabel(YUGIOH_PACK_ID, code, language) ??
@@ -41,6 +44,9 @@ const built = createEmptyLocalTcgProvider({
       code.trim().toUpperCase(),
     // Ordre chronologique d'après CCG Trader (sets reliés par Fullset.fr).
     setSortKey: (code) => ccgtraderSetSortKey(YUGIOH_PACK_ID, code),
+    cardRelations: { build: loadYugiohRelations },
+    decorateCandidate: (candidate, row) =>
+      decorateYugiohCandidate(candidate, row),
     syncHint: "Catalogue Sync (admin)",
     websiteUrl: "https://www.db.yugioh-card.com/yugiohdb/",
     notes:

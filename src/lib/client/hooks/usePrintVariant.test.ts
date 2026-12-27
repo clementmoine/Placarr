@@ -195,6 +195,18 @@ describe("variantRendering", () => {
     });
   });
 
+  it("keeps the declared default when a print gained separate releases", () => {
+    const promo = {
+      finishes: ["holo", "Sequin"],
+      plainFinishes: [],
+      defaultFinish: "holo",
+      effectPack: "dbs-jcc",
+    };
+    expect(variantRendering(null, promo, BASE).finish).toBe("holo");
+    expect(variantRendering("Sequin", promo, BASE).finish).toBe("Sequin");
+    expect(variantRendering("reverse", promo, BASE).finish).toBeNull();
+  });
+
   it("does not promote a stale plain variant onto a foil-only retail key", () => {
     // TE-007 retail is holo-only; opened non-holo lives on *-prerelease.
     // A copy still tagged `normal` on retail must stay flat — not become holo.

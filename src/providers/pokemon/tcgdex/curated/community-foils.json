@@ -1,0 +1,478 @@
+{
+  "version": 1,
+  "note": [
+    "Masques de foil publiés par la communauté pour les cartes d'avant 2011, que TCG Live ne livre pas. Aucun des deux dépôts ne porte de licence : les images restent dans data/, jamais dans le dépôt.",
+    "sources : dépôts lus à une version figée, celle qui a été relue sur planches le 2026-12-26. cutouts = une image par carte, opaque sur le foil ; sheets = une planche par série et son index. Changer de version demande de revoir preferCutouts et refused.",
+    "patterns : motif TCG Live de chaque série, et ce qui l'atteste. Une série absente n'a pas de motif attesté : pas de foil.",
+    "cardPatterns : cartes dont le motif n'est pas celui de leur série. frames : épaisseur du bord brillant des Pokémon-ex (gauche, haut, droite, bas, sur 600 x 825), relevée par le dépôt des planches ; une série absente prend default. withoutStrip : séries où seule la carte anglaise porte la bande e-Reader ; les autres langues ont ce bord-là.",
+    "cutoutWindows : fenêtre d'illustration (gauche, haut, droite, bas, sur 600 x 825) des séries que seules les images par carte couvrent ; badge = pastille d'évolution (centre x, centre y, rayons).",
+    "preferCutouts : cartes où les deux dépôts divergent et où l'image par carte suit mieux le dessin. Ailleurs, en cas d'écart, la planche l'emporte.",
+    "refused : cartes couvertes par un dépôt mais dont le motif ou la zone n'est attesté par aucune source.",
+    "cardPatterns.zone subject : le foil est sur le Pokémon, à l'inverse des masques publiés. cardPatterns.frame : le bord brille aussi, sans que la carte soit un Pokémon-ex. subjectBadge : pastille en bas à gauche de l'illustration, toujours mate.",
+    "alsoPlain : la carte existe aussi sans foil ; elle garde les deux finitions."
+  ],
+  "sources": {
+    "cutouts": {
+      "name": "kblauer/poke-tcg",
+      "url": "https://github.com/kblauer/poke-tcg/tree/af57998d60aaac9423c47e8e2a51199eb0d2eadc/apps/web/public/holo-masks",
+      "files": "https://raw.githubusercontent.com/kblauer/poke-tcg/af57998d60aaac9423c47e8e2a51199eb0d2eadc/apps/web/public/holo-masks/"
+    },
+    "sheets": {
+      "name": "APINKSHRIMP/Pokemon-TCG-Legacy",
+      "url": "https://github.com/APINKSHRIMP/Pokemon-TCG-Legacy/tree/5a199c63ccea4e87445df0c157c53b11a8872044/Image_Assets/Card_Foil_Masks",
+      "files": "https://raw.githubusercontent.com/APINKSHRIMP/Pokemon-TCG-Legacy/5a199c63ccea4e87445df0c157c53b11a8872044/Image_Assets/Card_Foil_Masks/"
+    }
+  },
+  "patterns": [
+    {
+      "foil": "Galaxy",
+      "sets": [
+        "base1",
+        "base2",
+        "base3"
+      ],
+      "sourceUrl": "https://bulbapedia.bulbagarden.net/wiki/Holofoil",
+      "evidence": "Starlight : motif des holos de Base, Jungle et Fossile."
+    },
+    {
+      "foil": "Galaxy",
+      "sets": [
+        "lc"
+      ],
+      "sourceUrl": "https://assets.tcgdex.net/en/lc/lc/3/high.webp",
+      "evidence": "Étoiles du motif Starlight visibles sur les scans TCGdex des 19 holos."
+    },
+    {
+      "foil": "Cosmos",
+      "sets": [
+        "base4",
+        "base5",
+        "gym1",
+        "gym2",
+        "neo1",
+        "neo2",
+        "neo3",
+        "neo4",
+        "ecard1",
+        "ecard2",
+        "ecard3",
+        "ex1",
+        "ex2",
+        "ex3",
+        "ex4",
+        "ex5",
+        "ex6",
+        "ex7",
+        "ex8",
+        "ex9",
+        "ex10",
+        "ex11",
+        "ex12",
+        "ex13",
+        "ex14",
+        "ex15",
+        "ex16"
+      ],
+      "sourceUrl": "https://bulbapedia.bulbagarden.net/wiki/Rarity_(TCG)",
+      "evidence": "Cosmos : motif de la plupart des séries de Base Set 2 à L'Appel des Légendes, cartes Pokémon-ex comprises ; bulles et points visibles sur les scans TCGdex."
+    },
+    {
+      "foil": "Cosmos",
+      "sets": [
+        "basep"
+      ],
+      "sourceUrl": "https://assets.tcgdex.net/en/base/basep/9/high.webp",
+      "evidence": "Bulles et points du motif Cosmos visibles sur les scans TCGdex."
+    },
+    {
+      "foil": "Cosmos",
+      "sets": [
+        "dp1",
+        "dp2",
+        "dp3",
+        "dp4",
+        "dp5",
+        "dp6",
+        "dp7",
+        "pl1",
+        "pl2",
+        "pl3",
+        "pl4"
+      ],
+      "sourceUrl": "https://assets.tcgdex.net/en/dp/dp1/1/high.webp",
+      "evidence": "Points ronds et carrés du motif Cosmos vus sur le fond de 160 des 164 holos, un scan TCGdex après l'autre, et sur le fond et le bord argenté des LV.X (2026-12-26)."
+    },
+    {
+      "foil": "Cosmos",
+      "sets": [
+        "hgss1",
+        "hgss3",
+        "col1"
+      ],
+      "sourceUrl": "https://www.elitefourum.com/t/god-tier-double-swirls/36744/631",
+      "evidence": "Vu en photo sur une ou deux cartes par série ; étendu à la série parce que Bulbapedia donne le Cosmos pour toutes les séries jusqu'à L'Appel des Légendes. hgss2 et hgss4 n'ont aucune photo : pas de foil."
+    },
+    {
+      "foil": "Cosmos",
+      "sets": [
+        "np",
+        "exu"
+      ],
+      "sourceUrl": "https://assets.tcgdex.net/en/pop/np/5/high.webp",
+      "evidence": "Points du motif Cosmos vus sur les scans des 17 promos Nintendo citées et des 28 Zarbi (2026-12-26)."
+    },
+    {
+      "foil": "Cosmos",
+      "sets": [
+        "tk-ex-latia",
+        "tk-ex-latio",
+        "tk-ex-p",
+        "tk-ex-m",
+        "tk-dp-m"
+      ],
+      "sourceUrl": "https://images.pokemontcg.io/tk1a/4_hires.png",
+      "evidence": "Points du motif Cosmos vus sur la carte brillante de chaque kit ; celle du kit Manaphy sur photo (elitefourum.com/t/share-cosmos-holos-with-the-same-pattern/48650/11)."
+    },
+    {
+      "foil": "Cosmos",
+      "sets": [
+        "hgss2",
+        "hgss4",
+        "tk-hs-r",
+        "tk-hs-g"
+      ],
+      "sourceUrl": "https://insights.collexy.com/database-insight-holofoil-overview-heartgold-soulsilver-era/",
+      "evidence": "Cosmos pour toutes les holos de ces séries, Prime comprises, et pour Raichu et Léviator des kits ; scans de Shaymin, Ursaring, Mamochon et Celebi regardés."
+    },
+    {
+      "foil": "Cosmos",
+      "sets": [
+        "pop1",
+        "pop2",
+        "pop3"
+      ],
+      "alsoPlain": true,
+      "sourceUrl": "https://tcgplayer-cdn.tcgplayer.com/product/97806_in_1000x1000.jpg",
+      "evidence": "Fond et bord argenté Cosmos vus sur les photos des trois ex citées (97806, 97808, 97809) ; le scan TCGdex montre la version mate à bord jaune."
+    },
+    {
+      "foil": "Cosmos",
+      "sets": [
+        "pop4"
+      ],
+      "alsoPlain": true,
+      "sourceUrl": "https://www.elitefourum.com/t/whats-your-most-recent-purchase-part-2/64613/482",
+      "evidence": "Combusken et Mudkip Cosmos sur photo (2026-11-16, deuxième image) ; le scan TCGdex montre la version mate."
+    }
+  ],
+  "cardPatterns": [
+    {
+      "foil": "CrackedIce",
+      "cards": [
+        "ex5-97",
+        "ex5-98",
+        "ex5-99",
+        "ex6-114",
+        "ex6-115",
+        "ex6-116"
+      ],
+      "sourceUrl": "https://assets.tcgdex.net/en/ex/ex5/98/high.webp",
+      "evidence": "Éclats anguleux visibles sur le fond et le bord des six scans TCGdex, sans les points du motif Cosmos."
+    },
+    {
+      "foil": "Refractor",
+      "zone": "subject",
+      "frame": true,
+      "cards": [
+        "ex11-1",
+        "ex11-2",
+        "ex11-3",
+        "ex11-4",
+        "ex11-5",
+        "ex11-6",
+        "ex11-7",
+        "ex11-8",
+        "ex11-9",
+        "ex11-10",
+        "ex11-11",
+        "ex11-12",
+        "ex11-13",
+        "ex11-14",
+        "ex11-15",
+        "ex11-16",
+        "ex11-17",
+        "ex11-18",
+        "ex13-1",
+        "ex13-2",
+        "ex13-3",
+        "ex13-4",
+        "ex13-5",
+        "ex13-6",
+        "ex13-7",
+        "ex13-8",
+        "ex13-9",
+        "ex13-10",
+        "ex13-11",
+        "ex13-12",
+        "ex13-13",
+        "ex13-14",
+        "ex13-15",
+        "ex13-16",
+        "ex13-17",
+        "ex13-102",
+        "ex14-2",
+        "ex14-4",
+        "ex14-6",
+        "ex14-96",
+        "ex15-1",
+        "ex15-2",
+        "ex15-3",
+        "ex15-4",
+        "ex15-5",
+        "ex15-6",
+        "ex15-7",
+        "ex15-8",
+        "ex15-9",
+        "ex15-10",
+        "ex15-11",
+        "ex15-12"
+      ],
+      "sourceUrl": "https://insights.collexy.com/database-insight-holofoil-overview-ex-series-era/",
+      "evidence": "« Refractor » : le Pokémon reflète un arc-en-ciel uni, le fond reste mat. Le bord brille aussi, vu sur les scans TCGdex."
+    },
+    {
+      "foil": "Refractor",
+      "frame": true,
+      "cards": [
+        "ex15-90",
+        "ex15-91",
+        "ex15-92",
+        "ex15-93",
+        "ex15-94",
+        "ex15-95",
+        "ex15-96",
+        "ex15-97",
+        "ex15-98",
+        "ex15-99",
+        "ex15-100",
+        "ex15-101"
+      ],
+      "sourceUrl": "https://insights.collexy.com/database-insight-holofoil-overview-ex-series-era/",
+      "evidence": "« Refractor » sur les ex et les Star de cette série. La planche masque déjà le Pokémon, pas le fond."
+    },
+    {
+      "foil": "Refractor",
+      "cards": [
+        "ex13-105",
+        "ex13-106",
+        "ex13-107",
+        "ex13-108",
+        "ex13-109",
+        "ex13-110",
+        "ex16-103",
+        "ex16-104",
+        "ex16-105",
+        "ex16-106",
+        "ex16-107",
+        "ex16-108"
+      ],
+      "sourceUrl": "https://insights.collexy.com/database-insight-holofoil-overview-ex-series-era/",
+      "evidence": "« Sheen » : reflet uni sans motif, autour du disque."
+    },
+    {
+      "foil": "Refractor",
+      "cards": [
+        "dp7-SH1",
+        "dp7-SH2",
+        "dp7-SH3"
+      ],
+      "sourceUrl": "https://insights.collexy.com/database-insight-holofoil-overview-diamond-pearl-era/",
+      "evidence": "« Mirror » : reflet uni en reverse, partout sauf l'illustration."
+    },
+    {
+      "foil": "Shining",
+      "cards": [
+        "neo4-106",
+        "neo4-107",
+        "neo4-108",
+        "neo4-109",
+        "neo4-110",
+        "neo4-111",
+        "neo4-112",
+        "neo4-113"
+      ],
+      "sourceUrl": "https://insights.collexy.com/database-insight-holofoil-overview-wotc-era/",
+      "evidence": "« Refractor » sur le seul Pokémon ; grain métallique visible sur les scans. La planche masque déjà le Pokémon."
+    }
+  ],
+  "cutoutWindows": {
+    "sets": {
+      "base4": [
+        64,
+        98,
+        530,
+        426
+      ],
+      "basep": [
+        64,
+        98,
+        533,
+        426
+      ],
+      "lc": [
+        68,
+        100,
+        534,
+        423
+      ]
+    },
+    "badge": [
+      81,
+      86,
+      60,
+      58
+    ],
+    "subjectBadge": [
+      42,
+      396,
+      46,
+      46
+    ]
+  },
+  "frames": {
+    "default": [
+      14,
+      13,
+      13,
+      13
+    ],
+    "sets": {
+      "ex1": [
+        15,
+        15,
+        15,
+        47
+      ],
+      "ex2": [
+        15,
+        15,
+        15,
+        51
+      ],
+      "ex3": [
+        25,
+        23,
+        25,
+        62
+      ],
+      "ex4": [
+        14,
+        14,
+        13,
+        48
+      ],
+      "ex6": [
+        25,
+        24,
+        25,
+        24
+      ]
+    },
+    "withoutStrip": {
+      "sets": [
+        "ex1",
+        "ex2",
+        "ex3",
+        "ex4"
+      ],
+      "depth": [
+        20,
+        20,
+        20,
+        24
+      ]
+    }
+  },
+  "preferCutouts": [
+    "ex3-7",
+    "ex3-11",
+    "ex4-8",
+    "ex6-14",
+    "ex6-115",
+    "ex8-1",
+    "ex9-5",
+    "ex11-14",
+    "ex7-107",
+    "ex7-108",
+    "ex7-109",
+    "ex8-105",
+    "ex8-106",
+    "ex8-107",
+    "ex10-113",
+    "ex10-114",
+    "ex10-115",
+    "ex11-111",
+    "ex11-112",
+    "ex11-113",
+    "ex12-90",
+    "ex12-91",
+    "ex12-92",
+    "ex13-103",
+    "ex13-104",
+    "ex14-99",
+    "ex14-100",
+    "ex16-100",
+    "ex16-101",
+    "ex16-102",
+    "neo3-65",
+    "neo3-66"
+  ],
+  "refused": [
+    {
+      "reason": "Motif illisible sur les scans.",
+      "cards": [
+        "basep-18"
+      ]
+    },
+    {
+      "reason": "Aucun point du motif visible sur le scan.",
+      "cards": [
+        "dp1-14",
+        "pl1-17",
+        "pl4-5",
+        "pl4-8"
+      ]
+    },
+    {
+      "reason": "Détourage incomplet, relu sur planche : une partie du Pokémon ou du décor est du mauvais côté.",
+      "cards": [
+        "dp2-6",
+        "dp3-20",
+        "dp5-5",
+        "dp5-10",
+        "dp6-4",
+        "dp6-5",
+        "pl1-10",
+        "pl3-2",
+        "pl3-11",
+        "hgss1-10",
+        "hgss1-11",
+        "hgss1-12",
+        "hgss3-4",
+        "dp3-131",
+        "dp4-104",
+        "dp6-143",
+        "dp6-146",
+        "dp7-97",
+        "pl1-124",
+        "pl4-96",
+        "ex9-99",
+        "ex11-1",
+        "ex11-14",
+        "hgss4-2",
+        "hgss4-8",
+        "pop4-11"
+      ]
+    }
+  ]
+}

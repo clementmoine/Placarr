@@ -2117,3 +2117,135 @@ symbole du client>" }`. L'extraction n'écrit jamais une valeur sans
   propriétaire veut que ce soit automatique) ; une liste curée de séries
   (à tenir à la main) ; deviner le futur identifiant TCGdex (rien ne
   l'atteste).
+
+## ADR-060 — Les liens entre cartes sont des groupes déclarés par le provider
+
+- **Date** : 2026-12-26
+- **Statut** : Accepté
+- **Contexte** : depuis la fiche d'une carte, le propriétaire veut voir ses
+  rééditions, les autres cartes du même personnage, les cartes liées, et de
+  quoi monter un deck, pour tous les TCG. Chaque jeu a ses mots (encre,
+  attribut, archétype) et ses sources. Rien ne gardait ces liens.
+- **Décision** :
+  1. Le provider qui possède le corpus déclare `cardRelations.build`. Il rend
+     des **groupes** de tirages (même carte, même personnage, même facette),
+     des **liens** entre groupes et des **decks**. Contrat :
+     `src/types/cardRelations.ts`.
+  2. Le core ne connaît que deux sortes de groupe, `card` et `character`.
+     Toute autre sorte est une facette, et toute sorte de lien est nommée par
+     le provider, avec ses libellés. Le core ne cite aucun jeu.
+  3. Chaque appartenance, lien et deck porte sa preuve : provider, date,
+     confiance, URL ouvrable, et `source` (écrit par la source) ou `deduced`
+     (rapproché par nous). Entre deux tirages, la preuve **la plus faible** des
+     deux appartenances compte. Une page d'accueil est refusée à l'écriture.
+  4. Variante (même set) ou réédition (autre set) se lit dans le `printKey`,
+     le provider ne le dit pas.
+  5. Stockage : `data/<pack>/relations.sqlite`, réécrit en entier par la Sync
+     commune après `catalog.refresh`. Pas de table Prisma : tout se
+     reconstruit. Un échec, ou un résultat vide, laisse l'index précédent.
+  6. Les rangées comptent des **cartes**, pas des tirages, et montrent d'abord
+     la version possédée. Les cartes visées par une même sorte de lien tiennent
+     dans une seule rangée ; un personnage visé a la sienne, à son nom.
+  7. Une source peut relier deux cartes sans dire laquelle nomme l'autre (lien
+     sans `reverseLabel`), ou lister un deck sans ses quantités (`null`) : on
+     garde ce silence, on ne le remplit pas.
+- **Conséquences** : brancher un jeu = un fichier chez son provider
+  (`docs/card_relations.md`). Lorcana, premier branché : 3 589 tirages, 2 783
+  cartes, 698 personnages, 132 liens « cite », 36 decks officiels. Un tirage
+  absent de la source rejoint sa carte par le nom exact, marqué « déduit ».
+  Le stockage tient Magic (108 063 tirages) : construit en 5 s, 56 Mo, moins
+  de 0,1 s pour lire un terrain de base réédité 833 fois. Les tirages y sont
+  des entiers rangés dans l'ordre du catalogue, donc jamais triés à la lecture.
+  Une Sync partielle ne reconstruit pas les liens. Gardes :
+  `relationsStore.test.ts`, `core/catalog/cardRelations.test.ts`,
+  `blindnessGuard.test.ts`.
+- **Alternatives écartées** : stocker chaque paire de cartes (un personnage à
+  100 cartes ferait 4 950 paires) ; des colonnes par jeu (le core connaîtrait
+  les jeux) ; une table Prisma (migration et sauvegarde pour des données
+  re-dérivables) ; tout déduire du nom (deux cartes homonymes seraient
+  confondues, et rien ne distinguerait l'attesté du deviné).
+
+## ADR-061 — Une source retire son propre prix quand il venait d'une autre carte
+
+- **Date** : 2026-12-26
+- **Statut** : Accepté
+- **Contexte** : un rafraîchissement n'efface jamais un prix relevé, pour qu'une
+  panne ne coûte rien (`mergePriceOffers`). Mais une source corrigée, qui se
+  tait désormais sur une carte, laissait aussi son ancien prix faux : 219 offres
+  sur 110 promos Lorcana, et 2 sur `lorcana:1-20`. Seul « Réinitialiser » les
+  retirait, un objet à la fois.
+- **Décision** :
+  1. Un provider peut déclarer `disownsStoredPriceOffer(offre, { printKey })`.
+     Il répond `true` quand ce que l'offre a relevé (extension, nom de page,
+     numéro) prouve qu'elle vient d'une autre carte.
+  2. Le core ne montre une offre qu'à la source qui l'a écrite, et retire
+     celles qu'elle désavoue au moment d'enregistrer un rafraîchissement, même
+     si celui-ci ne rapporte rien. Il ne nomme aucune source.
+  3. Le reste de la règle tient : source muette, bloquée, en panne, recherche
+     vide, contrôle en erreur ou preuve incomplète n'effacent rien.
+- **Conséquences** : corriger un rapprochement de prix demande aussi de dire à
+  quoi se reconnaît l'ancienne erreur. Vaut pour les objets à `printKey` sans
+  code-barres ; les prix rangés par code-barres ne sont pas concernés. Chaque
+  retrait est écrit au journal. Gardes : `disownedOffers.test.ts`, et les tests
+  des deux providers qui le déclarent.
+- **Alternatives écartées** : effacer les offres d'une source qui ne rend rien
+  (une panne viderait les prix) ; corriger la base à la main (à refaire à
+  chaque erreur) ; laisser « Réinitialiser » (112 fiches à ouvrir).
+
+## ADR-062 — Une langue à numérotation propre ne partage ni face ni foil
+
+- **Date** : 2026-12-26
+- **Statut** : Accepté
+- **Contexte** : au Japon, les séries Pokémon suivent un autre ordre. TCGdex donne
+  pourtant le même identifiant aux deux : `sv10-001` est Pomdepik en japonais et
+  Scarabrute de Luth en français. 252 clés désignent ainsi deux cartes (`sv10`
+  132, `sm6` à `sm12` 106, `neo4` 14), et d'autres séries (`neo1` à `neo3`, `sv3`,
+  `sv6` à `sv9`) se croisent par le dossier ou le rapprochement TCG Live. L'API rendait
+  l'image et le foil français pour la carte japonaise, la fiche Catalogue montrait les faces de
+  l'autre carte, et 5 039 lignes de `print_assets` étaient croisées. Les images
+  japonaises elles-mêmes sont justes.
+- **Décision** :
+  1. Le pack déclare `ownNumberingLocales` (Pokémon : `ja`).
+  2. `sharesCardNumbers` (`core/identify/localeNumbering.ts`) est la seule règle ;
+     l'appliquent : l'index des faces, la galerie du catalogue, l'emprunt d'une face
+     entre langues et le rapprochement avec TCG Live.
+  3. Une carte japonaise ne prend jamais une carte TCG Live.
+- **Conséquences** : une carte japonaise sans face propre reste sans image, ce qui est
+  honnête. La Sync retire elle-même les lignes croisées. **Reste** : `printKey` est
+  toujours commun, donc les liens entre cartes d'un exemplaire japonais de ces 252
+  clés parlent de la carte occidentale ; prix non contrôlés. Gardes : `localeNumbering.test.ts`,
+  `resolveEffect.test.ts`, `catalogueCardFaces.test.ts`, `resolvePrintFace.test.ts`,
+  `indexStore.printAssets.test.ts`.
+- **Alternatives écartées** : retirer les images japonaises (elles sont justes) ;
+  une liste de séries (la prochaine série commune manquerait). **Non tranché** : une clé distincte
+  pour le tirage japonais, qui réglerait le reste ; aucun exemplaire possédé n'est
+  concerné à cette date.
+
+## ADR-063 — Le sujet d'une carte se détoure en le demandant par un mot
+
+- **Date** : 2026-12-27
+- **Statut** : Accepté
+- **Contexte** : sans masque officiel, la Sync détoure le sujet pour ne faire briller que
+  le décor. Le premier modèle, BiRefNet general, sépare un avant-plan d'un fond : sur un
+  décor chargé il garde la moitié de l'image. Mesure sur 42 cartes Pokémon à masque
+  officiel (part commune entre les deux masques) : médiane 87,2 %, 17 cartes sous 80 %.
+- **Décision** :
+  1. Le modèle est SAM 3 Compact, à qui on demande `character` puis `weapon` (l'objet
+     tenu). Un seul modèle, décrit par `cardFoilMask/subjectModel.json`, pour tous les jeux.
+  2. `subjectShape` nettoie la réponse : coutures fermées, miettes retirées, bord adouci.
+  3. Sous 0,5 de confiance, pas de masque : la carte garde son scan sans ce foil.
+  4. Un masque officiel passe toujours avant un masque calculé.
+  5. Les vecteurs des deux mots sont dans le dépôt : l'encodeur de texte (411 Mo) n'est
+     pas téléchargé.
+  6. Changer le modèle, un mot ou le nettoyage = changer `version` : les détourages sont
+     rangés par version, la Sync refait les siens.
+- **Conséquences** : 531 Mo téléchargés une fois dans `data/models/`, au lieu de 973.
+  Licence SAM de Meta et non MIT : les poids ne sont jamais dans le dépôt. Même mesure :
+  médiane 88,8 % ; sur les masques que la Sync accepte (37 sur 42 dans les deux cas),
+  86,8 % de moyenne contre 78,8, et un seul sous 60 % contre six. Défauts connus :
+  flammes et queues parfois coupées, second personnage pris avec le premier. Gardes :
+  `subjectShape.test.ts`, `cardSubjects.test.ts`.
+- **Alternatives écartées** : BiRefNet massive (médiane 81,5 %) ; BiRefNet guidé par SAM 3
+  (il détoure la tache posée, pas le personnage) ; soustraire le décor commun à
+  plusieurs cartes (le centre n'est vu par aucune voisine) ; entraîner un modèle, à
+  reprendre seulement si les défauts restants le justifient.

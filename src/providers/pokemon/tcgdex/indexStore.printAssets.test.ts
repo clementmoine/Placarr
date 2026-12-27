@@ -4,6 +4,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { cardFromLocalRow } from "./index";
@@ -12,6 +13,7 @@ import {
   lookupTcgdexSearchRow,
   resetTcgdexIndexCache,
   syncTcgdexPrintAssetsFromDisk,
+  tcgdexDbPath,
   writeTcgdexSet,
 } from "./indexStore";
 
@@ -183,6 +185,68 @@ describe("tcgdex print_assets", () => {
     expect(
       lookupTcgdexSearchRow("pokemon:base1-4", { language: "fr" })?.art,
     ).toBe("art.tcgdex.png");
+  });
+
+  it("ne donne pas à une carte la face japonaise du même numéro, ni l'inverse", () => {
+    const { cardsRoot } = tmpPokemonData();
+    // Dossier commun `001` : l'anglais écrit `1`, le japonais `001`.
+    for (const lang of ["fr", "en", "ja"]) {
+      writeFace(path.join(cardsRoot, lang, "neo1", "001"), "art.tcgdex.png");
+    }
+    for (const [lang, localId] of [
+      ["fr", "1"],
+      ["ja", "001"],
+    ] as const) {
+      const printKey = `pokemon:neo1-${localId}`;
+      writeTcgdexSet({
+        cardsRoot,
+        set: {
+          setId: "neo1",
+          lang,
+          name: "Neo",
+          serieName: null,
+          releasedAt: null,
+          totalCount: 1,
+          officialCount: 1,
+        },
+        prints: [
+          {
+            printKey,
+            setId: "neo1",
+            localId,
+            providerId: `neo1-${localId}`,
+            imageBaseUrl: null,
+          },
+        ],
+        titles: [
+          { printKey, lang, name: lang, setName: "Neo", serieName: null },
+        ],
+      });
+    }
+    // Des lignes croisées d'une Sync précédente doivent partir.
+    const db = new DatabaseSync(tcgdexDbPath());
+    db.exec(
+      `INSERT OR REPLACE INTO print_assets (print_key, lang, art, printed)
+       VALUES ('pokemon:neo1-1', 'ja', 'art.tcgdex.png', 1)`,
+    );
+    db.close();
+
+    syncTcgdexPrintAssetsFromDisk({ cardsRoot, languages: ["fr", "en", "ja"] });
+
+    const after = new DatabaseSync(tcgdexDbPath(), { readOnly: true });
+    const rows = after
+      .prepare(
+        `SELECT print_key || '@' || lang AS id FROM print_assets
+          WHERE art IS NOT NULL ORDER BY id`,
+      )
+      .all()
+      .map(({ id }) => id);
+    after.close();
+    expect(rows).toEqual([
+      "pokemon:neo1-001@ja",
+      "pokemon:neo1-1@en",
+      "pokemon:neo1-1@fr",
+    ]);
   });
 
   it("clears ghost print_assets.art when the face file is missing", () => {

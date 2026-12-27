@@ -130,7 +130,7 @@ export type TcgdexCard = {
   cardmarketProductId: number | null;
 };
 
-type RawVariants = {
+export type RawVariants = {
   firstEdition?: unknown;
   holo?: unknown;
   normal?: unknown;
@@ -234,7 +234,7 @@ export function tcgdexLocalizedImageBase(
   );
 }
 
-function finishesFromVariants(
+export function finishesFromVariants(
   variants: RawVariants | null | undefined,
 ): string[] {
   if (!variants || typeof variants !== "object") return [];

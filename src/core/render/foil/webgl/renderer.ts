@@ -1502,7 +1502,8 @@ export function createWebglFoilRenderer(
       // Do not `loseContext()`: React Strict Mode and backend switches remount
       // the effect on the same <canvas>. A lost context then makes the next
       // `getContext("webgl2")` compile with a null log (HotFoil especially).
-      // Programs/textures above are enough; the context dies with the element.
+      // The caller releases the context once the element has left the page
+      // (`releaseDetachedCanvas`).
       if (tiltProgram) gl.deleteProgram(tiltProgram.program);
       if (timeProgram && timeProgram !== tiltProgram) {
         gl.deleteProgram(timeProgram.program);

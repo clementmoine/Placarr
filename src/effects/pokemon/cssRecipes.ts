@@ -11,6 +11,7 @@ import { HOUSE_FOIL_FALLBACK_CSS_ID } from "@/core/render/foil/backend";
 import type { HouseHoloShaderId } from "@/core/render/holoShadersHouse";
 
 import { foilManifestToShader } from "./foilNames";
+import { houseFoil } from "./houseFoils";
 
 export const DEFAULT_FINISH_CSS_ID = HOUSE_FOIL_FALLBACK_CSS_ID;
 
@@ -31,7 +32,7 @@ export function resolveCssRecipe(
     return { finishShaderId: null, varnishShaderId: null };
   }
   return {
-    finishShaderId: DEFAULT_FINISH_CSS_ID,
+    finishShaderId: houseFoil(name)?.css ?? DEFAULT_FINISH_CSS_ID,
     varnishShaderId: named(varnish) ? ETCH_VARNISH_CSS_ID : null,
   };
 }

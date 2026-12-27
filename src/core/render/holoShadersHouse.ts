@@ -1,4 +1,11 @@
 import type { HoloShader } from "@/core/render/holoShaders";
+import {
+  MOTIF_IDS,
+  type MotifId,
+  motifCardSvg,
+  svgUrl,
+} from "@/core/render/motifTile";
+import { squareConfettiTile } from "@/core/render/squareConfettiTile";
 
 /**
  * The looks this project drew before the publisher's own were transcribed.
@@ -27,6 +34,11 @@ import type { HoloShader } from "@/core/render/holoShaders";
 const GRAIN =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E\")";
 
+const VERTICAL_SPECTRUM =
+  "repeating-linear-gradient(90deg, #ff8a9b 0%, #ffe08a 10%, #9dffc4 20%, #8adcff 30%, #c4a2ff 40%, #ff8a9b 50%)";
+const FINE_LINES =
+  "linear-gradient(90deg, #555 0%, #bbb 30%, #777 45%, #ccc 70%, #555 100%)";
+
 export const HOUSE_HOLO_SHADER_IDS = [
   "rainbowBands",
   "aurora",
@@ -35,6 +47,10 @@ export const HOUSE_HOLO_SHADER_IDS = [
   "etch",
   "flare",
   "kayouLenticular",
+  "squareConfetti",
+  "refractor",
+  "mirror",
+  ...MOTIF_IDS,
 ] as const;
 
 export type HouseHoloShaderId = (typeof HOUSE_HOLO_SHADER_IDS)[number];
@@ -70,6 +86,74 @@ function lit(base: number, swing: number): string {
   return `calc(${base} + ${OFF_CENTRE} * ${swing})`;
 }
 
+/** Teintes d'un motif : la bande irisée n'allume que celles qui lui répondent. */
+const MOTIF_COLORS = [
+  "#ff9aa8",
+  "#ffe28a",
+  "#a4ffc0",
+  "#8fe0ff",
+  "#a9a6ff",
+  "#f3a4ff",
+];
+
+/** Moulin : cinq pales prennent la lumière, les cinq autres restent sombres. */
+const PINWHEEL_COLORS = ["#ffffff", "#3c3c3c"];
+
+/** Acid wash : le spectre dans l'ordre, puis l'ombre, le long du relief. */
+const ACID_WASH_COLORS = [
+  "#ff8a80",
+  "#ffc46b",
+  "#f4ff8a",
+  "#8effa0",
+  "#7fe6ff",
+  "#8f9bff",
+  "#5a5a66",
+  "#4a4a55",
+  "#5a5a66",
+];
+
+/** Trames serrées : une partie des points reste éteinte, sinon tout blanchit. */
+const DIMMED_COLORS = [...MOTIF_COLORS, "#565656", "#747474", "#4a4a4a"];
+
+const COLORS_OF: Partial<Record<MotifId, readonly string[]>> = {
+  pinwheels: PINWHEEL_COLORS,
+  acidWash: ACID_WASH_COLORS,
+  bigGlitter: DIMMED_COLORS,
+  disco: DIMMED_COLORS,
+};
+
+/** Entre les formes : assez sombre pour que les formes ressortent, sans éteindre la carte. */
+const MOTIF_BETWEEN = "#6c6c6c";
+/** Formes fines : sur ce gris elles se perdent, la vraie carte y est sombre. */
+const BETWEEN_OF: Partial<Record<MotifId, string>> = {
+  sequins: "#3c3c3c",
+  acidWash: "#1c1c1c",
+};
+
+/**
+ * Bande irisée qui se répète sans raccord : d'un coin à l'autre, un bord du
+ * carreau à l'autre vaut exactement la moitié du dégradé, d'où les 50 %.
+ */
+const MOTIF_BAND =
+  "repeating-linear-gradient(to bottom right, #ff4d6d 0%, #ffd84d 8%, #4dff9a 17%, #4dc8ff 26%, #8a5cff 34%, #1a1a2a 42%, #ff4d6d 50%)";
+
+/**
+ * Motif multiplié par une bande irisée. En lumière dure, les formes ressortent
+ * aussi sur une image claire ; un simple éclaircissement les y effaçait.
+ */
+const motifShader = (id: MotifId): HoloShader => ({
+  id,
+  backgroundImage: `${svgUrl(motifCardSvg(id, COLORS_OF[id] ?? MOTIF_COLORS, BETWEEN_OF[id] ?? MOTIF_BETWEEN))}, ${MOTIF_BAND}`,
+  backgroundRepeat: "no-repeat, repeat",
+  backgroundSize: "100% 100%, 300% 300%",
+  backgroundPosition: "center, var(--combined) center",
+  backgroundBlendMode: "multiply, normal",
+  mixBlendMode: "hard-light",
+  opacity: 0.6,
+  pointerFalloff: false,
+  filter: `brightness(${lit(1.05, 0.35)})`,
+});
+
 const HOUSE_SHADERS: Readonly<Record<HouseHoloShaderId, HoloShader>> = {
   /** Tight repeating spectrum: what every foil used to look like. */
   rainbowBands: {
@@ -97,12 +181,13 @@ const HOUSE_SHADERS: Readonly<Record<HouseHoloShaderId, HoloShader>> = {
   /** One wide pastel band travelling and changing hue — see the file header. */
   aurora: {
     id: "aurora",
-    backgroundImage: `linear-gradient(125deg, #ffd9ec 0%, #cbb2ff 18%, #9fe8ff 36%, #d8ffe6 52%, #fff0b8 68%, #ffc2dd 84%, #b8c6ff 100%), ${GRAIN}`,
-    backgroundRepeat: "no-repeat, repeat",
+    backgroundImage: `repeating-linear-gradient(to bottom right, #ffd9ec 0%, #cbb2ff 9%, #9fe8ff 18%, #d8ffe6 26%, #fff0b8 34%, #ffc2dd 42%, #ffd9ec 50%), ${GRAIN}`,
+    backgroundRepeat: "repeat, repeat",
     // Wider than the banded look on purpose: one pass covers the card, so what
     // crosses it is a single light rather than a stack of stripes.
-    backgroundSize: "260% 260%, 190px 190px",
-    backgroundPosition: "var(--combined) center, center",
+    // `--combined` va jusqu'à 200 % : ralenti, le carreau couvre toujours la carte.
+    backgroundSize: "520% 520%, 190px 190px",
+    backgroundPosition: "calc(var(--combined) * 0.38) center, center",
     backgroundBlendMode: "screen",
     // Same reasoning as `rainbowBands` — and this one carried the highest
     // opacity of the four, so it was the worst offender on a gold full-art.
@@ -115,7 +200,8 @@ const HOUSE_SHADERS: Readonly<Record<HouseHoloShaderId, HoloShader>> = {
   /** One soft warm highlight, no spectrum: smooth, not diffracting. */
   sheen: {
     id: "sheen",
-    backgroundImage: `linear-gradient(115deg, transparent 20%, rgba(255,255,255,0.75) 45%, rgba(255,236,180,0.9) 50%, rgba(255,255,255,0.75) 55%, transparent 80%), ${GRAIN}`,
+    // Éteint avant les bords du carreau : ils passent sur la carte.
+    backgroundImage: `linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.75) 45%, rgba(255,236,180,0.9) 50%, rgba(255,255,255,0.75) 55%, transparent 70%), ${GRAIN}`,
     backgroundRepeat: "no-repeat, repeat",
     backgroundSize: "200% 200%, 150px 150px",
     backgroundPosition: "var(--combined) center, center",
@@ -215,6 +301,59 @@ const HOUSE_SHADERS: Readonly<Record<HouseHoloShaderId, HoloShader>> = {
     pointerFalloff: false,
     filter: `brightness(${lit(0.98, 0.25)})`,
   },
+
+  /**
+   * Éclats de confettis : chacun a sa couleur, et la bande irisée qui passe
+   * dessous les allume et les éteint une par une (`difference`), au lieu de
+   * balayer la carte d'un seul trait.
+   */
+  squareConfetti: {
+    id: "squareConfetti",
+    backgroundImage: `${squareConfettiTile()}, repeating-linear-gradient(115deg, #ff6b8b 0%, #ffe066 12%, #6bffb8 24%, #6bd5ff 36%, #b98bff 48%, #ff6b8b 60%)`,
+    backgroundRepeat: "repeat, repeat",
+    // 63 × 88 : la hauteur suit la largeur, les paillettes restent carrées.
+    backgroundSize: "50% 35.8%, 300% 300%",
+    backgroundPosition: "center, var(--combined) center",
+    backgroundBlendMode: "difference, normal",
+    mixBlendMode: "hard-light",
+    opacity: 0.6,
+    pointerFalloff: false,
+    filter: `saturate(0.8) brightness(${lit(1.4, 0.3)})`,
+  },
+
+  /** Arc-en-ciel uni en larges bandes verticales, à fines lignes. */
+  refractor: {
+    id: "refractor",
+    backgroundImage: `${FINE_LINES}, ${VERTICAL_SPECTRUM}`,
+    backgroundRepeat: "repeat, repeat",
+    backgroundSize: "7px 100%, 200% 100%",
+    backgroundPosition: "center, var(--combined) center",
+    backgroundBlendMode: "soft-light, normal",
+    mixBlendMode: "overlay",
+    opacity: 0.75,
+    pointerFalloff: false,
+    filter: `saturate(${lit(0.8, 0.5)}) brightness(${lit(1.05, 0.2)})`,
+  },
+
+  /** Miroir argenté, sans motif ni couleur : le reflet clair glisse, c'est tout. */
+  mirror: {
+    id: "mirror",
+    // Mêmes gris aux deux bouts : le dégradé se répète sans couture. Assez
+    // serré pour qu'un des deux reflets soit toujours sur la carte.
+    backgroundImage:
+      "linear-gradient(90deg, #3a3b3d 0%, #6d6e70 18%, #f4f5f6 34%, #a9abad 44%, #4b4c4e 60%, #d5d7d9 78%, #3a3b3d 100%)",
+    backgroundRepeat: "repeat",
+    backgroundSize: "150% 100%",
+    backgroundPosition: "var(--combined) center",
+    mixBlendMode: "hard-light",
+    opacity: 0.7,
+    pointerFalloff: false,
+    filter: `brightness(${lit(1, 0.25)})`,
+  },
+
+  ...(Object.fromEntries(
+    MOTIF_IDS.map((id) => [id, motifShader(id)]),
+  ) as Record<MotifId, HoloShader>),
 };
 
 export function houseHoloShader(id: HouseHoloShaderId): HoloShader {

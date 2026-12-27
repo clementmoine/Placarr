@@ -44,6 +44,46 @@ l'amont, sortis par une Sync en périmètre catalogue.
   `SunPillar`. La plaque `TEX_StitchedRings` reste allumée au rendu par le
   `foil_mask` `CastAndCure` : les 60 cartes PikachuFoil du dump le portent.
 
+**Finitions maison (2026-12-26) :** un foil imprimé que TCG Live ne livre pas
+peut reprendre le shader du client le plus proche avec un motif de Placarr
+(`effects/pokemon/houseFoils.ts`). Il n'entre jamais dans la liste des
+finitions extraites. Première : `SquareConfetti` (promos McDonald's 2011 à
+2024 et 2026), shader `Celebrations` et éclats anguleux irréguliers au lieu de points ronds, aux
+couleurs du motif du client. Le masque suit la même règle que partout : officiel s'il existe
+pour l'illustration, sinon mesuré sur les scans ; sans l'un ni l'autre, la carte
+garde son scan, sans foil (`src/providers/pokemon/README.md`, « Foils absents de
+TCG Live »). Deux autres : `Refractor` (arc-en-ciel uni à fines lignes) et
+`Shining` (miroir argenté, sans motif ni couleur), shader `SwHolo`, dont la texture maison
+règle l'ondulation (rouge) et l'éclat des lignes (bleu).
+
+**Motifs dessinés (2026-12-27) :** `core/render/motifTile.ts` dessine un carreau SVG
+par motif (gerbes, emblèmes, moulin, balles, paillettes, sequins, carrés, points). Le même dessin sert au CSS, posé en
+une seule image (un fond répété laisse un trait à chaque raccord), et à la texture
+`_TexDots` du shader `Celebrations`, où chaque canal est une phase de lumière.
+Emplois : `Fireworks`, `EnergySymbols`, `EnergyCosmos`, `Pinwheel`, `PokeBalls`,
+`PokeBallsDeep`, pour les reverses de 2002 à 2005 ; `BigGlitter`, `Sequin`, `AcidWash`
+et `Disco`, au catalogue de foils seulement. Un motif ne reprend jamais le nom d'un
+rendu Lorcana (`holoShaderIds.ts`) : c'est ce dernier qui s'afficherait. Tailles et formes sont mesurées
+sur des photos de vraies cartes (`docs/backlog/2026-12-26-motifs-foil-pokemon.md`).
+
+**Holos d'avant 2011 (2026-12-26) :** motifs du client (`Galaxy`, `Cosmos`) et
+masques de la communauté, posés par la Sync. Le catalogue leur joint la feuille
+CSS par `simeyStyleForPattern` : sans `finishSheets`, le rendu CSS reste plat
+(`src/providers/pokemon/README.md`, « Holos d'avant 2011 »).
+
+**Masques calculés, tous jeux (2026-12-27) :** `providers/shared/cardFoilMask`
+détoure le sujet et compose le masque d'après la mise en page déclarée par le jeu
+(`MaskLayout` : fenêtre, zone, bord, parties mates). Un masque officiel passe toujours
+avant. Un détourage vide, trop large, hésitant ou collé à tout un côté est refusé :
+la carte garde alors son scan sans ce foil. Essai libre sur toute carte : Admin,
+Outils, « Banc d'essai des masques » ; un pack y propose ses cadres par
+`maskLayouts`. Mesures et inventaire :
+`docs/backlog/2026-12-26-masques-foil-automatiques.md`.
+
+**Rendus WebGL à l'écran (2026-12-27) :** le navigateur limite le nombre de rendus
+ouverts. `useWebglSlot` donne une place aux tuiles visibles et la reprend quand elles
+sortent ; l'illustration simple reste visible tant que le rendu n'a pas démarré.
+
 ## 2. Couches (même partout)
 
 ```
@@ -65,6 +105,19 @@ Provider (effectPack id)
 (pointer/idle, mask overlay, backend select, playroom shell) ; **ne pas**
 fusionner les dumps ni inventer un « mega-shader » unique. Les packs restent
 plug-and-play comme les providers.
+
+**Source de chaque foil (2026-12-26) :** tout pack déclare `foilSource(nom,
+{ backend, sheet })` → `{ name, url }`, obligatoire au contrat
+(`EffectPackModule`). Elle dépend du rendu : pour un même foil, le WebGL vient
+de l'app du jeu et le CSS d'un site. `foilSourceOf`
+(`core/render/foil/foilSource.ts`) répond « Placarr », sans URL, pour
+tout rendu CSS écrit ici (balayage par défaut, lenticulaire Kayou) ; un pack
+sans extraction n'a rien à écrire. Le catalogue de foils l'affiche sous la carte.
+
+**Autres noms d'un foil (2026-12-27) :** `foilAliases(nom)`, facultatif, rend les
+noms des collectionneurs, chacun avec la page qui l'emploie. Le nom du client reste
+le nom du foil ; l'alias s'affiche sous la carte et se cherche dans la liste de
+l'onglet Rendu. On n'en pose un qu'après comparaison des images.
 
 ## 3. Forme d’un pack (`src/effects/<id>/`)
 

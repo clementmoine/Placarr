@@ -479,6 +479,19 @@ export const DBS_FW_S3TC_BY_WEBP: Record<string, FoilS3tcBinding> = {
     format: "COMPRESSED_SRGB_ALPHA_S3TC_DXT1_EXT",
     levels: 9,
   },
+  "client-holomap-cs26-27.webp": {
+    file: "client-holomap-cs26-27.dxt5",
+    width: 1024,
+    height: 1024,
+    format: "COMPRESSED_RGBA_S3TC_DXT5_EXT",
+    levels: 11,
+  },
+  "client-holorainbow2.webp": {
+    file: "client-holorainbow2.dxt1",
+    width: 256,
+    height: 256,
+    format: "COMPRESSED_SRGB_ALPHA_S3TC_DXT1_EXT",
+  },
   "client-st01-020-para-holo-text-en.webp": {
     file: "client-st01-020-para-holo-text-en.dxt5",
     width: 1024,

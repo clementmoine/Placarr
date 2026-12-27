@@ -45,6 +45,7 @@ import {
 } from "./printKey";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 import { sleep } from "@/lib/async";
+import { finiteNumber, trimmedString } from "@/lib/shared/coerce";
 
 export const YGOPRODECK_CARDINFO =
   "https://db.ygoprodeck.com/api/v7/cardinfo.php";
@@ -69,8 +70,27 @@ export type YgoprodeckCard = {
   name: string;
   type?: string;
   race?: string;
+  frameType?: string;
+  attribute?: string;
+  level?: number;
+  linkval?: number;
+  archetype?: string;
+  ygoprodeck_url?: string;
+  misc_info?: { konami_id?: number }[];
   card_sets?: YgoprodeckCardSet[];
   card_images?: YgoprodeckCardImage[];
+};
+
+/** Ce qui sert à relier et à trier les cartes (ADR-060). */
+export type YgoprodeckCardFacts = {
+  frame: string | null;
+  attribute: string | null;
+  race: string | null;
+  /** Niveau, rang ou classification lien selon le cadre. */
+  level: number | null;
+  archetype: string | null;
+  konamiId: number | null;
+  url: string | null;
 };
 
 export type YgoprodeckLedger = {
@@ -85,6 +105,8 @@ export type YgoprodeckLedger = {
   frNames: Record<string, string>;
   /** passcode → primary image URL */
   images: Record<string, string>;
+  /** passcode → faits de jeu ; absent d'un relevé d'avant l'ADR-060. */
+  cards?: Record<string, YgoprodeckCardFacts>;
   /** Expanded TCG printings from EN harvest */
   prints: {
     passcode: number;
@@ -125,6 +147,8 @@ async function fetchCardinfoPage(opts: {
   params.set("offset", String(opts.offset));
   if (opts.format) params.set("format", opts.format);
   if (opts.language) params.set("language", opts.language);
+  // `misc` porte l'identifiant Konami, le même dans toutes les bases.
+  else params.set("misc", "yes");
   const url = `${YGOPRODECK_CARDINFO}?${params.toString()}`;
   const res = await retry(
     () =>
@@ -204,6 +228,18 @@ export function primaryYgoprodeckImageUrl(card: YgoprodeckCard): string | null {
   return img?.image_url?.trim() || null;
 }
 
+export function ygoprodeckCardFacts(card: YgoprodeckCard): YgoprodeckCardFacts {
+  return {
+    frame: trimmedString(card.frameType),
+    attribute: trimmedString(card.attribute),
+    race: trimmedString(card.race),
+    level: finiteNumber(card.level ?? card.linkval),
+    archetype: trimmedString(card.archetype),
+    konamiId: finiteNumber(card.misc_info?.[0]?.konami_id),
+    url: trimmedString(card.ygoprodeck_url),
+  };
+}
+
 export async function harvestYugiohYgoprodeck(
   opts: {
     maxCards?: number;
@@ -225,12 +261,14 @@ export async function harvestYugiohYgoprodeck(
   const enNames: Record<string, string> = {};
   const frNames: Record<string, string> = {};
   const images: Record<string, string> = {};
+  const cards: Record<string, YgoprodeckCardFacts> = {};
   const prints: YgoprodeckLedger["prints"] = [];
   const seenPrint = new Set<string>();
 
   for (const card of enCards) {
     const id = String(card.id);
     if (card.name?.trim()) enNames[id] = card.name.trim();
+    cards[id] = ygoprodeckCardFacts(card);
     const img = primaryYgoprodeckImageUrl(card);
     if (img) images[id] = img;
     for (const row of expandYgoprodeckCardPrints(card)) {
@@ -263,6 +301,7 @@ export async function harvestYugiohYgoprodeck(
     enNames,
     frNames,
     images,
+    cards,
     prints,
   };
 

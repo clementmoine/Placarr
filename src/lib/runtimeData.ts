@@ -21,6 +21,11 @@ export function diagnosticsDir(): string {
   return path.join(dataRoot(), "diagnostics");
 }
 
+/** Modèles téléchargés, communs à tous les packs : `data/models`. */
+export function modelsDir(): string {
+  return path.join(dataRoot(), "models");
+}
+
 export function uploadsDir(): string {
   return path.join(dataRoot(), "uploads");
 }

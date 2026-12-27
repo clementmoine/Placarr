@@ -26,6 +26,15 @@ export function isLorcanaCssOnlyFoilMask(maskUrl: string): boolean {
   return maskUrl === LORCANA_FULL_FOIL_MASK_URL;
 }
 
+const APP_SOURCE = {
+  name: "Application Disney Lorcana TCG",
+  url: "https://play.google.com/store/apps/details?id=com.ravensburger.disney.lorcana",
+};
+const SITE_SOURCE = {
+  name: "Site des cartes Disney Lorcana",
+  url: "https://cards.disneylorcana.com/fr-FR/",
+};
+
 export { faceQuarterTurnsForLorcanaPrint } from "./faceOrientation";
 
 /** CSS = site Lorcana ; WebGL = app TCG Unity — `docs/foil_effects.md`. */
@@ -43,6 +52,8 @@ export const lorcanaEffectPack: EffectPackModule = {
     return name ? lorcanaMaterialForPrint(name, opts) : null;
   },
   resolveCss: (finish, varnish) => resolveCssRecipe(finish, varnish),
+  foilSource: (_name, { backend }) =>
+    backend === "webgl" ? APP_SOURCE : SITE_SOURCE,
   listMaterials: () => listLorcanaMaterialNames(),
   material: (name) => lorcanaMaterial(name),
   materialForPrint: (name, opts) => lorcanaMaterialForPrint(name, opts),

@@ -13,6 +13,7 @@ import {
   finishCssMap,
   resolveCssRecipe as resolveLorcanaCss,
 } from "@/effects/lorcana/cssRecipes";
+import { houseFoil } from "@/effects/pokemon/houseFoils";
 import { POKEMON_MATERIAL_NAMES } from "@/effects/pokemon/materials";
 import { packShadersDir } from "@/lib/packPaths";
 
@@ -40,7 +41,9 @@ describe("leaf → shader matrix (Pokémon Live)", () => {
       const stems = listFragStems(POKEMON_SHADERS);
       expect(stems.size).toBeGreaterThan(0);
       for (const name of POKEMON_MATERIAL_NAMES) {
-        expect(stems.has(name), `missing frag ${name}`).toBe(true);
+        // Une finition maison répond du shader client qu'elle reprend.
+        const leaf = houseFoil(name)?.base ?? name;
+        expect(stems.has(leaf), `missing frag ${name}`).toBe(true);
       }
     },
   );

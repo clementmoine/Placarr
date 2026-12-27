@@ -24,6 +24,7 @@ data/
   uploads/
   lorcana/ | pokemon/
     catalog.sqlite | cards/ | foil/ | staging/ | logs/
+    relations.sqlite          # liens entre cartes, réécrit par la Sync (ADR-060)
     # documents/{lang}/{kind}/ + documents/index.json — PDF / notes Sync
     # appendix legacy (optionnel) : cards-index.json | products-index.json
 
@@ -175,7 +176,7 @@ Voir [provider_supply_modes.md](provider_supply_modes.md) :
   contrat complet : [curated_data.md](curated_data.md).
 - **`src/effects/`** = moteur foil (pas les octets).
 - Admin **Catalogue** : refresh all / unitaire / auto (Plex-like). Distinct de
-  l’onglet Refresh metadata.
+  l’onglet Collection.
 
 **Trous correctibles (régénération incomplète, pas curated) :**
 
@@ -209,6 +210,10 @@ faces are `data/<pack>/cards/…`. Unity dumps write **lossless WebP**.
 Generated TS JSON (gitignored) is written by Catalogue Extract when missing
 (empty loaders use in-code fallbacks). `full_foil_mask.webp` is created by
 `installFullFoilMask` during pack extract if absent.
+
+`data/models/` : modèles communs à tous les packs, téléchargés à la première
+utilisation et relus à leur empreinte (SAM 3 Compact, 531 Mo, pour détourer les
+masques, ADR-063). Les détourages d'un pack vont dans `data/<pack>/staging/foil-subjects/`.
 
 ## Admin
 

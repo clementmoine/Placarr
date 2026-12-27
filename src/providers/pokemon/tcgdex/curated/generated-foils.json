@@ -1,0 +1,529 @@
+{
+  "version": 1,
+  "note": [
+    "Holos qu'aucun dépôt ne masque : la Sync détoure le Pokémon sur le scan anglais avec le modèle commun (providers/shared/cardFoilMask), et le reste de la fenêtre est le foil.",
+    "eras : mise en page commune à des séries. rarities = raretés TCGdex dont le fond brille, cards = cartes citées une à une quand la rareté ne suffit pas ; LV.X, Prime et LÉGENDE ont leur propre mise en page. Boîtes (gauche, haut, droite, bas) et ellipses (centre x, centre y, rayons) sur 600 x 825, relevées le 2026-12-26 sur l'image moyenne des cartes de chaque série (écart de 2 pixels au plus d'une série à l'autre).",
+    "banner : étiquette BASE ou NIVEAU posée sur l'illustration ; badge : pastille d'évolution ; portrait : dresseur des cartes SP.",
+    "frame : bord argenté brillant (gauche, haut, droite, bas). Le modèle ne voit que la fenêtre : avec le cadre de la carte, il prend toute l'illustration pour le sujet.",
+    "zone : subject = le Pokémon brille et le fond est mat ; body = tout brille sauf la fenêtre et le bord (frame est alors l'épaisseur mate), sans détourage.",
+    "LÉGENDE : toute la surface brille, texte et cadre compris. Le scan des cartes POP est celui de la version mate, à bord jaune ; le bord des trois ex est argenté et brillant en version holo.",
+    "reviewed : détourages relus sur planche le 2026-12-27 et justes, que le contrôle automatique refuserait : le Pokémon remplit presque toute la fenêtre."
+  ],
+  "eras": [
+    {
+      "sets": [
+        "col1"
+      ],
+      "cards": [
+        "col1-SL1",
+        "col1-SL2",
+        "col1-SL3",
+        "col1-SL4",
+        "col1-SL5",
+        "col1-SL6",
+        "col1-SL7",
+        "col1-SL8",
+        "col1-SL9",
+        "col1-SL10",
+        "col1-SL11",
+    "dp2-121",
+    "ex10-32",
+    "ex10-54",
+    "ex6-31",
+    "ex6-66",
+    "ex8-68",
+    "ex9-38",
+    "ex9-72",
+    "hgss1-108",
+    "hgss4-8",
+    "np-34"
+      ],
+      "window": [
+        31,
+        68,
+        567,
+        432
+      ],
+      "banner": {
+        "basic": [
+          31,
+          68,
+          130,
+          88
+        ],
+        "evolved": [
+          31,
+          68,
+          290,
+          88
+        ]
+      },
+      "badge": [
+        51,
+        39,
+        56,
+        44
+      ],
+      "frame": [
+        11,
+        10,
+        11,
+        10
+      ]
+    },
+    {
+      "sets": [
+        "dp1",
+        "dp2",
+        "dp3",
+        "dp4",
+        "dp5",
+        "dp6",
+        "dp7",
+        "pl1",
+        "pl2",
+        "pl3",
+        "pl4"
+      ],
+      "rarities": [
+        "Rare Holo",
+        "Holo Rare"
+      ],
+      "window": [
+        41,
+        77,
+        559,
+        412
+      ],
+      "banner": {
+        "basic": [
+          41,
+          77,
+          110,
+          96
+        ],
+        "evolved": [
+          41,
+          77,
+          315,
+          96
+        ]
+      },
+      "badge": [
+        78,
+        97,
+        55,
+        49
+      ],
+      "portrait": {
+        "names": " (G|GL|4|C|FB)$",
+        "zone": [
+          517,
+          400,
+          60,
+          64
+        ]
+      }
+    },
+    {
+      "sets": [
+        "hgss1",
+        "hgss2",
+        "hgss3",
+        "hgss4",
+        "col1"
+      ],
+      "rarities": [
+        "Rare Holo",
+        "Holo Rare"
+      ],
+      "window": [
+        31,
+        68,
+        567,
+        432
+      ],
+      "banner": {
+        "basic": [
+          31,
+          68,
+          130,
+          88
+        ],
+        "evolved": [
+          31,
+          68,
+          290,
+          88
+        ]
+      },
+      "badge": [
+        51,
+        39,
+        56,
+        44
+      ]
+    },
+    {
+      "sets": [
+        "dp1",
+        "dp2",
+        "dp3",
+        "dp4",
+        "dp5",
+        "dp6",
+        "dp7",
+        "pl1",
+        "pl2",
+        "pl3",
+        "pl4"
+      ],
+      "rarities": [
+        "Rare Holo LV.X"
+      ],
+      "window": [
+        42,
+        73,
+        558,
+        424
+      ],
+      "frame": [
+        18,
+        16,
+        18,
+        18
+      ],
+      "banner": {
+        "basic": [
+          42,
+          73,
+          345,
+          95
+        ],
+        "evolved": [
+          42,
+          73,
+          345,
+          95
+        ]
+      },
+      "portrait": {
+        "names": " (G|GL|4|C|FB)( LV\\.X)?$",
+        "zone": [
+          513,
+          403,
+          60,
+          64
+        ]
+      }
+    },
+    {
+      "sets": [
+        "np"
+      ],
+      "cards": [
+        "np-5",
+        "np-6",
+        "np-7",
+        "np-12",
+        "np-13",
+        "np-20",
+        "np-29",
+        "np-30",
+        "np-34",
+        "np-35",
+        "np-40"
+      ],
+      "window": [
+        43,
+        77,
+        555,
+        385
+      ]
+    },
+    {
+      "sets": [
+        "np"
+      ],
+      "cards": [
+        "np-31",
+        "np-32",
+        "np-33",
+        "np-37",
+        "np-38",
+        "np-39"
+      ],
+      "window": [
+        44,
+        77,
+        555,
+        385
+      ],
+      "frame": [
+        14,
+        13,
+        13,
+        13
+      ]
+    },
+    {
+      "sets": [
+        "exu"
+      ],
+      "rarities": [
+        "*"
+      ],
+      "window": [
+        43,
+        77,
+        555,
+        385
+      ]
+    },
+    {
+      "sets": [
+        "tk-ex-latia",
+        "tk-ex-latio",
+        "tk-ex-p",
+        "tk-ex-m"
+      ],
+      "cards": [
+        "tk-ex-latia-4",
+        "tk-ex-latio-2",
+        "tk-ex-p-6",
+        "tk-ex-m-6"
+      ],
+      "window": [
+        43,
+        77,
+        555,
+        385
+      ]
+    },
+    {
+      "sets": [
+        "tk-dp-m"
+      ],
+      "cards": [
+        "tk-dp-m-4"
+      ],
+      "window": [
+        41,
+        77,
+        559,
+        412
+      ],
+      "banner": {
+        "basic": [
+          41,
+          77,
+          110,
+          96
+        ],
+        "evolved": [
+          41,
+          77,
+          315,
+          96
+        ]
+      },
+      "badge": [
+        78,
+        97,
+        55,
+        49
+      ]
+    },
+    {
+      "sets": [
+        "hgss1",
+        "hgss2",
+        "hgss3",
+        "hgss4"
+      ],
+      "rarities": [
+        "Rare PRIME"
+      ],
+      "window": [
+        30,
+        85,
+        565,
+        432
+      ],
+      "frame": [
+        11,
+        10,
+        11,
+        10
+      ]
+    },
+    {
+      "sets": [
+        "tk-hs-r",
+        "tk-hs-g"
+      ],
+      "cards": [
+        "tk-hs-r-30",
+        "tk-hs-g-30"
+      ],
+      "window": [
+        31,
+        68,
+        567,
+        432
+      ],
+      "banner": {
+        "basic": [
+          31,
+          68,
+          130,
+          88
+        ],
+        "evolved": [
+          31,
+          68,
+          290,
+          88
+        ]
+      },
+      "badge": [
+        51,
+        39,
+        56,
+        44
+      ]
+    },
+    {
+      "sets": [
+        "ex13"
+      ],
+      "cards": [
+        "ex13-102"
+      ],
+      "zone": "subject",
+      "badge": [
+        42,
+        396,
+        46,
+        46
+      ],
+      "window": [
+        44,
+        76,
+        557,
+        384
+      ],
+      "frame": [
+        14,
+        13,
+        13,
+        13
+      ]
+    },
+    {
+      "sets": [
+        "dp7"
+      ],
+      "cards": [
+        "dp7-SH1",
+        "dp7-SH2",
+        "dp7-SH3"
+      ],
+      "zone": "body",
+      "window": [
+        28,
+        68,
+        572,
+        438
+      ],
+      "frame": [
+        17,
+        16,
+        17,
+        16
+      ]
+    },
+    {
+      "sets": [
+        "hgss1",
+        "hgss2",
+        "hgss3",
+        "hgss4"
+      ],
+      "rarities": [
+        "LEGEND"
+      ],
+      "zone": "body",
+      "window": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "frame": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "sets": [
+        "pop1",
+        "pop2",
+        "pop3"
+      ],
+      "cards": [
+        "pop1-16",
+        "pop2-17",
+        "pop3-17"
+      ],
+      "window": [
+        44,
+        77,
+        555,
+        385
+      ],
+      "badge": [
+        62,
+        402,
+        44,
+        44
+      ],
+      "frame": [
+        14,
+        13,
+        13,
+        13
+      ]
+    },
+    {
+      "sets": [
+        "pop4"
+      ],
+      "cards": [
+        "pop4-6",
+        "pop4-11"
+      ],
+      "window": [
+        43,
+        77,
+        555,
+        385
+      ],
+      "badge": [
+        62,
+        402,
+        44,
+        44
+      ]
+    }
+  ],
+  "reviewed": [
+    "hgss1-106",
+    "hgss1-107",
+    "hgss2-88",
+    "hgss2-89",
+    "hgss4-95"
+  ]
+}

@@ -17,6 +17,7 @@ import "@/lib/foilMetaLoad.server";
 import { packLiveFoilMasksPath, packMaterialSheetsPath } from "@/lib/packPaths";
 
 import { listPokemonEffectFoilNames } from "./foilNames";
+import { houseFoil } from "./houseFoils";
 import { liveFoilMaskForBundle } from "./liveFoilMasks";
 import {
   POKEMON_MATERIAL_NAMES,
@@ -97,11 +98,13 @@ describe("pokemon foil layer audit", () => {
   it.skipIf(!hasDump)("every pack material has a dumped frag + sheet", () => {
     const sheets = readJsonFile<Record<string, unknown>>(SHEETS_PATH);
     for (const name of POKEMON_MATERIAL_NAMES) {
+      // Une finition maison répond du shader client qu'elle reprend.
+      const leaf = houseFoil(name)?.base ?? name;
       expect(
-        existsSync(path.join(SHADERS_DIR, `${name}.frag`)),
+        existsSync(path.join(SHADERS_DIR, `${leaf}.frag`)),
         `missing frag ${name}`,
       ).toBe(true);
-      expect(sheets[name], `missing sheet ${name}`).toBeTruthy();
+      expect(sheets[leaf], `missing sheet ${name}`).toBeTruthy();
       expect(paperMaterial(name)).toBeTruthy();
     }
   });

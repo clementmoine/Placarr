@@ -12,6 +12,7 @@ import {
   pickPaperVariant,
   resolveEffectForPaperCard,
   resolveEffectForPrintKey,
+  resolveLiveBundleForPrintKey,
   type PaperCardEntry,
 } from "./resolveEffect";
 
@@ -27,6 +28,7 @@ describe("liveBundleLangsToTry", () => {
     expect(liveBundleLangsToTry("fr")).toEqual(["fr", "en"]);
     expect(liveBundleLangsToTry("en")).toEqual(["en", "fr"]);
     expect(liveBundleLangsToTry("de")).toEqual(["de", "fr", "en"]);
+    expect(liveBundleLangsToTry("ja")).toEqual([]);
   });
 });
 
@@ -246,8 +248,18 @@ describe("resolveEffectForPrintKey", () => {
   });
 
   it("falls back to a dumped locale when the asked-for one is absent", () => {
-    const r = resolveEffectForPrintKey("pokemon:xy1-001", "holo", "ja");
+    const r = resolveEffectForPrintKey("pokemon:xy1-001", "holo", "nl");
     expect(r?.bundle).toMatch(/^xy1_(fr|en)_001$/);
+  });
+
+  it("ne prête pas la carte occidentale du même numéro à une japonaise", () => {
+    expect(
+      resolveEffectForPrintKey("pokemon:xy1-001", "holo", "ja"),
+    ).toBeNull();
+    expect(resolveLiveBundleForPrintKey("pokemon:xy1-001", "ja")).toBeNull();
+    expect(
+      resolveLiveBundleForPrintKey("pokemon:xy1-001", "fr"),
+    ).not.toBeNull();
   });
 
   it("uses Live identity name join when set+num miss but title matches", async () => {

@@ -1,3 +1,5 @@
+import { sharesCardNumbers } from "@/core/identify/localeNumbering";
+import { POKEMON_OWN_NUMBERING_LOCALES } from "@/effects/pokemon/ownNumbering";
 import { SET_ENUMERATION_LIMIT } from "@/providers/shared/cardCatalogue/setPrints";
 /**
  * Catalogue Pokémon **local**, sous `data/pokemon/catalog.sqlite`.
@@ -511,6 +513,10 @@ export function syncTcgdexPrintAssetsFromDisk(input: {
       `SELECT 1 AS ok FROM prints WHERE print_key = ? LIMIT 1`,
     );
 
+    const titleLangs = db.prepare(
+      `SELECT lang FROM print_titles WHERE print_key = ?`,
+    );
+
     let synced = 0;
     db.exec("BEGIN IMMEDIATE");
     try {
@@ -520,7 +526,18 @@ export function syncTcgdexPrintAssetsFromDisk(input: {
         if (!id || id.game !== POKEMON_GAME) continue;
         const liveNumber = remapCollectorNumberForLive(id.set, id.number);
         const liveStems = liveSetCandidatesFromTcgdexSet(id.set);
+        const titled = titleLangs.all(printKey).map(({ lang }) => String(lang));
         for (const lang of languages) {
+          // Même dossier, autre carte : le japonais a sa propre numérotation.
+          const sameCard =
+            titled.length === 0 ||
+            titled.some((own) =>
+              sharesCardNumbers(POKEMON_OWN_NUMBERING_LOCALES, own, lang),
+            );
+          if (!sameCard) {
+            synced += Number(clearGhostArt.run(printKey, lang).changes);
+            continue;
+          }
           let art = resolvePokemonCatalogueArtFilename({
             setId: id.set,
             lang,

@@ -30,6 +30,7 @@ import {
 } from "./faces";
 import { fillAlamedyangJaFaces } from "./alamedyang/fillJaFaces";
 import { fillPokemonCardnexusFaces } from "./cardnexus/fillFaces";
+import { syncForeignFaces } from "./faceLanguage";
 import { fillDittobaseJaFaces } from "./dittobase/fillJaFaces";
 import { fillLimitlessJaFaces } from "./limitless/fillJaFaces";
 import { fillLimitlessPocketMissingFaces } from "./limitless/fillPocketFaces";
@@ -40,6 +41,10 @@ import { fillPokecardexRetailFaces } from "./pokecardex/fillSets";
 import { fillPokemontcgGapFaces } from "./pokemontcg/fillGapFaces";
 import { learnPkmcardsSetCrosswalk } from "./setCrosswalks";
 import { fillPokellectorJaFaces } from "./pokellector/fillJaFaces";
+import { syncCommunityFoils } from "./communityMasks/syncCommunityFoils";
+import { syncReverseFoils } from "./reverses/syncReverseFoils";
+import { syncReprintFoils } from "./reprints/syncReprintFoils";
+import { syncSoldFoils } from "./soldFoils/syncSoldFoils";
 import { fillTcgplayerGapFaces } from "./tcgplayer/fillGapFaces";
 import { fillTrainersJaFaces } from "./trainers/fillJaFaces";
 import { createLog } from "@/lib/log";
@@ -405,6 +410,35 @@ export async function runPokemonPaperFacesHarvest(
   rawLog.info(
     `   TCGplayer EN: ${tcgplayerGaps.written} écrites / ${tcgplayerGaps.unmapped} sans identifiant / ${tcgplayerGaps.ambiguous} ambigus / ${tcgplayerGaps.failed} fail (${tcgplayerGaps.prints} cibles)`,
   );
+
+  // Après toutes les faces : part des scans qui viennent d'être écrits.
+  if (!opts.cardsRoot) {
+    // Avant les foils : un masque se pose sur la face affichée.
+    rawLog.info("── Pokémon — faces françaises qui montrent l'anglais");
+    const foreign = await syncForeignFaces({
+      onProgress: (message) => rawLog.info(`   ${message}`),
+    });
+    const total = Object.values(foreign.foreign).reduce((n, c) => n + c, 0);
+    rawLog.info(
+      `   langue des faces : ${foreign.faces} relues (${foreign.sets} séries), ${total} anglaises écartées du français`,
+    );
+    rawLog.info("── Pokémon — foils absents de TCG Live");
+    await syncReprintFoils({
+      onProgress: (message) => rawLog.info(`   ${message}`),
+    });
+    rawLog.info("── Pokémon — foils d'avant 2011");
+    await syncCommunityFoils({
+      onProgress: (message) => rawLog.info(`   ${message}`),
+    });
+    rawLog.info("── Pokémon — reverses d'avant 2011");
+    await syncReverseFoils({
+      onProgress: (message) => rawLog.info(`   ${message}`),
+    });
+    rawLog.info("── Pokémon — foils vendus sous le même numéro");
+    await syncSoldFoils({
+      onProgress: (message) => rawLog.info(`   ${message}`),
+    });
+  }
 
   // Index new faces + clear ghost `print_assets.art` (basename without file).
   const assetsSynced = syncTcgdexPrintAssetsFromDisk({

@@ -33,7 +33,7 @@ import {
 
 import { POKEMON_PACK_ID } from "../paths";
 
-const TCGPLAYER_CATEGORY_ID = 3;
+export const TCGPLAYER_CATEGORY_ID = 3;
 const LIST_LANG = "fr";
 const WITNESS_LANG = "en";
 

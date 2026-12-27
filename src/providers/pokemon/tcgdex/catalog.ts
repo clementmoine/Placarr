@@ -16,7 +16,6 @@ import type {
 } from "@/types/providerModule";
 
 import { POKEMON_PACK_ID } from "@/providers/pokemon/paths";
-import { applyCorpusPromotePokemon } from "./applyCorpusPromotePokemon";
 import { listTcgdexLocalSets, tcgdexDbPath } from "./indexStore";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 import { createLog } from "@/lib/log";
@@ -208,6 +207,43 @@ export async function refreshTcgdexCatalog(
   } catch (error) {
     progress(`CCG Trader indisponible (${reason(error)})`);
   }
+  checkpoint();
+
+  // Sources des liens entre cartes : le job les range juste après (ADR-060).
+  // Un échec garde le relevé précédent.
+  const DAY_MS = 86_400_000;
+  log("── tcgdex : fiches pour les liens entre cartes");
+  try {
+    const { syncTcgdexCardFacts } = await import("./cardFacts");
+    await syncTcgdexCardFacts({
+      maxAgeMs: opts?.auto ? 7 * DAY_MS : DAY_MS,
+      signal: opts?.signal,
+      onProgress: progress,
+    });
+  } catch (error) {
+    progress(`fiches ignorées : ${reason(error)}`);
+  }
+  checkpoint();
+
+  log("── tcgdex : decks officiels (pokemon-tcg-data)");
+  try {
+    const { syncPokemontcgDecks } = await import("./scrape/pokemontcg/decks");
+    progress(`${await syncPokemontcgDecks()} decks`);
+  } catch (error) {
+    progress(`decks officiels ignorés : ${reason(error)}`);
+  }
+  checkpoint();
+
+  log("── tcgdex : decks de tournoi (Limitless)");
+  try {
+    const { syncLimitlessDecks } =
+      await import("./scrape/limitless/tournamentDecks");
+    progress(`${await syncLimitlessDecks({ signal: opts?.signal })} decks`);
+  } catch (error) {
+    progress(`decks de tournoi ignorés : ${reason(error)}`);
+  }
+  checkpoint();
+
   log(
     `── tcgdex : terminé — ${harvest.sets} sets, ${harvest.prints} tirages, ${details.patched} détails`,
   );
@@ -234,5 +270,4 @@ export const tcgdexCatalog: ProviderCatalogHooks = {
   hubHooks,
   status: tcgdexCatalogStatus,
   refresh: refreshTcgdexCatalog,
-  applyCorpusPromote: applyCorpusPromotePokemon,
 };

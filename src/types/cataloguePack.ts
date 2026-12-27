@@ -201,6 +201,12 @@ export type CataloguePackInfo = {
      */
     auditAfterLocalResolve?: boolean;
   };
+  /**
+   * Langues dont les numéros désignent d'autres cartes que le même numéro
+   * ailleurs (Pokémon japonais). Ni face, ni foil, ni emprunt ne passe de
+   * l'une à l'autre : `core/identify/localeNumbering.ts`.
+   */
+  ownNumberingLocales?: readonly string[];
   extractTarget: CatalogueExtractTarget;
   /** No store APK fetch — Bandai / Wayback catalogue sync. */
   catalogueOnly?: boolean;

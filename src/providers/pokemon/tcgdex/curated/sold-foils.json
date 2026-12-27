@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "note": [
+    "Une carte peut exister avec plusieurs foils sous le même numéro : la fiche propose alors le choix, exemplaire par exemplaire.",
+    "foils : nom de la finition, foil du catalogue, et comment chaque source la nomme. tcgplayer = texte entre parenthèses du nom d'un produit ; tcgdex = champ foil d'une version. Les produits General Mills sont les promos Sequin des paquets de céréales (motif comparé en photo, voir docs/backlog/2026-12-26-motifs-foil-pokemon.md). Water Web : SunLava, comparé à l'image dans foilAliases.ts.",
+    "layouts : fenêtre à détourer quand TCG Live n'a que la version mate ou la reverse. Boîtes (gauche, haut, droite, bas) et ellipses (centre x, centre y, rayons) sur 600 x 825, mesurées le 2026-12-27 sur la superposition des masques holo officiels de chaque époque (jusqu'à 40 cartes par mise en page). Dresseurs XY et SM : XY reprend la mesure de BW, même gabarit de reverse."
+  ],
+  "foils": [
+    {
+      "finish": "Cosmos",
+      "material": "Cosmos",
+      "tcgplayer": [
+        "Cosmos Holo",
+        "Cosmo Holo",
+        "Cosmos Foil",
+        "Cosmos Holofoil"
+      ],
+      "tcgdex": ["cosmos"]
+    },
+    {
+      "finish": "CrackedIce",
+      "material": "CrackedIce",
+      "tcgplayer": ["Cracked Ice Holo"],
+      "tcgdex": ["cracked-ice"]
+    },
+    {
+      "finish": "Tinsel",
+      "material": "Tinsel",
+      "tcgplayer": ["Tinsel Holo"],
+      "tcgdex": ["tinsel"]
+    },
+    {
+      "finish": "WaterWeb",
+      "material": "SunLava",
+      "tcgplayer": ["Water Web Holo"],
+      "tcgdex": []
+    },
+    {
+      "finish": "Sequin",
+      "material": "Sequin",
+      "tcgplayer": ["General Mills", "General Mills Promo"],
+      "tcgdex": []
+    }
+  ],
+  "rarities": ["Common", "Uncommon", "Rare", "Rare Holo", "Holo Rare", "Promo"],
+  "layouts": [
+    {
+      "series": ["bw", "bwp", "xy", "xyp"],
+      "category": "Pokemon",
+      "window": [51, 86, 549, 409],
+      "banner": { "basic": [0, 0, 0, 0], "evolved": [51, 86, 389, 93] },
+      "badge": [55, 86, 58, 46]
+    },
+    {
+      "series": ["sm", "smp"],
+      "category": "Pokemon",
+      "window": [46, 80, 555, 392],
+      "banner": { "basic": [0, 0, 0, 0], "evolved": [46, 80, 352, 95] },
+      "badge": [46, 85, 50, 47]
+    },
+    {
+      "series": ["swsh", "swshp"],
+      "category": "Pokemon",
+      "window": [46, 80, 555, 392],
+      "banner": { "basic": [0, 0, 0, 0], "evolved": [46, 80, 342, 99] },
+      "badge": [46, 85, 49, 46]
+    },
+    {
+      "series": ["sv", "svp", "me", "mep"],
+      "category": "Pokemon",
+      "window": [46, 80, 554, 392],
+      "banner": { "basic": [0, 0, 0, 0], "evolved": [46, 80, 405, 94] },
+      "badge": [56, 107, 50, 48]
+    },
+    {
+      "series": ["bw", "bwp", "xy", "xyp"],
+      "category": "Trainer",
+      "window": [60, 132, 540, 423]
+    },
+    {
+      "series": ["sm", "smp", "swsh", "swshp", "sv", "svp", "me", "mep"],
+      "category": "Trainer",
+      "window": [46, 116, 554, 428]
+    }
+  ]
+}

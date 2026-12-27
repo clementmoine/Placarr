@@ -16,6 +16,7 @@ import {
 import { readDataJsonSync } from "@/lib/foilMetaLoad";
 
 import accentFit from "./accentFit.json";
+import { houseFoil } from "./houseFoils";
 import { lookupByBundle } from "./liveCardsLookups";
 import { sharedMotifStems } from "./materials";
 
@@ -322,6 +323,29 @@ export function simeyStyleForBundle(
   );
   if (!style || card.etchTex === undefined || card.etchTex) return style;
   return { ...style, engraving: "none" };
+}
+
+/**
+ * Le style d'une holo absente de TCG Live, dont on connaît le motif. Ces cartes
+ * ne brillent que d'une façon, sans gravure : le motif suffit.
+ */
+export function simeyStyleForPattern(card: {
+  effect: string;
+  setId: string;
+  category?: string | null;
+  /** `ph` pour une reverse. */
+  variant?: "std" | "ph";
+}): FoilSheetStyle | null {
+  // Un foil maison a son propre rendu CSS.
+  if (houseFoil(card.effect)) return null;
+  const style = simeyStyle({
+    rarityCode: "RareHolo",
+    variant: card.variant ?? "std",
+    effect: card.effect,
+    liveSet: card.setId,
+    category: card.category,
+  });
+  return style && { ...style, engraving: "none" };
 }
 
 /** Démonstration de l'auteur, ouverte sur cette carte. */

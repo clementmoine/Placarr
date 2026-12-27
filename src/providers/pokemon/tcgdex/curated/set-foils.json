@@ -1,0 +1,368 @@
+{
+  "version": 2,
+  "note": [
+    "Séries dont le foil imprimé n'existe pas dans TCG Live.",
+    "sets.foil : finition de effects/pokemon/houseFoils.ts. sets.zone : fenêtre d'illustration seule, ou fenêtre et bord de carte ; le Pokémon reste opaque. sets.tcgplayerGroup : série dont la vente atteste les finitions ; sans série chez TCGplayer, sets.finish donne la finition et le scan qui la montre. sets.stamp : logo imprimé en plus, et la série dont les scans le donnent.",
+    "layouts : mise en page de la carte d'origine, d'après le début du code de série TCG Live. Zones en fraction de la face (gauche, haut, droite, bas) ; stage : pastille d'évolution (centre x, centre y, rayon en largeur) et bas de son bandeau. numberBox : numéro et symbole de série, à reprendre du scan ; digitsBox : numéro seul, quand un filet l'empêche de tenir dans la même zone que le symbole. Fenêtres relevées sur les masques officiels.",
+    "finishes : séries où seule la finition est corrigée, d'après TCGplayer. Aucune source ne nomme leur motif de foil : elles gardent leur scan. Un groupe réunit deux decks aux mêmes numéros, d'où le rapprochement par numéro et par titre."
+  ],
+  "layouts": [
+    {
+      "liveSets": [
+        "bw",
+        "xy"
+      ],
+      "window": [
+        0.085,
+        0.104,
+        0.914,
+        0.494
+      ],
+      "digitsBox": [
+        0.762,
+        0.941,
+        0.87,
+        0.966
+      ],
+      "numberBox": [
+        0.87,
+        0.934,
+        0.952,
+        0.966
+      ],
+      "stage": {
+        "medallion": [
+          0.11,
+          0.106,
+          0.082
+        ],
+        "bannerBottom": 0.115
+      }
+    },
+    {
+      "liveSets": [
+        "sm"
+      ],
+      "window": [
+        0.078,
+        0.098,
+        0.922,
+        0.473
+      ],
+      "numberBox": [
+        0.06,
+        0.934,
+        0.245,
+        0.9585
+      ],
+      "stage": {
+        "medallion": [
+          0.095,
+          0.118,
+          0.066
+        ],
+        "bannerBottom": 0.115
+      }
+    },
+    {
+      "liveSets": [
+        "swsh"
+      ],
+      "window": [
+        0.078,
+        0.098,
+        0.922,
+        0.473
+      ],
+      "numberBox": [
+        0.06,
+        0.934,
+        0.285,
+        0.967
+      ],
+      "stage": {
+        "medallion": [
+          0.095,
+          0.118,
+          0.066
+        ],
+        "bannerBottom": 0.115
+      }
+    },
+    {
+      "liveSets": [
+        "sv",
+        "me",
+        "rsv",
+        "zsv"
+      ],
+      "window": [
+        0.078,
+        0.098,
+        0.922,
+        0.473
+      ],
+      "numberBox": [
+        0.052,
+        0.9375,
+        0.317,
+        0.97
+      ],
+      "numberByLanguage": true,
+      "stage": {
+        "medallion": [
+          0.095,
+          0.125,
+          0.086
+        ],
+        "bannerBottom": 0.115
+      }
+    }
+  ],
+  "sets": [
+    {
+      "setId": "2011bw",
+      "foil": "SquareConfetti",
+      "zone": "window",
+      "observedAt": "2026-12-26",
+      "evidence": "https://bleedingcool.com/games/a-holographic-history-of-the-pokemon-tcg-mcdonalds-sparkles",
+      "tcgplayerGroup": 1401
+    },
+    {
+      "setId": "2012bw",
+      "foil": "SquareConfetti",
+      "zone": "window",
+      "observedAt": "2026-12-26",
+      "evidence": "https://bleedingcool.com/games/a-holographic-history-of-the-pokemon-tcg-mcdonalds-sparkles",
+      "tcgplayerGroup": 1427,
+      "stamp": {
+        "box": [
+          0.79,
+          0.425,
+          0.9,
+          0.492
+        ],
+        "from": "2012bw"
+      }
+    },
+    {
+      "setId": "2013bw",
+      "foil": "SquareConfetti",
+      "zone": "window",
+      "observedAt": "2026-12-26",
+      "evidence": "https://pokecardex-scans.b-cdn.net/sets/MC3/FR/1.jpg?class=hd",
+      "finish": {
+        "value": "holo",
+        "sourceUrl": "https://pokecardex-scans.b-cdn.net/sets/MC3/FR/{number}.jpg?class=hd"
+      }
+    },
+    {
+      "setId": "2014xy",
+      "foil": "SquareConfetti",
+      "zone": "window",
+      "observedAt": "2026-12-26",
+      "evidence": "https://bleedingcool.com/games/a-holographic-history-of-the-pokemon-tcg-mcdonalds-sparkles",
+      "tcgplayerGroup": 1692,
+      "stamp": {
+        "box": [
+          0.79,
+          0.425,
+          0.9,
+          0.492
+        ],
+        "from": "2012bw"
+      }
+    },
+    {
+      "setId": "2015xy",
+      "foil": "SquareConfetti",
+      "zone": "window",
+      "observedAt": "2026-12-26",
+      "evidence": "https://bleedingcool.com/games/a-holographic-history-of-the-pokemon-tcg-mcdonalds-sparkles",
+      "tcgplayerGroup": 1694
+    },
+    {
+      "setId": "2016xy",
+      "foil": "SquareConfetti",
+      "zone": "window",
+      "observedAt": "2026-12-26",
+      "evidence": "https://bleedingcool.com/games/a-holographic-history-of-the-pokemon-tcg-mcdonalds-sparkles",
+      "tcgplayerGroup": 3087
+    },
+    {
+      "setId": "2017sm",
+      "foil": "SquareConfetti",
+      "zone": "window",
+      "observedAt": "2026-12-26",
+      "evidence": "https://bleedingcool.com/games/a-holographic-history-of-the-pokemon-tcg-mcdonalds-sparkles",
+      "tcgplayerGroup": 2148
+    },
+    {
+      "setId": "2018sm",
+      "foil": "SquareConfetti",
+      "zone": "window",
+      "observedAt": "2026-12-26",
+      "evidence": "https://bleedingcool.com/games/a-holographic-history-of-the-pokemon-tcg-mcdonalds-sparkles",
+      "tcgplayerGroup": 2364
+    },
+    {
+      "setId": "2019sm",
+      "foil": "SquareConfetti",
+      "zone": "window",
+      "observedAt": "2026-12-26",
+      "evidence": "https://bleedingcool.com/games/a-holographic-history-of-the-pokemon-tcg-mcdonalds-sparkles",
+      "tcgplayerGroup": 2555
+    },
+    {
+      "setId": "2021swsh",
+      "foil": "SquareConfetti",
+      "zone": "window",
+      "observedAt": "2026-12-26",
+      "evidence": "https://bleedingcool.com/games/a-holographic-history-of-the-pokemon-tcg-mcdonalds-sparkles",
+      "tcgplayerGroup": 2782,
+      "stamp": {
+        "box": [
+          0.72,
+          0.35,
+          0.99,
+          0.51
+        ],
+        "from": "2021swsh"
+      }
+    },
+    {
+      "setId": "2022swsh",
+      "foil": "SquareConfetti",
+      "zone": "window",
+      "observedAt": "2026-12-26",
+      "evidence": "https://bleedingcool.com/games/a-holographic-history-of-the-pokemon-tcg-mcdonalds-sparkles",
+      "tcgplayerGroup": 3150
+    },
+    {
+      "setId": "2023sv",
+      "foil": "SquareConfetti",
+      "zone": "windowAndBorder",
+      "observedAt": "2026-12-26",
+      "evidence": "https://bleedingcool.com/games/a-holographic-history-of-the-pokemon-tcg-mcdonalds-sparkles",
+      "tcgplayerGroup": 23306
+    },
+    {
+      "setId": "2024sv",
+      "foil": "SquareConfetti",
+      "zone": "windowAndBorder",
+      "observedAt": "2026-12-26",
+      "evidence": "https://bleedingcool.com/games/a-holographic-history-of-the-pokemon-tcg-mcdonalds-sparkles",
+      "tcgplayerGroup": 24163
+    },
+    {
+      "setId": "m26",
+      "foil": "SquareConfetti",
+      "zone": "windowAndBorder",
+      "observedAt": "2026-12-26",
+      "evidence": "https://www.tcgplayer.com/product/730417",
+      "tcgplayerGroup": 24938
+    }
+  ],
+  "finishes": [
+    {
+      "setId": "tk-ex-latia",
+      "tcgplayerGroup": 1543,
+      "observedAt": "2026-12-26"
+    },
+    {
+      "setId": "tk-ex-latio",
+      "tcgplayerGroup": 1543,
+      "observedAt": "2026-12-26"
+    },
+    {
+      "setId": "tk-ex-p",
+      "tcgplayerGroup": 1542,
+      "observedAt": "2026-12-26"
+    },
+    {
+      "setId": "tk-ex-m",
+      "tcgplayerGroup": 1542,
+      "observedAt": "2026-12-26"
+    },
+    {
+      "setId": "tk-dp-m",
+      "tcgplayerGroup": 1541,
+      "observedAt": "2026-12-26"
+    },
+    {
+      "setId": "tk-dp-l",
+      "tcgplayerGroup": 1541,
+      "observedAt": "2026-12-26"
+    },
+    {
+      "setId": "tk-hs-g",
+      "tcgplayerGroup": 1540,
+      "observedAt": "2026-12-26"
+    },
+    {
+      "setId": "tk-hs-r",
+      "tcgplayerGroup": 1540,
+      "observedAt": "2026-12-26"
+    },
+    {
+      "setId": "tk-bw-e",
+      "tcgplayerGroup": 1538,
+      "observedAt": "2026-12-26"
+    },
+    {
+      "setId": "tk-bw-z",
+      "tcgplayerGroup": 1538,
+      "observedAt": "2026-12-26"
+    },
+    {
+      "setId": "tk-xy-sy",
+      "tcgplayerGroup": 1532,
+      "observedAt": "2026-12-26"
+    },
+    {
+      "setId": "tk-xy-n",
+      "tcgplayerGroup": 1532,
+      "observedAt": "2026-12-26"
+    },
+    {
+      "setId": "tk-xy-b",
+      "tcgplayerGroup": 1533,
+      "observedAt": "2026-12-26"
+    },
+    {
+      "setId": "tk-xy-w",
+      "tcgplayerGroup": 1533,
+      "observedAt": "2026-12-26"
+    },
+    {
+      "setId": "tk-xy-latia",
+      "tcgplayerGroup": 1536,
+      "observedAt": "2026-12-26"
+    },
+    {
+      "setId": "tk-xy-latio",
+      "tcgplayerGroup": 1536,
+      "observedAt": "2026-12-26"
+    },
+    {
+      "setId": "tk-xy-p",
+      "tcgplayerGroup": 1796,
+      "observedAt": "2026-12-26"
+    },
+    {
+      "setId": "tk-xy-su",
+      "tcgplayerGroup": 1796,
+      "observedAt": "2026-12-26"
+    },
+    {
+      "setId": "tk-sm-l",
+      "tcgplayerGroup": 2069,
+      "observedAt": "2026-12-26"
+    },
+    {
+      "setId": "tk-sm-r",
+      "tcgplayerGroup": 2069,
+      "observedAt": "2026-12-26"
+    }
+  ]
+}

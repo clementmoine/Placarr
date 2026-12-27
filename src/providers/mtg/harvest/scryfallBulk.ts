@@ -23,7 +23,11 @@ import { Readable } from "node:stream";
 import { DatabaseSync } from "node:sqlite";
 
 import { httpGet, HTTP_DEFAULT_USER_AGENT } from "@/lib/http/httpClient";
-import { packCatalogDb, packStagingDir } from "@/lib/packPaths";
+import {
+  packCatalogDb,
+  packStagingDir,
+  packSyncedSourcePath,
+} from "@/lib/packPaths";
 import {
   catalogArtefactIsFresh,
   packCatalogIngestLedgerPath,
@@ -34,7 +38,7 @@ import {
 import { MTG_PACK_ID } from "../pack";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
-const SCRYFALL_UA = `${HTTP_DEFAULT_USER_AGENT} Scryfall-bulk`;
+export const SCRYFALL_UA = `${HTTP_DEFAULT_USER_AGENT} Scryfall-bulk`;
 const BULK_META_URL = "https://api.scryfall.com/bulk-data";
 
 export type ScryfallBulkType = "default_cards" | "all_cards";
@@ -44,11 +48,22 @@ const SCRYFALL_ARTEFACT = (type: ScryfallBulkType) => `scryfall:${type}`;
 export type ScryfallCardFace = {
   name?: string;
   printed_name?: string;
+  oracle_id?: string;
+  illustration_id?: string;
+  colors?: string[];
   image_uris?: { normal?: string; small?: string; large?: string };
 };
 
 export type ScryfallCard = {
   id: string;
+  /** Identité de règles, la même pour toutes les rééditions. */
+  oracle_id?: string;
+  illustration_id?: string;
+  printed_type_line?: string;
+  colors?: string[];
+  color_identity?: string[];
+  legalities?: Record<string, string>;
+  all_parts?: { id: string; component: string }[];
   name: string;
   /** Localized face name when `lang` ≠ English — prefer over `name`. */
   printed_name?: string;
@@ -64,6 +79,16 @@ export type ScryfallCard = {
   card_faces?: ScryfallCardFace[];
   released_at?: string;
   set_type?: string;
+  /** Cadre imprimé et traitement, pour les masques de foil. */
+  mtgo_id?: number;
+  mana_cost?: string;
+  power?: string;
+  frame?: string;
+  frame_effects?: string[];
+  border_color?: string;
+  full_art?: boolean;
+  promo_types?: string[];
+  security_stamp?: string;
 };
 
 type BulkListRow = {
@@ -134,7 +159,11 @@ export async function ensureScryfallBulkFile(
   if (
     !opts.force &&
     catalogArtefactIsFresh(ledger, artefactId, row.updated_at) &&
-    scryfallCatalogueLooksSeeded()
+    scryfallCatalogueLooksSeeded() &&
+    // Liens (ADR-060) ou foils jamais relevés : le fichier du jour est relu.
+    ["scryfall-relations.json", "scryfall-foils.json"].every((name) =>
+      existsSync(packSyncedSourcePath(MTG_PACK_ID, name)),
+    )
   ) {
     return {
       path: existsSync(dest) ? dest : null,

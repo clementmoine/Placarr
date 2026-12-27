@@ -43,6 +43,7 @@ describe("resolveFoilCardMaterial", () => {
       resolveMaterialForPrint: (_finish, _varnish, opts) =>
         opts?.printKey === "test:a-1" ? BASE : null,
       resolveCss: () => ({ finishShaderId: null, varnishShaderId: null }),
+      foilSource: () => ({ name: "test", url: null }),
       listMaterials: () => [],
       material: () => null,
     };
@@ -60,6 +61,7 @@ describe("resolveFoilCardMaterial", () => {
       resolveMaterial: () => null,
       resolveMaterialForPrint: () => null,
       resolveCss: () => ({ finishShaderId: null, varnishShaderId: null }),
+      foilSource: () => ({ name: "test", url: null }),
       listMaterials: () => ["Base"],
       material: () => BASE,
       materialForPrint: (_name, opts) =>

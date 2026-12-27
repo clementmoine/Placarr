@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  groupTcgplayerFinishes,
   parseTcgplayerProducts,
   refreshTcgplayerGroupIndex,
   tcgplayerSetWitness,
@@ -95,5 +96,23 @@ describe("refreshTcgplayerGroupIndex", () => {
     const [set] = tcgplayerSetWitness(index).sets;
     expect(set!.url).toBe("https://tcgcsv.com/tcgplayer/3/1/products");
     expect(set!.cards[0]!.url).toBe("https://www.tcgplayer.com/product/9");
+  });
+});
+
+describe("groupTcgplayerFinishes", () => {
+  it("rassemble les finitions vendues de chaque produit", () => {
+    expect(
+      groupTcgplayerFinishes([
+        { productId: 1, subTypeName: "Normal" },
+        { productId: 2, subTypeName: "Holofoil" },
+        { productId: 1, subTypeName: "Reverse Holofoil" },
+        { productId: 3 },
+      ]),
+    ).toEqual(
+      new Map([
+        [1, ["Normal", "Reverse Holofoil"]],
+        [2, ["Holofoil"]],
+      ]),
+    );
   });
 });

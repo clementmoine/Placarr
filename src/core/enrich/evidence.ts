@@ -169,11 +169,14 @@ const offerKey = (offer: {
  * source+condition. Incoming offers overwrite their own previous value; offers
  * from a source that did NOT report this time are preserved. This guarantees a
  * partial or failed refresh (a provider that didn't answer) never deletes data
- * we already had. Returns the merged set that is now persisted.
+ * we already had. The only stored offers dropped are `disownedIds`: those their
+ * own source recognised as another card's (ADR-061). Returns the merged set that
+ * is now persisted.
  */
 export async function mergePriceOffers(
   scope: EvidenceScope,
   offers: PriceOfferInput[],
+  disownedIds: ReadonlySet<string> = new Set(),
 ): Promise<MergedPriceOffer[]> {
   if (!hasScope(scope)) return [];
 
@@ -182,6 +185,7 @@ export async function mergePriceOffers(
 
   const byKey = new Map<string, MergedPriceOffer>();
   for (const offer of existing) {
+    if (disownedIds.has(offer.id)) continue;
     const normalized = normalizeLegacyPriceOffer(offer);
     byKey.set(offerKey(normalized), {
       source: normalized.source,

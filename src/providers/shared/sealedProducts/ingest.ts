@@ -299,8 +299,15 @@ export function sealedProductFromStaging(input: {
     randomPoolScope: layers.randomPoolScope,
     randomPoolPrints: layers.randomPoolPrints,
     declaredCardCount,
-    containsPrintsIsPreview: hasProductBundle ? false : preview,
-    contentsKnown: hasProductBundle ? true : contentsKnown,
+    /*
+      La composition atteste les sachets, pas les tuiles de cartes : celles-ci
+      montrent le contenu possible du booster. Et la liste fixe d'un deck ne se
+      déduit pas du booster vendu avec lui.
+    */
+    containsPrintsIsPreview:
+      hasProductBundle && prints.length === 0 ? false : preview,
+    contentsKnown:
+      contentsKnown || (hasProductBundle && behavior !== "known_bundle"),
     prints,
     ...(barcodes.length ? { barcodes } : {}),
   };

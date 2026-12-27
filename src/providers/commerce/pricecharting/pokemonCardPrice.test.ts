@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const fetchPricesFromPriceChartingGameUrl = vi.fn();
 const searchPriceChartingRows = vi.fn();
@@ -19,14 +19,31 @@ vi.mock("./fetch", async (importOriginal) => {
   };
 });
 
+const lookupPrintCandidate = vi.fn(
+  async (
+    _printKey: string,
+    _type: string,
+    _options?: { language?: string | null },
+  ): Promise<{ title: string; language: string } | null> => null,
+);
+
+vi.mock("@/core/identify/printSearch", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/core/identify/printSearch")>()),
+  lookupPrintCandidate: (...args: Parameters<typeof lookupPrintCandidate>) =>
+    lookupPrintCandidate(...args),
+}));
+
 import { PROVIDER_MODULES } from "@/core/catalog/catalog";
 import type { BarcodePriceRefreshContext } from "@/types/providerModule";
 import type { PriceChartingSearchRow } from "./durableEvidence";
 import {
   cardNameFromPriceChartingTitle,
   pickPriceChartingPokemonCardRow,
+  priceChartingCardFicheMatchesPrint,
   priceChartingRowHasCollectorNumber,
   priceChartingRowLooksPokemon,
+  priceChartingRowLooksPrintGame,
+  priceChartingUrlLooksPrintGame,
   refreshPriceChartingPokemonOffers,
 } from "./pokemonCardPrice";
 import { parsePriceChartingPricesFromHtml } from "./fetch";
@@ -382,5 +399,206 @@ describe("pricecharting refreshBarcodePriceOffers tcg", () => {
 
     expect(offers[0]?.priceCents).toBe(4500);
     expect(offers[0]?.condition).toBe("used");
+  });
+});
+
+describe("cartes Topps rangées sous le nom du jeu", () => {
+  const topps = {
+    gamePath: "/game/pokemon-2003-topps-advanced/absol-9",
+    platform: "Pokemon 2003 Topps Advanced",
+    title: "Absol #9",
+  };
+  const url = (path: string) => `https://www.pricecharting.com${path}`;
+  const fiche = (path: string) =>
+    priceChartingCardFicheMatchesPrint({
+      url: url(path),
+      title: "Absol #9",
+      printKey: "pokemon:m26-009",
+      acceptanceTitles: ["Absol"],
+    });
+
+  // 2026-12-25 : la carte McDo 2026 n° 9 a pris l'image et le prix (20,82 €)
+  // de la carte Topps 2003 n° 9.
+  it("ne décrivent ni ne cotent une carte du jeu", () => {
+    expect(fiche(topps.gamePath)).toBe(false);
+    expect(priceChartingRowLooksPrintGame(topps, "pokemon")).toBe(false);
+    expect(priceChartingUrlLooksPrintGame(url(topps.gamePath), "pokemon")).toBe(
+      false,
+    );
+  });
+
+  it("laissent passer la carte du jeu au même numéro", () => {
+    expect(fiche("/game/pokemon-mcdonalds-2026/absol-9")).toBe(true);
+  });
+});
+
+describe("la page se juge sur le titre du catalogue dans la langue de la source", () => {
+  const page = (set: string, name: string, number: string) =>
+    row({
+      id: `${set}-${number}`,
+      title: `${name} #${number}`,
+      platform: `Lorcana ${set.replaceAll("-", " ")}`,
+      gamePath: `/game/lorcana-${set}/${name.toLowerCase().replace(/[^a-z]+/g, "-")}-${number}`,
+    });
+  const wrong = page("azurite-sea", "Simba - Pride Protector", "20");
+  const right = page("first-chapter", "Simba - Protective Cub", "20");
+  const url = (path: string) => `https://www.pricecharting.com${path}`;
+  const stored = (path: string) => [
+    { providerKey: "pricecharting", url: url(path) },
+  ];
+  const simba = (overrides: Partial<BarcodePriceRefreshContext> = {}) =>
+    refreshCtx({
+      printKey: "lorcana:1-20",
+      primaryName: "Simba - Lionceau protecteur",
+      primaryTitle: "Simba - Lionceau protecteur",
+      titles: ["Simba - Lionceau protecteur"],
+      acceptanceTitles: ["Simba - Lionceau protecteur"],
+      shelfName: "Lorcana",
+      ...overrides,
+    });
+  const refresh = (ctx: BarcodePriceRefreshContext) =>
+    pricechartingModule.refreshBarcodePriceOffers!(ctx);
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    searchPriceChartingRows.mockReset();
+    fetchPricesFromPriceChartingGameUrl.mockReset();
+    lookupPrintCandidate.mockResolvedValue({
+      title: "Simba - Protective Cub",
+      language: "en",
+    });
+    fetchPricesFromPriceChartingGameUrl.mockImplementation(
+      async (sourceUrl: string) => ({
+        priceUsed: 71,
+        sourceUrl,
+        productName: [wrong, right].find((r) => sourceUrl.endsWith(r.gamePath))
+          ?.title,
+      }),
+    );
+  });
+
+  afterEach(() => {
+    lookupPrintCandidate.mockResolvedValue(null);
+  });
+
+  // 2026-12-26 : « Lionceau protecteur » ressemblait plus à « Pride Protector »
+  // qu'à « Protective Cub », la bonne carte.
+  it("ne cote pas une autre carte quand la bonne page manque", async () => {
+    searchPriceChartingRows.mockResolvedValue([wrong]);
+    expect(await refresh(simba())).toEqual([]);
+  });
+
+  it("cherche et choisit la bonne page", async () => {
+    searchPriceChartingRows.mockResolvedValue([wrong, right]);
+    const offers = await refresh(simba());
+    expect(offers.map((offer) => offer.sourceUrl)).toEqual([
+      url(right.gamePath),
+    ]);
+    expect(searchPriceChartingRows).toHaveBeenCalledWith(
+      "Simba - Protective Cub 20",
+    );
+  });
+
+  it("refuse l'adresse gardée d'une autre carte, puis cherche", async () => {
+    searchPriceChartingRows.mockResolvedValue([right]);
+    const offers = await refresh(
+      simba({ providerProductUrls: stored(wrong.gamePath) }),
+    );
+    expect(offers.map((offer) => offer.sourceUrl)).toEqual([
+      url(right.gamePath),
+    ]);
+  });
+
+  it("refuse l'adresse gardée d'un autre numéro du même nom", async () => {
+    searchPriceChartingRows.mockResolvedValue([]);
+    fetchPricesFromPriceChartingGameUrl.mockResolvedValue({
+      priceUsed: 71,
+      productName: "Simba - Protective Cub #21",
+    });
+    expect(
+      await refresh(
+        simba({
+          providerProductUrls: stored(
+            "/game/lorcana-promo/simba-protective-cub-21",
+          ),
+        }),
+      ),
+    ).toEqual([]);
+  });
+
+  it("garde les titres du contexte si le catalogue n'a pas cette langue", async () => {
+    lookupPrintCandidate.mockResolvedValue({
+      title: "Simba - Lionceau protecteur",
+      language: "fr",
+    });
+    searchPriceChartingRows.mockResolvedValue([right]);
+    await refresh(
+      simba({
+        primaryName: "Simba - Protective Cub",
+        primaryTitle: "Simba - Protective Cub",
+      }),
+    );
+    expect(searchPriceChartingRows).toHaveBeenCalledWith(
+      "Simba - Protective Cub 20",
+    );
+  });
+});
+
+describe("offre PriceCharting gardée d'une carte", () => {
+  const disowns = (productName: string | null, path: string) =>
+    pricechartingModule.disownsStoredPriceOffer!(
+      {
+        source: "PriceCharting",
+        productName,
+        sourceUrl: `https://www.pricecharting.com/game/${path}`,
+      },
+      { printKey: "lorcana:1-20" },
+    );
+  const wrong = [
+    "Simba - Pride Protector #20",
+    "lorcana-azurite-sea/simba-pride-protector-20",
+  ] as const;
+
+  beforeEach(() => {
+    lookupPrintCandidate.mockResolvedValue({
+      title: "Simba - Protective Cub",
+      language: "en",
+    });
+  });
+  afterEach(() => {
+    lookupPrintCandidate.mockResolvedValue(null);
+  });
+
+  it("est désavouée quand la page est celle d'une autre carte", async () => {
+    expect(await disowns(...wrong)).toBe(true);
+    expect(
+      await disowns(
+        "Simba - Protective Cub #21",
+        "lorcana-promo/simba-protective-cub-21",
+      ),
+    ).toBe(true);
+  });
+
+  it("est gardée quand la page est la bonne", async () => {
+    expect(
+      await disowns(
+        "Simba - Protective Cub #20",
+        "lorcana-first-chapter/simba-protective-cub-20",
+      ),
+    ).toBe(false);
+  });
+
+  it("est gardée sans titre attesté dans la langue de la source", async () => {
+    lookupPrintCandidate.mockResolvedValue(null);
+    expect(await disowns(...wrong)).toBe(false);
+    lookupPrintCandidate.mockResolvedValue({
+      title: "Simba - Lionceau protecteur",
+      language: "fr",
+    });
+    expect(await disowns(...wrong)).toBe(false);
+  });
+
+  it("est gardée sans nom de page à comparer", async () => {
+    expect(await disowns(null, wrong[1])).toBe(false);
   });
 });

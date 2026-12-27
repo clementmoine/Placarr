@@ -151,6 +151,42 @@ describe("resolvePrintFace (owned packs)", () => {
     expect(hit?.artFile).toBe("art.ebay.jpg");
   });
 
+  it("trouve un numéro court rangé sur trois chiffres, le dossier exact d'abord", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "print-face-"));
+    roots.push(root);
+    vi.stubEnv("PLACARR_DATA_DIR", root);
+    const set = path.join(root, "leclerc", "disney25", "cards", "fr", "s1");
+    for (const card of ["003", "004", "4"]) {
+      fs.mkdirSync(path.join(set, card), { recursive: true });
+      await writeFace(path.join(set, card, "art.coleka.webp"), 30, 42);
+    }
+    const folderOf = (number: string) =>
+      resolvePrintFace({
+        pack: "leclerc/disney25",
+        printKey: `leclerc:s1-${number}`,
+        lang: "fr",
+      })?.disk.card;
+    expect(folderOf("3")).toBe("003");
+    expect(folderOf("4")).toBe("4");
+    expect(folderOf("5")).toBeUndefined();
+  });
+
+  it("n'emprunte pas la carte d'une langue à numérotation propre", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "print-face-"));
+    roots.push(root);
+    vi.stubEnv("PLACARR_DATA_DIR", root);
+    const cards = path.join(root, "pokemon", "cards");
+    for (const dir of ["ja/neo4/001", "en/sm10/101"]) {
+      fs.mkdirSync(path.join(cards, dir), { recursive: true });
+      await writeFace(path.join(cards, dir, "art.tcgdex.webp"), 30, 42);
+    }
+    const langOf = (printKey: string, lang: string) =>
+      resolvePrintFace({ pack: "pokemon", printKey, lang })?.disk.lang;
+    expect(langOf("pokemon:neo4-1", "fr")).toBeUndefined();
+    expect(langOf("pokemon:sm10-101", "ja")).toBeUndefined();
+    expect(langOf("pokemon:sm10-101", "fr")).toBe("en");
+  });
+
   it("borrows EN art when IT folder is missing (sd-0004 hole)", async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "print-face-"));
     roots.push(root);

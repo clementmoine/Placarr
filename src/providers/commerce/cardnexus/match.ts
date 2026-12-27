@@ -4,8 +4,14 @@
 
 import { parsePrintKey } from "@/core/identify/printKey";
 
+import type { StoredPriceOffer } from "@/types/providerModule";
+
 import { cardnexusGet, cardnexusPost } from "./client";
-import { loadExpansionIndex, matchExpansionId } from "./expansions";
+import {
+  isExpansionOfSet,
+  loadExpansionIndex,
+  matchExpansionId,
+} from "./expansions";
 import {
   cardnexusGameIdsForPrint,
   cardnexusPrintLanguage,
@@ -172,7 +178,11 @@ export async function fetchCardnexusProductForPrintKey(
 
   for (const gameId of eligible) {
     const expansions = await loadExpansionIndex(gameId, opts);
-    const expansionId = matchExpansionId(expansions, parsed.set);
+    // Une promo porte le numéro de sa propre série : `1-21-p1` n'est pas la
+    // carte 21 du set 1. Série inconnue de la source → aucune réponse.
+    const expansionId = parsed.grouping
+      ? (expansions.get(parsed.grouping) ?? null)
+      : matchExpansionId(expansions, parsed.set);
     if (expansionId == null) continue;
 
     const hit = await searchInExpansion(
@@ -185,6 +195,21 @@ export async function fetchCardnexusProductForPrintKey(
     return resolveHit(hit, opts);
   }
   return null;
+}
+
+/**
+ * Offre gardée d'une promo, prise à la carte de même numéro du set : son
+ * extension relevée est celle du set, pas de la série promo.
+ */
+export function cardnexusOfferIsAnotherPrint(
+  offer: StoredPriceOffer,
+  { printKey }: { printKey: string },
+): boolean {
+  const parsed = parsePrintKey(printKey);
+  const code = (offer.rawValue as Partial<CardnexusPriceCard> | null)
+    ?.expansionCode;
+  if (!parsed?.grouping || typeof code !== "string") return false;
+  return isExpansionOfSet(code, parsed.set);
 }
 
 /**

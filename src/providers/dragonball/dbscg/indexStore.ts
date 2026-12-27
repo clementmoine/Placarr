@@ -389,6 +389,14 @@ export function loadDbsCgIndex(): {
   }
 }
 
+/** Date du relevé Bandai que porte l'index. */
+export function dbsCgIndexObservedAt(): string | null {
+  const row = ensureDbsCgIndex()
+    ?.prepare("SELECT value FROM meta WHERE key = 'generatedAt'")
+    .get() as { value: string } | undefined;
+  return row?.value ?? null;
+}
+
 function groupByPrintLang<T extends { printKey: string; lang: string }>(
   rows: readonly T[],
 ): Map<string, Map<string, T>> {

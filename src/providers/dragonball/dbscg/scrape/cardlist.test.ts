@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { httpGet, httpPost } from "@/lib/http/httpClient";
 
+import { saveCardlistSeries } from "../harvest/cardlistSeries";
 import { parseDbsCardlistHtml } from "../parse/cardlist";
 import {
   keepFailedLocaleRows,
@@ -40,6 +41,11 @@ vi.mock("../indexStore", async (importOriginal) => {
     loadDbsCgIndex: vi.fn(() => null),
   };
 });
+
+vi.mock("../harvest/cardlistSeries", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../harvest/cardlistSeries")>()),
+  saveCardlistSeries: vi.fn(),
+}));
 
 vi.mock("./mergeDbscardsTokens", () => ({
   loadDbscardsTokenCards: () => [],
@@ -182,6 +188,9 @@ describe("scrapeDbsCgCardlist retries", () => {
     const result = await scrapeDbsCgCardlist({ langs: ["fr"], delayMs: 0 });
 
     expect(result.printCount).toBeGreaterThan(0);
+    // La série perdue n'est pas dans le relevé : la sienne reste sur disque.
+    const [series] = vi.mocked(saveCardlistSeries).mock.calls.at(-1)!;
+    expect(series.map((entry) => entry.categoryId)).toEqual(["461001"]);
     const written = vi.mocked(writeDbsCgIndex).mock.calls.at(-1)?.[0];
     expect(written?.prints.map((row) => row.printKey)).toContain(
       "dbscg:bt1-001",

@@ -9,9 +9,13 @@
  */
 import { pricedOffers } from "@/core/catalog/priceOffers";
 import { parsePrintKey } from "@/core/identify/printKey";
+import { lookupPrintCandidate } from "@/core/identify/printSearch";
 import type { PriceOfferInput } from "@/core/enrich/evidence";
 import { franchiseSequelNumbersConflict } from "@/core/enrich/titleMatching";
-import type { BarcodePriceRefreshContext } from "@/types/providerModule";
+import type {
+  BarcodePriceRefreshContext,
+  StoredPriceOffer,
+} from "@/types/providerModule";
 import { providerProductUrlsForKey } from "@/core/commerce/pricing/priceTypes";
 import { printKeyFromPriceContext } from "@/providers/shared/createPrintKeyPriceModule";
 import type { PriceChartingSearchRow } from "./durableEvidence";
@@ -26,6 +30,9 @@ import {
 import { escapeRegExp } from "@/lib/text/regex";
 
 const PRICE_SOURCE = "PriceCharting";
+
+/** PriceCharting n'écrit les noms de cartes qu'en anglais. */
+const SOURCE_LANGUAGE = "en";
 
 /** printGame → tokens observed in PC `/game/` paths, platform, and titles. */
 const PC_TCG_PATH_TOKENS: Readonly<Record<string, RegExp>> = {
@@ -44,6 +51,9 @@ const PC_CARD_FICHE_PATH_TOKENS: Readonly<Record<string, RegExp>> = {
   ...PC_TCG_PATH_TOKENS,
   naruto: /\/game\/(?:pal-)?naruto-bandai-/i,
 };
+
+/** Cartes à collectionner Topps : classées `pokemon-2003-topps-…`, hors du jeu. */
+const PC_NON_GAME_LINE = /\btopps\b/i;
 
 export function priceChartingCardFicheGames(): readonly string[] {
   return Object.keys(PC_CARD_FICHE_PATH_TOKENS);
@@ -71,7 +81,7 @@ export function priceChartingCardFicheMatchesPrint(input: {
   const title = input.title?.trim();
   if (!identity || !url || !title) return false;
   const path = PC_CARD_FICHE_PATH_TOKENS[identity.game];
-  if (!path || !path.test(url)) return false;
+  if (!path || !path.test(url) || PC_NON_GAME_LINE.test(url)) return false;
   const number = printedCardNumber(identity.number);
   if (
     !number ||
@@ -82,6 +92,72 @@ export function priceChartingCardFicheMatchesPrint(input: {
   return priceChartingCatalogAlignsWithTitles(
     cardNameFromPriceChartingTitle(title),
     input.acceptanceTitles,
+  );
+}
+
+/** Titre du catalogue dans la langue de la source, `null` s'il manque. */
+async function attestedCardTitle(
+  printKey: string,
+  signal?: AbortSignal,
+): Promise<string | null> {
+  const print = await lookupPrintCandidate(printKey, "tcg", {
+    language: SOURCE_LANGUAGE,
+    signal,
+  });
+  return print?.language?.toLowerCase() === SOURCE_LANGUAGE
+    ? print.title.trim() || null
+    : null;
+}
+
+/**
+ * Titres sur lesquels juger une page : celui du catalogue dans la langue de la
+ * source, sinon ceux du contexte. Un titre traduit ressemble parfois plus à une
+ * autre carte (« Lionceau protecteur » → « Pride Protector »).
+ */
+export async function priceChartingCardTitles(
+  printKey: string | null | undefined,
+  contextTitles: readonly string[],
+  signal?: AbortSignal,
+): Promise<string[]> {
+  const title = printKey ? await attestedCardTitle(printKey, signal) : null;
+  return title ? [title] : [...contextTitles];
+}
+
+/** La page nomme cette carte et porte son numéro. */
+function pageIsCard(
+  page: { url: string; productName: string },
+  collectorNumber: string,
+  titles: readonly string[],
+): boolean {
+  return (
+    priceChartingRowHasCollectorNumber(
+      { gamePath: page.url, title: page.productName },
+      collectorNumber,
+    ) &&
+    priceChartingCatalogAlignsWithTitles(
+      cardNameFromPriceChartingTitle(page.productName) || page.productName,
+      titles,
+      { allowFranchiseStem: true },
+    )
+  );
+}
+
+/**
+ * Offre gardée dont la page est celle d'une autre carte. Sans nom de page ou
+ * sans titre attesté dans la langue de la source, rien ne le prouve.
+ */
+export async function priceChartingOfferIsAnotherPrint(
+  offer: StoredPriceOffer,
+  { printKey }: { printKey: string },
+): Promise<boolean> {
+  const identity = parsePrintKey(printKey);
+  const url = offer.sourceUrl?.trim();
+  const productName = offer.productName?.trim();
+  if (!identity || !(identity.game in PC_TCG_PATH_TOKENS)) return false;
+  if (!url?.includes("/game/") || !productName) return false;
+  const title = await attestedCardTitle(printKey);
+  return Boolean(
+    title && !pageIsCard({ url, productName }, identity.number, [title]),
   );
 }
 
@@ -107,7 +183,8 @@ export function priceChartingRowLooksPrintGame(
 ): boolean {
   const re = PC_TCG_PATH_TOKENS[printGame];
   if (!re) return false;
-  return re.test(`${row.gamePath} ${row.platform} ${row.title}`);
+  const text = `${row.gamePath} ${row.platform} ${row.title}`;
+  return re.test(text) && !PC_NON_GAME_LINE.test(text);
 }
 
 export function priceChartingUrlLooksPrintGame(
@@ -115,7 +192,7 @@ export function priceChartingUrlLooksPrintGame(
   printGame: string,
 ): boolean {
   const re = PC_TCG_PATH_TOKENS[printGame];
-  return Boolean(re && re.test(url));
+  return Boolean(re && re.test(url) && !PC_NON_GAME_LINE.test(url));
 }
 
 /** @deprecated Prefer {@link priceChartingRowLooksPrintGame} with `"pokemon"`. */
@@ -284,6 +361,7 @@ function acceptanceTitlesFromCtx(ctx: BarcodePriceRefreshContext): string[] {
 async function offersFromTcgGameUrl(
   url: string,
   printGame: string,
+  collectorNumber: string,
   acceptanceTitles: readonly string[],
   options?: { evidenceOnly?: boolean },
 ): Promise<PriceOfferInput[]> {
@@ -298,16 +376,14 @@ async function offersFromTcgGameUrl(
   });
   if (!fromUrl?.priceUsed) return [];
   const productName = fromUrl.productName?.trim() || "";
-  const cardName = cardNameFromPriceChartingTitle(productName) || productName;
-  if (
-    cardName &&
-    acceptanceTitles.length > 0 &&
-    !priceChartingCatalogAlignsWithTitles(cardName, acceptanceTitles, {
-      allowFranchiseStem: true,
-    })
-  ) {
-    return [];
-  }
+  // Page sans nom : il reste son numéro, lu dans l'adresse.
+  const matches = productName
+    ? pageIsCard({ url, productName }, collectorNumber, acceptanceTitles)
+    : priceChartingRowHasCollectorNumber(
+        { gamePath: url, title: "" },
+        collectorNumber,
+      );
+  if (!matches) return [];
   return pokemonUngradedOffers(fromUrl);
 }
 
@@ -325,7 +401,11 @@ export async function refreshPriceChartingPokemonOffers(
   if (!identity || !(identity.game in PC_TCG_PATH_TOKENS)) return [];
   const printGame = identity.game;
 
-  const acceptanceTitles = acceptanceTitlesFromCtx(ctx);
+  const acceptanceTitles = await priceChartingCardTitles(
+    printKey,
+    acceptanceTitlesFromCtx(ctx),
+    ctx.signal,
+  );
   if (acceptanceTitles.length === 0) return [];
 
   const storedUrls = providerProductUrlsForKey(
@@ -341,6 +421,7 @@ export async function refreshPriceChartingPokemonOffers(
     const offers = await offersFromTcgGameUrl(
       url,
       printGame,
+      identity.number,
       acceptanceTitles,
       { evidenceOnly: ctx.evidenceOnly },
     );
@@ -350,9 +431,10 @@ export async function refreshPriceChartingPokemonOffers(
   if (ctx.evidenceOnly) return [];
 
   const queries = pokemonCardSearchQueries({
-    primaryName: ctx.primaryName || ctx.primaryTitle,
+    primaryName: acceptanceTitles[0]!,
     collectorNumber: identity.number,
-    fallbackNames: ctx.fallbackNames,
+    // Titre attesté dans la langue de la source : seul, il suffit.
+    fallbackNames: acceptanceTitles.length > 1 ? ctx.fallbackNames : [],
   });
 
   for (const query of queries) {
@@ -377,6 +459,7 @@ export async function refreshPriceChartingPokemonOffers(
     const offers = await offersFromTcgGameUrl(
       gameUrl,
       printGame,
+      identity.number,
       acceptanceTitles,
     );
     if (offers.length > 0) return offers;

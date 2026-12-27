@@ -19,6 +19,11 @@ import {
   type DbsCardlistLocaleId,
   type DbsParsedCard,
 } from "../parse/cardlist";
+import {
+  cardlistSeries,
+  saveCardlistSeries,
+  type DbsCardlistSeries,
+} from "../harvest/cardlistSeries";
 import { loadDbscardsTokenCards } from "./mergeDbscardsTokens";
 import {
   DBS_CG_PACK_ID,
@@ -225,6 +230,7 @@ async function scrapeLocale(
   opts: ScrapeDbsCgOptions,
 ): Promise<{
   cards: DbsParsedCard[];
+  series: DbsCardlistSeries[];
   seriesCount: number;
   /** Series still failing after retries — the locale is only partly read. */
   failedSeries: string[];
@@ -242,6 +248,7 @@ async function scrapeLocale(
   const byKey = new Map<string, DbsParsedCard>();
   const delayMs = opts.delayMs ?? DEFAULT_DELAY_MS;
   const failedSeries: string[] = [];
+  const read: DbsCardlistSeries[] = [];
 
   for (const [index, option] of series.entries()) {
     let html: string;
@@ -260,6 +267,7 @@ async function scrapeLocale(
     for (const card of parsed) {
       byKey.set(card.printKey, card);
     }
+    read.push(cardlistSeries(locale, option.categoryId, parsed));
     rawLog.info(
       `   ${locale} ${index + 1}/${series.length} ${option.label} → ${parsed.length} cartes (total ${byKey.size})`,
     );
@@ -268,6 +276,7 @@ async function scrapeLocale(
 
   return {
     cards: [...byKey.values()],
+    series: read,
     seriesCount: series.length,
     failedSeries,
   };
@@ -288,11 +297,12 @@ export async function scrapeDbsCgCardlist(
 
   for (const locale of langs) {
     try {
-      const { cards, seriesCount, failedSeries } = await scrapeLocale(
+      const { cards, series, seriesCount, failedSeries } = await scrapeLocale(
         locale,
         opts,
       );
       allCards.push(...cards);
+      saveCardlistSeries(series);
       seriesByLang[locale] = seriesCount;
       // Partly read: keep this locale's indexed rows for what was not reread.
       if (failedSeries.length > 0) failedLangs.push(locale);

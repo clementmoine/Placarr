@@ -38,6 +38,7 @@ import {
   lorcanaTcgDbPath,
   searchLorcanaTcgRows,
 } from "./indexStore";
+import { loadLorcanaRelations } from "./cardRelations";
 import { lorcanatcgCatalog } from "./pipeline";
 import {
   ensureLorcanaSetLogoIndex,
@@ -151,6 +152,8 @@ export const lorcanatcgModule = defineProvider({
       "Owner catalogue Lorcana (picker + check-list + scellés) → `data/lorcana/catalog.sqlite` + foil. Repli distant LorcanaJSON tant que Sync n'a pas peuplé l'index. `lorcanajson` = enrich metadata / masques API seulement. Sync : Catalogue Extract. Produits scellés : lorcards.fr + `www.disneylorcana.com`. Dump app/Unity = cette source.",
   },
   catalog: lorcanatcgCatalog,
+  // Rééditions, personnages, cartes citées, encres et traits (ADR-060).
+  cardRelations: { build: loadLorcanaRelations },
   /*
     Les logos vivent dans ce provider ; l'ingest scellé les demande plutôt que
     d'aller les chercher lui-même. Le relevé est lu à chaque appel — il est mis

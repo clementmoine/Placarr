@@ -120,6 +120,41 @@ export function mergeColekaPriceRows(rows: ColekaPriceRow[]): ColekaPriceRow[] {
   );
 }
 
+/**
+ * Récolte du jour complétée par les prix déjà connus : Coleka ne liste que les
+ * objets qui ont une offre en ce moment, donc une absence n'efface rien. Chaque
+ * ligne gardée conserve sa date (`observedAt`). Un objet relu suit son
+ * rattachement du jour ; sa cote connue ne cède qu'à une autre cote.
+ */
+export function keepKnownColekaPrices(
+  ledger: ColekaPriceLedger,
+  previous: ColekaPriceLedger | null,
+): { ledger: ColekaPriceLedger; kept: number } {
+  if (!previous?.cards.length) return { ledger, kept: 0 };
+  const fresh = new Map(ledger.cards.map((row) => [row.colekaId, row]));
+  const known = previous.cards.filter((row) => {
+    if (colekaRowPreferredCents(row) == null) return false;
+    const now = fresh.get(row.colekaId);
+    return !now || now.printKey === row.printKey;
+  });
+  const cards = mergeColekaPriceRows([...known, ...ledger.cards]);
+  const knownRows = new Set(known);
+  return {
+    ledger: { ...ledger, ...ledgerTotals(cards), cards },
+    kept: cards.filter((row) => knownRows.has(row)).length,
+  };
+}
+
+function ledgerTotals(
+  cards: readonly ColekaPriceRow[],
+): Pick<ColekaPriceLedger, "uniqueItems" | "withQuotation" | "withPrintKey"> {
+  return {
+    uniqueItems: cards.length,
+    withQuotation: cards.filter((c) => c.quotationCents != null).length,
+    withPrintKey: cards.filter((c) => Boolean(c.printKey)).length,
+  };
+}
+
 export async function harvestColekaDealsForPack(
   packId: string,
   targets: readonly ColekaDealsRubriqueTarget[],
@@ -158,9 +193,7 @@ export async function harvestColekaDealsForPack(
     fetchedAt: new Date().toISOString(),
     rubriques: rubriqueSummaries,
     offerCount,
-    uniqueItems: cards.length,
-    withQuotation: cards.filter((c) => c.quotationCents != null).length,
-    withPrintKey: cards.filter((c) => Boolean(c.printKey)).length,
+    ...ledgerTotals(cards),
     cards,
   };
 }

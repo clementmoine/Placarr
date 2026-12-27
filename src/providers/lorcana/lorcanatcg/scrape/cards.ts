@@ -23,6 +23,7 @@ import {
 } from "@/providers/lorcana/lorcast/catalogue";
 import { cardDiskIdFromPrintKey } from "@/lib/packPaths";
 import { dataRoot } from "@/lib/runtimeData";
+import { writeFileAtomic } from "@/lib/fs/writeFileAtomic";
 import { httpGet } from "@/lib/http/httpClient";
 import {
   exportLorcanaCardsIndexJson,
@@ -109,12 +110,16 @@ function extFromUrl(url: string): string {
   return ".jpg";
 }
 
-async function downloadRaw(
+/** Un fichier vide vient d'une écriture coupée : il est à refaire. */
+const isDownloaded = (file: string): boolean =>
+  fs.existsSync(file) && fs.statSync(file).size > 0;
+
+export async function downloadRaw(
   url: string,
   destPath: string,
   skipExisting: boolean,
 ): Promise<"ok" | "skip"> {
-  if (skipExisting && fs.existsSync(destPath)) return "skip";
+  if (skipExisting && isDownloaded(destPath)) return "skip";
   const response = await httpGet<ArrayBuffer>(url, {
     responseType: "arraybuffer",
     validateStatus: () => true,
@@ -123,6 +128,7 @@ async function downloadRaw(
     throw new Error(`HTTP ${response.status} ${url}`);
   }
   const buf = Buffer.from(response.data);
+  if (!buf.length) throw new Error(`réponse vide ${url}`);
   /*
     Défense en profondeur : si un appelant force le fetch et que le CDN
     renvoie les mêmes octets, ne pas réécrire (mtime inchangé).
@@ -131,8 +137,7 @@ async function downloadRaw(
     const prev = await fs.promises.readFile(destPath);
     if (prev.equals(buf)) return "skip";
   }
-  await fs.promises.mkdir(path.dirname(destPath), { recursive: true });
-  await fs.promises.writeFile(destPath, buf);
+  writeFileAtomic(destPath, buf);
   return "ok";
 }
 

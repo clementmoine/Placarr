@@ -186,6 +186,34 @@ export async function refreshTcgplayerGroupIndex(opts: {
   return { ...index, fetched, failed };
 }
 
+type TcgplayerPriceRow = { productId: number; subTypeName?: string };
+
+/** Finitions vendues par produit (`Normal`, `Holofoil`, `Reverse Holofoil`). */
+export function groupTcgplayerFinishes(
+  rows: readonly TcgplayerPriceRow[],
+): Map<number, string[]> {
+  const out = new Map<number, string[]>();
+  for (const row of rows) {
+    const finish = row.subTypeName?.trim();
+    if (!finish) continue;
+    out.set(row.productId, [...(out.get(row.productId) ?? []), finish]);
+  }
+  return out;
+}
+
+export async function fetchTcgplayerGroupFinishes(opts: {
+  categoryId: number;
+  groupId: number;
+  signal?: AbortSignal;
+}): Promise<Map<number, string[]>> {
+  return groupTcgplayerFinishes(
+    await fetchResults<TcgplayerPriceRow>(
+      `${EXPORT_ORIGIN}/${opts.categoryId}/${opts.groupId}/prices`,
+      opts.signal,
+    ),
+  );
+}
+
 export function tcgplayerProductUrl(productId: number | string): string {
   return `https://www.tcgplayer.com/product/${productId}`;
 }

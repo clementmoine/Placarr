@@ -364,6 +364,47 @@ describe("mergeCuratedSealedContents", () => {
     expect(merged.a?.contentsKnown).toBe(true);
   });
 
+  it("un avis par catégorie ne fait pas d'un aperçu une liste complète", () => {
+    stubPack("onepiece", {
+      version: 1,
+      pack: "onepiece",
+      updatedAt: "2026-12-26",
+      byKind: {
+        deck: { source: "test", verifiedAt: "2026-12-26" },
+        tin: { source: "test", verifiedAt: "2026-12-26" },
+      },
+      skus: {},
+    });
+    const tiles = {
+      guaranteedProducts: [{ slug: "booster-op16" }],
+      prints: [
+        { name: "Sakazuki", slug: "op16-065", ref: "op16-065", printKey: null },
+      ],
+    };
+    const merged = mergeCuratedSealedContents("onepiece", {
+      deck: entry({
+        slug: "st99",
+        kind: "deck",
+        behavior: "known_bundle",
+        ...tiles,
+      }),
+      tin: entry({
+        slug: "tin-1",
+        kind: "tin",
+        behavior: "mixed_bundle",
+        ...tiles,
+      }),
+    });
+    expect(merged.deck).toMatchObject({
+      contentsKnown: false,
+      containsPrintsIsPreview: true,
+    });
+    expect(merged.tin).toMatchObject({
+      contentsKnown: true,
+      containsPrintsIsPreview: true,
+    });
+  });
+
   it("does not wipe ingest guaranteedPrints with empty curated keys", () => {
     stubPack("dragonball/cg", {
       version: 1,

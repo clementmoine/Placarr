@@ -13,7 +13,10 @@ import {
 } from "@/providers/shared/tcgcards/cardsFrPriceFetch";
 import type { DbscardsPriceCard } from "@/providers/shared/tcgcards/priceIndex";
 import { lorcardsIndexPath } from "@/providers/shared/tcgcards/scrapeList";
-import type { DbscardsTile } from "@/providers/shared/tcgcards/tile";
+import {
+  dbscardsPrintRef,
+  type DbscardsTile,
+} from "@/providers/shared/tcgcards/tile";
 import {
   loadLorcanaSetLogoIndex,
   lorcanaCatalogueSetIdForProduct,
@@ -24,13 +27,14 @@ const LORCANA_GAME = "lorcana";
 /** Shop tile → `lorcana:set-number` (numeric shop set via logo catalogue map). */
 export function lorcardsTileToPrintKey(
   tile: Pick<DbscardsTile, "slug"> &
-    Partial<Pick<DbscardsTile, "ref" | "name" | "imageFront">>,
+    Partial<Pick<DbscardsTile, "ref" | "sku" | "name" | "imageFront">>,
 ): string | null {
   return cardsFrShopPrintKey({
     game: LORCANA_GAME,
     print: {
       slug: tile.slug,
-      ref: tile.ref ?? "",
+      // Relu du code ou du slug : le `ref` du relevé garde l'ancienne lecture.
+      ref: dbscardsPrintRef(tile) ?? tile.ref ?? "",
       name: tile.name ?? "",
       image: tile.imageFront ?? "",
     },

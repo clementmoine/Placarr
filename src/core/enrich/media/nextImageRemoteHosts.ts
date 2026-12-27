@@ -33,6 +33,8 @@ const SUPPLEMENTAL_IMAGE_REMOTE_WILDCARD_HOSTS = [
   "openlibrary.org",
   "pricecharting.com",
   "rawg.io",
+  "recyclivre.com",
+  "rueducommerce.fr",
   "screenscraper.fr",
   "shopify.com",
   "ssl-images-amazon.com",

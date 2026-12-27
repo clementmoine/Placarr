@@ -8,6 +8,8 @@ import {
   collectRefreshBarcodePriceOffers,
   priceProviderTokenFromOffers,
 } from "@/core/catalog/barcodePrices";
+import { PROVIDER_MODULES } from "@/core/catalog/registry";
+import { canonicalProviderIdForSource } from "@/core/catalog/sourceTraits";
 import { recordPriceAffinityFromOffers } from "@/core/catalog/providerAffinity";
 import {
   persistProviderExternalLinksForBarcodeItems,
@@ -786,6 +788,46 @@ export async function persistBarcodePrices(params: {
 }
 
 /**
+ * Offres gardées que leur propre source reconnaît comme celles d'une autre
+ * carte (ADR-061). Un contrôle qui échoue ne désavoue rien.
+ */
+async function disownedOfferIds(
+  scope: { itemId: string; metadataId?: string },
+  printKey: string | null | undefined,
+): Promise<Set<string>> {
+  const disowned = new Set<string>();
+  const key = printKey?.trim();
+  if (!key) return disowned;
+  const stored = await prisma.priceOffer.findMany({
+    where: scope,
+    select: {
+      id: true,
+      source: true,
+      productName: true,
+      sourceUrl: true,
+      rawValue: true,
+    },
+  });
+  for (const { id, ...offer } of stored) {
+    const providerId = canonicalProviderIdForSource(offer.source);
+    const provider = PROVIDER_MODULES.find(
+      (module) => module.info.id === providerId,
+    );
+    try {
+      if (await provider?.disownsStoredPriceOffer?.(offer, { printKey: key })) {
+        disowned.add(id);
+        pricesLog.info(
+          `Offre ${offer.source} retirée de ${key}, autre carte : ${offer.sourceUrl ?? "sans adresse"}`,
+        );
+      }
+    } catch (error) {
+      pricesLog.warn(`Contrôle d'offre ${offer.source} (${key}) :`, error);
+    }
+  }
+  return disowned;
+}
+
+/**
  * Merge price offers onto an item/metadata scope (no barcode cache row).
  */
 export async function persistItemPrices(params: {
@@ -828,14 +870,16 @@ export async function persistItemPrices(params: {
     ),
   );
 
-  if (incoming.length === 0) {
+  const disowned = await disownedOfferIds(scope, item?.printKey);
+
+  if (incoming.length === 0 && disowned.size === 0) {
     return (
       (await getCachedItemPrices(shelfType, { itemId, metadataId })) ??
       emptyBarcodePrices()
     );
   }
 
-  const merged = await mergePriceOffers(scope, incoming);
+  const merged = await mergePriceOffers(scope, incoming, disowned);
   const observations = toPriceObservations(merged);
   const { priceNew, priceUsed, priceUsedCIB } = summarizeObservedPrices(
     shelfType,

@@ -20,7 +20,6 @@ const hooks = cardCatalogueHooks({
   hubHooks,
   packId: DBS_CG_PACK_ID,
   effectPackId: DBS_CG_EFFECT_PACK_ID,
-  printGame: DBS_CG_GAME,
   dbPath: dbsCgDbPath,
   runPipeline: withCardnexusPackFacesStep(
     { packId: DBS_CG_PACK_ID, printGame: DBS_CG_GAME },

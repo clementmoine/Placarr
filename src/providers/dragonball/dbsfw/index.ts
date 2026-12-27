@@ -8,6 +8,7 @@ import { buildCatalogueDiskFaceAttachments } from "@/providers/shared/cardCatalo
 import type { MetadataResult } from "@/types/metadataProvider";
 import type { MetadataAdapterContext } from "@/types/providerModule";
 
+import { loadDbsFwRelations } from "./cardRelations";
 import { dbsFwPrintFacts } from "./facts";
 import {
   DBS_FW_PACK_ID,
@@ -89,6 +90,7 @@ export const dbsfwModule = createDbsCatalogModule({
   probePrintKey: PROBE_PRINT_KEY,
   probeCardName: PROBE_CARD_NAME,
   catalog: dbsfwCatalog,
+  cardRelations: { build: loadDbsFwRelations },
   dbPath: dbsFwDbPath,
   ensureIndex: ensureDbsFwIndex,
   listPrintSets: listDbsFwPrintSets,

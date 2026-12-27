@@ -489,6 +489,10 @@ export function lorcanaCatalogueSetIdForProduct(input: {
   name?: string | null;
   index?: LorcanaSetLogoIndex | null;
 }): string | null {
+  // « Q2 » est déjà le code du catalogue ; aucun numéro de chapitre à chercher.
+  const quest = /^q\d+$/i.exec(input.setCode?.trim() ?? "");
+  if (quest) return quest[0].toLowerCase();
+
   const id = lorcanaSetRowForProduct(input)?.id?.trim().toLowerCase();
   const numbered = id ? /^set(\d+)$/.exec(id) : null;
   if (numbered) return numbered[1]!;

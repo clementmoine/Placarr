@@ -47,8 +47,10 @@ export function dbscardsSlugToPrintRef(slug: string): string | null {
   const trimmed = decodeURIComponent(slug.trim());
   /*
     Lorcana: `223-204-fr-12-jessie-…` → set 12, number 223 → `12-223`.
+    Une Quête s'écrit `1-35-fr-q2-…` : lue comme `set-numéro`, elle devenait la
+    carte n° 35 du chapitre 1.
   */
-  const lorcana = /^(\d+)-\d+-(?:fr|en|de|it|es|pt)-(\d+)-/i.exec(trimmed);
+  const lorcana = /^(\d+)-\d+-(?:fr|en|de|it|es|pt)-(q?\d+)-/i.exec(trimmed);
   if (lorcana) {
     return `${lorcana[2]!.toLowerCase()}-${lorcana[1]!.toLowerCase()}`;
   }
@@ -154,10 +156,11 @@ const SKU_FROM_TITLE = /\b([A-Z0-9]+-\d+[A-Z]*-[A-Z]+)\b/;
  */
 const POKE_SKU_FROM_TITLE = /\b([A-Z0-9]+)\s*-\s*(\d+[A-Za-z]*)\/\d+\b/;
 /**
- * Lorcana: `218/204 • FR • 3 Balthazar…` → sku `3-218`.
+ * Lorcana: `218/204 • FR • 3 Balthazar…` → sku `3-218` ; Quête :
+ * `21/35 • FR • Q2 Puissance…` → sku `Q2-21`.
  */
 const LORCANA_SKU_FROM_TITLE =
-  /(\d+)\/\d+\s*[•·]\s*[A-Za-z]{2}\s*[•·]\s*(\d+)\b/;
+  /(\d+)\/\d+\s*[•·]\s*[A-Za-z]{2}\s*[•·]\s*(Q?\d+)\b/;
 /**
  * Yu-Gi-Oh: `CYAC-FR042 Luluwalilith…` → sku `CYAC-FR042`.
  */

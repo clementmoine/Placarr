@@ -3,6 +3,7 @@
  */
 import { createEmptyLocalTcgProvider } from "@/providers/shared/cardCatalogue/createEmptyLocalTcgProvider";
 
+import { loadOnepieceRelations } from "./cardRelations";
 import {
   ONEPIECE_EFFECT_PACK_ID,
   ONEPIECE_PACK_ID,
@@ -47,6 +48,7 @@ const built = createEmptyLocalTcgProvider({
     },
     notes:
       "Bandai OPTCG → `data/onepiece/`. Titres FR/EN via punk-records (vegapull) ; DON!! via don-cardlist.pdf (`art.don-cardlist.webp`) ; faces cardlist Bandai (`art.bandai.webp`) ; scellé opecards.fr. Pas de client Unity foil Bandai → face plate.",
+    cardRelations: { build: loadOnepieceRelations },
     printFacts: onepiecePrintFacts,
     sealedCitation: onepieceSealedDistributionCitation,
   },

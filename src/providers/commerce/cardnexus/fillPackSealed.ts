@@ -28,8 +28,17 @@ import {
 } from "@/providers/shared/sealedProducts/persistProductsIndex";
 
 import { cardnexusApiKey } from "./client";
+import { announcesNoSealed } from "./expansions";
 import { cardnexusGameIdForPrintGame } from "./games";
 import { listSealedForSetCode, type CardnexusSealedProduct } from "./sealed";
+import {
+  readSealedStore,
+  sealedSetsToAsk,
+  writeSealedStore,
+} from "./sealedStore";
+
+/** Une Sync interrompue garde ce qui a déjà été répondu. */
+const STORE_EVERY_SETS = 50;
 
 export type CardnexusPackSealedReport = {
   packId: string;
@@ -38,6 +47,10 @@ export type CardnexusPackSealedReport = {
   fetched: number;
   added: number;
   filled: number;
+  /** Sets sans réponse cette fois : leurs produits connus sont gardés. */
+  unanswered: number;
+  /** Sets que la source annonce sans scellé : pas de requête. */
+  announcedEmpty: number;
 };
 
 /** CardNexus `productCategory` → *cards.fr-ish category for kind refine. */
@@ -153,6 +166,7 @@ export function listPackPrintSetCodes(packId: string): string[] {
 /**
  * Fetch CardNexus sealed SKUs for every set in the pack catalogue and coalesce
  * into the existing products index (prefer existing *cards.fr / official rows).
+ * Un set sans réponse garde ses produits de la dernière réponse connue.
  */
 export async function runCardnexusPackSealedStep(opts: {
   packId: string;
@@ -167,6 +181,8 @@ export async function runCardnexusPackSealedStep(opts: {
     fetched: 0,
     added: 0,
     filled: 0,
+    unanswered: 0,
+    announcedEmpty: 0,
   };
 
   if (!cardnexusApiKey()) {
@@ -194,20 +210,52 @@ export async function runCardnexusPackSealedStep(opts: {
   }
 
   try {
+    const store = readSealedStore(opts.packId);
+    const announced = await announcesNoSealed(gameId);
+    // Un zéro annoncé pour un set aux scellés connus : ces nombres sont faux.
+    const trusted = !Object.entries(store).some(
+      ([code, set]) => set.products.length > 0 && announced(code),
+    );
+    let answered = 0;
+    for (const setCode of sealedSetsToAsk(setCodes, store, new Date())) {
+      const empty = trusted && announced(setCode);
+      if (empty) report.announcedEmpty += 1;
+      const sealed = empty ? [] : await listSealedForSetCode(gameId, setCode);
+      if (!sealed) {
+        report.unanswered += 1;
+        continue;
+      }
+      report.fetched += sealed.length;
+      store[setCode] = {
+        observedAt: new Date().toISOString(),
+        products: sealed.flatMap(
+          (product) => mapCardnexusSealedToEntry(opts.packId, product) ?? [],
+        ),
+      };
+      answered += 1;
+      if (answered % STORE_EVERY_SETS === 0) {
+        writeSealedStore(opts.packId, store);
+      }
+    }
+    if (answered > 0) writeSealedStore(opts.packId, store);
+
     const fill: Record<string, SealedProductEntry> = {};
     for (const setCode of setCodes) {
-      const sealed = await listSealedForSetCode(gameId, setCode);
-      report.fetched += sealed.length;
-      for (const product of sealed) {
-        const entry = mapCardnexusSealedToEntry(opts.packId, product);
-        if (!entry) continue;
+      for (const entry of store[setCode]?.products ?? []) {
         fill[sealedProductKey(opts.packId, entry.slug)] = entry;
       }
     }
+    const silent =
+      (report.announcedEmpty
+        ? `, ${report.announcedEmpty} sets annoncés sans scellé`
+        : "") +
+      (report.unanswered
+        ? `, ${report.unanswered} sets sans réponse, produits connus gardés`
+        : "");
 
     if (Object.keys(fill).length === 0) {
       opts.onLog?.(
-        `   cardnexus-sealed ${opts.packId}: 0 sealed for ${setCodes.length} sets`,
+        `   cardnexus-sealed ${opts.packId}: 0 sealed for ${setCodes.length} sets${silent}`,
       );
       return report;
     }
@@ -232,7 +280,7 @@ export async function runCardnexusPackSealedStep(opts: {
 
     persistSealedProductsIndex(opts.packId, merged);
     opts.onLog?.(
-      `   cardnexus-sealed ${opts.packId}: +${report.added} SKU / ${report.filled} densifiés (${report.fetched} fetch, ${setCodes.length} sets)`,
+      `   cardnexus-sealed ${opts.packId}: +${report.added} SKU / ${report.filled} densifiés (${report.fetched} fetch, ${setCodes.length} sets${silent})`,
     );
     return report;
   } catch (err) {

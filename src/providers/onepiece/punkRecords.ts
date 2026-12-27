@@ -9,6 +9,7 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
@@ -38,6 +39,7 @@ import { readJsonFile } from "@/lib/fs/jsonFile";
 import { sleep } from "@/lib/async";
 import { createLog } from "@/lib/log";
 import { decodeHtmlLine } from "@/lib/text/html";
+import { trimmedStringList, trimmedStringOrNumber } from "@/lib/shared/coerce";
 
 // Lignes de progression : sortie telle quelle (journal du job compris).
 const rawLog = createLog();
@@ -59,6 +61,12 @@ export type PunkRecordsCard = {
   rarity: string | null;
   imgUrl: string | null;
   category: string | null;
+  /** Produit Bandai (`569101`) : sa page liste la carte. */
+  packId: string | null;
+  colors: string[];
+  attributes: string[];
+  /** Équipages et groupes, dans la langue du fichier. */
+  types: string[];
 };
 
 export type PunkRecordsLocaleIndex = {
@@ -105,6 +113,12 @@ export function punkRecordsContentHash(dir?: string): string | null {
   const fr = path.join(root, "fr.cards_by_id.json");
   if (!existsSync(fr)) return null;
   return hashCatalogArtefactBytes(readFileSync(fr));
+}
+
+/** Date du relevé sur disque. */
+export function punkRecordsObservedAt(): string | null {
+  const file = path.join(resolvePunkRecordsDir(), "en.cards_by_id.json");
+  return existsSync(file) ? statSync(file).mtime.toISOString() : null;
 }
 
 /** After seed OK: durable JSON under logs/ + purge staging. */
@@ -162,6 +176,10 @@ export function parsePunkRecordsCardsById(json: unknown): PunkRecordsCard[] {
       imgUrl,
       category:
         typeof rec.category === "string" ? rec.category.trim() || null : null,
+      packId: trimmedStringOrNumber(rec.pack_id),
+      colors: trimmedStringList(rec.colors),
+      attributes: trimmedStringList(rec.attributes),
+      types: trimmedStringList(rec.types).map(decodeHtmlLine),
     });
   }
   return out.sort((a, b) => a.cardId.localeCompare(b.cardId));

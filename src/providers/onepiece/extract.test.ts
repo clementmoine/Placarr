@@ -3,11 +3,12 @@ import { describe, expect, it } from "vitest";
 import { selectOnepieceSteps } from "./extract";
 
 describe("selectOnepieceSteps", () => {
-  it("defaults to seed + faces + products + documents", () => {
+  it("defaults to every step", () => {
     expect(selectOnepieceSteps([])).toEqual([
       "seed",
       "faces",
       "products",
+      "decks",
       "documents",
     ]);
   });
@@ -17,11 +18,12 @@ describe("selectOnepieceSteps", () => {
     expect(selectOnepieceSteps(["--skip", "faces"])).toEqual([
       "seed",
       "products",
+      "decks",
       "documents",
     ]);
   });
 
-  it("drops online documents under --offline", () => {
+  it("drops decks and documents under --offline", () => {
     expect(selectOnepieceSteps(["--offline"])).toEqual([
       "seed",
       "faces",

@@ -9,7 +9,7 @@
  */
 
 import { cardnexusPost } from "./client";
-import { loadExpansionIndex, matchExpansionId } from "./expansions";
+import { fetchExpansionIndex, matchExpansionId } from "./expansions";
 import type { CardnexusGameId } from "./games";
 import {
   centsFromSealedPrices,
@@ -75,6 +75,7 @@ function toSealed(hit: SealedHit): CardnexusSealedProduct {
 
 /**
  * List sealed SKUs for a CardNexus expansion id (paginated via cursor).
+ * `null` = une page n'a pas répondu ; `[]` = aucun scellé.
  */
 export async function listSealedForExpansionId(
   expansionId: number,
@@ -83,7 +84,7 @@ export async function listSealedForExpansionId(
     signal?: AbortSignal;
     limit?: number;
   },
-): Promise<CardnexusSealedProduct[]> {
+): Promise<CardnexusSealedProduct[] | null> {
   const out: CardnexusSealedProduct[] = [];
   let cursor: string | null = null;
   const pageSize = Math.min(Math.max(opts?.limit ?? 100, 1), 200);
@@ -98,26 +99,29 @@ export async function listSealedForExpansionId(
     if (cursor) body.cursor = cursor;
 
     const res = await cardnexusPost<SearchPage>("/products/search", body, opts);
-    const rows = res?.data ?? [];
+    if (!res) return null;
+    const rows = res.data ?? [];
     for (const hit of rows) {
       if (hit.productType && hit.productType !== "sealed") continue;
       out.push(toSealed(hit));
     }
-    cursor = res?.pagination?.nextCursor ?? null;
-    if (!res?.pagination?.hasMore || !cursor || !rows.length) break;
+    cursor = res.pagination?.nextCursor ?? null;
+    if (!res.pagination?.hasMore || !cursor || !rows.length) break;
   }
   return out;
 }
 
 /**
  * Resolve sealed products for a Placarr set code inside a CardNexus game.
+ * `null` = la source n'a pas répondu, `[]` = elle n'a rien pour ce set.
  */
 export async function listSealedForSetCode(
   gameId: CardnexusGameId,
   setCode: string,
   opts?: { signal?: AbortSignal },
-): Promise<CardnexusSealedProduct[]> {
-  const expansions = await loadExpansionIndex(gameId, opts);
+): Promise<CardnexusSealedProduct[] | null> {
+  const expansions = await fetchExpansionIndex(gameId, opts);
+  if (!expansions) return null;
   const expansionId = matchExpansionId(expansions, setCode);
   if (expansionId == null) return [];
   return listSealedForExpansionId(expansionId, { gameId, ...opts });

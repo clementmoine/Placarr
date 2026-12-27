@@ -18,6 +18,7 @@ import {
   fetchCardnexusProductForPrintKey,
 } from "./match";
 import { matchExpansionId } from "./expansions";
+import { cardnexusModule } from "./index";
 import { centsFromPricesByFinish, centsFromSealedPrices } from "./prices";
 import { cardnexusGameIdForPrintGame, cardnexusGameIdsForPrint } from "./games";
 import { listSealedForExpansionId } from "./sealed";
@@ -361,8 +362,8 @@ describe("listSealedForExpansionId", () => {
 
     const sealed = await listSealedForExpansionId(2743, { gameId: "pokemon" });
     expect(sealed).toHaveLength(1);
-    expect(sealed[0]?.priceCents).toBe(12000);
-    expect(sealed[0]?.productCategory).toBe("booster_box");
+    expect(sealed![0]?.priceCents).toBe(12000);
+    expect(sealed![0]?.productCategory).toBe("booster_box");
     expect(postMock).toHaveBeenCalledWith(
       "/products/search",
       expect.objectContaining({
@@ -372,5 +373,80 @@ describe("listSealedForExpansionId", () => {
       }),
       expect.anything(),
     );
+  });
+});
+
+describe("tirage d'une série promo", () => {
+  const expansions = (rows: { id: number; code: string }[]) =>
+    getMock.mockResolvedValue({ data: rows, pagination: { hasMore: false } });
+  const askedExpansions = () =>
+    postMock.mock.calls.map(
+      ([, body]) => (body as { expansionId: number[] }).expansionId,
+    );
+
+  // 2026-12-26 : 110 promos Lorcana avaient le prix de la carte de même numéro
+  // du chapitre (`1-21-p1` cotée comme la carte 21 du premier chapitre).
+  it("ne prend pas la carte de même numéro du chapitre", async () => {
+    expansions([{ id: 1, code: "1" }]);
+    expect(
+      await fetchCardnexusProductForPrintKey("lorcana:1-21-p1"),
+    ).toBeNull();
+    expect(postMock).not.toHaveBeenCalled();
+  });
+
+  it("cherche dans la série promo quand la source la connaît", async () => {
+    expansions([
+      { id: 1, code: "1" },
+      { id: 77, code: "P1" },
+    ]);
+    postMock.mockResolvedValue({
+      data: [
+        {
+          id: 5,
+          gameId: "lorcana",
+          name: "Promo",
+          printNumber: "21",
+          imageUrl: "https://img.cardnexus.com/lorcana/p.jpg",
+          pricesByFinish: {},
+        },
+      ],
+    });
+    const hit = await fetchCardnexusProductForPrintKey("lorcana:1-21-p1");
+    expect(hit?.id).toBe(5);
+    expect(askedExpansions()).toEqual([[77]]);
+  });
+
+  it("ne devine pas la série promo sur un début de code", async () => {
+    expansions([{ id: 78, code: "p1-autre-serie" }]);
+    expect(
+      await fetchCardnexusProductForPrintKey("lorcana:1-21-p1"),
+    ).toBeNull();
+  });
+});
+
+describe("offre CardNexus gardée d'une promo", () => {
+  const disowns = (printKey: string, rawValue: unknown) =>
+    cardnexusModule.disownsStoredPriceOffer!(
+      { source: "cardnexus", rawValue },
+      { printKey },
+    );
+
+  it("est désavouée quand elle vient du chapitre", () => {
+    expect(
+      disowns("lorcana:1-21-p1", { expansionCode: "1", printNumber: "21" }),
+    ).toBe(true);
+    expect(disowns("pokemon:me05-1-p1", { expansionCode: "me05-pitch" })).toBe(
+      true,
+    );
+  });
+
+  it.each([
+    ["série promo", "lorcana:1-21-p1", { expansionCode: "P1" }],
+    ["autre série", "lorcana:1-21-p1", { expansionCode: "promo-1" }],
+    ["série non relevée", "lorcana:1-21-p1", { expansionCode: null }],
+    ["rien de relevé", "lorcana:1-21-p1", null],
+    ["carte du chapitre", "lorcana:1-21", { expansionCode: "1" }],
+  ])("est gardée : %s", (_label, printKey, rawValue) => {
+    expect(disowns(printKey, rawValue)).toBe(false);
   });
 });

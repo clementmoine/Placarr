@@ -15,6 +15,12 @@ Registry ids stay flat; folders nest by franchise.
 
 `lorcanatcg` owns picker + check-list + local corpus; `lorcanajson` is enrich metadata only. `lorcast` / `lorcanagg` / `lormarket` are price observations.
 
+## Liens entre cartes
+
+`lorcanatcg/cardRelations.ts` relie les tirages avec les identifiants LorcanaJSON ;
+`lorcanajson/decks.ts` relève les decks officiels pendant la Sync. Mode d'emploi :
+[`docs/card_relations.md`](../../../docs/card_relations.md).
+
 ## Action template (local TCG)
 
 | Action            | Typical file / folder            |

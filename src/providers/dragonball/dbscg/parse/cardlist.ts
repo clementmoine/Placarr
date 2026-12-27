@@ -60,6 +60,17 @@ export type DbsParsedCard = {
   imageUrl: string | null;
   backImageUrl: string | null;
   sourceUrl: string;
+  /** Ce qui relie la carte à d'autres ; absent hors du cardlist Bandai. */
+  relations?: DbsCardlistRelations;
+};
+
+/** Les deux faces réunies : un Leader peut changer de traits au verso. */
+export type DbsCardlistRelations = {
+  characters: string[];
+  traits: string[];
+  eras: string[];
+  /** Noms cités par le texte, avec leurs signes : `<Frost>`, `{Spirit}`. */
+  cited: string[];
 };
 
 export function resolveCardlistUrl(
@@ -79,6 +90,39 @@ type Nodes = ReturnType<CheerioAPI>;
 
 function dlDd(face: Nodes, className: string): string | null {
   return elementLine(face.find(`dl.${className} dd`).first()) || null;
+}
+
+/** `Saiyan/Universe 7` → deux traits ; `-` = aucun. */
+function slashList(value: string | null): string[] {
+  return (value ?? "")
+    .split("/")
+    .map((entry) => entry.trim())
+    .filter((entry) => entry && entry !== "-");
+}
+
+function parseRelations(faces: readonly Nodes[]): DbsCardlistRelations {
+  const union = (read: (face: Nodes) => string[]) => [
+    ...new Set(faces.flatMap(read)),
+  ];
+  return {
+    characters: union((face) => slashList(dlDd(face, "characterCol"))),
+    traits: union((face) => slashList(dlDd(face, "specialTraitCol"))),
+    eras: union((face) => slashList(dlDd(face, "eraCol"))),
+    cited: union((face) =>
+      dbsCitedNames(face.find("dl.skillCol dd").first().text()),
+    ),
+  };
+}
+
+/** `<Personnage>` et `{Carte}` d'un texte Masters, signes compris. */
+export function dbsCitedNames(text: string): string[] {
+  return [
+    ...new Set(
+      [...text.matchAll(/<[^<>\n]{2,60}>|\{[^{}\n]{2,90}\}/g)].map((match) =>
+        match[0].replace(/\s+/g, " "),
+      ),
+    ),
+  ];
 }
 
 /** One side of a card: its own `dl.cardListCol` (front or `.cardBack`). */
@@ -150,7 +194,16 @@ function parseListItem(
     imageUrl: frontFace.imageUrl,
     backImageUrl: backFace?.imageUrl ?? null,
     sourceUrl: urls.search,
+    relations: parseRelations(back ? [front, back] : [front]),
   };
+}
+
+/** Page publique d'une série : tous ses tirages, ouvrable telle quelle. */
+export function dbsCgSeriesUrl(
+  locale: DbsCardlistLocaleId,
+  categoryId: string,
+): string {
+  return `${dbsCgCardlistUrls(locale).index}?search=true&category=${categoryId}`;
 }
 
 /**

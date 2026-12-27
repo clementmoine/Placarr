@@ -57,3 +57,11 @@ describe("superviseDevWorkerLogic", () => {
     expect(WORKER_DRAIN_SIGNAL).toBe("SIGUSR2");
   });
 });
+
+// 2026-12-25 : la Sync Fusion World a relancé les deux workers.
+it("ignore les tables générées qu'une Sync écrit elle-même", () => {
+  expect(
+    shouldIgnoreWatchPath("/repo/src/effects/dbsfw/s3tcSidecars.generated.ts"),
+  ).toBe(true);
+  expect(shouldIgnoreWatchPath("/repo/src/effects/dbsfw/index.ts")).toBe(false);
+});

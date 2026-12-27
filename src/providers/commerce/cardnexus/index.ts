@@ -30,7 +30,10 @@ import {
   cardnexusApiKey,
 } from "./client";
 import { supportedPrintGames } from "./games";
-import { fetchCardnexusCardForPrintKey } from "./match";
+import {
+  cardnexusOfferIsAnotherPrint,
+  fetchCardnexusCardForPrintKey,
+} from "./match";
 import { primaryExternalSku, type CardnexusPriceCard } from "./prices";
 
 const PROBE_PRINT_KEY = "lorcana:12-223";
@@ -216,4 +219,5 @@ export const cardnexusModule: ProviderModule = {
     return /\/product\/\d+/i.test(url);
   },
   refreshBarcodePriceOffers: refresh,
+  disownsStoredPriceOffer: cardnexusOfferIsAnotherPrint,
 };

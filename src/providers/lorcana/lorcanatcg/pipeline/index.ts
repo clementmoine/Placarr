@@ -29,7 +29,6 @@ const hooks = cardCatalogueHooks({
   hubHooks,
   packId: LORCANA_PACK_ID,
   effectPackId: LORCANA_EFFECT_PACK_ID,
-  printGame: "lorcana",
   dbPath: lorcanaTcgDbPath,
   runPipeline: withCardnexusPackFacesStep(
     { packId: LORCANA_PACK_ID, printGame: "lorcana" },
@@ -45,6 +44,14 @@ const hooks = cardCatalogueHooks({
         Les trous restent comblés (`skipExisting` dans scrapeLorcanaCards).
       */
       await scrapeLorcanaCards({});
+      // Decks officiels : un échec garde le relevé précédent (ADR-060).
+      try {
+        const { syncLorcanaDecks } =
+          await import("@/providers/lorcana/lorcanajson/decks");
+        rawLog.info(`── decks LorcanaJSON : ${await syncLorcanaDecks()}`);
+      } catch (error) {
+        rawLog.warn("── decks LorcanaJSON : relevé précédent gardé", error);
+      }
       await scrapeLorcardsProducts({});
       /*
         Découverte automatique des SKU officiels (Hyperia, Quêtes, …) : harvest

@@ -1,6 +1,7 @@
-import { existsSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { onepieceEffectPack } from "@/effects/onepiece";
 import { packCardsDir } from "@/lib/packPaths";
@@ -39,8 +40,20 @@ describe("onepiece provider hooks", () => {
         ran.push([...argv]);
       },
     });
-    await hooks.refresh({ auto: true });
-    expect(ran[0]).toEqual([]);
+    // `refresh` tamponne last-run.json : dans le vrai data/, le pack se
+    // croirait synchronisé et la Sync automatique ne partirait plus.
+    const root = mkdtempSync(path.join(tmpdir(), "onepiece-refresh-"));
+    vi.stubEnv("PLACARR_DATA_DIR", root);
+    try {
+      await hooks.refresh({ auto: true });
+      expect(ran[0]).toEqual([]);
+      expect(
+        existsSync(path.join(root, "onepiece", "logs", "last-run.json")),
+      ).toBe(true);
+    } finally {
+      vi.unstubAllEnvs();
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });
 

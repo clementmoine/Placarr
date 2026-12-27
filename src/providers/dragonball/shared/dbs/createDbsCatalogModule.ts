@@ -63,6 +63,8 @@ export type DbsCatalogModuleSpec = {
   lookupDetail: (printKey: string, opts?: { language?: string }) => unknown;
   resolveMetadata: (ctx: MetadataAdapterContext) => MetadataResult | null;
   loadBoosterComposition?: ProviderModule["loadBoosterComposition"];
+  /** Liens entre cartes (ADR-060). */
+  cardRelations?: ProviderModule["cardRelations"];
 };
 
 export function createDbsCatalogModule(
@@ -110,6 +112,7 @@ export function createDbsCatalogModule(
       notes,
     },
     catalog,
+    ...(spec.cardRelations ? { cardRelations: spec.cardRelations } : {}),
     evidence: {
       label: providerLabel,
       sourceWeight: 0.9,

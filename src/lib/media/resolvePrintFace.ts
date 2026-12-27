@@ -9,10 +9,14 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 
+import { sharesCardNumbers } from "@/core/identify/localeNumbering";
 import { parsePrintKey, printCardFolder } from "@/core/identify/printKey";
 import { catalogueFaceRankScore } from "@/core/enrich/media/catalogueFaceRank";
 import { resolveFaceArtMetaForDig } from "@/core/enrich/media/faceArtMeta";
-import { catalogueCorpusPack } from "@/lib/admin/cataloguePackQueries";
+import {
+  catalogueCorpusPack,
+  cataloguePackInfo,
+} from "@/lib/admin/cataloguePackQueries";
 import { canonicalAssetPack } from "@/lib/packAssetUrls";
 import { packCardsDir } from "@/lib/packPaths";
 import { probeFaceFileDimensionsSync } from "@/providers/shared/faceFileDimensions";
@@ -142,10 +146,18 @@ function resolveOwnedPrintFace(opts: {
 }): PrintFaceHit | null {
   const id = parsePrintKey(opts.printKey);
   if (!id) return null;
-  const card = printCardFolder(id.number, id.grouping);
+  // Certains packs rangent `3` dans `003` : le dossier exact passe d'abord.
+  const cards = [
+    ...new Set(
+      [
+        id.number,
+        id.number.replace(/^\d{1,2}$/, (n) => n.padStart(3, "0")),
+      ].map((number) => printCardFolder(number, id.grouping)),
+    ),
+  ];
   const lang = opts.lang.trim().toLowerCase();
   const cardsRoot = packCardsDir(opts.pack);
-  const tryLang = (code: string): PrintFaceHit | null => {
+  const tryFolder = (code: string, card: string): PrintFaceHit | null => {
     const dir = path.join(cardsRoot, code, id.set, card);
     const artFile = pickOwnedArtFile(dir, opts.role, opts.pack);
     if (!artFile) return null;
@@ -158,6 +170,13 @@ function resolveOwnedPrintFace(opts: {
       ...(code === lang ? {} : { donorPrintKey: opts.printKey }),
       disk: { lang: code, set: id.set, card },
     };
+  };
+  const tryLang = (code: string): PrintFaceHit | null => {
+    for (const card of cards) {
+      const hit = tryFolder(code, card);
+      if (hit) return hit;
+    }
+    return null;
   };
 
   const owned = tryLang(lang);
@@ -178,8 +197,12 @@ function resolveOwnedPrintFace(opts: {
   } catch {
     return null;
   }
+  const ownNumbering = cataloguePackInfo(
+    catalogueCorpusPack(opts.pack),
+  )?.ownNumberingLocales;
   for (const code of langs) {
     if (code.toLowerCase() === lang) continue;
+    if (!sharesCardNumbers(ownNumbering, lang, code)) continue;
     const hit = tryLang(code.toLowerCase());
     if (hit) return hit;
   }

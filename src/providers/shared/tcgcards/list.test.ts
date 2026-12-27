@@ -14,7 +14,7 @@ import {
   parseDbscardsListPage,
   type DbscardsIndexEntry,
 } from "./list";
-import type { DbscardsTile } from "./tile";
+import { parseDbscardsTiles, type DbscardsTile } from "./tile";
 
 const listPage = readFileSync(
   path.join(__dirname, "fixtures", "dbscards-list-fr.html"),
@@ -169,6 +169,15 @@ describe("dbscardsSlugToPrintRef", () => {
         slug: "pbl-fr-001-mega-evolution-nuit-noire-tropius",
       }),
     ).toBe("pbl-001");
+  });
+
+  it("lit le code d'une Quête Lorcana dans le slug et dans le titre", () => {
+    const slug = "21-35-fr-q2-puissance-soudaine";
+    expect(dbscardsSlugToPrintRef(slug)).toBe("q2-21");
+    const [tile] = parseDbscardsTiles(
+      `<div data-item="73470"><a href="/cards/${slug}" title="Page détaillée de 21/35 • FR • Q2 Puissance soudaine"></a></div>`,
+    );
+    expect(tile).toMatchObject({ sku: "Q2-21", ref: "q2-21" });
   });
 
   it("reads Lorcana number-total-lang-set slugs and YGO lang+number", () => {

@@ -44,8 +44,8 @@ export function formatNarutoCardgameReference(
     code === NARUTO_CARDGAME_PROMO_SET ||
     code === NARUTO_CARDGAME_PREMIUM00_SET
   ) {
-    // `cp001` / `cp001-yankees` (number + grouping déjà joints par l’appelant).
-    return n.toUpperCase();
+    // Imprimé « C-001 », « N-009 » : lettres, tiret, numéro.
+    return n.replace(/^([A-Z]+)(\d)/, "$1-$2");
   }
   if (code === NARUTO_CARDGAME_N01_SET) {
     return n.toUpperCase().replace(/^SAMPLE0*/, "SAMPLE-");

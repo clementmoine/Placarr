@@ -36,6 +36,8 @@ import { productNameFromPriceChartingGameUrl } from "./fetch";
 import {
   priceChartingCardFicheGames,
   priceChartingCardFicheMatchesPrint,
+  priceChartingCardTitles,
+  priceChartingOfferIsAnotherPrint,
   refreshPriceChartingPokemonOffers,
 } from "./pokemonCardPrice";
 import { parsePrintKey } from "@/core/identify/printKey";
@@ -386,7 +388,21 @@ export const pricechartingModule = defineProvider({
         const mediaType = ctx.type === "hardware" ? "hardware" : "games";
         const platform =
           ctx.type === "hardware" ? undefined : ctx.platform || undefined;
-        const name = String(ctx.name || "").trim();
+        const contextName = String(ctx.name || "").trim();
+        const contextTitles = Array.from(
+          new Set(
+            [
+              contextName,
+              ...(ctx.lookupQueries ?? []),
+              ...(ctx.fallbackNames ?? []),
+              ...(ctx.match?.titles ?? []),
+            ].filter(Boolean),
+          ),
+        );
+        const acceptanceTitles = isCard
+          ? await priceChartingCardTitles(printKey, contextTitles, ctx.signal)
+          : contextTitles;
+        const name = isCard ? (acceptanceTitles[0] ?? "") : contextName;
 
         let pcMeta: PriceChartingMetadata | null = null;
 
@@ -400,16 +416,6 @@ export const pricechartingModule = defineProvider({
             mediaType,
           });
           if (pcMeta?.title) {
-            const acceptanceTitles = Array.from(
-              new Set(
-                [
-                  name,
-                  ...(ctx.lookupQueries ?? []),
-                  ...(ctx.fallbackNames ?? []),
-                  ...(ctx.match?.titles ?? []),
-                ].filter(Boolean),
-              ),
-            );
             if (
               acceptanceTitles.length > 0 &&
               !priceChartingCatalogAlignsWithTitles(
@@ -447,7 +453,12 @@ export const pricechartingModule = defineProvider({
             undefined,
             // Ce que les autres sources savent déjà de l'objet départage les
             // épisodes d'une série cherchée dans une autre langue.
-            { mediaType, knownTitles: ctx.match?.titles ?? [] },
+            {
+              mediaType,
+              knownTitles: isCard
+                ? acceptanceTitles
+                : (ctx.match?.titles ?? []),
+            },
           );
         }
         if (!pcMeta) return null;
@@ -459,12 +470,7 @@ export const pricechartingModule = defineProvider({
             url: pcMeta.url,
             title: pcMeta.title,
             printKey,
-            acceptanceTitles: [
-              name,
-              ...(ctx.lookupQueries ?? []),
-              ...(ctx.fallbackNames ?? []),
-              ...(ctx.match?.titles ?? []),
-            ].filter(Boolean),
+            acceptanceTitles,
           })
         ) {
           return null;
@@ -607,4 +613,5 @@ export const pricechartingModule = defineProvider({
     return priceChartingScanOffers(payload.pc.prices);
   },
   refreshBarcodePriceOffers: refreshPriceChartingOffers,
+  disownsStoredPriceOffer: priceChartingOfferIsAnotherPrint,
 });

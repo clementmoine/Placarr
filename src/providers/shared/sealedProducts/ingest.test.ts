@@ -753,6 +753,67 @@ describe("sealed ingest", () => {
     });
   });
 
+  /*
+    2026-12-26 : une page qui vend « deck + 1 booster » montre 15 tuiles du
+    booster ; le sachet attesté faisait passer ces tuiles pour la liste du deck.
+  */
+  it.each([
+    { category: "decks", kind: "deck", contentsKnown: false },
+    { category: "tins", kind: "tin", contentsKnown: true },
+  ])(
+    "garde l'aperçu signalé quand la composition cite un booster ($kind)",
+    (row) => {
+      const slug = `produit-${row.kind}`;
+      const listing = {
+        slug,
+        path: `/products/${row.category}/${slug}`,
+        category: row.category,
+        image: null,
+      };
+      const entry = sealedProductFromStaging({
+        packId: "lorcana",
+        listing,
+        page: {
+          ...listing,
+          name: null,
+          sku: null,
+          price: null,
+          currency: null,
+          setCode: null,
+          lang: "FR",
+          releaseDate: null,
+          declaredCardCount: 244,
+          containsPrints: [
+            {
+              slug: "241-204-fr-10-ariel",
+              path: "",
+              ref: "10-241",
+              sku: null,
+              name: "Ariel",
+            },
+          ],
+          containsPrintsIsPreview: true,
+          relatedProducts: [],
+          containedProducts: [
+            {
+              slug: "booster-set-10",
+              path: "/products/boosters/booster-set-10",
+              qty: 1,
+            },
+          ],
+          tables: {},
+        },
+      });
+      expect(entry).toMatchObject({
+        kind: row.kind,
+        containsPrintsIsPreview: true,
+        contentsKnown: row.contentsKnown,
+        guaranteedPrints: [],
+        guaranteedProducts: [{ slug: "booster-set-10" }],
+      });
+    },
+  );
+
   it("ingests a puzzle as known_bundle with promo-capable kind", () => {
     const entry = sealedProductFromStaging({
       packId: "lorcana",

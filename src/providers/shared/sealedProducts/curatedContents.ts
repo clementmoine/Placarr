@@ -256,7 +256,13 @@ function applyPatch(
     (guaranteed && guaranteed.length > 0) ||
     (!guaranteed && entry.guaranteedPrints?.length),
   );
-  const inventoryKnown = hasProductBundle || hasPrintInventory;
+  const behavior = patch.behavior ?? entry.behavior;
+  // Des sachets connus ne donnent pas la liste fixe d'un deck, ni ne changent
+  // des tuiles boutique en inventaire (même règle qu'à l'ingest).
+  const inventoryKnown =
+    hasPrintInventory || (hasProductBundle && behavior !== "known_bundle");
+  const tilesExplained =
+    hasPrintInventory || (hasProductBundle && entry.prints.length === 0);
   return {
     ...entry,
     /*
@@ -313,7 +319,7 @@ function applyPatch(
       patch.packComposition !== undefined && patch.packComposition !== null
         ? patch.packComposition
         : entry.packComposition,
-    behavior: patch.behavior ?? entry.behavior,
+    behavior,
     // Explicit curated flag wins — partial exclusives (S5 posters) keep
     // contentsKnown=false even with guaranteedPrints filled.
     contentsKnown:
@@ -325,7 +331,7 @@ function applyPatch(
     containsPrintsIsPreview:
       patch.containsPrintsIsPreview !== undefined
         ? patch.containsPrintsIsPreview
-        : inventoryKnown
+        : tilesExplained
           ? false
           : entry.containsPrintsIsPreview,
   };

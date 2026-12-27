@@ -57,6 +57,16 @@ describe("parseDbsCardlistHtml", () => {
     );
   });
 
+  it("reads what links a card to others, both faces together", () => {
+    const champa = cards.find((card) => card.cardNumber === "BT1-001");
+    expect(champa?.relations).toEqual({
+      characters: ["Champa"],
+      traits: ["Dieu"],
+      eras: ["Champa"],
+      cited: [],
+    });
+  });
+
   it("keeps a Combat print flat (no Leader verso)", () => {
     const combat = cards.find((card) => card.cardNumber === "BT1-005");
     expect(combat?.cardType).toBe("COMBAT");

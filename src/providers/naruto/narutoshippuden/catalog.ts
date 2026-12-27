@@ -34,7 +34,6 @@ const hooks = cardCatalogueHooks({
   hubHooks,
   packId: NARUTO_SHIPPUDEN_PACK_ID,
   effectPackId: NARUTO_SHIPPUDEN_EFFECT_PACK_ID,
-  printGame: "naruto",
   dbPath: narutoShippudenDbPath,
   runPipeline: async () => {
     const { migrateShippudenFromCarddass } = await import(

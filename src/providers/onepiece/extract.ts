@@ -5,8 +5,9 @@
  * 2. don-cardlist.pdf extract → DON!! printKeys + art.don-cardlist.webp
  * 3. faces Bandai (img_url) → art.bandai.webp ; opecards.fr → art.opecards.webp
  * 4. opecards.fr → produits scellés
+ * 5. decks conseillés Bandai (quantités) → liens entre cartes
  *
- * STEPS (`--only` / `--skip` / `--offline`) : `seed` · `faces` · `products` · `documents`.
+ * STEPS (`--only` / `--skip` / `--offline`) : `seed` · `faces` · `products` · `decks` · `documents`.
  */
 import { scrapeTcgCardsProducts } from "@/providers/shared/tcgcards/scrapeProducts";
 import { selectCatalogueSteps } from "@/providers/shared/cardCatalogue/catalogueSteps";
@@ -25,6 +26,7 @@ import {
   seedOnepieceDonFromCardlist,
 } from "./donCardlist";
 import { migrateOnepieceCardLayout } from "./migrateCardLayout";
+import { harvestOnepieceDecks } from "./decks";
 import { harvestOpecardsDistinctBacks } from "./opecardsBacks";
 import { ONEPIECE_PACK_ID, onepieceCuratedDir } from "./pack";
 import {
@@ -48,15 +50,16 @@ export const ONEPIECE_STEPS = [
   "seed",
   "faces",
   "products",
+  "decks",
   "documents",
 ] as const;
 export type OnepieceStep = (typeof ONEPIECE_STEPS)[number];
 /*
-  Documents need the network. `--offline` skips punk-records / backs harvest
+  Decks and documents need the network. `--offline` skips punk-records / backs harvest
   (gated below) and documents; seed from local staging, Bandai install, and
   products (`offline: true`) still run.
 */
-const ONEPIECE_ONLINE = new Set<OnepieceStep>(["documents"]);
+const ONEPIECE_ONLINE = new Set<OnepieceStep>(["decks", "documents"]);
 
 export function selectOnepieceSteps(argv: readonly string[]): OnepieceStep[] {
   return selectCatalogueSteps(argv, ONEPIECE_STEPS, {
@@ -92,6 +95,14 @@ export async function runOnepiecePackPipeline(
     } catch (err) {
       rawLog.warn(`── documents — ${err instanceof Error ? err.message : err}`);
     }
+    if (steps.length === 1) return { cards: 0, products: 0 };
+  }
+
+  if (steps.includes("decks")) {
+    const decks = await harvestOnepieceDecks({ force });
+    rawLog.info(
+      `── decks Bandai — ${decks.total} decks, ${decks.read} page${decks.read === 1 ? "" : "s"} lue${decks.read === 1 ? "" : "s"}, ${decks.failed} manquée${decks.failed === 1 ? "" : "s"}`,
+    );
     if (steps.length === 1) return { cards: 0, products: 0 };
   }
 

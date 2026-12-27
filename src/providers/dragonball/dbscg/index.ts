@@ -10,6 +10,7 @@ import { buildCatalogueDiskFaceAttachments } from "@/providers/shared/cardCatalo
 import type { MetadataResult } from "@/types/metadataProvider";
 import type { MetadataAdapterContext } from "@/types/providerModule";
 
+import { loadDbsCgRelations } from "./cardRelations";
 import { dbsCgPrintFacts } from "./facts";
 import {
   DBS_CG_PACK_ID,
@@ -115,6 +116,7 @@ export const dbscgModule = createDbsCatalogModule({
   probePrintKey: PROBE_PRINT_KEY,
   probeCardName: PROBE_CARD_NAME,
   catalog: dbscgCatalog,
+  cardRelations: { build: loadDbsCgRelations },
   dbPath: dbsCgDbPath,
   ensureIndex: ensureDbsCgIndex,
   listPrintSets: listDbsCgPrintSets,

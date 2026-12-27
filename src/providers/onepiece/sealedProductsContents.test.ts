@@ -46,6 +46,26 @@ describe("onepiece sealed products-contents (Tier One Pieces)", () => {
     expect(sku!.guaranteedPrintKeys).not.toContain("onepiece:op16-065");
   });
 
+  // 2026-12-26 : trois listes écrites hors de `skus`, donc jamais lues.
+  it("range chaque liste vérifiée dans `skus`", () => {
+    const file = load();
+    expect(Object.keys(file).sort()).toEqual([
+      "byKind",
+      "pack",
+      "skus",
+      "updatedAt",
+      "version",
+    ]);
+    for (const slug of [
+      "super-pre-release-starter-deck-01-straw-hat-crew",
+      "super-pre-release-starter-deck-02-worst-generation",
+      "super-pre-release-starter-deck-03-the-seven-warlords-of-the-sea",
+    ]) {
+      expect(file.skus[slug]?.contentsKnown).toBe(true);
+      expect(qtySum(file.skus[slug]!)).toBe(51);
+    }
+  });
+
   it("ST-32 Kawamatsu is OP12-023 (not Perona OP10-036 duplicate)", () => {
     const sku = load().skus["st32-deck-pour-debutant-roronoa-zoro-vert"]!;
     expect(sku.guaranteedPrintKeys).toContain("onepiece:op12-023");

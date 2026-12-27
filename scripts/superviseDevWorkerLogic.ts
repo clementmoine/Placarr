@@ -37,6 +37,9 @@ export function shouldIgnoreWatchPath(filePath: string): boolean {
   // not restart a multi-hour Sync.
   if (/\.test\.tsx?$/.test(normalized)) return true;
   if (/(^|\/)tests\//.test(normalized)) return true;
+  // Une Sync écrit elle-même ces tables pour le rendu web : les prendre pour
+  // une modification de code coupait toutes les Sync en cours.
+  if (/\.generated\.ts$/.test(normalized)) return true;
   return IGNORE_PATH_PARTS.some((part) => normalized.includes(part));
 }
 

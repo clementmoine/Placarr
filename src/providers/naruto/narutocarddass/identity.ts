@@ -19,6 +19,7 @@ import {
   registerPrintKeyCompare,
   printCardFolder,
 } from "@/core/identify/printKey";
+import { createTtlCache } from "@/lib/cache";
 import { dataRoot } from "@/lib/runtimeData";
 import type { MetadataFact } from "@/types/metadataProvider";
 import { pickPreferredFaceArtFilename } from "./parse/bandai";
@@ -463,8 +464,26 @@ export function narutoAppearanceGrouping(
   return null;
 }
 
+/** Une fusion compare chaque numéro à tous les tirages : mêmes textes relus. */
+const diskIdByNumber = createTtlCache<string | null>({
+  ttlMs: 60 * 60_000,
+  max: 50_000,
+});
+
 /** `ni001` / `N-001` / `忍-1` → `ni0001` / `n0001` / `ni0001`. */
 export function narutoDiskCardId(
+  raw: string,
+  appearanceSet?: string | null,
+): string | null {
+  if (appearanceSet) return readDiskCardId(raw, appearanceSet);
+  const known = diskIdByNumber.get(raw);
+  if (known !== undefined) return known;
+  const diskId = readDiskCardId(raw);
+  diskIdByNumber.set(raw, diskId);
+  return diskId;
+}
+
+function readDiskCardId(
   raw: string,
   appearanceSet?: string | null,
 ): string | null {

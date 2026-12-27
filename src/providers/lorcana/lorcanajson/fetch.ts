@@ -156,7 +156,7 @@ type RawExternalLinks = {
   cardmarketUrl?: unknown;
 };
 
-type RawCard = {
+export type RawCard = {
   id?: unknown;
   setCode?: unknown;
   number?: unknown;
@@ -251,6 +251,19 @@ export function isLorcanaLanguage(value: unknown): value is LorcanaLanguage {
   );
 }
 
+/** Clé de tirage d'une fiche brute, `null` si set ou numéro manque. */
+export function printKeyFromRawCard(raw: RawCard): string | null {
+  const setCode = text(raw.setCode);
+  const number = integer(raw.number);
+  if (!setCode || number == null) return null;
+  return buildPrintKey({
+    game: LORCANA_GAME,
+    set: setCode,
+    number: `${number}${text(raw.variant) ?? ""}`,
+    grouping: text(raw.promoGrouping),
+  });
+}
+
 function mapRawCard(
   raw: RawCard,
   language: LorcanaLanguage,
@@ -264,12 +277,7 @@ function mapRawCard(
 
   const variant = text(raw.variant);
   const promoGrouping = text(raw.promoGrouping);
-  const printKey = buildPrintKey({
-    game: LORCANA_GAME,
-    set: setCode,
-    number: `${number}${variant ?? ""}`,
-    grouping: promoGrouping,
-  });
+  const printKey = printKeyFromRawCard(raw);
   if (!printKey) return null;
 
   const name = text(raw.name) ?? fullName;
@@ -340,7 +348,7 @@ export function resetLorcanaIndexCache(): void {
   indexBuilds.clear();
 }
 
-function allCardsUrl(language: LorcanaLanguage): string {
+export function allCardsUrl(language: LorcanaLanguage): string {
   return `${BASE_URL}/${language}/allCards.json`;
 }
 
@@ -361,7 +369,7 @@ type AllCardsDiskLedger = {
   payload: RawAllCards;
 };
 
-function readAllCardsLedger(
+export function readAllCardsLedger(
   language: LorcanaLanguage,
 ): AllCardsDiskLedger | null {
   const file = allCardsLedgerPath(language);

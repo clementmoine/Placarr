@@ -1,7 +1,8 @@
-import { describe, expect, it, afterEach } from "vitest";
+import { describe, expect, it, afterEach, vi } from "vitest";
 import {
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   writeFileSync,
   existsSync,
   rmSync,
@@ -11,8 +12,33 @@ import path from "node:path";
 
 import {
   cleanupLegacyPrintRootAssets,
+  downloadRaw,
   stripLegacyFlatIndexKeys,
 } from "./cards";
+
+const httpGet = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/http/httpClient", () => ({ httpGet }));
+
+describe("downloadRaw", () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "lorcana-raw-"));
+  const file = path.join(dir, "mask.jpg");
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+  it("refait un fichier vide, garde un fichier plein, refuse une réponse vide", async () => {
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(file, "");
+    httpGet.mockResolvedValueOnce({ status: 200, data: Buffer.from("masque") });
+    expect(await downloadRaw("https://a.test/m.jpg", file, true)).toBe("ok");
+    expect(readFileSync(file, "utf8")).toBe("masque");
+    expect(await downloadRaw("https://a.test/m.jpg", file, true)).toBe("skip");
+    expect(httpGet).toHaveBeenCalledTimes(1);
+
+    httpGet.mockResolvedValueOnce({ status: 200, data: Buffer.alloc(0) });
+    await expect(
+      downloadRaw("https://a.test/m.jpg", path.join(dir, "autre.jpg"), true),
+    ).rejects.toThrow("vide");
+  });
+});
 
 describe("lorcana legacy root cleanup", () => {
   const dirs: string[] = [];

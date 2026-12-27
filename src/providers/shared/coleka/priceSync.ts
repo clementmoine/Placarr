@@ -7,12 +7,15 @@ import type { ProviderModule } from "@/types/providerModule";
 
 import {
   harvestColekaDealsForPack,
+  keepKnownColekaPrices,
+  readColekaPriceLedger,
   writeColekaPriceLedger,
 } from "./dealsHarvest";
 
 type PriceSyncDeps = {
   modules: (packId: string) => readonly ProviderModule[];
   harvest: typeof harvestColekaDealsForPack;
+  read: typeof readColekaPriceLedger;
   write: typeof writeColekaPriceLedger;
 };
 
@@ -33,6 +36,7 @@ export async function syncDeclaredColekaPrices(
     ? deps.modules(packId)
     : await defaultModules(packId);
   const harvest = deps?.harvest ?? harvestColekaDealsForPack;
+  const read = deps?.read ?? readColekaPriceLedger;
   const write = deps?.write ?? writeColekaPriceLedger;
 
   const lines: string[] = [];
@@ -48,9 +52,14 @@ export async function syncDeclaredColekaPrices(
       const ledger = await harvest(declared.ledgerPack, declared.targets(), {
         signal: opts.signal,
       });
-      write(file, ledger);
+      const { ledger: merged, kept } = keepKnownColekaPrices(
+        ledger,
+        read(file),
+      );
+      write(file, merged);
       lines.push(
-        `${label} : ${ledger.withPrintKey} tirages reliés sur ${ledger.uniqueItems} objets, ${ledger.withQuotation} cotes`,
+        `${label} : ${ledger.withPrintKey} tirages reliés sur ${ledger.uniqueItems} objets, ${ledger.withQuotation} cotes` +
+          (kept ? `, ${kept} prix connu(s) gardé(s)` : ""),
       );
     } catch (error) {
       lines.push(

@@ -17,6 +17,14 @@ vi.mock("./fetch", async (importOriginal) => {
   };
 });
 
+vi.mock("@/core/identify/printSearch", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/core/identify/printSearch")>()),
+  lookupPrintCandidate: async (printKey: string) =>
+    printKey === "lorcana:1-20"
+      ? { title: "Simba - Protective Cub", language: "en" }
+      : null,
+}));
+
 import { PROVIDER_MODULES } from "@/core/catalog/catalog";
 import { providerRecordUrlsFromStoredSources } from "@/core/enrich/scrapePassGate";
 import { parsePriceChartingRecordIdFromUrl } from "./index";
@@ -283,5 +291,37 @@ describe("pricecharting metadata adapter on trading cards", () => {
         },
       ),
     ).toBeNull();
+  });
+});
+
+describe("fiche d'une carte au nom français", () => {
+  const resolve = () =>
+    pricechartingModule.createMetadataAdapter!()!.resolve({
+      name: "Simba - Lionceau protecteur",
+      type: "tcg",
+      printKey: "lorcana:1-20",
+    });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("se cherche et se juge sur le titre anglais du catalogue", async () => {
+    fetchMetadataFromPriceChartingByName.mockResolvedValue({
+      title: "Simba - Protective Cub #20",
+      url: "https://www.pricecharting.com/game/lorcana-first-chapter/simba-protective-cub-20",
+    });
+    expect((await resolve())?.title).toBe("Simba - Protective Cub #20");
+    expect(fetchMetadataFromPriceChartingByName.mock.calls[0]?.[0]).toBe(
+      "Simba - Protective Cub",
+    );
+  });
+
+  it("refuse la carte de même numéro au nom français voisin", async () => {
+    fetchMetadataFromPriceChartingByName.mockResolvedValue({
+      title: "Simba - Pride Protector #20",
+      url: "https://www.pricecharting.com/game/lorcana-azurite-sea/simba-pride-protector-20",
+    });
+    expect(await resolve()).toBeNull();
   });
 });

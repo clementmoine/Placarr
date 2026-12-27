@@ -225,7 +225,7 @@ describe("digCitations", () => {
       narutoSealedDistributionCitation("starter-un-nouveau-depart")?.url,
     ).toContain("ultrajeux.com");
     expect(narutoSealedDistributionCitation("booster-s5")?.url).toMatch(
-      /parence\.com|checklist_naruto_S5/,
+      /parence\.com|checklist%20naruto%20S5/,
     );
     expect(narutoStoryFactsForSealedSlug("starter-la-quete")[0]?.value).toMatch(
       /40 cartes|La Quête|holographiques/i,

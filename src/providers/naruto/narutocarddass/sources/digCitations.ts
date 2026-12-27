@@ -598,7 +598,8 @@ function s5FrSealedDistributionCitation(
     key === "booster-s5"
   ) {
     const url = sanitizePublicCitationUrl(
-      "http://www.carddass.fr/naruto/pdf/checklist_naruto_S5.pdf",
+      // carddass.fr ne résout plus : la copie d'archive est la seule ouvrable.
+      "https://web.archive.org/web/20081122224314/http://www.carddass.fr/naruto/images/packshots/checklists_N/checklist%20naruto%20S5.pdf",
     );
     if (url) {
       return { label: "Checklist Série 5 (carddass.fr)", url };

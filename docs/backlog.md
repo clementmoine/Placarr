@@ -607,6 +607,35 @@ qualité 92, avec perte. Depuis, les octets sont écrits tels qu'ils arrivent
   novembre et décembre, après le correctif, et sa récolte écrit les octets
   tels que Bandai les sert (du WebP), sans réencodage.
 
+### P2 — Sync Naruto Carddass relancée six fois pour dix PDF d'un domaine mort (2026-12-26) — codé
+
+- **Constaté** dans la « Sync tout » du 25 décembre : le job
+  `narutocarddass` a épuisé ses six reprises automatiques, chacune pour le
+  seul hôte `www.carddass.fr`, qui ne résout plus en DNS.
+- **Cause** : dix PDF de `curated/documents.json` portaient une adresse
+  `…/naruto/pdf/<nom>.pdf` qui n'a jamais existé (nom du fichier de staging
+  recollé sur le domaine), sans `waybackUrl`. Le staging
+  `staging/carddass-fr/pdf/` ayant disparu de `data/`, la passe `documents`
+  demandait ces adresses en direct à chaque Sync ; les fichiers avaient
+  disparu de `documents/fr/` aussi.
+- **Corrigé le 26 décembre** : chaque entrée porte l'adresse d'origine
+  réelle, relevée dans le CDX (`/naruto/images/…`,
+  `/naruto/images/packshots/checklists_N/…`, `/dl/…`), et sa capture Wayback.
+  Les dix captures ont été téléchargées et comparées : même SHA-256 et même
+  taille que les empreintes restées dans `documents/index.json`. Les
+  identifiants de documents ne changent pas. La citation « Checklist Série
+  5 » des scellés pointait la même fausse adresse : elle ouvre maintenant la
+  capture.
+- **Reste, non traité** :
+  - une étape qui échoue sur un hôte coupé fait rejouer toute la Sync hors
+    ligne du pack, faute de `withSyncStep` (seul Pokémon Live l'emploie) ;
+  - quand une entrée a un `waybackUrl`, une page HTML rendue à la place du
+    PDF serait gardée avec un simple avertissement
+    (`harvestPackDocuments.ts`) ;
+  - aucun garde commun ne vérifie qu'une adresse de document curé a existé :
+    les autres packs sont à relire de la même façon ;
+  - `www.pricecharting.com` a ouvert son disjoncteur 224 fois
+    (`data/http/circuits/`), relevé le 26 décembre sans en chercher la cause.
 ### Foil via TCG Live
 
 **Sync produit :** Catalogue Extract (admin / worker in-process). Audits

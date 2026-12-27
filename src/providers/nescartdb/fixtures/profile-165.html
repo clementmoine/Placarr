@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <!-- Google tag (gtag.js) -->
+    <title>Batman - NesCartDB</title>
+    <meta charset="utf-8">
+    <link href="/css/main.css?v=1773822744" rel="stylesheet" type="text/css">
+    <link href="/css/tooltip.css?v=1599556426" rel="stylesheet" type="text/css">
+      </head>
+  <body onload="detectBrowser()">
+    <a name="top"></a>
+    <div class="header">
+      <table class="header">
+        <tr>
+          <td width="100%">[<a href="/">Home</a>] [<a href="/search">Search</a>] <!-- [<a href="software.php">Software</a>] -->[<a href="/guides" title="Work in Progress">Guides</a>] [<a href="/plugins" title="Download CopyNES plugins">Plugins</a>] <!--[<a href="xml.php" title="Download the most recent XML">XML</a>] -->[<a href="/missing" title="View games missing from database">Missing</a>] [<a href="/pcb" title="View PCB info and stats">PCBs</a>] [<a href="/stats" title="View various real-time stats">Stats</a>] <!--[<a href="contrib.php">Contributors</a>] --></td>
+          <noscript>
+            <td nowrap><img src="/img/pending.gif">&nbsp;You need JavaScript enabled (and cookies) to properly use this site!</td>
+          </noscript>
+          <td nowrap><!-- User: Guest [<a href="popup_login.php" onclick="return popup(this, 'Login')">Login</a>] [<a href="newuser.php">Register</a>] --></td>
+        </tr>
+      </table>
+    </div>
+    <br>
+    <div class="sidebar">
+      <table class="sidebox">
+        <tr class="header">
+          <td nowrap>Browse Database</td>
+        </tr>
+        <tr>
+          <td>
+            <table class="sideboxcontent">
+              <tr class="textsmall">
+                <td>
+                  <table width="100%" cellspacing="0" cellpadding="0">
+                    <tr>
+                      <td align="center">
+                        <div class="textsmall">|<a href="/search/browse/@"> # </a>|<a href="/search/browse/a"> A </a>|<a href="/search/browse/b"> B </a>|<a href="/search/browse/c"> C </a>|<a href="/search/browse/d"> D </a>|<a href="/search/browse/e"> E </a>|<a href="/search/browse/f"> F </a>|<a href="/search/browse/g"> G </a>|<a href="/search/browse/h"> H </a>|<a href="/search/browse/i"> I </a>|<a href="/search/browse/j"> J </a>|<a href="/search/browse/k"> K </a>|<a href="/search/browse/l"> L </a>|<a href="/search/browse/m"> M </a>|<a href="/search/browse/n"> N </a>|<a href="/search/browse/o"> O </a>|<a href="/search/browse/p"> P </a>|<a href="/search/browse/q"> Q </a>|<a href="/search/browse/r"> R </a>|<a href="/search/browse/s"> S </a>|<a href="/search/browse/t"> T </a>|<a href="/search/browse/u"> U </a>|<a href="/search/browse/v"> V </a>|<a href="/search/browse/w"> W </a>|<a href="/search/browse/x"> X </a>|<a href="/search/browse/y"> Y </a>|<a href="/search/browse/z"> Z </a>|<a href="/search/random"> Random Game </a>|</div>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+      <br>
+      <table class="sidebox">
+        <tr class="header">
+          <td nowrap>Quick Search</td>
+        </tr>
+        <tr>
+          <td>
+            <table class="sideboxcontent">
+              <tr class="textsmall">
+                <td>
+                  <form action="/search/basic" method="get">
+                    <table width="100%" cellspacing="0" cellpadding="1">
+                      <tr>
+                        <td nowrap>
+                          <input type="text" name="keywords" style="height: 16px; width: 100px;">
+                        </td>
+                        <td>
+                          <input class="button" type="submit" value="Go">
+                        </td>
+                      </tr>
+                      <tr>
+                        <td colspan="2">
+                          <select name="kwtype" style="width: 144px;">
+                            <option value="game" selected>Titles, Catalog ID</option>
+                            <option value="pcb">PCB, Class, Mapper</option>
+                            <option value="chip">Part#, Chip Type</option>
+                          </select>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td class="textsmall" colspan="2">&raquo; <a href="/search">Advanced Search</a></td>
+                      </tr>
+                    </table>
+                  </form>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+      <br>
+      <table class="sidebox">
+        <tr class="header">
+          <td nowrap>Latest Dumps</td>
+        </tr>
+        <tr>
+          <td>
+            <table class="sideboxcontent">
+              <tr class="textsmall">
+                <td>
+                  <table width="100%" border="0" cellspacing="0" cellpadding="0">
+                    <tr>
+                      <td class="datetime">04/11/2020 03:28 AM</td>
+                    </tr>
+                    <tr>
+                      <td width="100%" class="textsmall"><a href="/profile/view/4773/bible-adventures">Bible Adventures</a></td>
+                      <td><img src="/img/flag_usa.gif" title="USA" alt="USA" width="22" height="16" border="0"></td>
+                    </tr>
+                  </table>
+<hr>                  <table width="100%" border="0" cellspacing="0" cellpadding="0">
+                    <tr>
+                      <td class="datetime">03/24/2020 02:45 AM</td>
+                    </tr>
+                    <tr>
+                      <td width="100%" class="textsmall"><a href="/profile/view/4772/the-king-of-kings-the-early-years">King of Kings, The: The Early Years</a></td>
+                      <td><img src="/img/flag_usa.gif" title="USA" alt="USA" width="22" height="16" border="0"></td>
+                    </tr>
+                  </table>
+<hr>                  <table width="100%" border="0" cellspacing="0" cellpadding="0">
+                    <tr>
+                      <td class="datetime">01/06/2020 02:22 AM</td>
+                    </tr>
+                    <tr>
+                      <td width="100%" class="textsmall"><a href="/profile/view/4771/hello-kitty-world">Hello Kitty World </a></td>
+                      <td><img src="/img/flag_jap.gif" title="Japan" alt="Japan" width="22" height="16" border="0"></td>
+                    </tr>
+                  </table>
+<hr>                  <table width="100%" border="0" cellspacing="0" cellpadding="0">
+                    <tr>
+                      <td class="datetime">01/17/2019 03:07 AM</td>
+                    </tr>
+                    <tr>
+                      <td width="100%" class="textsmall"><a href="/profile/view/4770/zenbei-pro-basket">Zenbei!! Pro Basket</a></td>
+                      <td><img src="/img/flag_jap.gif" title="Japan" alt="Japan" width="22" height="16" border="0"></td>
+                    </tr>
+                  </table>
+<hr>                  <table width="100%" border="0" cellspacing="0" cellpadding="0">
+                    <tr>
+                      <td class="datetime">01/17/2019 02:56 AM</td>
+                    </tr>
+                    <tr>
+                      <td width="100%" class="textsmall"><a href="/profile/view/4769/monopoly">Monopoly</a></td>
+                      <td><img src="/img/flag_jap.gif" title="Japan" alt="Japan" width="22" height="16" border="0"></td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+      <br>
+      <table class="sidebox">
+        <tr class="header">
+          <td nowrap>Database Stats</td>
+        </tr>
+        <tr>
+          <td>
+            <table class="sideboxcontent">
+              <tr class="textsmall">
+                <td>
+                  &raquo; Cart Profiles:&nbsp;<span class="datetime">4,599</span><br>
+                  &raquo; Unique Games:&nbsp;<span class="datetime">2,453</span><br>
+                  &raquo; Unique PCBs:&nbsp;<span class="datetime">607</span><br>
+                  &raquo; Unique ROMs:&nbsp;<span class="datetime">3,622</span><br>
+                  &raquo; Unique Chips:&nbsp;<span class="datetime">962</span><br>
+                  &raquo; Scans:&nbsp;<span class="datetime">11,258</span><br>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </div>
+        <div class="content">
+            <table cellspacing="0" cellpadding="0">
+        <tr>
+          <td rowspan="2">
+            <table align="left">
+              <tr>
+                <td>
+                  <a class="myimg" href="/profile/image/165?position=cart_top" onmouseover="ddrivetip('Cart Top<br><br>Submitted by: bootgod<br>Linked from profile 223')" onMouseout="hideddrivetip()">
+                  <img align="middle" border="0" alt="" src="/images/175/913358c17edd863285c31634da4e58e9.jpg">
+                  </a>
+                </td>
+              </tr>
+            </table>
+          </td>
+          <td nowrap class="headingmain" valign="bottom" width="100%">
+            Batman          </td>
+          <td rowspan="2" align="right">
+          </td>
+          <td rowspan="2" align="right">
+            <table class="simbox">
+              <tr class="header">
+                <td nowrap>&nbsp;More Profiles&nbsp;</td>
+              </tr>
+              <tr>
+                <td>
+                  <table class="simboxcontent">
+                    <tr class="textsmall">
+                      <td>
+                        <img src="/img/flag_usa.gif" title="USA (USA): Batman" alt="USA (USA): Batman" width="22" height="16" border="0">
+                      </td>
+                      <td align="right" width="100%"><a href="/profile/view/165"><u>1</u></a>|<a href="/profile/view/223">2</a>|<a href="/profile/view/232">3</a>|<a href="/profile/view/1144">4</a>|<a href="/profile/view/1396">5</a>|<a href="/profile/view/4614">6</a>                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+            </table>
+          </td>
+          <td rowspan="2" align="right">
+            <table class="simbox">
+              <tr class="header">
+                <td nowrap>&nbsp;Related Profiles&nbsp;</td>
+              </tr>
+              <tr>
+                <td>
+                  <table class="simboxcontent">
+                    <tr class="textsmall">
+                      <td>
+                        <a href="/profile/view/2434/batman"><img src="/img/flag_eec.gif" title="Europe (EEC): Batman" alt="flag_eec.gif" width="22" height="16" border="0"></a>&nbsp;<a href="/profile/view/1421/batman"><img src="/img/flag_ger.gif" title="Germany (FRG): Batman" alt="flag_ger.gif" width="22" height="16" border="0"></a>&nbsp;<a href="/profile/view/2054/batman"><img src="/img/flag_ger.gif" title="Germany (NOE): Batman" alt="flag_ger.gif" width="22" height="16" border="0"></a>&nbsp;<a href="/profile/view/3145/batman"><img src="/img/flag_jap.gif" title="Japan: Batman" alt="flag_jap.gif" width="22" height="16" border="0"></a>&nbsp;<a href="/profile/view/1904/batman"><img src="/img/flag_esp.gif" title="Spain (ESP): Batman" alt="flag_esp.gif" width="22" height="16" border="0"></a>&nbsp;                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr valign="top">
+          <td nowrap class="textsmall">
+            &raquo; Submitted by: <a href="/search/advanced?sub=bootgod&group=cartid">bootgod</a> &nbsp;&nbsp;Time: <span class="datetime">2005-12-09 01:26:00</span>
+          </td>
+        </tr>
+        <tr >
+          <td colspan="5">
+            <img src="/img/head_line.gif" alt="" class="line">
+          </td>
+        </tr>
+      </table>
+      <table cellspacing="0" cellpadding="0">
+        <tr valign="top">
+          <td>
+            <table><tr><td height="230"></td></tr></table>
+          </td>
+          <td >
+            <table >
+              <tr valign="top">
+                <td id="cartfront" width="200">
+                  <table align="left">
+                    <tr>
+                      <td>
+                        <a href="/profile/image/165?position=cart_front" class="myimg" onMouseover="ddrivetip('Cart Front<br>Submitted by: bootgod<br>Linked from profile 0')" onMouseout="hideddrivetip()">
+                        <img align="middle" border="0" alt="" src="/images/175/4cb091f9e6da17e3a34d2700a2e92d41.jpg">
+                        </a>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+                <td id="cartback" style="display:none;" width="200">
+                  <table align="left">
+                    <tr >
+                      <td >
+                        <a href="/profile/image/165?position=cart_back" class="myimg" onMouseover="ddrivetip('Cart Back<br>Submitted by: bootgod<br>Linked from profile 4699')" onMouseout="hideddrivetip()">
+                        <img align="middle" border="0" alt="" src="/images/175/31d15a908b8b9f18f50c093840ba9eca.jpg">
+                        </a>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+              <tr >
+                <td align="center">
+                  <button id="cartpicbutton" name="cartback" type="button" onclick="swap_cart_pic()">View Other Side</button>
+                </td>
+              </tr>
+            </table>
+          </td>
+          <td>
+            <table>
+              <tr class="textmain" align="left">
+                <th >Catalog ID</th>
+                <td class="textmain" width="100%">NES-B4-USA</td>
+              </tr>
+              <tr class="textmain" align="left">
+                <th >Region</th>
+                <td class="textmain" width="100%"><img src="/img/flag_usa.gif" title="USA" alt="USA" width="22" height="16" border="0">&nbsp;USA (NTSC)</td>
+              </tr>
+              <tr class="textmain" align="left">
+                <th >Class</th>
+                <td class="textmain" width="100%">Licensed</td>
+              </tr>
+              <tr class="textmain" align="left">
+                <th >Release Date</th>
+                <td class="textmain" width="100%">February 1990</td>
+              </tr>
+              <tr class="textmain" align="left">
+                <th >Publisher</th>
+                <td class="textmain" width="100%"><a href="/search/advanced?publisher=Sunsoft">Sunsoft</a></td>
+              </tr>
+              <tr class="textmain" align="left">
+                <th >Developer</th>
+                <td class="textmain" width="100%"><a href="/search/advanced?developer=Sunsoft">Sunsoft</a></td>
+              </tr>
+              <tr class="textmain" align="left">
+                <th >Players</th>
+                <td class="textmain" width="100%">1</td>
+              </tr>
+              <tr class="textmain" align="left">
+                <th >Peripherals</th>
+                <td class="textmain" width="100%"><img src="/img/ctrl_pad.png" alt="NES Controller" title="NES Controller" border="0"></td>
+              </tr>
+              <tr >
+                <td ><img src="/img/spacer.gif" alt="" width="120" height="1" border="0"></td>
+                <td ><img src="/img/spacer.gif" alt="" width="180" height="1" border="0"></td>
+              </tr>
+            </table>
+          </td>
+          <td >
+            <table >
+              <tr align="left">
+                <td colspan="2" class="headingmain">Cart Properties</td>
+              </tr>
+              <tr >
+                <td colspan="2"><img src="/img/head_line.gif" alt="" width="100%" height="1" vspace="2"></td>
+              </tr>
+              <tr class="textmain" align="left">
+                <th >Cart Producer</th>
+                <td class="textmain" width="100%"><img src="/img/prod_nintendo.png" border="0" vspace="0" alt="" title="Nintendo (NES)"></td>
+              </tr>
+              <tr class="textmain" align="left">
+                <th >Color</th>
+                <td class="textmain" width="100%">Grey</td>
+              </tr>
+              <tr class="textmain" align="left">
+                <th >Form Factor</th>
+                <td class="textmain" width="100%">3-Screw</td>
+              </tr>
+              <tr class="textmain" align="left">
+                <th >Embossed Text</th>
+                <td class="textmain" width="100%">Nintendo® Pat. Pend. Made in Japan</td>
+              </tr>
+              <tr class="textmain" align="left">
+                <th >Front Label ID</th>
+                <td class="textmain" width="100%">NES-B4-USA</td>
+              </tr>
+              <tr class="textmain" align="left">
+                <th >Seal of Quality</th>
+                <td class="textmain" width="100%">Oval (TM)</td>
+              </tr>
+              <tr class="textmain" align="left">
+                <th >MfgString Present</th>
+                <td class="textmain" width="100%">Yes</td>
+              </tr>
+              <tr class="textmain" align="left">
+                <th >Back Label ID / Desc</th>
+                <td class="textmain" width="100%">REV-A</td>
+              </tr>
+              <tr class="textmain" align="left">
+                <th >2-digit Code</th>
+                <td class="textmain" width="100%">07</td>
+              </tr>
+              <tr>
+                <td ><img src="/img/spacer.gif" alt="" width="150" height="1" border="0"></td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+      <table cellspacing="0" cellpadding="0">
+        <tr valign="top">
+          <td width="450">
+            <table>
+              <tr align="left">
+                <td colspan="4" class="headingmain">ROM Details</td>
+              </tr>
+              <tr class="textmain" align="left">
+                <th width="40">Type</th>
+                <th width="200">Label</th>
+                <th width="50" align="center">Size</th>
+                <th width="80" align="center">CRC32</th>
+                <th width="20" title="Times verified">x !</th>
+              </tr>
+              <tr>
+                <td colspan="5"><img src="/img/head_line.gif" alt="" width="100%" height="1" vspace="1" border="0"></td>
+              </tr>
+              <tr class="textmain">
+                <td>PRG0</td>
+                <td>NES-B4-0 PRG &nbsp;</td>
+                <td align="center">128 KB</td>
+                <td align="center" title="SHA-1:0BC72608E47B4CA9836BDCF70288EF68472A7E21">5A3E41D8</td>
+                <td align="center">4</td>
+              </tr>
+              <tr class="textmain">
+                <td>CHR0</td>
+                <td>NES-B4-0 CHR &nbsp;</td>
+                <td align="center">128 KB</td>
+                <td align="center" title="SHA-1:04C7CCB51C0A2B211C84289650EBBA448D6F5413">F3B41C18</td>
+                <td align="center">11</td>
+              </tr>
+              <tr>
+                <td colspan="5"><img src="/img/head_line.gif" alt="" width="100%" height="1" vspace="1" border="0"></td>
+              </tr>
+              <tr class="textmain">
+                <td colspan="2">ROMs Combined:</td>
+                <td align="center">256 KB</td>
+                <td align="center" title="SHA-1:A6C56AC787FF11A67921867FFC9F79A57A382657">13C6617E</td>
+                <td align="center">4</td>
+              </tr>
+              <tr>
+                <td colspan="5">
+                  <table>
+                    <tr>
+                      <td>
+                        <table align="left">
+                          <tr>
+                            <td>
+                              <a href="/profile/image/165?position=pcb_front" class="myimg" onMouseover="ddrivetip('PCB Front<br>NES\x2DB4<br>Submitted by: bootgod<br>Linked from profile 0')" onMouseout="hideddrivetip()">
+                              <img align="middle" border="0" alt="" src="/images/175/9cb0b717ec6494c1fa95b525f62ae1ec.jpg">
+                              </a>
+                            </td>
+                          </tr>
+                        </table>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+            </table>
+          </td>
+          <td width="77"></td>
+          <td>
+            <table>
+              <tr align="left">
+                <td colspan="2" class="headingmain"><a href="/search/advanced?pcb=NES-B4">NES-B4</a></td>
+              </tr>
+              <tr>
+                <td colspan="2"><img src="/img/head_line.gif" width="100%" alt="" height="1" vspace="5" border="0"></td>
+              </tr>
+              <tr class="textmain" align="left">
+                <th>PCB Producer</th>
+                <td class="textmain" width="100%"><img src="/img/prod_nintendo.png" border="0" vspace="0" alt="" title="Nintendo"></td>
+              </tr>
+              <tr class="textmain" align="left">
+                <th>Manufacturer</th>
+                <td class="textna" width="100%">Not Specified</td>
+              </tr>
+              <tr class="textmain" align="left">
+                <th>Mfg Range</th>
+                <td class="textmain" width="100%">8949 - 9024 (4)</td>
+              </tr>
+              <tr class="textmain" align="left">
+                <th>Est First Run</th>
+                <td class="textmain" width="100%">December 1989</td>
+              </tr>
+              <tr class="textmain" align="left">
+                <th>PCB Class</th>
+                <td class="textmain" width="100%"><a href="/search/advanced?unif=NES-B4">NES-B4</a></td>
+              </tr>
+              <tr class="textmain" align="left">
+                <th>iNES Mapper</th>
+                <td class="textmain" width="100%"><a href="/search/advanced?ines=4">4</a></td>
+              </tr>
+              <tr class="textmain" align="left">
+                <th>Mirroring</th>
+                <td class="textmain" width="100%">Mapper Ctrl</td>
+              </tr>
+              <tr class="textmain" align="left">
+                <th>Battery present</th>
+                <td class="textna" width="100%">No</td>
+              </tr>
+              <tr class="textmain" align="left">
+                <th>WRAM</th>
+                <td class="textna" width="100%">0 KB</td>
+              </tr>
+              <tr class="textmain" align="left">
+                <th>VRAM</th>
+                <td class="textna" width="100%">0 KB</td>
+              </tr>
+              <tr class="textmain" align="left">
+                <th>CIC Type</th>
+                <td class="textmain" width="100%">6113B1</td>
+              </tr>
+              <tr class="textmain" align="left">
+                <th>Hardware</th>
+                <td class="textmain" width="100%">MMC3A</td>
+              </tr>
+              <tr>
+                <td ><img src="/img/spacer.gif" alt="" width="150" height="1" border="0"></td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+      <table cellspacing="0" cellpadding="0">
+        <tr>
+          <td colspan="4">
+            <table cellpadding="0">
+              <tr align="left">
+                <td colspan="2" class="headingmain">Detailed Chip Info</td>
+              </tr>
+              <tr class="textmain" align="left">
+                <th >Designation</th>
+                <th align="center">Maker</th>
+                <th >Part #</th>
+                <th >Type</th>
+                <th align="center">Package</th>
+                <th >DateCode</th>
+                <th >&nbsp</th>
+                <th align="right" title="Normalized DateCode">Std</th>
+                <th align="center">Misc</th>
+              </tr>
+              <tr >
+                <td colspan="8"><img src="/img/head_line.gif" width="100%" alt="" height="1" vspace="2"></td>
+              </tr>
+              <tr class="textmain">
+                <td>U1 PRG</td>
+                <td height="20" align="center">__Unknown</td>
+                <td><span class="implied" style="font-size:11px;">231002</span></td>
+                <td>Mask ROM <span class="subdetail">128 KB</span></td>
+                <td align="center">DIP-28</td>
+                <td class="textna"><span style="color:white">8947</span></td>
+                <td>&nbsp;&raquo;&nbsp;</td>
+                <td class="subdetail" align="center">8947</td>
+                <td align="center"></td>
+              </tr>
+              <tr class="textmain">
+                <td>U2 CHR</td>
+                <td height="20" align="center"><img src="/img/brand/nec.gif" border="0" vspace="0" alt="" title="NEC"></td>
+                <td><span class="implied" style="font-size:11px;">UPD23C1013</span> <span class="subdetail">T08</span></td>
+                <td>Mask ROM <span class="subdetail">128 KB</span></td>
+                <td align="center">DIP-32</td>
+                <td class="textna"><span style="color:white">8944</span>EY705</td>
+                <td>&nbsp;&raquo;&nbsp;</td>
+                <td class="subdetail" align="center">8944</td>
+                <td align="center"></td>
+              </tr>
+              <tr class="textmain">
+                <td>U3 CIC</td>
+                <td height="20" align="center"><img src="/img/brand/sharp.gif" border="0" vspace="0" alt="" title="Sharp"></td>
+                <td>6113B1</td>
+                <td>Nintendo CIC</td>
+                <td align="center">DIP-16</td>
+                <td class="textna"><span style="color:white">8949</span>5 AA</td>
+                <td>&nbsp;&raquo;&nbsp;</td>
+                <td class="subdetail" align="center">8949</td>
+                <td align="center"></td>
+              </tr>
+              <tr class="textmain">
+                <td>U4 MMC3</td>
+                <td height="20" align="center"><img src="/img/brand/nec.gif" border="0" vspace="0" alt="" title="NEC"></td>
+                <td>MMC3A</td>
+                <td>Nintendo MMC3</td>
+                <td align="center">TQFP-44</td>
+                <td class="textna"><span style="color:white">8948</span>EP</td>
+                <td>&nbsp;&raquo;&nbsp;</td>
+                <td class="subdetail" align="center">8948</td>
+                <td align="center"></td>
+              </tr>
+              <tr>
+                <td ><img src="/img/spacer.gif" alt="" width="90" height="1" border="0"></td>
+                <td ><img src="/img/spacer.gif" alt="" width="90" height="1" border="0"></td>
+                <td ><img src="/img/spacer.gif" alt="" width="150" height="1" border="0"></td>
+                <td ><img src="/img/spacer.gif" alt="" width="130" height="1" border="0"></td>
+                <td ><img src="/img/spacer.gif" alt="" width="80" height="1" border="0"></td>
+                <td ><img src="/img/spacer.gif" alt="" width="50" height="1" border="0"></td>
+                <td ><img src="/img/spacer.gif" alt="" width="10" height="1" border="0"></td>
+                <td ><img src="/img/spacer.gif" alt="" width="10" height="1" border="0"></td>
+                <td ><img src="/img/spacer.gif" alt="" width="70" height="1" border="0"></td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+      <br>
+      <div class="headingmain">Additional Images</div>
+      <table cellpadding="3">
+        <tr valign="top">
+          <td>
+            <table align="left">
+              <tr>
+                <td>
+                  <a href="/profile/image/165?position=manual" class="myimg" onmouseover="ddrivetip('Manual<br>\x2A\x20NES\x2DB4\x2DUSA<br>Submitted by: bootgod<br>Linked from profile 0')" onmouseout="hideddrivetip()">
+                  <img align="middle" border="0" alt="" src="/images/175/b5ddc1b8ca55825146ec4a6b1d1d1a8d.jpg">
+                  </a>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </div>
+    <br style="clear:both;">
+    <div class="footer">
+      <table class="footer">
+        <tr>
+          <td width="100%">[<a href="#top">^ Top</a>] [<a href="/">Home</a>] [<a href="/news-archive">News Archive</a>]</td>
+          <td nowrap>&copy; NES Cart Database 2005 - 2026</td>
+        </tr>
+      </table>
+    </div>
+  </body>
+</html>

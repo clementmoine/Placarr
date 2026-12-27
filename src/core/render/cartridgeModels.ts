@@ -51,9 +51,18 @@ export type CartridgeModelSpec = {
    * sur l'étiquette. `width` / `depth` : plus grande part du dessus qu'elle
    * couvre (fractions de sa largeur et de son épaisseur) ; `photoFrame` :
    * cadre type de l'étiquette dans une telle photo, quand les pixels ne le
-   * donnent pas.
+   * donnent pas. Sans plus, elle est centrée et se lit depuis l'avant ;
+   * `center` : son centre vu de l'avant (part de la largeur depuis la gauche,
+   * de l'épaisseur depuis l'avant) ; `readFrom: "back"` : haut du texte vers
+   * la face avant.
    */
-  endLabel?: { width: number; depth: number; photoFrame: LabelCrop };
+  endLabel?: {
+    width: number;
+    depth: number;
+    photoFrame: LabelCrop;
+    center?: { x: number; depth: number };
+    readFrom?: "front" | "back";
+  };
 };
 
 /**
@@ -128,11 +137,24 @@ const MODELS: Record<string, CartridgeModelSpec> = {
   },
   nes: {
     file: "nes.glb",
-    label: { left: 0.666, top: 0.5088, width: 0.3066, height: 0.4756 },
+    // Le renfoncement de la face : l'impression de l'atlas d'origine déborde.
+    label: { left: 0.695, top: 0.539, width: 0.264, height: 0.443 },
     labelTop: "down",
-    fill: "#bcbcbc",
-    // Étiquette de tranche du jeu d'origine.
-    blank: [{ left: 0.2734, top: 0.6172, width: 0.207, height: 0.0352 }],
+    fill: "#808080",
+    // Étiquettes du jeu d'origine : face, puis tranche et son pourtour clair.
+    blank: [
+      { left: 0.666, top: 0.5088, width: 0.3066, height: 0.4756 },
+      { left: 0.262, top: 0.565, width: 0.23, height: 0.093 },
+    ],
+    // Haut de l'autocollant replié sur le dessus, au-dessus de la face avant.
+    // Photo du dessus : cartouche vue de l'arrière, face avant en haut.
+    endLabel: {
+      width: 0.449,
+      depth: 0.7,
+      photoFrame: { left: 0.129, top: 0.04, width: 0.467, height: 0.4 },
+      center: { x: 0.635, depth: 0.4 },
+      readFrom: "back",
+    },
   },
   famicom: {
     file: "famicom.glb",
@@ -164,7 +186,7 @@ const MODELS: Record<string, CartridgeModelSpec> = {
   megadrive: {
     file: "md.glb",
     label: { left: 0.125, top: 0.6182, width: 0.498, height: 0.3477 },
-    labelTop: "up",
+    labelTop: "down",
     fill: "#1a1a1a",
   },
   mastersystem: {

@@ -39,9 +39,13 @@ Fait :
   étiquettes ScreenScraper de Garou et Magician Lord, scan LaunchBox, visuel
   indisponible) sur une page temporaire, supprimée depuis.
 
-Reste : la vue dans l'app avec un vrai Neo Geo loose. Sur le dessus, les 15 mm
-du fond du renfoncement restent nus : aucune source ne publie cette fin
-d'autocollant. Les sections ci-dessous décrivent l'état du 21 décembre.
+- Vu dans l'app le 2026-12-24 (étagère, fiche, plein écran), sur la base de test
+  avec trois jeux passés en loose : Magician Lord prend l'étiquette à plat de
+  ScreenScraper ; Garou et Metal Slug, qui n'en ont pas dans cette copie, la
+  maquette LaunchBox.
+
+Limite : sur le dessus, les 15 mm du fond du renfoncement restent nus, aucune
+source trouvée ne montre cette fin d'autocollant. Les sections ci-dessous décrivent l'état du 21 décembre.
 
 ## En bref
 

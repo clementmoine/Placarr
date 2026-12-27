@@ -92,7 +92,7 @@ const SHAPES: Record<string, ShapeSpec> = {
   nes: {
     aspect: "0.894",
     depth: "24px",
-    labelWindow: { left: 0.362, top: 0.001, width: 0.521, height: 0.722 },
+    labelWindow: { left: 0.411, top: 0.005, width: 0.449, height: 0.672 },
   },
   famicom: {
     aspect: "1.520",
@@ -117,7 +117,9 @@ const SHAPES: Record<string, ShapeSpec> = {
   megadrive: {
     aspect: "1.553",
     depth: "15px",
-    labelWindow: { left: 0.099, top: 0.109, width: 0.802, height: 0.891 },
+    // L'étiquette passe l'arrondi du haut ; la marge de la face est en bas.
+    labelWindow: { left: 0.099, top: 0, width: 0.802, height: 0.891 },
+    labelFold: 0.079,
   },
   mastersystem: {
     aspect: "1.59",
@@ -239,6 +241,7 @@ const PHOTO_LABEL_FRAMES: Record<string, LabelCrop> = {
   gb: { left: 0.154, top: 0.289, width: 0.685, height: 0.58 },
   gba: { left: 0.125, top: 0.22, width: 0.75, height: 0.666 },
   nes: { left: 0.405, top: 0.006, width: 0.506, height: 0.68 },
+  megadrive: { left: 0.135, top: 0, width: 0.733, height: 0.905 },
   psvita: { left: 0.105, top: 0.09, width: 0.79, height: 0.76 },
   neogeo: { left: 0.278, top: 0.03, width: 0.447, height: 0.415 },
   atari2600: { left: 0.066, top: 0.065, width: 0.862, height: 0.864 },

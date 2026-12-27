@@ -59,6 +59,8 @@ const FACE_FILL = 0.983;
 
 /** Côté de l'atlas créé pour une étiquette sans texture d'origine. */
 const BLANK_ATLAS = 1024;
+/** Largeur de la texture de l'étiquette de tranche. */
+const END_LABEL_PIXELS = 1024;
 
 type LabelPath = Pick<
   CanvasRenderingContext2D,
@@ -102,9 +104,8 @@ type EndLabel = {
 
 /**
  * Support de l'étiquette de tranche : un plan posé sur le dessus de la coque
- * (là où un rayon venu d'en haut la touche, au centre), haut de l'image vers
- * l'arrière pour qu'elle se lise depuis l'avant. Invisible tant qu'aucune
- * image n'est posée.
+ * (là où un rayon venu d'en haut la touche, au centre déclaré), tourné pour se
+ * lire du côté déclaré. Invisible tant qu'aucune image n'est posée.
  */
 function createEndLabel(
   model: Group,
@@ -120,9 +121,12 @@ function createEndLabel(
     Math.abs(axis.x) * size.x +
     Math.abs(axis.y) * size.y +
     Math.abs(axis.z) * size.z;
+  const at = area.center ?? { x: 0.5, depth: 0.5 };
   const origin = bounds
     .getCenter(new Vector3())
-    .addScaledVector(up, extent(up));
+    .addScaledVector(up, extent(up))
+    .addScaledVector(right, extent(right) * (at.x - 0.5))
+    .addScaledVector(normal, extent(normal) * (0.5 - at.depth));
   const hit = new Raycaster(origin, up.clone().negate())
     .intersectObject(model, true)
     .find(({ object }) => object.visible);
@@ -136,7 +140,9 @@ function createEndLabel(
   });
   const mesh = new Mesh(new PlaneGeometry(1, 1), material);
   mesh.quaternion.setFromRotationMatrix(
-    new Matrix4().makeBasis(right, normal.clone().negate(), up),
+    area.readFrom === "back"
+      ? new Matrix4().makeBasis(right.clone().negate(), normal, up)
+      : new Matrix4().makeBasis(right, normal.clone().negate(), up),
   );
   mesh.position.copy(hit.point).addScaledVector(up, extent(up) * 0.002);
   const top = { width: extent(right), depth: extent(normal) };
@@ -504,11 +510,30 @@ export async function createCartridgeModel(
           const crop = isLabel
             ? { left: 0, top: 0, width: 1, height: 1 }
             : cartridgeEndLabelCrop(image, spec.endLabel.photoFrame);
-          const endMap = new Texture(image);
+          // Par un canvas : une image `srcset` annonce une taille corrigée de
+          // sa densité, inférieure à ses pixels, et WebGL refuse son envoi.
+          // Dessinée entière et décalée : un rectangle source, lui, se compte
+          // en vrais pixels.
+          const cropWidth = crop.width * image.naturalWidth;
+          const cropHeight = crop.height * image.naturalHeight;
+          const canvas = document.createElement("canvas");
+          canvas.width = END_LABEL_PIXELS;
+          canvas.height = Math.max(
+            1,
+            Math.round((END_LABEL_PIXELS * cropHeight) / cropWidth),
+          );
+          const endCtx = canvas.getContext("2d");
+          if (!endCtx) return false;
+          endCtx.imageSmoothingQuality = "high";
+          endCtx.drawImage(
+            image,
+            (-crop.left / crop.width) * canvas.width,
+            (-crop.top / crop.height) * canvas.height,
+            canvas.width / crop.width,
+            canvas.height / crop.height,
+          );
+          const endMap = new CanvasTexture(canvas);
           endMap.colorSpace = SRGBColorSpace;
-          // Seule l'étiquette de la photo : v part du bas de l'image.
-          endMap.repeat.set(crop.width, crop.height);
-          endMap.offset.set(crop.left, 1 - crop.top - crop.height);
           endMap.anisotropy = map.anisotropy;
           endMap.needsUpdate = true;
           textures.add(endMap);
@@ -516,8 +541,7 @@ export async function createCartridgeModel(
           const { width, height } = cartridgeEndLabelSize(
             endLabel.top,
             spec.endLabel,
-            (crop.width * image.naturalWidth) /
-              (crop.height * image.naturalHeight),
+            cropWidth / cropHeight,
           );
           endLabel.mesh.scale.set(width, height, 1);
           endLabel.mesh.visible = true;

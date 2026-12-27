@@ -281,6 +281,25 @@ describe("modèles 3D des cartouches", () => {
     expect(tall.width / tall.height).toBeCloseTo(2);
   });
 
+  // Le connecteur est en bas : l'étiquette passe l'arrondi du haut, et la face
+  // garde sa marge sous elle (photos de cartouches et texture du modèle).
+  it("présente la Mega Drive à l'endroit", () => {
+    const { labelWindow: w, labelFold } = cartridgeShape("megadrive");
+    expect(w.top).toBe(0);
+    expect(w.top + w.height).toBeLessThan(0.95);
+    expect(labelFold).toBeGreaterThan(0);
+  });
+
+  it("pose l'étiquette du dessus NES au-dessus de celle de la face", () => {
+    const area = cartridgeModelSpec("nes")?.endLabel;
+    const { labelWindow: w } = cartridgeShape("nes");
+    expect(area?.readFrom).toBe("back");
+    expect(area!.center!.x).toBeCloseTo(w.left + w.width / 2, 1);
+    // Contre la face avant, sans dépasser l'arête ni l'épaisseur.
+    expect(area!.center!.depth - area!.depth / 2).toBeGreaterThanOrEqual(0);
+    expect(area!.center!.depth).toBeLessThan(0.5);
+  });
+
   it("place les contacts Vita près du bas quand l’étiquette est lisible", async () => {
     const scene = await loadGeometry("psvita.glb");
     const contacts = new Box3();

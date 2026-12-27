@@ -11,7 +11,6 @@ import {
   type ReactNode,
 } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ChevronLeft, ChevronRight, MousePointer2 } from "lucide-react";
 
 import {
   FoilPackSources,
@@ -23,13 +22,25 @@ import { PackDocumentsPanel } from "@/components/admin/PackDocumentsPanel";
 import { PackStorytellingPanel } from "@/components/admin/PackStorytellingPanel";
 import { FoilCardImage } from "@/components/FoilCardImage";
 import type { FoilBackendPreference } from "@/core/render/foil";
+import { foilSourceOf } from "@/core/render/foil/foilSource";
+import type { FoilSource } from "@/core/render/foil/types";
 import { clearFoilPool, setFoilPoolMax } from "@/core/render/foil";
 import {
   materialWantsSealedBag,
   sealedBagOuterAspect,
 } from "@/core/render/sealedBag";
 import { listEffectPacks } from "@/effects";
-import { SegmentedControl } from "@/components/admin/SegmentedControl";
+import {
+  FoilToolbar,
+  type ComparePair,
+  type PlayroomLayout,
+} from "@/components/admin/FoilToolbar";
+import { PillTabs } from "@/components/admin/PillTabs";
+import { useCatalogueCounts } from "@/components/admin/useCatalogueCounts";
+import {
+  CatalogueSyncMenu,
+  type SyncAllAction,
+} from "@/components/admin/CatalogueSyncMenu";
 import type { PlayroomArt } from "@/effects/pokemon/playroomArt";
 import {
   cataloguePacks,
@@ -39,6 +50,7 @@ import {
   type CatalogueBrowseScope,
   type CataloguePackId,
 } from "@/lib/admin/cataloguePackQueries";
+import { useLocale } from "@/lib/client/providers/LocaleProvider";
 import { useOptimisticUrlValue } from "@/lib/client/useOptimisticUrlValue";
 import { hydrateFoilMetaFromAssets } from "@/lib/foilMetaLoad";
 import {
@@ -52,7 +64,6 @@ import {
   type VariantRendering,
 } from "@/lib/client/hooks/usePrintVariant";
 
-import { Switch } from "@/components/ui/switch";
 import { OrientedMediaFrame } from "@/components/OrientedMediaFrame";
 import { cn } from "@/lib/shared/utils";
 import { getAspectRatio } from "@/lib/text/cardFormat";
@@ -118,8 +129,6 @@ function normalizePackSlug(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
-export type PlayroomLayout = "grid" | "focus" | "compare";
-
 /**
  * Resolve a material name from the URL against the pack's dumped list —
  * exact match first, then case-insensitive. Unknown / empty → first material
@@ -147,28 +156,6 @@ export function resolvePlayroomLayout(
     ? "focus"
     : "grid";
 }
-
-const BACKENDS: readonly {
-  key: FoilBackendPreference;
-  labelFr: string;
-  labelEn: string;
-}[] = [
-  {
-    key: "auto",
-    labelFr: "Auto",
-    labelEn: "Auto",
-  },
-  {
-    key: "webgl",
-    labelFr: "Unity",
-    labelEn: "Unity",
-  },
-  {
-    key: "css",
-    labelFr: "Web",
-    labelEn: "Web",
-  },
-];
 
 /** Sum of padding-bottom on ancestors (admin shell pb + content p-*). */
 function ancestorBottomPad(el: HTMLElement): number {
@@ -208,7 +195,7 @@ function useFillViewportBelow<T extends HTMLElement>(active: boolean) {
       const top = el.getBoundingClientRect().top;
       const bottom = ancestorBottomPad(el) + 12;
       const vh = window.visualViewport?.height ?? window.innerHeight;
-      el.style.height = `${Math.max(180, Math.floor(vh - top - bottom))}px`;
+      el.style.height = `${Math.max(440, Math.floor(vh - top - bottom))}px`;
     };
     sync();
     const ro = new ResizeObserver(sync);
@@ -226,16 +213,6 @@ function useFillViewportBelow<T extends HTMLElement>(active: boolean) {
   return setRef;
 }
 
-const LAYOUTS: readonly {
-  key: PlayroomLayout;
-  labelFr: string;
-  labelEn: string;
-}[] = [
-  { key: "grid", labelFr: "Grille", labelEn: "Grid" },
-  { key: "focus", labelFr: "Carte", labelEn: "Card" },
-  { key: "compare", labelFr: "Comparer", labelEn: "Compare" },
-];
-
 /**
  * The two sides of the comparison, pinned.
  *
@@ -250,9 +227,6 @@ const COMPARE_SIDES_UNITY: readonly {
   { backend: "webgl", labelFr: "Unity", labelEn: "Unity" },
   { backend: "css", labelFr: "Placarr CSS", labelEn: "Placarr CSS" },
 ];
-
-/** ISO pair: our CSS vs Simey’s live demo (same rarity recipe). */
-export type ComparePair = "unity" | "simey";
 
 function resolveComparePair(value: string | null): ComparePair {
   if (value === "simey" || value === "iso" || value === "css-simey") {
@@ -617,7 +591,8 @@ function MaterialTile({
         size === "focus"
           ? "mx-auto h-full min-h-0 w-full max-w-full items-center gap-1.5"
           : stack
-            ? "mx-auto w-full max-w-[min(100%,280px)] items-center gap-1.5"
+            ? // Toute la carte tient dans l'écran, sous les réglages.
+              "mx-auto w-full max-w-[min(100%,24rem,max(11rem,calc((100dvh-25rem)*0.716)))] items-center gap-1.5"
             : undefined,
       )}
     >
@@ -667,6 +642,14 @@ function MaterialTile({
           materialName === "sealed" ||
           materialName === "sealed-adaptive")),
   });
+
+  const source = pack
+    ? foilSourceOf(pack, {
+        materialName,
+        backend: playroomRendering(backend, material),
+        sheet: packArt ? (packArt.sheet ?? null) : (own?.sheet ?? null),
+      })
+    : null;
 
   return focusShell(
     cardFrame(
@@ -740,15 +723,15 @@ function MaterialTile({
     ),
     <div
       className={cn(
-        "flex w-full gap-2",
-        focus ? "flex-col items-center" : "items-start justify-between",
+        "flex w-full flex-col gap-0.5",
+        focus ? "items-center" : "items-start",
       )}
     >
       {onFocus ? (
         <button
           type="button"
           onClick={() => onFocus(materialName)}
-          className="min-w-0 flex-1 text-left transition-colors hover:text-foreground"
+          className="w-full min-w-0 text-left transition-colors hover:text-foreground"
         >
           <p className={captionClass}>{materialName}</p>
           <p className={subCaptionClass}>
@@ -760,7 +743,7 @@ function MaterialTile({
           </p>
         </button>
       ) : (
-        <div className="min-w-0 flex-1">
+        <div className="w-full min-w-0">
           <p className={captionClass}>{materialName}</p>
           <p className={subCaptionClass}>
             {packArt?.label ?? sample?.name ?? finish ?? "—"}
@@ -768,7 +751,37 @@ function MaterialTile({
           </p>
         </div>
       )}
+      {pack?.foilAliases?.(materialName).map((alias) => (
+        <FoilSourceLine key={alias.name} source={alias} />
+      ))}
+      {source ? <FoilSourceLine source={source} /> : null}
     </div>,
+  );
+}
+
+/** Rendu que montre une tuile. `webgl` non renseigné vaut oui, comme au rendu. */
+export function playroomRendering(
+  preference: FoilBackendPreference,
+  material: { webgl?: boolean } | null,
+): "css" | "webgl" {
+  return preference !== "css" && material && material.webgl !== false
+    ? "webgl"
+    : "css";
+}
+
+/** Autre nom ou origine du rendu affiché, ouvert d'un clic quand elle a une page. */
+function FoilSourceLine({ source }: { source: FoilSource }) {
+  const className = "max-w-full truncate text-[10px] text-muted-foreground";
+  if (!source.url) return <p className={className}>{source.name}</p>;
+  return (
+    <a
+      href={source.url}
+      target="_blank"
+      rel="noreferrer"
+      className={cn(className, "underline-offset-2 hover:underline")}
+    >
+      {source.name} ↗
+    </a>
   );
 }
 
@@ -784,8 +797,11 @@ export type FoilPlayroomProps = {
    */
   packArts?: Record<string, Record<string, PlayroomArt[]>>;
   locale?: string;
-  /** Franchise + ligne — left side of the sticky Catalogue bar. */
+  /** Choix du catalogue, à gauche de la Sync. */
   chromeLeading?: ReactNode;
+  /** Alerte sous la barre : sites en défaut à la dernière Sync. */
+  notice?: string;
+  syncAll?: SyncAllAction;
   /**
    * Controlled catalogue line. When set (Catalogue tab), pack switches are
    * optimistic and must not wait for `?pack=` / searchParams.
@@ -888,9 +904,12 @@ export function FoilPlayroom({
   packArts,
   locale = "fr",
   chromeLeading,
+  notice,
+  syncAll,
   cataloguePackId: cataloguePackIdProp,
 }: FoilPlayroomProps) {
   const fr = locale === "fr";
+  const { t } = useLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [metaReady, setMetaReady] = useState(typeof window === "undefined");
@@ -993,6 +1012,7 @@ export function FoilPlayroom({
     return pack?.listMaterials() ?? [];
   }, [pack, metaReady]);
   const materialsOrdered = materials;
+  const counts = useCatalogueCounts(cataloguePackId, locale);
   const urlFocusedMaterial = resolvePlayroomMaterial(
     urlPackInSync ? searchParams.get("material") : null,
     materialsOrdered,
@@ -1155,7 +1175,7 @@ export function FoilPlayroom({
   );
 
   const focusStageRef = useFillViewportBelow<HTMLDivElement>(
-    layout !== "grid" && Boolean(focusedMaterial),
+    layout === "focus" && Boolean(focusedMaterial) && focusedArts.length <= 1,
   );
 
   useEffect(() => {
@@ -1196,20 +1216,24 @@ export function FoilPlayroom({
   }, [layout, stepMaterial]);
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="sticky top-14 z-30 -mx-1 flex flex-col gap-2 bg-background/95 px-1 py-2 backdrop-blur-md supports-[backdrop-filter]:bg-background/80">
-        <div className="flex flex-wrap items-center gap-2">
-          {chromeLeading}
-          {extractTarget && (layout === "grid" || !showFoilPlayroom) ? (
-            <FoilPackSources
-              target={extractTarget}
-              locale={locale}
-              layout="toolbar"
-            />
-          ) : null}
-        </div>
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center gap-2 sm:justify-between">
+        {chromeLeading}
+        {extractTarget ? (
+          <FoilPackSources
+            target={extractTarget}
+            locale={locale}
+            syncAll={syncAll}
+          />
+        ) : (
+          <CatalogueSyncMenu syncAll={syncAll} />
+        )}
       </div>
-      <SegmentedControl<CatalogueBrowseScope>
+      {notice ? (
+        <p className="text-xs text-amber-700 dark:text-amber-400">{notice}</p>
+      ) : null}
+      <PillTabs<CatalogueBrowseScope>
+        label={t("admin.catalogue.scopes")}
         value={
           browseScope === "documents"
             ? "documents"
@@ -1229,22 +1253,26 @@ export function FoilPlayroom({
           {
             value: "all",
             label: fr ? "Cartes" : "Cards",
+            count: counts.all,
           },
           ...(catalogueInfo.hasSealedProducts !== false
             ? [
                 {
                   value: "sealed" as const,
                   label: fr ? "Scellés" : "Sealed",
+                  count: counts.sealed,
                 },
               ]
             : []),
           {
             value: "documents" as const,
             label: fr ? "Documents" : "Documents",
+            count: counts.documents,
           },
           {
             value: "stories" as const,
-            label: fr ? "Le saviez-vous ?" : "Did you know?",
+            label: fr ? "Anecdotes" : "Trivia",
+            count: counts.stories,
           },
           /*
             Last: foils, sachets, and later box/disc renders — not only TCG
@@ -1255,6 +1283,7 @@ export function FoilPlayroom({
                 {
                   value: "foils" as const,
                   label: fr ? "Rendu" : "Render",
+                  count: materials.length || undefined,
                 },
               ]
             : []),
@@ -1277,123 +1306,27 @@ export function FoilPlayroom({
             : "No dumped materials for this pack."}
         </p>
       ) : (
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-center gap-3">
-            <SegmentedControl
-              value={layout}
-              onChange={selectLayout}
-              options={LAYOUTS.map((entry) => ({
-                value: entry.key,
-                label: fr ? entry.labelFr : entry.labelEn,
-              }))}
-            />
-            {/* Comparing pins both halves, so this control would be a lie. */}
-            <SegmentedControl
-              value={backend}
-              onChange={setBackend}
-              disabled={layout === "compare"}
-              options={BACKENDS.map((entry) => ({
-                value: entry.key,
-                label: fr ? entry.labelFr : entry.labelEn,
-              }))}
-            />
-            <label className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Switch
-                checked={tilt}
-                onCheckedChange={setTilt}
-                aria-label={fr ? "Inclinaison" : "Tilt"}
-              />
-              <span className="inline-flex items-center gap-1">
-                <MousePointer2 className="h-3.5 w-3.5" />
-                {fr ? "Inclinaison" : "Tilt"}
-              </span>
-            </label>
-            {layout === "focus" ? (
-              <p className="text-xs text-muted-foreground">
-                {focusedArts.length > 1
-                  ? fr
-                    ? `${focusedArts.length} faces empilées · même effet · ← →`
-                    : `${focusedArts.length} stacked faces · same effect · ← →`
-                  : fr
-                    ? "Une carte · contexte WebGL dédié · ← →"
-                    : "One card · dedicated WebGL context · ← →"}
-              </p>
-            ) : null}
-            {layout === "compare" ? (
-              <>
-                {(pack?.id ?? packId) === "pokemon" ? (
-                  <SegmentedControl
-                    value={comparePair}
-                    onChange={selectComparePair}
-                    options={[
-                      {
-                        value: "unity" as const,
-                        label: fr ? "Unity | CSS" : "Unity | CSS",
-                      },
-                      {
-                        value: "simey" as const,
-                        label: fr ? "CSS | Simey" : "CSS | Simey",
-                      },
-                    ]}
-                  />
-                ) : null}
-                <p className="text-xs text-muted-foreground">
-                  {comparePair === "simey" && (pack?.id ?? packId) === "pokemon"
-                    ? fr
-                      ? `ISO Simey · ${focusedArts.length} face${focusedArts.length > 1 ? "s" : ""} · agrandis la bonne rareté chez eux`
-                      : `Simey ISO · ${focusedArts.length} face${focusedArts.length > 1 ? "s" : ""} · expand the matching rarity on their demo`
-                    : fr
-                      ? `Plusieurs cartes · Unity | CSS · ${focusedArts.length} face${focusedArts.length > 1 ? "s" : ""}`
-                      : `Several cards · Unity | CSS · ${focusedArts.length} face${focusedArts.length > 1 ? "s" : ""}`}
-                </p>
-              </>
-            ) : null}
-          </div>
+        <div className="flex flex-col gap-4">
+          <FoilToolbar
+            layout={layout}
+            onLayoutChange={selectLayout}
+            backend={backend}
+            onBackendChange={setBackend}
+            comparePair={comparePair}
+            onComparePairChange={selectComparePair}
+            hasSheetPair={(pack?.id ?? packId) === "pokemon"}
+            tilt={tilt}
+            onTiltChange={setTilt}
+            materials={materialsOrdered}
+            aliasesOf={(name) => pack?.foilAliases?.(name) ?? []}
+            material={layout === "grid" ? null : focusedMaterial}
+            onMaterialChange={selectMaterial}
+          />
 
           {layout !== "grid" && focusedMaterial ? (
-            <div
-              ref={focusStageRef}
-              className="flex min-h-0 flex-col gap-2 overflow-hidden"
-            >
-              <div className="flex shrink-0 flex-wrap items-center justify-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => stepMaterial(-1)}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border/60 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                  aria-label={fr ? "Matériau précédent" : "Previous material"}
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </button>
-                <label className="flex min-w-0 items-center gap-2 text-sm">
-                  <span className="sr-only">
-                    {fr ? "Matériau" : "Material"}
-                  </span>
-                  <select
-                    value={focusedMaterial}
-                    onChange={(event) => selectMaterial(event.target.value)}
-                    className="max-w-[min(100%,20rem)] truncate rounded-md border border-border/60 bg-background px-3 py-1.5 text-sm"
-                  >
-                    {materialsOrdered.map((name) => (
-                      <option key={name} value={name}>
-                        {name}
-                      </option>
-                    ))}
-                  </select>
-                  <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                    {focusIndex + 1}/{materialsOrdered.length}
-                  </span>
-                </label>
-                <button
-                  type="button"
-                  onClick={() => stepMaterial(1)}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border/60 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                  aria-label={fr ? "Matériau suivant" : "Next material"}
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-              </div>
+            <div ref={focusStageRef} className="flex min-h-0 flex-col gap-2">
               {layout === "compare" ? (
-                <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto py-1">
+                <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 py-1">
                   {comparePair === "simey" &&
                   (pack?.id ?? packId) === "pokemon" ? (
                     <SimeyIsoCompareRow
@@ -1449,7 +1382,7 @@ export function FoilPlayroom({
                   )}
                 </div>
               ) : (
-                <div className="flex min-h-0 flex-1 flex-col items-center gap-6 overflow-y-auto py-1">
+                <div className="flex min-h-0 flex-1 flex-col items-center gap-6 py-1">
                   {(focusedArts.length > 0 ? focusedArts : [null]).map(
                     (art, artIndex) => {
                       /*

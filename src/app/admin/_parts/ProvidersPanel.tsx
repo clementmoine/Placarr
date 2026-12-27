@@ -2,6 +2,7 @@
 
 import { type MappingProbeStatus, SortIndicator } from "./adminProviderTypes";
 
+import { AdminStats } from "@/components/admin/AdminStats";
 import { ProviderAccountLinkPanel } from "@/components/admin/ProviderAccountLinkPanel";
 import {
   Card,
@@ -61,10 +62,8 @@ export function ProvidersPanel({
         <>
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
             <div>
-              <h2 className="text-xl font-semibold tracking-tight">
-                {locale === "fr"
-                  ? "Registre des providers"
-                  : "Providers registry"}
+              <h2 className="text-lg font-semibold tracking-tight">
+                {locale === "fr" ? "Sources" : "Sources"}
               </h2>
               <p className="text-sm text-muted-foreground">
                 {locale === "fr"
@@ -86,7 +85,7 @@ export function ProvidersPanel({
                 providersView.isFetching ||
                 providersView.isFetchingProviders
               }
-              className="w-full sm:w-auto"
+              className="self-start"
             >
               <RefreshCw
                 className={`size-4 ${providersView.isFetching || providersView.isFetchingProviders ? "animate-spin" : ""}`}
@@ -95,7 +94,26 @@ export function ProvidersPanel({
             </Button>
           </div>
 
-          {/* Local indexes live under Catalogue (corpus hub). */}
+          <AdminStats
+            stats={[
+              {
+                label: locale === "fr" ? "Sources" : "Providers",
+                value: providersView.providersWithRuntime.length,
+              },
+              {
+                label: locale === "fr" ? "Configurées" : "Configured",
+                value: `${providersView.providerHealthSummary.configured} / ${providersView.providersWithRuntime.length}`,
+              },
+              {
+                label: locale === "fr" ? "En ligne" : "Up",
+                value: providersView.providerHealthSummary.up,
+              },
+              {
+                label: locale === "fr" ? "Risques actifs" : "Active risks",
+                value: providersView.coverageRisks.length,
+              },
+            ]}
+          />
 
           <div className="rounded-lg border bg-card/40 px-3 py-2">
             <button
@@ -137,7 +155,7 @@ export function ProvidersPanel({
             ) : (
               <>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <Card className="relative overflow-hidden border bg-card/60 backdrop-blur-sm shadow-md">
+                  <Card className="relative overflow-hidden border shadow-none">
                     <div className="absolute top-0 right-0 p-3 opacity-10">
                       <Activity className="size-16" />
                     </div>
@@ -172,7 +190,7 @@ export function ProvidersPanel({
                     </CardContent>
                   </Card>
 
-                  <Card className="relative overflow-hidden border bg-card/60 backdrop-blur-sm shadow-md">
+                  <Card className="relative overflow-hidden border shadow-none">
                     <div className="absolute top-0 right-0 p-3 opacity-10">
                       <Database className="size-16" />
                     </div>
@@ -333,51 +351,7 @@ export function ProvidersPanel({
               </>
             ))}
 
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-            <Card className="border bg-card/60 shadow-md">
-              <CardHeader className="pb-2">
-                <CardDescription className="text-xs uppercase tracking-wider">
-                  {locale === "fr" ? "Providers" : "Providers"}
-                </CardDescription>
-                <CardTitle className="text-2xl">
-                  {providersView.providersWithRuntime.length}
-                </CardTitle>
-              </CardHeader>
-            </Card>
-            <Card className="border bg-card/60 shadow-md">
-              <CardHeader className="pb-2">
-                <CardDescription className="text-xs uppercase tracking-wider">
-                  {locale === "fr" ? "Configurés" : "Configured"}
-                </CardDescription>
-                <CardTitle className="text-2xl">
-                  {providersView.providerHealthSummary.configured} /{" "}
-                  {providersView.providersWithRuntime.length}
-                </CardTitle>
-              </CardHeader>
-            </Card>
-            <Card className="border bg-card/60 shadow-md">
-              <CardHeader className="pb-2">
-                <CardDescription className="text-xs uppercase tracking-wider">
-                  {locale === "fr" ? "Runtime UP" : "Runtime UP"}
-                </CardDescription>
-                <CardTitle className="text-2xl">
-                  {providersView.providerHealthSummary.up}
-                </CardTitle>
-              </CardHeader>
-            </Card>
-            <Card className="border bg-card/60 shadow-md">
-              <CardHeader className="pb-2">
-                <CardDescription className="text-xs uppercase tracking-wider">
-                  {locale === "fr" ? "Risques actifs" : "Active risks"}
-                </CardDescription>
-                <CardTitle className="text-2xl">
-                  {providersView.coverageRisks.length}
-                </CardTitle>
-              </CardHeader>
-            </Card>
-          </div>
-
-          <Card className="border bg-card/60 shadow-md">
+          <Card className="border shadow-none">
             <CardHeader>
               <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
                 <div>
@@ -397,7 +371,7 @@ export function ProvidersPanel({
                   size="sm"
                   onClick={() => providersView.refetchMappingAudit()}
                   disabled={providersView.isFetchingMappingAudit}
-                  className="w-full md:w-auto"
+                  className="self-start"
                 >
                   <RefreshCw
                     className={`size-4 ${providersView.isFetchingMappingAudit ? "animate-spin" : ""}`}
@@ -587,8 +561,8 @@ export function ProvidersPanel({
             </CardContent>
           </Card>
 
-          <Card className="border bg-card/60 shadow-md">
-            <CardContent className="pt-6">
+          <Card className="border shadow-none">
+            <CardContent>
               <div className="grid grid-cols-1 lg:grid-cols-[1fr_180px_180px_auto] gap-3">
                 <Input
                   value={providersView.providerSearch}
@@ -663,7 +637,7 @@ export function ProvidersPanel({
             </CardContent>
           </Card>
 
-          <Card className="border bg-card/60 shadow-md">
+          <Card className="border shadow-none">
             <CardHeader>
               <CardTitle className="text-lg">
                 {locale === "fr"
@@ -921,7 +895,7 @@ export function ProvidersPanel({
           </Card>
 
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-            <Card className="border bg-card/60 shadow-md">
+            <Card className="border shadow-none">
               <CardHeader>
                 <CardTitle className="text-lg">
                   {locale === "fr" ? "Risques de couverture" : "Coverage risks"}
@@ -1001,7 +975,7 @@ export function ProvidersPanel({
               </CardContent>
             </Card>
 
-            <Card className="border bg-card/60 shadow-md">
+            <Card className="border shadow-none">
               <CardHeader>
                 <div className="flex items-center justify-between gap-3">
                   <CardTitle className="text-lg">

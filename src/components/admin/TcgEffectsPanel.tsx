@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 
 import {
   FoilPlayroom,
@@ -11,30 +11,24 @@ import {
 import {
   CorpusPanel,
   packSourceIssuesNotice,
-  SyncAllCorporaButton,
   useCatalogueCorpora,
 } from "@/components/admin/CatalogueCorporaPanel";
-import {
-  CatalogueNav,
-  catalogueTopTabValue,
-  type CatalogueTopTab,
-} from "@/components/admin/CatalogueNav";
+import { CataloguePicker } from "@/components/admin/CataloguePicker";
+import { CatalogueSyncMenu } from "@/components/admin/CatalogueSyncMenu";
 import type { PlayroomArt } from "@/effects/pokemon/playroomArt";
 import { getItems } from "@/lib/api/items";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  applyCataloguePackParams,
   catalogueFranchises,
-  catalogueFranchiseForPack,
   cataloguePackForDataPack,
   resolveCataloguePackId,
   type CataloguePackId,
 } from "@/lib/admin/cataloguePackQueries";
+import type { CatalogueTarget } from "@/lib/admin/catalogueTarget";
 import { catalogueCorporaForMediaType } from "@/lib/client/catalogueCorpora";
 
 /**
- * Admin Catalogue — selecteurs + Logs/Sync, puis Cartes/Scellés au-dessus de
- * la grille.
+ * Admin Catalogue, côté cartes : choix du catalogue et Sync, puis le contenu.
  *
  * `?pack=` is always the line / data pack id (or a non-pack corpus provider).
  * Mount only when the Catalogue tab is open — the foil grid spins WebGL canvases.
@@ -44,7 +38,6 @@ import { catalogueCorporaForMediaType } from "@/lib/client/catalogueCorpora";
  */
 export function TcgEffectsPanel({ locale }: { locale: string }) {
   const fr = locale === "fr";
-  const router = useRouter();
   const searchParams = useSearchParams();
   const {
     corpora,
@@ -82,21 +75,6 @@ export function TcgEffectsPanel({ locale }: { locale: string }) {
     [corpora],
   );
 
-  const topTabs = useMemo<CatalogueTopTab[]>(
-    () => [
-      ...franchises.map((franchise): CatalogueTopTab => ({
-        kind: "franchise",
-        franchise,
-      })),
-      ...cardCorpora.map((corpus): CatalogueTopTab => ({
-        kind: "corpus",
-        providerId: corpus.providerId,
-        label: corpus.label,
-      })),
-    ],
-    [cardCorpora, franchises],
-  );
-
   const requested = searchParams.get("pack");
   const packFromUrl = resolveCataloguePackId(requested);
   const corpusFromUrl =
@@ -132,9 +110,6 @@ export function TcgEffectsPanel({ locale }: { locale: string }) {
     (pendingCorpusId || corpusFromUrl || (requested && corporaLoading)
       ? null
       : defaultPackId);
-  const activeFranchise = activePackId
-    ? catalogueFranchiseForPack(activePackId)
-    : null;
   const activeCorpus = pendingCorpusId
     ? (cardCorpora.find(
         (corpus) =>
@@ -158,49 +133,12 @@ export function TcgEffectsPanel({ locale }: { locale: string }) {
       )
     : "";
 
-  const activeTopValue = activeFranchise
-    ? `franchise:${activeFranchise.id}`
-    : activeCorpus
-      ? `corpus:${activeCorpus.providerId}`
-      : topTabs[0]
-        ? catalogueTopTabValue(topTabs[0])
-        : "";
-
-  const selectPack = useCallback(
-    (packId: string) => {
-      const resolved = resolveCataloguePackId(packId);
-      if (resolved) {
-        setPendingCorpusId(null);
-        setPendingPackId(resolved);
-      } else {
-        setPendingPackId(null);
-        setPendingCorpusId(packId);
-      }
-      const params = new URLSearchParams(searchParams.toString());
-      applyCataloguePackParams(params, packId);
-      if (!params.get("tab")) params.set("tab", "catalogue");
-      router.replace(`/admin?${params.toString()}`, { scroll: false });
-    },
-    [router, searchParams],
-  );
-
-  const selectTop = useCallback(
-    (value: string) => {
-      if (value.startsWith("franchise:")) {
-        const franchiseId = value.slice("franchise:".length);
-        const franchise = franchises.find((row) => row.id === franchiseId);
-        const lines = franchise?.lines ?? [];
-        const keep = lines.find((line) => line.id === activePackId);
-        const next = keep?.id ?? lines[0]?.id;
-        if (next) selectPack(next);
-        return;
-      }
-      if (value.startsWith("corpus:")) {
-        selectPack(value.slice("corpus:".length));
-      }
-    },
-    [activePackId, franchises, selectPack],
-  );
+  const selectTarget = useCallback(({ kind, id }: CatalogueTarget) => {
+    if (kind !== "tcg") return;
+    const resolved = resolveCataloguePackId(id);
+    setPendingPackId(resolved);
+    setPendingCorpusId(resolved ? null : id);
+  }, []);
 
   const samples = useMemo<PlayroomSample[]>(() => {
     const fromCollection = (items ?? [])
@@ -227,41 +165,31 @@ export function TcgEffectsPanel({ locale }: { locale: string }) {
     return [...fromCollection, ...fromCatalog];
   }, [catalog?.samples, items]);
 
-  const nav = (
-    <div className="flex min-w-0 flex-wrap items-center gap-2">
-      {topTabs.length ? (
-        <CatalogueNav
-          topTabs={topTabs}
-          topValue={activeTopValue}
-          onTopChange={selectTop}
-          lines={activeFranchise?.lines ?? []}
-          packId={activePackId}
-          onPackChange={selectPack}
-          locale={locale}
-        />
-      ) : (
-        <span className="text-sm text-muted-foreground">
-          {corporaLoading
-            ? fr
-              ? "Chargement…"
-              : "Loading…"
-            : fr
-              ? "Aucun corpus"
-              : "No corpora"}
-        </span>
-      )}
-      <SyncAllCorporaButton
-        busy={busy}
-        disabled={corporaLoading || corpora.length === 0}
-        onRefresh={refresh}
-      />
+  const syncAll = {
+    run: () => void refresh({ all: true }),
+    disabled: busy !== null || corporaLoading || corpora.length === 0,
+  };
+  const picker = (
+    <CataloguePicker
+      corpora={corpora}
+      target={{
+        kind: "tcg",
+        id: activePackId ?? activeCorpus?.providerId ?? requested ?? "",
+      }}
+      onTargetChange={selectTarget}
+    />
+  );
+  const bar = (
+    <div className="flex items-center gap-2 sm:justify-between">
+      {picker}
+      <CatalogueSyncMenu syncAll={syncAll} />
     </div>
   );
 
   if (!activePackId && !activeCorpus && (itemsLoading || catalogLoading)) {
     return (
       <div className="space-y-4">
-        {nav}
+        {bar}
         <Skeleton className="h-12 w-full rounded-xl" />
         <Skeleton className="h-72 w-full rounded-xl" />
       </div>
@@ -275,27 +203,18 @@ export function TcgEffectsPanel({ locale }: { locale: string }) {
           samples={samples}
           packArts={catalog?.packArts}
           locale={locale}
-          chromeLeading={
-            activePackIssues ? (
-              <>
-                {nav}
-                <p className="text-xs text-amber-700 dark:text-amber-400">
-                  {activePackIssues}
-                </p>
-              </>
-            ) : (
-              nav
-            )
-          }
+          chromeLeading={picker}
+          notice={activePackIssues}
+          syncAll={syncAll}
           cataloguePackId={activePackId}
         />
       ) : activeCorpus ? (
         <>
-          {nav}
+          {bar}
           <CorpusPanel corpus={activeCorpus} busy={busy} onRefresh={refresh} />
         </>
       ) : (
-        nav
+        bar
       )}
     </div>
   );

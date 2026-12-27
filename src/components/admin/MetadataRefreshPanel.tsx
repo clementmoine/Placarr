@@ -16,6 +16,7 @@ import {
   XCircle,
 } from "lucide-react";
 
+import { AdminStats } from "@/components/admin/AdminStats";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { RemoteImage } from "@/components/RemoteImage";
@@ -448,19 +449,19 @@ export function MetadataRefreshPanel() {
   return (
     <div className="space-y-6">
       <WorkQueuePauseSwitch />
-      <Card className="border bg-card/60 shadow-md">
+      <Card className="border shadow-none">
         <CardHeader>
           <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
             <div>
               <CardTitle className="flex items-center gap-2 text-lg">
                 <RefreshCw className="size-5 text-primary" />
                 {locale === "fr"
-                  ? "Refresh metadata global"
+                  ? "Mise à jour de la collection"
                   : "Global metadata refresh"}
               </CardTitle>
               <CardDescription>
                 {locale === "fr"
-                  ? "File séquentielle façon Plex: chaque item passe de queued à running puis terminé."
+                  ? "Relance les sources pour chaque objet, un par un."
                   : "Plex-like sequential queue: each item moves from queued to running to done."}
               </CardDescription>
             </div>
@@ -478,7 +479,9 @@ export function MetadataRefreshPanel() {
               {isRunning ? (
                 <Button variant="destructive" onClick={stopQueue}>
                   <PauseCircle className="size-4" />
-                  {locale === "fr" ? "Arrêter après l'item" : "Stop after item"}
+                  {locale === "fr"
+                    ? "Arrêter après cet objet"
+                    : "Stop after item"}
                 </Button>
               ) : (
                 <Button
@@ -487,7 +490,7 @@ export function MetadataRefreshPanel() {
                 >
                   <Play className="size-4" />
                   {locale === "fr"
-                    ? `Refresh ${filteredItems.length} item(s)`
+                    ? `Mettre à jour ${filteredItems.length} objet(s)`
                     : `Refresh ${filteredItems.length} item(s)`}
                 </Button>
               )}
@@ -495,7 +498,7 @@ export function MetadataRefreshPanel() {
           </div>
         </CardHeader>
         <CardContent className="space-y-5">
-          <div className="grid grid-cols-1 md:grid-cols-[1fr_220px_auto] gap-3">
+          <div className="grid grid-cols-1 grid-cols-[1fr_auto] md:grid-cols-[1fr_220px_auto] gap-3">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
@@ -528,6 +531,7 @@ export function MetadataRefreshPanel() {
             </Select>
             <Button
               variant="ghost"
+              className="justify-self-start"
               onClick={() => {
                 setSearch("");
                 setTypeFilter("all");
@@ -563,46 +567,33 @@ export function MetadataRefreshPanel() {
             </Label>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-            <div className="rounded-lg border bg-background/60 p-3">
-              <div className="text-xs text-muted-foreground">
-                {locale === "fr" ? "Items affichés" : "Visible items"}
-              </div>
-              <div className="text-2xl font-semibold">
-                {filteredItems.length}
-              </div>
-            </div>
-            <div className="rounded-lg border bg-background/60 p-3">
-              <div className="text-xs text-muted-foreground">OK</div>
-              <div className="text-2xl font-semibold text-emerald-600">
-                {summary.success}
-              </div>
-            </div>
-            <div className="rounded-lg border bg-background/60 p-3">
-              <div className="text-xs text-muted-foreground">
-                {locale === "fr" ? "Vides" : "Empty"}
-              </div>
-              <div className="text-2xl font-semibold text-amber-600">
-                {summary.empty}
-              </div>
-            </div>
-            <div className="rounded-lg border bg-background/60 p-3">
-              <div className="text-xs text-muted-foreground">
-                {locale === "fr" ? "Erreurs" : "Errors"}
-              </div>
-              <div className="text-2xl font-semibold text-destructive">
-                {summary.error}
-              </div>
-            </div>
-            <div className="rounded-lg border bg-background/60 p-3">
-              <div className="text-xs text-muted-foreground">
-                {locale === "fr" ? "En file" : "Queued"}
-              </div>
-              <div className="text-2xl font-semibold">
-                {summary.queued + summary.running}
-              </div>
-            </div>
-          </div>
+          <AdminStats
+            stats={[
+              {
+                label: locale === "fr" ? "Objets affichés" : "Visible items",
+                value: filteredItems.length,
+              },
+              {
+                label: "OK",
+                value: summary.success,
+                className: "text-emerald-600",
+              },
+              {
+                label: locale === "fr" ? "Vides" : "Empty",
+                value: summary.empty,
+                className: "text-amber-600",
+              },
+              {
+                label: locale === "fr" ? "Erreurs" : "Errors",
+                value: summary.error,
+                className: "text-destructive",
+              },
+              {
+                label: locale === "fr" ? "En file" : "Queued",
+                value: summary.queued + summary.running,
+              },
+            ]}
+          />
 
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
@@ -631,14 +622,14 @@ export function MetadataRefreshPanel() {
         </CardContent>
       </Card>
 
-      <Card className="border bg-card/60 shadow-md">
+      <Card className="border shadow-none">
         <CardHeader className="border-b">
           <CardTitle className="text-lg">
-            {locale === "fr" ? "File de refresh" : "Refresh queue"}
+            {locale === "fr" ? "Objets" : "Refresh queue"}
           </CardTitle>
           <CardDescription>
             {locale === "fr"
-              ? `${data?.total || 0} item(s) en base, triés par ancienneté de refresh.`
+              ? `${data?.total || 0} objet(s), du plus anciennement mis à jour au plus récent.`
               : `${data?.total || 0} item(s) in database, sorted by oldest refresh.`}
           </CardDescription>
         </CardHeader>
@@ -648,7 +639,7 @@ export function MetadataRefreshPanel() {
               <thead className="sticky top-0 z-10 border-b bg-background text-left text-xs text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3 font-medium">
-                    {locale === "fr" ? "Item" : "Item"}
+                    {locale === "fr" ? "Objet" : "Item"}
                   </th>
                   <th className="px-4 py-3 font-medium">
                     {locale === "fr" ? "Type / étagère" : "Type / shelf"}
@@ -657,7 +648,7 @@ export function MetadataRefreshPanel() {
                     {locale === "fr" ? "Utilisateur" : "User"}
                   </th>
                   <th className="px-4 py-3 font-medium">
-                    {locale === "fr" ? "Dernier refresh" : "Last refresh"}
+                    {locale === "fr" ? "Dernière mise à jour" : "Last refresh"}
                   </th>
                   <th className="px-4 py-3 font-medium">
                     {locale === "fr" ? "Statut" : "Status"}
@@ -753,7 +744,7 @@ export function MetadataRefreshPanel() {
                           disabled={isRunning}
                         >
                           <RefreshCw className="size-4" />
-                          {locale === "fr" ? "Refresh" : "Refresh"}
+                          {locale === "fr" ? "Mettre à jour" : "Refresh"}
                         </Button>
                       </td>
                     </tr>
@@ -766,7 +757,7 @@ export function MetadataRefreshPanel() {
                       className="px-4 py-12 text-center text-sm text-muted-foreground"
                     >
                       {locale === "fr"
-                        ? "Aucun item ne correspond au filtre."
+                        ? "Aucun objet ne correspond au filtre."
                         : "No item matches the filter."}
                     </td>
                   </tr>

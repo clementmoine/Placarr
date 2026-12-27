@@ -7,18 +7,25 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
+import { useCatalogueCorpora } from "@/components/admin/CatalogueCorporaPanel";
+import { CataloguePicker } from "@/components/admin/CataloguePicker";
+import { CatalogueSyncMenu } from "@/components/admin/CatalogueSyncMenu";
+import { PillTabs } from "@/components/admin/PillTabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { LocalShelfArtPage } from "@/core/catalog/localShelfArt";
 import { getBackgroundJobs } from "@/lib/api/backgroundJobs";
 import { enqueueCatalogueRefresh } from "@/lib/client/catalogueCorpora";
+import { useLocale } from "@/lib/client/providers/LocaleProvider";
 
 export function ShelfArtCatalogue({ locale }: { locale: string }) {
   const fr = locale === "fr";
+  const { t } = useLocale();
+  const { corpora, isLoading, busy, refresh } = useCatalogueCorpora();
   const client = useQueryClient();
   const [query, setQuery] = useState("");
   const [source, setSource] = useState("all");
@@ -79,48 +86,39 @@ export function ShelfArtCatalogue({ locale }: { locale: string }) {
       className="space-y-4"
       aria-label={fr ? "Logos d’étagère" : "Shelf logos"}
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
-          {[{ id: "all", label: null }, ...sources].map((filter) => (
-            <Button
-              key={filter.id}
-              type="button"
-              variant={source === filter.id ? "default" : "outline"}
-              size="sm"
-              aria-pressed={source === filter.id}
-              onClick={() => {
-                setSource(filter.id);
-                setPage(1);
-              }}
-            >
-              {filter.label ?? (fr ? "Toutes les sources" : "All sources")}
-              {"count" in filter && !filter.live && (
-                <span className="opacity-80">
-                  {filter.remote
-                    ? filter.count
-                    : `${filter.downloaded} / ${filter.count}`}
-                </span>
-              )}
-            </Button>
-          ))}
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
+      <div className="flex items-center gap-2 sm:justify-between">
+        <CataloguePicker corpora={corpora} target={{ kind: "logos", id: "" }} />
+        <CatalogueSyncMenu
+          onSync={() => sync.mutate()}
+          running={syncing}
           disabled={sync.isPending || idleSources.length === 0}
-          onClick={() => sync.mutate()}
-        >
-          <RefreshCw className={syncing ? "size-4 animate-spin" : "size-4"} />
-          {syncing
-            ? fr
-              ? "Synchronisation en cours"
-              : "Sync in progress"
-            : fr
-              ? "Tout synchroniser"
-              : "Sync all logos"}
-        </Button>
+          syncAll={{
+            run: () => void refresh({ all: true }),
+            disabled: busy !== null || isLoading || corpora.length === 0,
+          }}
+        />
       </div>
+
+      <PillTabs
+        label={t("admin.catalogue.scopes")}
+        value={source}
+        onChange={(next) => {
+          setSource(next);
+          setPage(1);
+        }}
+        options={[
+          { value: "all", label: fr ? "Toutes les sources" : "All sources" },
+          ...sources.map((row) => ({
+            value: row.id as string,
+            label: row.label,
+            count: row.live
+              ? undefined
+              : row.remote
+                ? row.count
+                : `${row.downloaded} / ${row.count}`,
+          })),
+        ]}
+      />
 
       <Input
         type="search"

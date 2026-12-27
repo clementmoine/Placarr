@@ -204,41 +204,6 @@ export function formatCorpusLastGrowth(
   return parts.length ? ` · ${parts.join(" · ")}` : "";
 }
 
-/** Refresh every catalog provider at once (corpus panels / callers that need it). */
-/** Enqueue a full Sync (harvest + faces + camera indexes) for every corpus. */
-export function SyncAllCorporaButton({
-  busy,
-  disabled,
-  onRefresh,
-}: {
-  busy: string | null;
-  disabled?: boolean;
-  onRefresh: (opts: CatalogueRefreshRequest) => void | Promise<void>;
-}) {
-  const { locale } = useLocale();
-  const fr = locale === "fr";
-  return (
-    <Button
-      type="button"
-      size="sm"
-      variant="outline"
-      className="h-7 gap-1 px-2 text-xs"
-      disabled={busy !== null || disabled}
-      title={
-        fr
-          ? "Sync tous les corpora (moisson + faces + indexes caméra)"
-          : "Sync every corpus (harvest + faces + camera indexes)"
-      }
-      onClick={() => void onRefresh({ all: true })}
-    >
-      <RefreshCw
-        className={`h-3.5 w-3.5 ${busy === ALL ? "animate-spin" : ""}`}
-      />
-      {fr ? "Sync tout" : "Sync all"}
-    </Button>
-  );
-}
-
 /**
  * A corpus with no item browser of its own: status + its own refresh controls.
  */
@@ -272,7 +237,7 @@ export function CorpusPanel({
             type="button"
             size="sm"
             variant="outline"
-            className="h-7 gap-1 px-2 text-xs"
+            className="gap-1.5"
             disabled={busy !== null}
             title={
               fr

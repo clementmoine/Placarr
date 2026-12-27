@@ -85,7 +85,7 @@ export function ProviderItemAuditPanel() {
     new Date(iso).toLocaleString(intlLocale(locale));
 
   return (
-    <Card className="border bg-card/60 shadow-md">
+    <Card className="border shadow-none">
       <CardHeader>
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
           <div>

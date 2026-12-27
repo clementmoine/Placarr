@@ -13,6 +13,7 @@
 import { readdirSync, readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
 
+import { sharesCardNumbers } from "@/core/identify/localeNumbering";
 import {
   catalogueDiskCard,
   type CatalogueCardRow,
@@ -21,6 +22,7 @@ import {
 } from "@/lib/admin/catalogueCards";
 import {
   catalogueCorpusPack,
+  cataloguePackInfo,
   type CataloguePackId,
 } from "@/lib/admin/cataloguePackQueries";
 import {
@@ -275,12 +277,15 @@ function listWithRoot(
     }
   };
 
+  const ownNumbering = cataloguePackInfo(pack)?.ownNumberingLocales;
+  const sameCard = (lang: string) =>
+    sharesCardNumbers(ownNumbering, row.lang, lang);
   for (const pair of diskPairs(pack, row)) {
-    for (const lang of rootLangs) {
+    for (const lang of rootLangs.filter(sameCard)) {
       scan(path.join(cardsRoot, lang, pair.set, pair.card), lang, pair);
     }
     const setFirst = path.join(cardsRoot, pair.set);
-    for (const lang of langDirsUnder(setFirst)) {
+    for (const lang of langDirsUnder(setFirst).filter(sameCard)) {
       scan(path.join(setFirst, lang, pair.card), lang, pair);
     }
   }

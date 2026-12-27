@@ -87,6 +87,21 @@ describe("listCatalogueCardFaceFiles", () => {
     ]);
   });
 
+  it("sépare les cartes qui n'ont que le numéro en commun (japonais)", () => {
+    dataRootWith([
+      "pokemon/cards/fr/neo4/107/art.tcgdex.webp",
+      "pokemon/cards/en/neo4/107/art.tcgdex.webp",
+      "pokemon/cards/ja/neo4/107/art.dittobase.webp",
+    ]);
+    const langsFor = (lang: string) =>
+      listCatalogueCardFaceFiles(
+        "pokemon",
+        row({ printKey: "pokemon:neo4-107", set: "neo4", card: "107", lang }),
+      ).map((face) => face.lang);
+    expect(langsFor("fr")).toEqual(["fr", "en"]);
+    expect(langsFor("ja")).toEqual(["ja"]);
+  });
+
   it("reads set-first trees (Pokémon) and the folder the art URL points at", () => {
     dataRootWith([
       "pokemon/cards/sv1/en/001/art.webp",

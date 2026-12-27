@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, Suspense } from "react";
 import dynamic from "next/dynamic";
@@ -9,20 +8,17 @@ import { useSession } from "next-auth/react";
 import { useLocale } from "@/lib/client/providers/LocaleProvider";
 import { useOptimisticUrlValue } from "@/lib/client/useOptimisticUrlValue";
 import Header from "@/components/Header";
-import { CorpusPromotePanel } from "@/components/admin/CorpusPromotePanel";
 import { MetadataRefreshPanel } from "@/components/admin/MetadataRefreshPanel";
 import { TitleIdfPanel } from "@/components/admin/TitleIdfPanel";
 import { UploadsOrphansPanel } from "@/components/admin/UploadsOrphansPanel";
 import { ProviderItemAuditPanel } from "@/components/admin/ProviderItemAuditPanel";
-import { ProviderAffinitiesPanel } from "@/components/admin/ProviderAffinitiesPanel";
+import { catalogueKindFromView } from "@/lib/admin/catalogueTarget";
 import { ShelfArtCatalogue } from "@/components/admin/ShelfArtCatalogue";
 import { GamesCataloguePanel } from "@/components/admin/GamesCataloguePanel";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Activity,
-  ArrowLeft,
   Database,
   RefreshCw,
   FlaskConical,
@@ -49,6 +45,20 @@ const TcgEffectsPanel = dynamic(
   },
 );
 
+/** Dessine des foils : même poids, chargé avec l'onglet Outils. */
+const MaskLabPanel = dynamic(
+  () => import("@/components/admin/MaskLabPanel").then((m) => m.MaskLabPanel),
+  { ssr: false, loading: () => <Skeleton className="h-40 w-full" /> },
+);
+
+/** Du plus consulté au plus technique ; l'`id` est celui de l'URL (`?tab=`). */
+const ADMIN_SECTIONS = [
+  { id: "catalogue", icon: Sparkles },
+  { id: "refresh", icon: RefreshCw },
+  { id: "providers", icon: Database },
+  { id: "playground", icon: FlaskConical },
+] as const;
+
 function AdminDashboardComponent() {
   const { status, data: session } = useSession();
   useAccount();
@@ -57,34 +67,15 @@ function AdminDashboardComponent() {
   const { t, locale } = useLocale();
 
   const tabFromUrl = searchParams.get("tab");
-  const catalogueView = searchParams.get("view");
-  const gameImagesCatalogue = catalogueView === "games";
-  const shelfArtCatalogue = catalogueView === "logos";
-  const catalogueHref = (view?: string) => {
-    const params = new URLSearchParams(searchParams.toString());
-    params.set("tab", "catalogue");
-    if (view) params.set("view", view);
-    else params.delete("view");
-    return `/admin?${params.toString()}`;
-  };
+  const catalogueKind = catalogueKindFromView(searchParams.get("view"));
   const urlTab =
-    tabFromUrl === "catalogue" ||
-    tabFromUrl === "refresh" ||
-    tabFromUrl === "playground" ||
-    tabFromUrl === "providers"
-      ? tabFromUrl
-      : "providers";
+    ADMIN_SECTIONS.find(({ id }) => id === tabFromUrl)?.id ?? "providers";
   const { value: activeTab, setOptimistic: setTabOptimistic } =
     useOptimisticUrlValue(urlTab);
 
   const setTab = (value: string) => {
     const next =
-      value === "catalogue" ||
-      value === "refresh" ||
-      value === "playground" ||
-      value === "providers"
-        ? value
-        : "providers";
+      ADMIN_SECTIONS.find(({ id }) => id === value)?.id ?? "providers";
     setTabOptimistic(next);
     const params = new URLSearchParams(searchParams.toString());
     params.set("tab", next);
@@ -122,143 +113,48 @@ function AdminDashboardComponent() {
     <div className="flex flex-col min-h-screen bg-background text-foreground pb-24 md:pb-12">
       <Header />
 
-      <div
-        className={`max-w-7xl w-full mx-auto p-4 md:p-6 ${
-          activeTab === "catalogue" ? "space-y-3" : "space-y-6"
-        }`}
-      >
-        {/* Navigation & Header Info */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 text-muted-foreground text-sm mb-1">
-              <Link
-                href="/shelves"
-                className="hover:text-foreground flex items-center gap-1"
-              >
-                <ArrowLeft className="size-3.5" />
-                {t("admin.status.backToShelves")}
-              </Link>
-            </div>
-            <h1 className="text-3xl font-bold tracking-tight">
-              {activeTab === "catalogue"
-                ? locale === "fr"
-                  ? "Catalogue"
-                  : "Catalogue"
-                : t("navigation.admin") || "Administration"}
+      <div className="mx-auto w-full max-w-7xl px-4 pt-2 pb-4 md:px-6">
+        <Tabs value={activeTab} onValueChange={setTab} className="w-full gap-4">
+          <div className="-mx-4 flex items-center gap-6 border-b px-2 sm:mx-0 sm:px-0">
+            <h1 className="text-lg font-semibold tracking-tight max-sm:sr-only">
+              {t("navigation.admin")}
             </h1>
-            {activeTab === "catalogue" ? null : (
-              <p className="text-muted-foreground text-sm mt-1">
-                {t("admin.status.description")}
-              </p>
-            )}
+            <TabsList className="h-auto w-full rounded-none bg-transparent p-0 sm:w-auto">
+              {ADMIN_SECTIONS.map(({ id, icon: Icon }) => (
+                <TabsTrigger
+                  key={id}
+                  value={id}
+                  className="-mb-px h-auto rounded-none border-0 border-b-2 py-2.5 text-muted-foreground max-sm:flex-col max-sm:gap-1 max-sm:text-xs data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none sm:px-4 dark:data-[state=active]:border-foreground dark:data-[state=active]:bg-transparent"
+                >
+                  <Icon className="size-4" />
+                  {t(`admin.sections.${id}`)}
+                </TabsTrigger>
+              ))}
+            </TabsList>
           </div>
-        </div>
-
-        <Tabs
-          value={activeTab}
-          onValueChange={setTab}
-          className={`w-full ${
-            activeTab === "catalogue" ? "space-y-3" : "space-y-6"
-          }`}
-        >
-          <TabsList className="grid w-full grid-cols-4 max-w-[900px]">
-            <TabsTrigger value="providers" className="flex items-center gap-2">
-              <Database className="size-4" />
-              {locale === "fr" ? "Providers" : "Providers"}
-            </TabsTrigger>
-            <TabsTrigger value="refresh" className="flex items-center gap-2">
-              <RefreshCw className="size-4" />
-              {locale === "fr" ? "Refresh" : "Refresh"}
-            </TabsTrigger>
-            <TabsTrigger value="playground" className="flex items-center gap-2">
-              <FlaskConical className="size-4" />
-              {locale === "fr" ? "Teardown" : "Teardown"}
-            </TabsTrigger>
-            <TabsTrigger value="catalogue" className="flex items-center gap-2">
-              <Sparkles className="size-4" />
-              {locale === "fr" ? "Catalogue" : "Catalogue"}
-            </TabsTrigger>
-          </TabsList>
 
           <TabsContent value="catalogue" className="outline-none">
             {/* Mount only when open — the grid spins WebGL canvases. */}
             {activeTab === "catalogue" ? (
-              <div className="space-y-4">
-                <nav
-                  aria-label={
-                    locale === "fr" ? "Vues du catalogue" : "Catalogue views"
-                  }
-                  className="flex gap-2"
-                >
-                  <Button
-                    asChild
-                    size="sm"
-                    variant={
-                      gameImagesCatalogue || shelfArtCatalogue
-                        ? "outline"
-                        : "default"
-                    }
-                  >
-                    <Link
-                      href={catalogueHref()}
-                      scroll={false}
-                      aria-current={
-                        gameImagesCatalogue || shelfArtCatalogue
-                          ? undefined
-                          : "page"
-                      }
-                    >
-                      TCG
-                    </Link>
-                  </Button>
-                  <Button
-                    asChild
-                    size="sm"
-                    variant={gameImagesCatalogue ? "default" : "outline"}
-                  >
-                    <Link
-                      href={catalogueHref("games")}
-                      scroll={false}
-                      aria-current={gameImagesCatalogue ? "page" : undefined}
-                    >
-                      {locale === "fr" ? "Jeux" : "Games"}
-                    </Link>
-                  </Button>
-                  <Button
-                    asChild
-                    size="sm"
-                    variant={shelfArtCatalogue ? "default" : "outline"}
-                  >
-                    <Link
-                      href={catalogueHref("logos")}
-                      scroll={false}
-                      aria-current={shelfArtCatalogue ? "page" : undefined}
-                    >
-                      Logos
-                    </Link>
-                  </Button>
-                </nav>
-                {shelfArtCatalogue ? (
-                  <ShelfArtCatalogue locale={locale} />
-                ) : gameImagesCatalogue ? (
-                  <GamesCataloguePanel locale={locale} />
-                ) : (
-                  <TcgEffectsPanel locale={locale} />
-                )}
-              </div>
+              catalogueKind === "logos" ? (
+                <ShelfArtCatalogue locale={locale} />
+              ) : catalogueKind === "games" ? (
+                <GamesCataloguePanel locale={locale} />
+              ) : (
+                <TcgEffectsPanel locale={locale} />
+              )
             ) : null}
           </TabsContent>
 
           <TabsContent value="refresh" className="space-y-6 outline-none">
             <MetadataRefreshPanel />
-            <TitleIdfPanel />
-            <ProviderAffinitiesPanel />
-            <CorpusPromotePanel />
-            <UploadsOrphansPanel />
           </TabsContent>
 
           <TabsContent value="playground" className="space-y-6 outline-none">
+            <MaskLabPanel />
             <ProductTeardownPanel teardown={teardown} t={t} locale={locale} />
+            <TitleIdfPanel />
+            <UploadsOrphansPanel />
           </TabsContent>
 
           <TabsContent value="providers" className="space-y-6 outline-none">

@@ -36,11 +36,11 @@ export function ProductTeardownPanel({
   return (
     <>
       <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-6">
-        <Card className="border bg-card/60 backdrop-blur-sm shadow-md h-fit">
+        <Card className="border shadow-none h-fit">
           <CardHeader>
             <CardTitle className="text-lg font-semibold flex items-center gap-2">
               <Cpu className="size-5 text-primary" />
-              {locale === "fr" ? "Teardown fiche" : "Product teardown"}
+              {locale === "fr" ? "Diagnostic d’une fiche" : "Product teardown"}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -139,7 +139,9 @@ export function ProductTeardownPanel({
 
               <div className="space-y-2">
                 <Label htmlFor="teardown-providers">
-                  {locale === "fr" ? "Providers cibles" : "Target providers"}
+                  {locale === "fr"
+                    ? "Sources à interroger"
+                    : "Target providers"}
                 </Label>
                 <Textarea
                   id="teardown-providers"
@@ -156,7 +158,7 @@ export function ProductTeardownPanel({
                 />
                 <p className="text-xs text-muted-foreground">
                   {locale === "fr"
-                    ? "Laisse `all` pour tout lancer. Sinon liste comma/ligne par provider."
+                    ? "Laisse `all` pour tout lancer, ou liste les sources (virgule ou retour à la ligne)."
                     : "Leave `all` to run everything. Otherwise list providers comma/newline separated."}
                 </p>
               </div>
@@ -174,7 +176,7 @@ export function ProductTeardownPanel({
                 ) : (
                   <>
                     <Play className="size-4" />
-                    {locale === "fr" ? "Lancer le teardown" : "Run teardown"}
+                    {locale === "fr" ? "Lancer le diagnostic" : "Run teardown"}
                   </>
                 )}
               </Button>
@@ -182,7 +184,7 @@ export function ProductTeardownPanel({
           </CardContent>
         </Card>
 
-        <Card className="border bg-card/60 backdrop-blur-sm shadow-md min-h-[520px]">
+        <Card className="border shadow-none min-h-[520px]">
           <CardHeader className="border-b">
             <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3">
               <div>
@@ -193,7 +195,7 @@ export function ProductTeardownPanel({
                   {teardown.teardownResult
                     ? teardown.teardownResult.selectedName || "-"
                     : locale === "fr"
-                      ? "Aucun teardown lancé"
+                      ? "Aucun diagnostic lancé"
                       : "No teardown run yet"}
                 </CardDescription>
               </div>

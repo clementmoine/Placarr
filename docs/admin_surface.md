@@ -4,15 +4,21 @@
 > **admin web + worker**. Aucun utilisateur final ne lance de commande.
 > Vision : [ARCHITECTURE.md](../ARCHITECTURE.md) § Vision.
 
+## Les quatre onglets (2026-12-26)
+
+- **Catalogue** (`?tab=catalogue`) : cartes, jeux, logos ; Sync et rendu des foils.
+- **Collection** (`?tab=refresh`) : mise à jour des objets de l'étagère, pause de la file.
+- **Sources** (`?tab=providers`) : état, configuration et audits des sources.
+- **Outils** (`?tab=playground`) : diagnostic d'une fiche, index des titres,
+  fichiers orphelins.
+
 ## Surface produit (admin + worker)
 
 | Action                            | Où                                                                                                                                                                                                                                                                                                                                                                            |
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Catalogue Sync (TCG + LaunchBox…) | `/admin` Catalogue → **Sync** (pack) / **Sync tout** ; job unique `catalogProviderSync` → `catalog.refresh` (harvest + faces + CLIP). Ancien `foilExtract` / Local indexes = remap ou legacy worker only.                                                                                                                                                                     |
+| Catalogue Sync (TCG + LaunchBox…) | `/admin` Catalogue → **Sync** (catalogue affiché) ou menu « ⋮ » → **Tout synchroniser** ; job unique `catalogProviderSync` → `catalog.refresh` (harvest + faces + CLIP). Ancien `foilExtract` / Local indexes = remap ou legacy worker only.                                                                                                                                  |
 | Faces d’une carte                 | `/admin` Catalogue → Cartes : pastille = rectos de la langue de la tuile (`+N` autres langues, `· dos` si verso propre à la carte) ; clic → tous les `art.<source>.*`, illustration B et `back.*` du dossier de la carte, face affichée et face empruntée signalées. `attachCatalogueFaceFiles` (`src/lib/admin/catalogueCardFaces.ts`) sur `GET /api/admin/catalogue-cards`. |
-| Affinités providers               | Admin Refresh → `ProviderAffinitiesPanel` ; `GET /api/admin/provider-affinities`                                                                                                                                                                                                                                                                                              |
-| Promote shelf → corpus            | Admin Refresh → `CorpusPromotePanel` ; accept écrit via `catalog.applyCorpusPromote` (LocalPrintsIndex ou TCGdex identity pour `pokemon`)                                                                                                                                                                                                                                     |
-| Refresh metadata items            | Admin Refresh (file `metadataRefresh`) — **libellé distinct** du Sync corpus                                                                                                                                                                                                                                                                                                  |
+| Refresh metadata items            | Admin Collection (file `metadataRefresh`) — **libellé distinct** du Sync corpus                                                                                                                                                                                                                                                                                               |
 | Worker                            | `pnpm worker` / compose — process ops, pas une CLI métier                                                                                                                                                                                                                                                                                                                     |
 
 ## `package.json` — déjà ops / dev
@@ -44,6 +50,6 @@ CLIs comme chemin utilisateur.
 
 ## Cible
 
-1. Un cockpit admin : **Sync** (+ Affinités / Provenance) — rien hors Sync pour densifier un corpus.
+1. Un cockpit admin : **Sync** — rien hors Sync pour densifier un corpus.
 2. `catalogue-extract` et indexes locaux remappent vers `catalogProviderSync`.
 3. Ne **jamais** ajouter d’alias npm pour un ingest métier sans surface admin.

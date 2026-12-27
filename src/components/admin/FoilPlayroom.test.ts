@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  playroomRendering,
   playroomSurfaceUrls,
   printInfoFromSample,
   resolveEffectPackId,
@@ -46,6 +47,19 @@ describe("resolveEffectPackId", () => {
   it("refuse un préfixe ambigu plutôt que de tirer à pile ou face", () => {
     expect(resolveEffectPackId("p", ["pokemon", "pikachu"])).toBeNull();
     expect(resolveEffectPackId("poke", IDS)).toBe("pokemon");
+  });
+});
+
+describe("playroomRendering", () => {
+  it.each([
+    ["auto", {}, "webgl"],
+    ["auto", { webgl: true }, "webgl"],
+    ["auto", { webgl: false }, "css"],
+    ["auto", null, "css"],
+    ["css", {}, "css"],
+    ["webgl", {}, "webgl"],
+  ] as const)("%s %j → %s", (preference, material, expected) => {
+    expect(playroomRendering(preference, material)).toBe(expected);
   });
 });
 

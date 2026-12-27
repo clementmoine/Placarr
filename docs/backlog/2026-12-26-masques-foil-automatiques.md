@@ -220,6 +220,8 @@ cartes Pokémon dont le masque officiel est connu (part commune entre les deux m
 | BiRefNet massive                  | 64,9 %  | 81,5 %  | 20               |
 | **SAM 3 Compact, mot `creature`** | 82,2 %  | 87,0 %  | 16               |
 | **SAM 3 branché dans la Sync**    | 80,2 %  | 88,8 %  | 14               |
+| BEN2                              | 74,4 %  | 80,4 %  | 21               |
+| Personnages anime (RTMDet)        | 46,6 %  | 59,0 %  | 34               |
 
 - Le gain est sur les cartes ratées : Kyurem-EX passe de 7 à 50 %, Yveltal-EX de 21 à 69 %.
   Sur les cartes déjà réussies, les deux se valent.
@@ -233,7 +235,22 @@ cartes Pokémon dont le masque officiel est connu (part commune entre les deux m
   `weapon`, puis nettoyage. Une fois passé le contrôle de la Sync, chacun pose 37 masques sur
   42 : 86,8 % de moyenne contre 78,8 pour BiRefNet general, et un seul masque sous 60 % contre
   six. Refusés avec SAM 3 : `bwbsp_en_063`, `bw6_en_081`, `smbsp_en_209` (confiance),
-  `bwbsp_en_037`, `bwbsp_en_038` (sujet trop large). Pas encore vu en vraie Sync.
+  `bwbsp_en_037`, `bwbsp_en_038` (sujet trop large). Vu en vraie Sync le 2026-12-27
+  (Diamant & Perle, 50 premières cartes, aucune refusée).
+- **Sans puce graphique** (conteneur, NAS) : même résultat, environ 30 s par carte et
+  5 Go de mémoire. À vérifier avant d'y lancer cette étape.
+
+- **Concurrents essayés ensuite**, avec l'accord du propriétaire :
+  [BEN2](https://huggingface.co/PramaLLC/BEN2) (223 Mo, MIT) mêle décor et sujet sur les
+  images chargées ; le
+  [détoureur anime](https://huggingface.co/Faor-Mati/anime-character-segmentation) (415 Mo,
+  sans licence indiquée) ne voit pas la plupart des Pokémon et garde les symboles des
+  cartes Naruto. Écartés tous les deux.
+- **46 cartes déjà détourées par la Sync**, relues : presque toutes aussi bonnes ou
+  meilleures. Perdus : l'arbre de Torterra (`hgss2-10`), Spiritomb (`sv01-129`) et les
+  cartes d'objets (`me01-116`, `sv04-178`), refusées car le modèle cherche un personnage.
+  45 des 1 078 détourages existants sont des objets ou outils. Les mots `creature`,
+  `object`, `item` et `toy` ne règlent pas ce cas de façon fiable.
 
 PyTorch et BiRefNet_lite ne sont pas téléchargés : ils attendent l'accord du propriétaire.
 

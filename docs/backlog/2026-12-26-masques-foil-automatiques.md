@@ -251,6 +251,27 @@ cartes Pokémon dont le masque officiel est connu (part commune entre les deux m
   cartes d'objets (`me01-116`, `sv04-178`), refusées car le modèle cherche un personnage.
   45 des 1 078 détourages existants sont des objets ou outils. Les mots `creature`,
   `object`, `item` et `toy` ne règlent pas ce cas de façon fiable.
+- **Cartes d'objets : un mot à elles (2026-12-27).** Vingt-trois mots essayés sur 12 cartes Objet
+  et Outil à masque officiel, puis les quatre meilleurs sur 45 autres. `isolated object`
+  est le seul dont le modèle soit sûr à chaque fois. Avec le nettoyage et le contrôle de la
+  Sync, sur ces 57 cartes :
+
+  | Mot               | Refusées | Accord moyen avec l'officiel |
+  | ----------------- | -------- | ---------------------------- |
+  | `character`       | 38       | 21,5 %                       |
+  | `isolated object` | 0        | 74,4 %                       |
+
+  Les notes basses relues à l'œil viennent surtout de choix du masque officiel : verre ou
+  reflet laissé brillant, éclairs gardés mats, masque inversé (`bw5_en_111`). Défauts vrais :
+  chaîne de `bw9_en_107`, flammes de `xyalt_en_056`, éclats de `svalt_en_047`. Un stade est un
+  paysage, sans sujet : il garde l'ancien mot, qui le refuse le plus souvent.
+  La mise en page le déclare (`depicts: "object"` dans `curated/sold-foils.json`).
+
+  Sur les 48 vraies cartes que la Sync doit traiter, relues une à une : 34 refusées avant,
+  aucune maintenant. Le modèle doute du mot sur trois disques CT et sur `me02-094` (0,23 à
+  0,42) mais les détoure bien : pour un objet, le seuil de confiance est 0,2. Reste un peu
+  de décor au bord de `me03-070`, `sv04.5-090` et `sv04-159` ; retirer les morceaux du bord
+  améliore trois masques officiels et en abîme quatre, la règle n'est pas retenue.
 
 PyTorch et BiRefNet_lite ne sont pas téléchargés : ils attendent l'accord du propriétaire.
 

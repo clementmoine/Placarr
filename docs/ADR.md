@@ -2249,3 +2249,7 @@ symbole du client>" }`. L'extraction n'écrit jamais une valeur sans
   (il détoure la tache posée, pas le personnage) ; soustraire le décor commun à
   plusieurs cartes (le centre n'est vu par aucune voisine) ; entraîner un modèle, à
   reprendre seulement si les défauts restants le justifient.
+- **Complément 2026-12-27, objets** : une illustration qui montre un objet se demande avec
+  `isolated object`, sans second mot, avec un seuil de confiance de 0,2. La mise en page le déclare (`depicts: "object"`) et
+  le détourage est rangé à part (`<carte>.object.png`) : `version` ne change pas, aucun
+  détourage de personnage n'est refait.

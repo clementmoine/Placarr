@@ -75,6 +75,20 @@
     {
       "series": ["bw", "bwp", "xy", "xyp"],
       "category": "Trainer",
+      "trainerTypes": ["Item", "Tool"],
+      "depicts": "object",
+      "window": [60, 132, 540, 423]
+    },
+    {
+      "series": ["sm", "smp", "swsh", "swshp", "sv", "svp", "me", "mep"],
+      "category": "Trainer",
+      "trainerTypes": ["Item", "Tool"],
+      "depicts": "object",
+      "window": [46, 116, 554, 428]
+    },
+    {
+      "series": ["bw", "bwp", "xy", "xyp"],
+      "category": "Trainer",
       "window": [60, 132, 540, 423]
     },
     {

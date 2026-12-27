@@ -14,6 +14,11 @@ export type WordMask = {
 
 /** Confiance à partir de laquelle un mot est tenu pour reconnu. */
 export const SURE_SCORE = 0.5;
+/**
+ * Pour un objet demandé seul, qui occupe toujours l'image : le modèle doute du
+ * mot plus que du contour (disques CT à 0,23, bien détourés).
+ */
+const OBJECT_SCORE = 0.2;
 /** En dessous, un objet tenu n'est même pas examiné. */
 const FAINT_SCORE = 0.1;
 /** Largeur d'illustration sur laquelle les rayons ont été réglés. */
@@ -63,15 +68,20 @@ function regions(lit: Uint8Array, width: number, value: 0 | 1): number[][] {
   return found;
 }
 
-/** Sujet détouré, 255 dessus, bord adouci ; vide si le modèle n'est pas sûr. */
+/**
+ * Sujet détouré, 255 dessus, bord adouci ; vide si le modèle n'est pas sûr.
+ * `held` à `null` : l'illustration montre un objet, rien n'est tenu.
+ */
 export async function subjectShape(
   subject: WordMask,
-  held: WordMask,
+  held: WordMask | null,
   width: number,
   height: number,
 ): Promise<Uint8Array> {
   const area = width * height;
-  if (subject.score < SURE_SCORE) return new Uint8Array(area);
+  if (subject.score < (held ? SURE_SCORE : OBJECT_SCORE)) {
+    return new Uint8Array(area);
+  }
   const scale = width / TUNED_WIDTH;
   const blurred = (
     level: (i: number) => number,
@@ -86,7 +96,7 @@ export async function subjectShape(
       .toBuffer();
 
   const seen = Float32Array.from(subject.mask);
-  if (held.score >= SURE_SCORE || explainsDoubt(seen, held)) {
+  if (held && (held.score >= SURE_SCORE || explainsDoubt(seen, held))) {
     for (let i = 0; i < area; i += 1) {
       seen[i] = Math.max(seen[i]!, held.mask[i]!);
     }

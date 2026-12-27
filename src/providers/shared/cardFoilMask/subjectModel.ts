@@ -1,6 +1,6 @@
 /**
  * Détourage du sujet d'une illustration par le modèle de `subjectModel.json` :
- * on lui demande un mot, il montre ce qui y répond. Une dizaine de secondes par
+ * on lui demande un mot (personnage ou objet), il montre ce qui y répond. Une dizaine de secondes par
  * carte sur la puce graphique : l'appelant garde ses résultats.
  */
 import { createHash } from "node:crypto";
@@ -24,6 +24,7 @@ import { httpGet } from "@/lib/http/httpClient";
 import { modelsDir } from "@/lib/runtimeData";
 import { runServerOrtExclusive } from "@/lib/server/ortExclusive";
 
+import type { MaskLayout } from "./foilMask";
 import SUBJECT_MODEL from "./subjectModel.json";
 import { subjectShape, SURE_SCORE, type WordMask } from "./subjectShape";
 
@@ -70,7 +71,12 @@ async function ensureFile(
 
 export type SubjectCutter = {
   /** 255 sur le sujet, à la taille de l'image reçue (RVB brut). */
-  cut(rgb: Buffer, width: number, height: number): Promise<Uint8Array>;
+  cut(
+    rgb: Buffer,
+    width: number,
+    height: number,
+    depicts?: MaskLayout["depicts"],
+  ): Promise<Uint8Array>;
   close(): Promise<void>;
 };
 
@@ -158,10 +164,11 @@ export async function openSubjectCutter(
   const words = {
     subject: wordInput(SUBJECT_MODEL.words.subject),
     held: wordInput(SUBJECT_MODEL.words.held),
+    object: wordInput(SUBJECT_MODEL.words.object),
   };
 
   return {
-    async cut(rgb, width, height) {
+    async cut(rgb, width, height, depicts) {
       const pixels = await sharp(rgb, { raw: { width, height, channels: 3 } })
         .resize(SIDE, SIDE, { fit: "fill", kernel: "linear" })
         .raw()
@@ -187,8 +194,8 @@ export async function openSubjectCutter(
           height,
         );
       return subjectShape(
-        await ask("subject"),
-        await ask("held"),
+        await ask(depicts ?? "subject"),
+        depicts ? null : await ask("held"),
         width,
         height,
       );

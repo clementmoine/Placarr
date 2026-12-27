@@ -131,6 +131,17 @@ it("détoure la fenêtre de l'époque, sans la pastille d'évolution", () => {
   expect(
     soldLayoutOf(card("sv10-9", "", { category: "Trainer" }))?.window,
   ).toEqual([46, 116, 554, 428]);
+  // Un objet se cherche sous un autre mot ; un stade n'a pas de sujet.
+  const depicted = (trainerType: string) => {
+    const trainer = card("sv10-9", "", { category: "Trainer", trainerType });
+    return layoutOfCard(trainer, soldLayoutOf(trainer)!).depicts;
+  };
+  expect(["Item", "Tool", "Supporter", "Stadium"].map(depicted)).toEqual([
+    "object",
+    "object",
+    undefined,
+    undefined,
+  ]);
   // Illustration pleine carte, ou époque jamais mesurée.
   expect(soldLayoutOf(card("sv10-2", "Basic", { rarity: "Ultra Rare" }))).toBe(
     null,

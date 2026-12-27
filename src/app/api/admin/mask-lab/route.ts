@@ -39,6 +39,7 @@ const bodySchema = z.object({
         "window is too small",
       ),
     frame: z.tuple([x, y, x, y]).optional(),
+    depicts: z.enum(["object"]).optional(),
   }),
 });
 

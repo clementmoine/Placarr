@@ -16,10 +16,11 @@ const face = path.join(dir, "art.webp");
 const official = path.join(dir, "mask.png");
 
 /** Sujet : la moitié du milieu de l'illustration. */
-const cut = vi.fn(async (_rgb: Buffer, w: number, h: number) =>
-  Uint8Array.from({ length: w * h }, (_, i) =>
-    Math.abs((i % w) - w / 2 + 0.5) < w / 4 ? 255 : 0,
-  ),
+const cut = vi.fn(
+  async (_rgb: Buffer, w: number, h: number, _depicts?: string) =>
+    Uint8Array.from({ length: w * h }, (_, i) =>
+      Math.abs((i % w) - w / 2 + 0.5) < w / 4 ? 255 : 0,
+    ),
 );
 const open = vi.fn(async () => ({ cut, close: async () => {} }));
 
@@ -52,6 +53,14 @@ describe("runMaskLab", () => {
     });
     expect(inverse.mask).not.toBe(result.mask);
     expect(cut).toHaveBeenCalledTimes(1);
+  });
+
+  it("demande un objet quand la mise en page en montre un", async () => {
+    cut.mockClear();
+    const layout = { window, depicts: "object" } as const;
+    await runMaskLab({ face, layout, existing: [], open });
+    expect(cut).toHaveBeenCalledTimes(1);
+    expect(cut.mock.lastCall?.[3]).toBe("object");
   });
 
   it("n'ouvre pas le modèle quand la mise en page suffit", async () => {

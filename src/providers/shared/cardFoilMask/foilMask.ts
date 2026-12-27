@@ -20,6 +20,8 @@ export type MaskLayout = {
   zone?: "subject" | "body";
   /** Illustration, seule partie montrée au modèle. */
   window: PixelBox;
+  /** Ce qu'elle montre, quand ce n'est pas un personnage. */
+  depicts?: "object";
   /** Bord : brillant, sauf en zone `body` où c'est lui qui reste mat. */
   frame?: FrameDepth;
   /** Imprimé par-dessus l'illustration : étiquettes, pastilles, portraits. */

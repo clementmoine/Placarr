@@ -82,11 +82,12 @@ export function layoutOfCard(
   era: EraLayout = eraOf(card)!,
 ): MaskLayout {
   const evolved = isEvolved(card);
-  const { zone, window, frame, banner, badge, portrait } = era;
+  const { zone, window, depicts, frame, banner, badge, portrait } = era;
   const label = evolved ? banner?.evolved : banner?.basic;
   return {
     zone,
     window,
+    depicts,
     frame,
     matte: {
       boxes: label ? [label] : [],

@@ -75,10 +75,14 @@ export function cardSubjects(
     cardId: string,
     face: string,
     window: PixelBox,
+    depicts?: MaskLayout["depicts"],
   ): Promise<SubjectMask> {
     const width = window[2] - window[0];
     const height = window[3] - window[1];
-    const file = path.join(dir, `${cardId}.png`);
+    const file = path.join(
+      dir,
+      `${[cardId, depicts].filter(Boolean).join(".")}.png`,
+    );
     const kept =
       existsSync(file) && fileMtimeMs(file) >= fileMtimeMs(face)
         ? await sharp(file).toColourspace("b-w").raw().toBuffer()
@@ -94,7 +98,7 @@ export function cardSubjects(
         dir: opts.modelDir,
         signal: opts.signal,
       });
-      subject = await (await cutter).cut(picture, width, height);
+      subject = await (await cutter).cut(picture, width, height, depicts);
       mkdirSync(path.dirname(file), { recursive: true });
       await sharp(Buffer.from(subject), { raw: { width, height, channels: 1 } })
         .png()
@@ -115,7 +119,12 @@ export function cardSubjects(
       layout: MaskLayout,
     ): Promise<SubjectMask> {
       if (!needsSubject(layout)) return foilMask(layout);
-      const subject = await subjectOf(cardId, face, layout.window);
+      const subject = await subjectOf(
+        cardId,
+        face,
+        layout.window,
+        layout.depicts,
+      );
       return typeof subject === "string" ? subject : foilMask(layout, subject);
     },
     async close() {

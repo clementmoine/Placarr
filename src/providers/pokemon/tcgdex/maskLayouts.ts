@@ -12,6 +12,7 @@ type DeclaredLayout = EraLayout & {
   series?: readonly string[];
   rarities?: readonly string[];
   category?: string;
+  trainerTypes?: readonly string[];
 };
 
 const DECLARED = [
@@ -33,14 +34,18 @@ export function pokemonMaskLayouts(printKey: string): PackMaskLayout[] {
   const series = /^[a-z]+/.exec(set)?.[0] ?? "";
   return DECLARED.filter(
     ({ sets, series: all }) => sets?.includes(set) || all?.includes(series),
-  ).map(({ zone, window, frame, rarities, category }) => ({
-    label: [
-      category ?? rarities?.filter((name) => name !== "*").join(", "),
-      zone,
-      (window as PixelBox).join(" "),
-    ]
-      .filter(Boolean)
-      .join(" · "),
-    layout: { zone, window, frame },
-  }));
+  ).map(
+    ({ zone, window, depicts, frame, rarities, category, trainerTypes }) => ({
+      label: [
+        trainerTypes?.join(", ") ??
+          category ??
+          rarities?.filter((name) => name !== "*").join(", "),
+        zone,
+        (window as PixelBox).join(" "),
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      layout: { zone, window, depicts, frame },
+    }),
+  );
 }

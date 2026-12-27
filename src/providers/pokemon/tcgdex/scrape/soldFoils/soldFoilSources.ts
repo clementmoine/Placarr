@@ -14,6 +14,8 @@ import type { EraLayout } from "../communityMasks/generatedSources";
 type SoldLayout = EraLayout & {
   series: readonly string[];
   category: string;
+  /** Cartes Dresseur concernées ; toutes sans ce champ. */
+  trainerTypes?: readonly string[];
 };
 
 const FOILS = soldFoils.foils;
@@ -114,14 +116,16 @@ export function mergeSoldFoils(
 
 /** Mise en page à détourer, ou `null` : pleine illustration, époque inconnue. */
 export function soldLayoutOf(
-  card: Pick<TcgdexCardFact, "id" | "category" | "rarity">,
+  card: Pick<TcgdexCardFact, "id" | "category" | "rarity" | "trainerType">,
 ): SoldLayout | null {
   if (!card.rarity || !soldFoils.rarities.includes(card.rarity)) return null;
   const prefix = /^[a-z]+/.exec(card.id)?.[0] ?? "";
   return (
     LAYOUTS.find(
-      ({ series, category }) =>
-        category === card.category && series.includes(prefix),
+      ({ series, category, trainerTypes }) =>
+        category === card.category &&
+        series.includes(prefix) &&
+        (!trainerTypes || trainerTypes.includes(card.trainerType ?? "")),
     ) ?? null
   );
 }

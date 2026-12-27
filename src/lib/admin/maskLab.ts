@@ -15,7 +15,6 @@ import {
   maskAgreement,
   type MaskLayout,
   needsSubject,
-  type PixelBox,
 } from "@/providers/shared/cardFoilMask/foilMask";
 import {
   openSubjectCutter,
@@ -38,10 +37,10 @@ async function closeCutter(): Promise<void> {
 
 async function subjectOf(
   face: string,
-  window: PixelBox,
+  { window, depicts }: MaskLayout,
   open: () => Promise<SubjectCutter>,
 ): Promise<Uint8Array> {
-  const key = [face, fileMtimeMs(face), ...window].join("|");
+  const key = [face, fileMtimeMs(face), ...window, depicts].join("|");
   const known = subjects.get(key);
   if (known) return known;
   clearTimeout(closing);
@@ -50,7 +49,7 @@ async function subjectOf(
     cutter ??= open();
     const subject = await (
       await cutter
-    ).cut(picture, window[2] - window[0], window[3] - window[1]);
+    ).cut(picture, window[2] - window[0], window[3] - window[1], depicts);
     subjects.set(key, subject);
     return subject;
   } catch (error) {
@@ -80,7 +79,7 @@ export async function runMaskLab(opts: {
 }): Promise<MaskLabResult> {
   const { face, layout, existing } = opts;
   const subject = needsSubject(layout)
-    ? await subjectOf(face, layout.window, opts.open ?? openSubjectCutter)
+    ? await subjectOf(face, layout, opts.open ?? openSubjectCutter)
     : null;
   const mask = foilMask(layout, subject ?? []);
   const webp = await sharp(Buffer.from(mask), {

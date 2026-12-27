@@ -51,6 +51,14 @@ describe("subjectShape", () => {
     ]);
   });
 
+  it("accepte un objet moins sûr, demandé seul", async () => {
+    const at = async (score: number) =>
+      (await subjectShape(word(score, [BODY, 255]), null, SIDE, SIDE))[
+        300 * SIDE + 300
+      ];
+    expect([await at(0.23), await at(0.1)]).toEqual([255, 0]);
+  });
+
   it("ajoute l'objet tenu et referme la couture qui l'en sépare", async () => {
     const sword = word(0.8, [[482, 270, 585, 300], 255]);
     expect(

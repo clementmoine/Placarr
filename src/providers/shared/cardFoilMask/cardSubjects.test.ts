@@ -63,6 +63,15 @@ it("remet à plus tard sans temps, ou quand le cadrage a changé", async () => {
   expect(await subjects.subjectOf("a", face, [0, 0, 50, 50])).toBe("later");
 });
 
+it("ne reprend pas pour un objet le détourage d'un personnage", async () => {
+  await keep("a", 40);
+  const subjects = cardSubjects({ packId: "pack", budgetMs: -1 });
+  const layout = { window: WINDOW, depicts: "object" } as const;
+  expect(await subjects.maskOf("a", face, layout)).toBe("later");
+  await keep("a.object", 40);
+  expect(await subjects.maskOf("a", face, layout)).toBeInstanceOf(Uint8Array);
+});
+
 it("refuse un sujet qui remplit la fenêtre, sauf s'il est relu", async () => {
   await keep("a", 95);
   const of = (reviewed?: ReadonlySet<string>) =>

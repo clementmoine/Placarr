@@ -4,6 +4,7 @@
  */
 import { createEmptyLocalTcgProvider } from "@/providers/shared/cardCatalogue/createEmptyLocalTcgProvider";
 
+import { loadCardGameRelations } from "./cardRelations";
 import {
   NARUTO_CARDGAME_EFFECT_PACK_ID,
   NARUTO_CARDGAME_PACK_ID,
@@ -34,14 +35,15 @@ const built = createEmptyLocalTcgProvider({
     packId: NARUTO_CARDGAME_PACK_ID,
     effectPackId: NARUTO_CARDGAME_EFFECT_PACK_ID,
     printGame: NARUTO_CARDGAME_PRINT_GAME,
+    cardRelations: { build: loadCardGameRelations },
     defaultLanguage: "fr",
     catalogLifecycle: "living",
     /** JA original + EN + FR (aligné catalogueLocales admin). */
     listSetLanguages: ["ja", "fr", "en"],
     searchPreferLanguage: "fr",
     borrowFaceAcrossLocales: true,
-    formatReference: (set, number) =>
-      formatNarutoCardgameReference(set, number),
+    formatReference: (cardType, number, _grouping, _language, setCode) =>
+      formatNarutoCardgameReference(setCode ?? cardType, number),
     setLabel: narutoCardgameSetLabel,
     setSortKey: narutoCardgameSetSortKey,
     probePrintKey:

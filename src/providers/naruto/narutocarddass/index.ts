@@ -68,6 +68,7 @@ import {
   refreshGgArchivePriceOffers,
 } from "@/providers/naruto/shared/gg/ggArchivePrices";
 import type { PriceOfferInput } from "@/core/enrich/evidence";
+import { loadNarutoCarddassRelations } from "./cardRelations";
 import { hubPack } from "./cataloguePack";
 import { hubHooks } from "./catalogueHubHooks";
 
@@ -101,7 +102,6 @@ const narutocarddassCatalogHooks = cardCatalogueHooks({
   hubHooks,
   packId: DATA_PACK,
   effectPackId: NARUTO_CARDDASS_EFFECT_PACK_ID,
-  printGame: "naruto",
   dbPath: narutoCcgDbPath,
   runPipeline: async (argv) => {
     /*
@@ -282,6 +282,7 @@ export const narutocarddassModule = defineProvider({
       "Corpus Bandai CCG/JCC (FR first-class) → `data/naruto/carddass/`. Curated sous `src/providers/naruto/narutocarddass/curated/`. Sync : Catalogue Extract (admin / worker). Prix : Estimations Collection Naruto (YT 7r7) + côtes narutocardgame.gg classic-ccg.",
   },
   catalog: narutocarddassCatalog,
+  cardRelations: { build: loadNarutoCarddassRelations },
   evidence: {
     label: PROVIDER_LABEL,
     // Its own catalogue, read from disk — no scrape guesswork to discount.

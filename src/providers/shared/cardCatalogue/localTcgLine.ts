@@ -32,6 +32,7 @@ import {
 } from "@/providers/shared/cardCatalogue/sets";
 import { artOrientationForPackPrint } from "@/providers/shared/cardCatalogue/cardsIndexOrientation";
 import { buildCatalogueDiskFaceAttachments } from "@/providers/shared/cardCatalogue/catalogueDiskFaceAttachments";
+import type { ProviderCardRelations } from "@/types/cardRelations";
 import type {
   MetadataAttachment,
   MetadataFact,
@@ -86,13 +87,15 @@ export type LocalTcgLineSpec = {
    * Affiche la référence collectionneur. Le 3ᵉ argument (grouping) est
    * optionnel — les lignes Bandai / promo Lorcana le passent. Le 4ᵉ
    * (langue du titre / filtre) laisse un set afficher sa ref locale
-   * (ex. Ninja Ranks `BL-1` US vs `GS-1` EU).
+   * (ex. Ninja Ranks `BL-1` US vs `GS-1` EU). Le 5ᵉ est le code du set, pour
+   * les lignes dont le premier argument dit la sorte de carte.
    */
   formatReference?: (
     cardType: string,
     number: string,
     grouping?: string | null,
     language?: string | null,
+    setCode?: string,
   ) => string;
   setLabel?: (setCode: string, language?: string | null) => string;
   /**
@@ -173,6 +176,8 @@ export type LocalTcgLineSpec = {
    * Dig citation for a sealed SKU slug (`packId::slug` via enrich `__skuKey`).
    */
   sealedCitation?: (slug: string) => { label: string; url: string } | null;
+  /** Liens entre cartes de ce jeu (ADR-060, `docs/card_relations.md`). */
+  cardRelations?: ProviderCardRelations;
 };
 
 export type LocalTcgLine = {
@@ -266,7 +271,13 @@ function toCandidate(
   row: LocalPrintSearchRow,
 ): PrintCandidate {
   const format = spec.formatReference ?? defaultReference;
-  const reference = format(row.cardType, row.number, row.grouping, row.lang);
+  const reference = format(
+    row.cardType,
+    row.number,
+    row.grouping,
+    row.lang,
+    row.setCode,
+  );
   /*
     Le dossier disque suit `set_code` (home set), pas `card_type` (famille
     D/SP…). Confondre les deux cassait DB JCC dès que card_type = `d`.
@@ -613,6 +624,7 @@ export function createLocalTcgLine(spec: LocalTcgLineSpec): LocalTcgLine {
     listPrintLanguages: () =>
       spec.listPrintLanguages?.() ?? distinctPrintLanguages(index.dbPath()),
     printGames: [spec.printGame],
+    ...(spec.cardRelations ? { cardRelations: spec.cardRelations } : {}),
     labelPrintSet: ({ setCode, language }) => {
       const code = setCode.trim();
       if (!code) return null;

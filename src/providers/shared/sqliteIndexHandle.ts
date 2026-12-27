@@ -12,6 +12,20 @@ import { createLog } from "@/lib/log";
 // Lignes de progression : sortie telle quelle (journal du job compris).
 const rawLog = createLog();
 
+/**
+ * Attente d'une lecture quand un Sync écrit dans le même fichier. Sans elle,
+ * SQLite répond aussitôt « database is locked » pendant un simple COMMIT.
+ */
+const SQLITE_READ_TIMEOUT_MS = 5_000;
+
+/** Ouvre un index en lecture seule, en patientant pendant une écriture. */
+export function openSqliteReadOnly(file: string): DatabaseSync {
+  return new DatabaseSync(file, {
+    readOnly: true,
+    timeout: SQLITE_READ_TIMEOUT_MS,
+  });
+}
+
 export type SqliteIndexHandle = {
   /** Index courant (mémoire de test, connexion ouverte, ou fichier valide). */
   open(): DatabaseSync | null;
@@ -115,6 +129,11 @@ export function createSqliteIndexHandle(
   let activeMtimeMs: number | null = null;
   let memory: DatabaseSync | null = null;
 
+  const openFile = (file: string) =>
+    opts.readOnly
+      ? openSqliteReadOnly(file)
+      : new DatabaseSync(file, { timeout: SQLITE_READ_TIMEOUT_MS });
+
   const close = () => {
     if (!active) return;
     try {
@@ -160,7 +179,7 @@ export function createSqliteIndexHandle(
       }
       try {
         opts.prepare?.(file);
-        const db = new DatabaseSync(file, { readOnly: opts.readOnly === true });
+        const db = openFile(file);
         if (
           opts.schemaVersion != null &&
           readSqliteSchemaVersion(db) !== opts.schemaVersion
@@ -184,10 +203,7 @@ export function createSqliteIndexHandle(
     close,
     adopt(file) {
       close();
-      return keep(
-        new DatabaseSync(file, { readOnly: opts.readOnly === true }),
-        file,
-      );
+      return keep(openFile(file), file);
     },
     useMemory(db) {
       memory = db;

@@ -6,6 +6,7 @@
  * Packshots officiels (sachet, display, album) sont des produits scellés.
  * Deux échantillons officiels (SD-1, BL-1) plus des dumps fan (sachet vert, SD-4).
  */
+import { loadRanksRelations } from "./cardRelations";
 import { colekaRanksPrices } from "./harvest/colekaPrices";
 import { cardCatalogueHooks } from "@/providers/shared/cardCatalogue/pipeline";
 import { createLocalTcgLine } from "@/providers/shared/cardCatalogue/localTcgLine";
@@ -34,6 +35,7 @@ const line = createLocalTcgLine({
   packId: NARUTO_RANKS_PACK_ID,
   effectPackId: NARUTO_RANKS_EFFECT_PACK_ID,
   printGame: "naruto",
+  cardRelations: { build: loadRanksRelations },
   catalogueSetCodes: NINJA_RANKS_CATALOGUE_SET_CODES,
   defaultLanguage: "fr",
   catalogLifecycle: "finished",
@@ -54,7 +56,6 @@ const hooks = cardCatalogueHooks({
   hubHooks,
   packId: NARUTO_RANKS_PACK_ID,
   effectPackId: NARUTO_RANKS_EFFECT_PACK_ID,
-  printGame: "naruto",
   dbPath: line.index.dbPath,
   runPipeline: async (argv) => {
     const { runNarutoRanksPackPipeline } = await import(

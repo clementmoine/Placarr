@@ -6,6 +6,7 @@
  * pochette (upscales Figma + dump Coleka), titres laststicker, faces
  * AnimeCollection (h400).
  */
+import { loadUltraRelations } from "./cardRelations";
 import { colekaUltraPrices } from "./harvest/colekaPrices";
 import { cardCatalogueHooks } from "@/providers/shared/cardCatalogue/pipeline";
 import { createLocalTcgLine } from "@/providers/shared/cardCatalogue/localTcgLine";
@@ -28,6 +29,7 @@ const line = createLocalTcgLine({
   packId: NARUTO_ULTRA_PACK_ID,
   effectPackId: NARUTO_ULTRA_EFFECT_PACK_ID,
   printGame: "naruto",
+  cardRelations: { build: loadUltraRelations },
   catalogueSetCodes: ULTRA_CHALLENGE_CATALOGUE_SET_CODES,
   defaultLanguage: "fr",
   catalogLifecycle: "finished",
@@ -43,7 +45,6 @@ const hooks = cardCatalogueHooks({
   hubHooks,
   packId: NARUTO_ULTRA_PACK_ID,
   effectPackId: NARUTO_ULTRA_EFFECT_PACK_ID,
-  printGame: "naruto",
   dbPath: line.index.dbPath,
   runPipeline: async (argv) => {
     const { runNarutoUltraPackPipeline } = await import(

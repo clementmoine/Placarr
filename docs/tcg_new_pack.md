@@ -127,6 +127,11 @@ Pack-side seulement : harvest STEPS (`selectCatalogueSteps`), parse des refs,
 nouveau finish shader, contenus scellés — **pas** une liste magique de sets
 dans le core.
 
+## Liens entre cartes
+
+Champ `cardRelations` de la spec : rééditions, personnages, facettes, decks.
+Mode d'emploi et exemple : [card_relations.md](card_relations.md).
+
 ## Checklist nouveau pack (vide → vivant)
 
 1. [ ] `pack.ts` — ids + `*CuratedDir()`

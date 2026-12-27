@@ -566,6 +566,16 @@ async function executeCatalogProviderSyncJob(
           )) {
             rawLog.info(line);
           }
+          // Liens entre cartes déclarés par les modules du pack (ADR-060) :
+          // reconstruits sur le corpus que le refresh vient d'écrire.
+          const { syncDeclaredCardRelations } =
+            await import("@/providers/shared/cardCatalogue/relationsSync");
+          for (const line of await syncDeclaredCardRelations(
+            mdl.catalog!.dataPack,
+            { signal, only: refreshOpts.only },
+          )) {
+            rawLog.info(line);
+          }
           return refreshed;
         },
       ),

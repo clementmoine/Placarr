@@ -7,6 +7,7 @@ import { createEmptyLocalTcgProvider } from "@/providers/shared/cardCatalogue/cr
 import { artOrientationForPackPrint } from "@/providers/shared/cardCatalogue/cardsIndexOrientation";
 import type { FoilPlayroomNeed, PrintCandidate } from "@/types/providerModule";
 
+import { loadKayouRelations } from "./cardRelations";
 import { kayouSetLabelFromLedger } from "./pipeline/ledgers";
 import { stampKayouFoil } from "./finishes";
 import {
@@ -42,6 +43,7 @@ const built = createEmptyLocalTcgProvider({
     packId: NARUTO_KAYOU_PACK_ID,
     effectPackId: NARUTO_KAYOU_EFFECT_PACK_ID,
     printGame: NARUTO_KAYOU_PRINT_GAME,
+    cardRelations: { build: loadKayouRelations },
     defaultLanguage: "en",
     catalogLifecycle: "living",
     syncHint: "Catalogue Sync (admin)",

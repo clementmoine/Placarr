@@ -5,6 +5,7 @@
 import { createEmptyLocalTcgProvider } from "@/providers/shared/cardCatalogue/createEmptyLocalTcgProvider";
 import type { ProviderModule } from "@/types/providerModule";
 
+import { loadLeclercRelations } from "./cardRelations";
 import {
   LECLERC_ACTIVE_OPS,
   LECLERC_PRINT_GAME,
@@ -46,6 +47,7 @@ function buildOpProvider(op: LeclercOpSpec) {
       packId: op.packId,
       effectPackId: op.effectPackId,
       printGame: LECLERC_PRINT_GAME,
+      cardRelations: { build: () => loadLeclercRelations(op) },
       defaultLanguage: "fr",
       catalogLifecycle: op.lifecycle,
       syncHint: `Catalogue Sync (admin) — ${label}`,

@@ -1,6 +1,7 @@
 /**
  * Bleach Soul Card Battle (Bandai Carddass) — local multilingual catalogue.
  */
+import { loadBleachRelations } from "./cardRelations";
 import { colekaBleachPrices } from "./harvest/colekaPrices";
 import { createEmptyLocalTcgProvider } from "@/providers/shared/cardCatalogue/createEmptyLocalTcgProvider";
 
@@ -38,6 +39,7 @@ const built = createEmptyLocalTcgProvider({
     packId: BLEACH_SCB_PACK_ID,
     effectPackId: BLEACH_SCB_EFFECT_PACK_ID,
     printGame: BLEACH_SCB_PRINT_GAME,
+    cardRelations: { build: loadBleachRelations },
     catalogueSetCodes: BLEACH_SCB_CATALOGUE_SET_CODES,
     defaultLanguage: "ja",
     catalogLifecycle: "finished",

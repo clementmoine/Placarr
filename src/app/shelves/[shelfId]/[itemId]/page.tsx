@@ -67,6 +67,7 @@ import { CardBackSkeleton } from "@/components/CardBackSkeleton";
 import { shelfPath } from "@/lib/routing/slugs";
 
 import { type DetailFact } from "@/core/enrich/facts/playerFacts";
+import { ItemCardRelations } from "./_parts/ItemCardRelations";
 import { ItemDiscoverySection } from "./_parts/ItemDiscoverySection";
 import { useShelfSiblingNavigation } from "./_parts/useShelfSiblingNavigation";
 import { useItemObjectPresentation } from "./_parts/useItemObjectPresentation";
@@ -725,6 +726,14 @@ export default function ItemDetailsPage() {
 
           {item?.id ? (
             <ItemPresenceTimeline itemId={item.id} shelfId={shelfId} />
+          ) : null}
+
+          {item?.printKey && shelf ? (
+            <ItemCardRelations
+              printKey={item.printKey}
+              type={shelf.type}
+              language={item.language}
+            />
           ) : null}
 
           <ItemDiscoverySection

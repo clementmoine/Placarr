@@ -39,7 +39,6 @@ export function createEmptyLocalTcgProvider(input: {
     hub: input.hub,
     hubHooks: input.hubHooks,
     effectPackId: input.lineSpec.effectPackId,
-    printGame: input.lineSpec.printGame,
     dbPath: line.index.dbPath,
     runPipeline: input.runPipeline,
     autoSkip: input.autoSkip,

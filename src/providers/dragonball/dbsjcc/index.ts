@@ -6,6 +6,7 @@
  */
 import { createEmptyLocalTcgProvider } from "@/providers/shared/cardCatalogue/createEmptyLocalTcgProvider";
 
+import { loadDbsJccRelations } from "./cardRelations";
 import {
   DBS_JCC_EFFECT_PACK_ID,
   DBS_JCC_PACK_ID,
@@ -45,6 +46,7 @@ const built = createEmptyLocalTcgProvider({
     packId: DBS_JCC_PACK_ID,
     effectPackId: DBS_JCC_EFFECT_PACK_ID,
     printGame: DBS_JCC_PRINT_GAME,
+    cardRelations: { build: loadDbsJccRelations },
     catalogLifecycle: "finished",
     /**
      * Adaptation FR Bandai (comme Naruto Carddass) : face / titre FR par défaut.

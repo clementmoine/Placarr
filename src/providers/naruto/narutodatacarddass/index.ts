@@ -19,6 +19,7 @@ import {
   dataCarddassSetSortKey,
   normalizeDataCarddassSearchQuery,
 } from "./printKey";
+import { loadDataCarddassRelations } from "./cardRelations";
 import { hubPack } from "./cataloguePack";
 import { hubHooks } from "./catalogueHubHooks";
 
@@ -49,6 +50,7 @@ const built = createEmptyLocalTcgProvider({
     setSortKey: dataCarddassSetSortKey,
     normalizeSearchQuery: normalizeDataCarddassSearchQuery,
     probePrintKey: "datacarddass:dn-032t",
+    cardRelations: { build: loadDataCarddassRelations },
     notes:
       "Bandai Data Carddass arcade (ナルティメット…) → `data/naruto/data-carddass/`. Préfixes DN / NM / NX. Autre jeu que Carddass de table et CCG USA.",
   },

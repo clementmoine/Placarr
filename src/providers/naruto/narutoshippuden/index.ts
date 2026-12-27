@@ -15,6 +15,7 @@
 import { createLocalTcgLine } from "@/providers/shared/cardCatalogue/localTcgLine";
 import type { BarcodePriceRefreshContext } from "@/types/providerModule";
 
+import { loadShippudenRelations } from "./cardRelations";
 import {
   narutoShippudenAssetsCardUrl,
   NARUTO_SHIPPUDEN_EFFECT_PACK_ID,
@@ -47,6 +48,7 @@ const line = createLocalTcgLine({
   packId: NARUTO_SHIPPUDEN_PACK_ID,
   effectPackId: NARUTO_SHIPPUDEN_EFFECT_PACK_ID,
   printGame: "naruto",
+  cardRelations: { build: loadShippudenRelations },
   defaultLanguage: "unknown",
   catalogLifecycle: "finished",
   searchPreferLanguage: "ja",

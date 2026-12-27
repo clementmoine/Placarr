@@ -113,6 +113,11 @@ export function packCatalogDb(pack: string): string {
   return path.join(dataRoot(), canonicalDataPack(pack), "catalog.sqlite");
 }
 
+/** Liens entre cartes, facettes et decks (ADR-060), reconstruits par la Sync. */
+export function packRelationsDb(pack: string): string {
+  return path.join(dataRoot(), canonicalDataPack(pack), "relations.sqlite");
+}
+
 export function packCardsIndexPath(pack: string): string {
   return path.join(dataRoot(), canonicalDataPack(pack), "cards-index.json");
 }

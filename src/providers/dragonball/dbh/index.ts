@@ -3,6 +3,7 @@
  */
 import { createEmptyLocalTcgProvider } from "@/providers/shared/cardCatalogue/createEmptyLocalTcgProvider";
 
+import { loadDbhRelations } from "./cardRelations";
 import {
   DBH_EFFECT_PACK_ID,
   DBH_PACK_ID,
@@ -37,6 +38,7 @@ const built = createEmptyLocalTcgProvider({
     packId: DBH_PACK_ID,
     effectPackId: DBH_EFFECT_PACK_ID,
     printGame: DBH_PRINT_GAME,
+    cardRelations: { build: loadDbhRelations },
     catalogueSetCodes: DBH_CATALOGUE_SET_CODES,
     defaultLanguage: "ja",
     listSetLanguages: ["ja"],

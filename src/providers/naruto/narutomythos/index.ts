@@ -6,6 +6,7 @@
 import { createEmptyLocalTcgProvider } from "@/providers/shared/cardCatalogue/createEmptyLocalTcgProvider";
 import type { ProviderModule } from "@/types/providerModule";
 
+import { loadMythosRelations } from "./cardRelations";
 import {
   NARUTO_MYTHOS_EFFECT_PACK_ID,
   NARUTO_MYTHOS_PACK_ID,
@@ -34,6 +35,7 @@ const built = createEmptyLocalTcgProvider({
     packId: NARUTO_MYTHOS_PACK_ID,
     effectPackId: NARUTO_MYTHOS_EFFECT_PACK_ID,
     printGame: NARUTO_MYTHOS_PRINT_GAME,
+    cardRelations: { build: loadMythosRelations },
     defaultLanguage: "fr",
     catalogLifecycle: "living",
     syncHint: "Catalogue Sync (admin)",

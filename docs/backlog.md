@@ -607,7 +607,7 @@ qualité 92, avec perte. Depuis, les octets sont écrits tels qu'ils arrivent
   novembre et décembre, après le correctif, et sa récolte écrit les octets
   tels que Bandai les sert (du WebP), sans réencodage.
 
-### P2 — Sync Naruto Carddass relancée six fois pour dix PDF d'un domaine mort (2026-12-26) — codé
+### P2 — Sync Naruto Carddass relancée six fois pour dix PDF d'un domaine mort (2026-12-26) — livré
 
 - **Constaté** dans la « Sync tout » du 25 décembre : le job
   `narutocarddass` a épuisé ses six reprises automatiques, chacune pour le
@@ -626,6 +626,10 @@ qualité 92, avec perte. Depuis, les octets sont écrits tels qu'ils arrivent
   identifiants de documents ne changent pas. La citation « Checklist Série
   5 » des scellés pointait la même fausse adresse : elle ouvre maintenant la
   capture.
+- **Passé en vrai** : la Sync lancée de l'admin le 26 décembre a remis les
+  dix PDF sous `documents/fr/` (SHA-256 identiques à l'index) ; la Sync
+  suivante, finie le 27 à 1 h 47 UTC, ne compte plus `www.carddass.fr` parmi
+  ses sources.
 - **Reste, non traité** :
   - une étape qui échoue sur un hôte coupé fait rejouer toute la Sync hors
     ligne du pack, faute de `withSyncStep` (seul Pokémon Live l'emploie) ;

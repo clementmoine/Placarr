@@ -274,3 +274,30 @@ export function resolveResourceBlob(
 ): Uint8Array | null {
   return resolveBlobFromMap(loaded.resourceBlobs, streamPath);
 }
+
+type RawAssetFile = {
+  reader: {
+    seek: (offset: number) => void;
+    read: (size: number) => Uint8Array;
+  };
+};
+
+/**
+ * Octets d'un TextAsset. Le typetree les rend en texte, ce qui abîme un
+ * contenu binaire.
+ */
+export function textAssetBytes(loaded: LoadedUnityFs): Buffer | null {
+  for (const af of loaded.assetFiles) {
+    for (const obj of af.objects) {
+      if (classIdOf(obj) !== 49) continue;
+      const { offset, size } = obj as { offset: number; size: number };
+      const { reader } = af as unknown as RawAssetFile;
+      reader.seek(offset);
+      const raw = Buffer.from(reader.read(size));
+      // Nom, bourrage à 4 octets, puis contenu ; chacun précédé de sa taille.
+      const content = (4 + raw.readInt32LE(0) + 3) & ~3;
+      return raw.subarray(content + 4, content + 4 + raw.readInt32LE(content));
+    }
+  }
+  return null;
+}

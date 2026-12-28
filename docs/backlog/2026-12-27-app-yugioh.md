@@ -1,0 +1,417 @@
+# Applications officielles Yu-Gi-Oh! : Master Duel et Neuron (2026-12-27)
+
+But : savoir si un client officiel contient des masques de foil, des textures ou
+shaders de finition, et des faces utiles au catalogue.
+
+**État : le contenu livré à l'installation est lu. Pour Master Duel, la liste complète des
+fichiers téléchargés ensuite est lue aussi**, et les fichiers de masques sont ouverts. Les
+archives de Neuron restent fermées, voir « Couverture ».
+
+Le propriétaire a accepté le téléchargement des paquets, puis le lancement de Master Duel
+dans un émulateur Android (`pocket_dump`) et l'interception de son trafic avec `mitmproxy`.
+Le jeu a accepté le certificat sans modification. Aucun compte Konami lié. Ni jeton, ni
+cookie, ni en-tête enregistré.
+
+## Verdicts
+
+| Application | Masques                                                                                        | Finitions                        | Faces françaises                                                |
+| ----------- | ---------------------------------------------------------------------------------------------- | -------------------------------- | --------------------------------------------------------------- |
+| Master Duel | cartes débordantes : **harvest**, 18 détourages officiels ; mise en page : **skip**, déjà fait | **harvest** : Shine et Royal     | **skip** : aucune face complète                                 |
+| Neuron      | **skip** : aucun dans le paquet                                                                | **skip** : aucune dans le paquet | **recheck** : archives d'images non lues, français peu probable |
+| Duel Links  | non ouvert                                                                                     | non ouvert                       | non ouvert                                                      |
+
+## Fiches
+
+| Application | Paquet Android                | Version (code) | Moteur            | XAPK   | iOS    |
+| ----------- | ----------------------------- | -------------- | ----------------- | ------ | ------ |
+| Master Duel | `jp.konami.masterduel`        | 2.9.0 (94)     | Unity 6000.3.18f1 | 273 Mo | 352 Mo |
+| Neuron      | `jp.konami.YugiohOcgSupports` | 4.15.0 (119)   | Unity 6000.3.12f1 | 170 Mo | 653 Mo |
+| Duel Links  | `jp.konami.duellinks`         | 11.3.0         | non examiné       | 81 Mo  | 152 Mo |
+
+- Fiches officielles :
+  [Master Duel](https://play.google.com/store/apps/details?id=jp.konami.masterduel),
+  [Neuron](https://play.google.com/store/apps/details?id=jp.konami.YugiohOcgSupports),
+  [Duel Links](https://play.google.com/store/apps/details?id=jp.konami.duellinks).
+- Signataire annoncé des cinq APK : « Konami Digital Entertainment Co., Ltd. ».
+  `apksigner` les valide tous. Empreinte SHA-256 du certificat :
+  - Master Duel `f764822437950fba21adac85f119c20a6a156e4da57f5abfe8ceb1037ecc8dbf`
+  - Neuron `4bc0903c7521a7383400831b61936bb2fd586abd599189643613a01d91c1b652`
+- Copies sur disque : `data/yugioh/staging/app-masterduel/` (773 Mo) et
+  `data/yugioh/staging/app-neuron/` (918 Mo). Les textures et shaders lus sont dans
+  `app-masterduel/export/`.
+
+## Master Duel
+
+Contenu lu : 863 textures, 868 matériaux, 454 shaders. L'essentiel est dans
+`assets/bin/Data/datapack.unity3d` du paquet `UnityDataAssetPack.apk` (75 Mo).
+
+### Masques : quatre mises en page, plus la transparence de l'image
+
+| Fichier            | Taille | Usage                   |
+| ------------------ | ------ | ----------------------- |
+| `CardMask_N`       | 512    | carte normale           |
+| `CardMask_P`       | 512    | Pendule                 |
+| `CardMask_L`       | 512    | Lien                    |
+| `CardMask_N_Manga` | 512    | style manga             |
+| `CardMask001`      | 1024   | contour aux coins ronds |
+
+- Rouge : bord de carte et filets. Vert : rectangle de l'illustration.
+- Quatre reliefs vont avec : `CardNormal_RNA`, `_Pen`, `_Link`, `_RNA_Manga` (1024).
+- Le témoignage de [MDPro3](https://github.com/SethPDA/MDPro3/tree/HEAD/Assets/Texture/CardFrames/OCG_Masks)
+  (« neuf masques ») est donc juste sur le fond, mais pas sur le compte de cette
+  version : cadre et illustration y tiennent dans une seule image.
+
+**Nos zones mesurées tombent juste.** Bords en % de la carte (gauche, haut, droite, bas) :
+
+| Zone                 | Master Duel               | `cardFrames.ts`           |
+| -------------------- | ------------------------- | ------------------------- |
+| Illustration normale | 12,3 / 18,6 / 87,5 / 70,3 | 11,8 / 18,2 / 88,2 / 70,4 |
+| Illustration Pendule | 6,8 / 18,0 / 93,2 / 62,3  | 6,3 / 17,8 / 93,7 / 62,2  |
+
+L'écart ne dépasse pas 0,7 point. Remplacer nos masques de mise en page n'apporterait rien.
+
+**Correction du 2026-12-27 : un masque par image existe.** La première version de cette
+note disait le contraire. Le shader `SG_FS_RP_Copy_MaskRT` fabrique un second masque
+pendant le jeu : il recopie la **transparence** de la texture de carte reçue. Shine et Royal
+le lisent tous les deux (`_CardExtensionMask`). Dans Royal, là où la transparence est
+basse, les filets du cadre s'effacent et la zone passe en illustration.
+
+- Il sert aux cartes débordantes (« over-frame »), dont le dessin sort du cadre. **Vu sur
+  les 18 images officielles** : 512 × 1024, personnage découpé (transparent), reste opaque.
+- La table du paquet (`of_card_asset`) en liste 62. Celle du serveur, plus récente, en
+  active **18**, et ce sont les 18 présentes sur le CDN. Les 44 autres n'y sont pas.
+- Les 203 illustrations livrées avec le paquet sont opaques.
+
+**Masques d'événement** : le réglage à jour (`SpecialIllustCardSetting`) a 9 cartes à part
+(`22081`, `23489` à `23496`). Elles utilisent `CardMask_N_wcs2025`, `CardMask_N_wcs2026` et
+`CardMask_L_wcs2026`, avec leurs reliefs. Ce sont des filets décorés, sans détourage.
+
+### Finitions : deux vrais styles, lisibles
+
+| Matériau     | Shader                       | Textures principales                                                                    |
+| ------------ | ---------------------------- | --------------------------------------------------------------------------------------- |
+| `ShineStyle` | `Shader Graphs/ShineStyle3D` | `CardHoloR03`, `CardHolo12`, `CardPnoise`                                               |
+| `RoyalStyle` | `Shader Graphs/RoyalStyle3D` | `CardHolo4`, `CardHolo10`, `CardKira3`, `CardKiraNormal03`, `CardNoise02`, `CardPnoise` |
+
+- Chacun a une variante manga. `NormalStyle` n'a pas de reflet.
+- Les shaders sont en GLSL ES 3 lisible : 35 000 caractères pour Shine, 48 000 pour Royal.
+  Les réglages sont dans les matériaux.
+- **Limite** : ce sont des finitions du jeu. Rien dans le client ne les relie à une rareté
+  imprimée (Ultra, Secrète, Starlight…).
+
+### Faces : 203 illustrations, aucune carte complète
+
+- 203 illustrations de 512 × 512, sans texte ni cadre : 177 communes, 13 OCG, 13 TCG.
+- 34 cadres vierges (`card_frame00` à `19`, plus un cadre étendu et un manga).
+- Les autres illustrations arrivent au premier lancement : environ 5 Go d'après
+  [Master Duel Meta](https://www.masterduelmeta.com/articles/news/october-29-2026/master-duel-update/).
+  Non vérifié, il faudrait lancer le jeu.
+- Un petit fichier sur 317 (`a6fa6840`, 30 Ko) n'est pas au format Unity. Laissé tel quel.
+
+## Neuron
+
+- 1 745 textures, 82 shaders : interface, polices, duel et reconnaissance par caméra.
+- Aucun shader de foil. Seules textures au nom de carte : icônes, cadres et dos.
+- **Aucune face de carte embarquée.** Les bases `Combo.sqlite` et `CompleteFile.sqlite`
+  sont livrées vides.
+- 408 fichiers sur 2 704 n'ont pas été lus. Le plus gros fait 4 Ko : trop petit pour une face.
+- Les images arrivent après l'installation, par archives : voir « Couverture ».
+
+### La base de cartes officielle
+
+La [base Konami](https://www.db.yugioh-card.com/yugiohdb/card_search.action?ope=2&cid=4007&request_locale=fr)
+porte le nom Neuron et s'ouvre sans compte. Quatre cartes essayées (`cid` 4007, 4041,
+14741, 19375) : des images de 199 ou 200 × 290 pixels. Sur les trois regardées, le nom est
+celui de la page française, mais « SAMPLE » barre l'illustration, la boîte de texte est
+vide, et il n'y a ni code imprimé ni rareté.
+
+## Couverture
+
+### Vu
+
+- **Master Duel** : tout le paquet Android 2.9.0, sauf `a6fa6840` (30 Ko, format inconnu).
+- **Neuron** : tout le paquet 4.15.0, sauf 408 petits fichiers (4 Ko au plus) et 59 fichiers
+  de données brutes (`.resource`, `.resS`).
+- **Neuron, liste des téléchargements** : lue en entier, elle est publique.
+
+### Vu : la liste complète des téléchargements de Master Duel
+
+- **CDN** : `d2z2594camlaoa.cloudfront.net`. Un fichier s'ouvre **sans compte, jeton ni
+  cookie** dès qu'on a son adresse. Exemple :
+  [illustration débordante 22804](https://d2z2594camlaoa.cloudfront.net/fbfecfe235b22a20fbc91fc3f45793cc1dc27ba0/a1baf95187cacbab3804756042171cc1c8a11244/1928f95c598b9e69462fcb512625cf8e28923044/bb0b6647e93b6fb3593e649f301d6c4b49990a8a/94c8c21d08740f5da9eaa38d1f175c592692f0d1/20261105/4c/4cd1fc17).
+- **Adresse** : cinq dossiers, une version, puis le nom. Trois dossiers sont le SHA-1 d'un mot :
+  `Android`, puis `cg` pour les images, puis `common`, `tcg` ou `fr`. Les deux premiers
+  dossiers, et deux variantes du quatrième, ne correspondent à aucun texte de l'APK
+  (2 millions de mots et variantes essayés).
+- **Nom d'un fichier** : CRC32 de son chemin.
+- **Sept listes en JSON clair** : 34 660 fichiers, 5,8 Go, avec taille, version et empreinte.
+
+| Dossier | Fichiers | Taille |
+| ------- | -------- | ------ |
+| commun  | 22 457   | 4,3 Go |
+| `tcg`   | 12 042   | 1,5 Go |
+| `fr`    | 161      | 3 Mo   |
+
+- **Illustrations** : 14 237 numéros retrouvés par leur nom.
+- **Langues** : seuls 161 petits fichiers dépendent du français. Les images dépendent de la
+  région. La région `ocg` n'est pas dans ces listes : il faudrait un passage en japonais.
+- **Source des liens : `Download.begin`**, un POST vers `ayk-web.mo.konami.net/ayk/api/`,
+  envoyé par le jeu juste après l'écran titre. Réponse relevée le 27 décembre 2026.
+- **Lecture** : un octet de type, puis des blocs (type, taille, données). Le bloc 2 est du
+  MessagePack compressé en LZ4. `Download.urls` donne sept couples `url` et `index`.
+  - Liste = `url` + `index` ; `index` est aussi le SHA-256 de la liste.
+  - Fichier = `url` + `version` + `/` + `assetName` ; `crc` est son SHA-256.
+  - `assetName` = CRC32 du chemin. Une illustration s'écrit toujours
+    `Card/Images/Illust/tcg/<id>`, même rangée dans `common`.
+- **Vérifié de bout en bout** : à partir de cette seule réponse, un script d'essai retrouve
+  les 7 listes, les 34 660 fichiers, et reprend trois fichiers intacts, sans jeton.
+- **Reste lié au jeu** : `Download.begin` part avec des jetons de session. Un essai unique sans
+  jeton a répondu par une erreur 500. Les jetons du jeu ne sont ni notés ni réutilisés. Pour
+  rafraîchir les liens, il faut donc lancer le jeu et relever cette réponse.
+- **Adresses sans doute provisoires** : 51 fichiers pris au hasard, de versions 2009 à 2026, et
+  les sept listes portent tous la date du 21 décembre 2026, à huit minutes près. Tout semble
+  republié à chaque sortie, peut-être sous une nouvelle base. Une Sync branchée sur ces
+  adresses peut donc casser à la prochaine mise à jour.
+- **Conséquence** : copier une fois les détourages utiles dans `data/`, avec leur source, puis
+  refaire un relevé en lançant le jeu quand de nouvelles cartes débordantes sortent.
+
+Copies de travail, **perdables**, dans `export/` : listes, inventaire, images et masques
+(`cdn/planche.png` les montre côte à côte), script d'essai. Rien d'utile ne doit y rester
+seul : les liens sont recopiés ci-dessous, la méthode est décrite au-dessus.
+
+### Vu : le vrai nom de chaque fichier de Master Duel
+
+Téléchargement complet dans l'émulateur, puis lecture du chemin écrit dans chaque fichier :
+**34 662 fichiers, aucun échec** (5 sont des données brutes, sans chemin).
+
+- **Aucun masque par carte ni par rareté.** Sous `card/images/`, il n'y a que les
+  illustrations, 3 masques et 3 reliefs, tous d'événement (`wcs2025`, `wcs2026`).
+- Les autres masques servent au décor : classeurs, fonds d'écran, protège-cartes, animations.
+- Les détourages officiels sont donc ceux des cartes débordantes, dans leur transparence.
+
+### Non vu : Master Duel
+
+- La transparence des autres illustrations téléchargées, non mesurée une par une. Les 203 du
+  paquet sont opaques.
+- Les images de la région `ocg`, et les 44 cartes débordantes absentes du CDN.
+
+### Non vu : Neuron, archives d'images
+
+L'adresse [`downloadList/tcg`](https://yocg-ap.cs.konami.net/neuron_rest/downloadList/tcg)
+(et [`ocg`](https://yocg-ap.cs.konami.net/neuron_rest/downloadList/ocg)) répond **sans compte
+ni jeton**. Les archives aussi, vérifié par en-tête seulement :
+
+| Archive complète | TCG (1.1.631) | OCG (1.1.639) |
+| ---------------- | ------------- | ------------- |
+| Images hautes    | 762 Mo        | 786 Mo        |
+| Images basses    | 230 Mo        | 235 Mo        |
+| Données Android  | 236 Mo        | 239 Mo        |
+
+S'y ajoutent 146 mises à jour d'images TCG et 303 OCG.
+
+- **Public ne veut pas dire lisible.** D'après
+  [un client tiers](https://github.com/MumiaiGene/exodia/blob/HEAD/ios/Vrains/NeuronArtwork.swift),
+  les fichiers sont chiffrés (AES) et leurs noms brouillés. Neuron contient bien des réglages
+  `NEURON_ENC_KEY`. Je n'ai ni téléchargé, ni cherché la clé, ni déchiffré.
+- **Français peu probable** : ce même client nomme chaque image `<carte>_<illustration>.png`,
+  sans langue. Une seule image par illustration, donc. Déduction, pas constat.
+- **Masques et raretés** : ni la liste ni les noms d'archives n'en parlent. La base de
+  données a en revanche des colonnes langue, produit et rareté (`CardSet`).
+- Taille en pixels et mention « SAMPLE » : inconnues.
+
+### Inaccessible sans compte ou sans franchir une protection
+
+- Les listes à jour de Master Duel : leur adresse vient du serveur du jeu, une fois lancé.
+- Le contenu des archives Neuron : il faut la clé de l'application.
+
+### Ce qu'il faudrait pour voir le reste
+
+1. **Master Duel** : un passage du jeu en japonais, pour les images de la région `ocg`.
+2. **Neuron** : ouvrir une carte en français dans l'application, images hautes activées, et
+   faire une capture. Elle dira la langue, la taille et la présence de « SAMPLE ».
+3. **Duel Links** : accord pour `jp.konami.duellinks` 11.3.0, XAPK de 81 Mo, hôte de fichiers
+   d'APKPure (miroir tiers).
+
+## Les faces françaises manquantes
+
+Compte refait sur `catalog.sqlite` et le disque : 35 074 faces françaises notées,
+18 485 présentes. Sur les 16 589 absentes, 644 ont une autre image dans leur dossier
+et **15 945 n'ont rien** :
+
+| Image attendue | Sans rien | Dont face anglaise présente |
+| -------------- | --------- | --------------------------- |
+| ScanFlip       | 12 057    | 11 375                      |
+| ygocards       | 3 527     | 3 516                       |
+| YGOPRODeck     | 361       | 330                         |
+
+Ni les deux paquets, ni la base officielle ne les remplacent.
+
+## Si on prend les détourages : branchement dans le provider
+
+**Codé le 27 décembre, pas encore commité.** Essai au brouillon sur le CDN : 18 images,
+18 cartes reliées. La première vraie Sync a fini à 21 h 50 : 18 images écrites, 18 reliées,
+0 manquante ; ygocards a 8 178 faces en place, 38 absentes du site, 0 échec. Les faces ygocards sont
+actives par défaut. Celles d'ygoresources restent sur demande : ses images font 200 × 290 et
+portent « SAMPLE ».
+
+1. **Liens relevés** : `curated/sources/masterduel-cdn.json`, avec le bloc ci-dessous. C'est du
+   curated : on ne les obtient qu'en lançant le jeu.
+2. **Lecture** : `sources/masterduel.ts` ouvre les listes, contrôle chaque SHA-256, puis lit la
+   table des cartes débordantes (`99f84cce`, `of_card_asset`). Pas de liste de cartes en dur.
+   HTTP par `@/lib/http`, ouverture par `src/lib/unity/`. **Essayé : les 18 images et les
+   6 textures d'événement s'ouvrent sans l'APK.**
+3. **Rattachement** : la table donne le numéro Konami de la carte de base, que
+   `ygoprodeck.ts` garde déjà (`konamiId`). **Essayé : 18 cartes sur 18 reliées.**
+4. **Écriture** : images et détourages dans `data/yugioh/`, avec le lien de chaque fichier.
+5. **Liens morts** : l'étape prévient dans le journal du job et garde ce qui est déjà là. Il
+   faut alors relancer le jeu et remplacer le fichier curated.
+
+**Tirages imprimés : trouvés pour les 18.** L'éditeur les appelle « Extended art » dans le TCG,
+« Over-Frame » dans l'OCG. Source :
+[Yugipedia, Extended art](https://yugipedia.com/wiki/Extended_art), qui liste les cartes par
+série.
+
+| Série TCG                           | Cartes du jeu                            | Numéros                           |
+| ----------------------------------- | ---------------------------------------- | --------------------------------- |
+| Rarity Collection 5                 | 22804, 22805, 22806, 22809, 22811, 22812 | RA05-141, 142, 143, 146, 148, 149 |
+| Magnificent Monsters                | 22768, 22770, 22771                      | MAMO-001, 003, 004                |
+| Magnificent Maestros                | 22789, 23179, 23180                      | MAMS-004, 122, 123                |
+| Battles of Legend: Glorious Gallery | 22815, 22822, 22823                      | BLGG-138, 145, 146                |
+| Chaos Origins                       | 23033, 23034, 23035                      | CORI-027, 028, 029                |
+
+- **Numéro attesté** (galerie « Extended artwork », français compris) : les six de RA05, les
+  trois de MAMO et MAMS-004. Pour les huit autres, la page atteste la carte et la série ; le
+  numéro vient de notre catalogue, où la carte n'a qu'un numéro dans cette série.
+- **Preuve par l'image** : corrélation des contours entre l'image du jeu et nos faces, sur
+  dix tirages. Les six scans français ScanFlip (BLGG et CORI) donnent 0,60 à 0,68, calés à
+  1 % près environ. Les dix faces anglaises YGOPRODeck donnent 0,06 à 0,25.
+- **Défaut trouvé** : pour ces tirages, YGOPRODeck sert l'illustration normale. Notre face
+  anglaise montre donc le mauvais dessin.
+- **Règle** : une carte n'est reliée que si une de ses faces montre le même dessin que l'image
+  du jeu. La Sync le prouve elle-même, sans liste écrite à la main. Mesuré sur 125 faces de
+  ces 18 cartes : les six bonnes donnent 0,61 à 0,69, toutes les autres 0,25 au plus. Le
+  seuil est à 0,45.
+- **Reliées (6)** : BLGG-FR138, BLGG-FR145, BLGG-FR146, CORI-FR027, CORI-FR028, CORI-FR029.
+- **À part (12)**, faute d'une face au bon dessin : RA05-141, 142, 143, 146, 148, 149,
+  MAMO-001, 003, 004, MAMS-004, 122, 123. Le numéro est connu, pas la preuve par l'image. Une
+  bonne face suffira, la Sync suivante la reliera.
+- **Format** : le jeu range ses images en 512 × 1024 et les étire sur la carte. Elles sont remises
+  au format 59 × 86 mm.
+- **Affichage** : l'image du jeu n'a ni nom, ni étoiles, ni texte. Elle entre comme image de
+  plus dans le dossier de la carte (`art.masterduel.illustration.webp`, qualité la plus
+  basse) : le scan reste la face par défaut. Les 18 images, avec leur détourage, servent
+  d'exemples dans la galerie des foils.
+- **Reste ouvert** : aucune source lue ne dit si le personnage brille ou reste mat sur la carte
+  imprimée. Le masque par rareté de ces six cartes n'est donc pas changé.
+
+```json
+{
+  "source": "https://ayk-web.mo.konami.net/ayk/api/Download.begin",
+  "releve": "2026-12-27",
+  "version": "2.9.0",
+  "plateforme": "Android",
+  "langue": "fr",
+  "urls": [
+    {
+      "index": "c7ce9377b37a4b76ced6db6f56a744fed0de041fee137a520cdae38addff0525",
+      "url": "https://d2z2594camlaoa.cloudfront.net/fbfecfe235b22a20fbc91fc3f45793cc1dc27ba0/a1baf95187cacbab3804756042171cc1c8a11244/1928f95c598b9e69462fcb512625cf8e28923044/bb0b6647e93b6fb3593e649f301d6c4b49990a8a/ebe33f96c4f9fc5ff80bc6ecbddd7163ad6c8036/"
+    },
+    {
+      "index": "1520f06cb7114fe942f8d8eb90cbd3fe5f321400a66c430fc97f3d4b8481f562",
+      "url": "https://d2z2594camlaoa.cloudfront.net/fbfecfe235b22a20fbc91fc3f45793cc1dc27ba0/a1baf95187cacbab3804756042171cc1c8a11244/1928f95c598b9e69462fcb512625cf8e28923044/3da9f5fbb8ceafb708717ecd2f9fccb444df91cc/b858a87c07b04c4568f51b0dce655f78d73c02b3/"
+    },
+    {
+      "index": "7386dab986269369a1b1cb61f7c5e3a9321f6ae30059a3774576e4b6b7e4e092",
+      "url": "https://d2z2594camlaoa.cloudfront.net/fbfecfe235b22a20fbc91fc3f45793cc1dc27ba0/a1baf95187cacbab3804756042171cc1c8a11244/1928f95c598b9e69462fcb512625cf8e28923044/3da9f5fbb8ceafb708717ecd2f9fccb444df91cc/ebe33f96c4f9fc5ff80bc6ecbddd7163ad6c8036/"
+    },
+    {
+      "index": "5d27f6eb17ca2a6981bef52c9cf7d01060f1ecc87cd34d4e9e66c3f70bfa59c8",
+      "url": "https://d2z2594camlaoa.cloudfront.net/fbfecfe235b22a20fbc91fc3f45793cc1dc27ba0/a1baf95187cacbab3804756042171cc1c8a11244/1928f95c598b9e69462fcb512625cf8e28923044/bb0b6647e93b6fb3593e649f301d6c4b49990a8a/94c8c21d08740f5da9eaa38d1f175c592692f0d1/"
+    },
+    {
+      "index": "0c81d78ddfd36a253dd1449cdfc65632b1cfb2db0aa704e13da7fda48e003ae3",
+      "url": "https://d2z2594camlaoa.cloudfront.net/fbfecfe235b22a20fbc91fc3f45793cc1dc27ba0/a1baf95187cacbab3804756042171cc1c8a11244/1928f95c598b9e69462fcb512625cf8e28923044/3da9f5fbb8ceafb708717ecd2f9fccb444df91cc/94c8c21d08740f5da9eaa38d1f175c592692f0d1/"
+    },
+    {
+      "index": "7bc11359fd88e19f4f19e7e57287cbba56a16d33773c5dbaca310adf72185403",
+      "url": "https://d2z2594camlaoa.cloudfront.net/fbfecfe235b22a20fbc91fc3f45793cc1dc27ba0/a1baf95187cacbab3804756042171cc1c8a11244/1928f95c598b9e69462fcb512625cf8e28923044/bb0b6647e93b6fb3593e649f301d6c4b49990a8a/b858a87c07b04c4568f51b0dce655f78d73c02b3/"
+    },
+    {
+      "index": "e61a020dd77822836343618ba1e757e9f030f574c04c62c57d8d09437649d5ca",
+      "url": "https://d2z2594camlaoa.cloudfront.net/fbfecfe235b22a20fbc91fc3f45793cc1dc27ba0/a1baf95187cacbab3804756042171cc1c8a11244/1928f95c598b9e69462fcb512625cf8e28923044/311192e036e9fd55e97a9433580e0f71f499eced/94c8c21d08740f5da9eaa38d1f175c592692f0d1/"
+    }
+  ]
+}
+```
+
+## Si on prend les finitions de Master Duel : branchement dans la Sync
+
+**Posé dans `src/` le 27 décembre à 22 h 05, vu dans la galerie de l'app. Pas commité.**
+
+1. **Lecture** (`foil/masterDuelKit.ts`) : ouvre `datapack.unity3d` dans l'APK posé dans
+   `data/yugioh/staging/apks/`. Écrit les deux shaders, leurs réglages et 16 textures dans
+   `data/yugioh/foil/`. 6 secondes, et rien quand le paquet n'a pas changé. Sans paquet, ce
+   qui est déjà écrit reste. Jamais rien de tout cela dans le dépôt.
+2. **Lumière** (`foil/masterDuelScene.ts`) : `GlobalFieldLight/KeyLight`, lue dans le client.
+   Ni la pose de la carte ni la caméra n'y sont attestées : elles restent vides et le moteur
+   garde sa pose neutre.
+3. **Couleur** : le client est en espace Gamma (`PlayerSettings`). Textures et sortie brutes.
+4. **Moteur** : ajout de la convention des Shader Graph éclairés (`varyingPacking` rend
+   `graph`), de `_TimeParameters`, de `unity_MatrixV` et de `unity_WorldTransformParams`. Rien
+   n'est propre à Yu-Gi-Oh!, et aucun shader des autres jeux ne prend ce chemin.
+5. **Galerie** : `src/effects/yugioh/` montre `ShineStyle` et `RoyalStyle` dans l'onglet
+   « Rendu ». Aucune rareté imprimée ne leur est reliée, un test le vérifie.
+
+**Vu** : dans l'onglet « Rendu » de l'app, et par le vrai moteur sur trois cartes et trois inclinaisons. Royal donne une
+irisation rose et bleue sur le cadre, Shine un éclat plus froid. Pas de comparaison avec le jeu
+en marche.
+
+**Le paquet : accord du propriétaire donné le 27 décembre.** La Sync le reprend seule chez
+APKPure, 273 Mo à chaque nouvelle version (`androidPackageId`,
+`androidSignerSha256` et `ensureClient` sur le pack). Essayé sans télécharger : le canal commun trouve la
+version 94, et les trois APK déjà sur disque portent la bonne signature. Un nouveau paquet se
+reconnaît au CRC de `datapack.unity3d` : les APK gardent tous la même date, 1980.
+
+**À décider par le propriétaire** : quelles raretés recevraient Shine ou Royal. Rien ne le
+prouve, ce serait un choix de rendu, à dire comme tel.
+
+## Une source d'APK pour toutes les applications
+
+`https://d.cdnpure.com/b/XAPK/<paquet>?version=latest` redirige vers le fichier du
+moment. C'est l'hôte de fichiers d'APKPure, déjà utilisé par
+`src/lib/admin/apkStoreFetch.ts`. Essayé le 2026-12-27 par simple lecture des en-têtes,
+sans cookie ni solveur de défi :
+
+| Application         | Version         | XAPK   | Déposé le  |
+| ------------------- | --------------- | ------ | ---------- |
+| Master Duel         | 2.9.0           | 273 Mo | 2026-12-01 |
+| Neuron              | 4.15.0          | 170 Mo | 2026-12-21 |
+| Duel Links          | 11.3.0          | 81 Mo  | 2026-12-15 |
+| Magic Arena         | 2026.66.20.7545 | 148 Mo | 2026-12-16 |
+| Pokémon TCG Live    | 1.45.1          | 137 Mo | 2026-12-15 |
+| Pokémon TCG Pocket  | 1.8.1           | 815 Mo | 2026-10-29 |
+| Lorcana (compagnon) | 2026.5          | 137 Mo | 2026-09-26 |
+
+- **Pokémon TCG Live est là**, alors que `docs/foil_apk_sources.md` le dit absent
+  d'APKPure depuis le 2026-10-29.
+- **Numéro de version** : l'adresse d'arrivée porte `<paquet>_<versionCode>_<empreinte>`
+  en base64. Master Duel 94, Neuron 119, TCG Live 1340455. La Sync peut donc comparer
+  les versions sans ouvrir la page protégée.
+- **Miroir tiers** : la signature se contrôle à l'arrivée. `APK_SIGNER_CERT_SHA256`
+  connaît Pokémon et Lorcana, pas Konami (empreintes relevées ci-dessus). Aucun certificat
+  publié trouvé sur les sites Konami essayés pour les recouper.
+- **Écartés** : Aptoide ne connaît aucun des sept paquets. APKMirror refuse les lectures
+  automatiques. La page web d'APKPure affiche un défi Cloudflare.
+- **Trawl** : solveur de défis, en marche en local (1.13.0). Pas utilisé : l'hôte de
+  fichiers répond sans défi.
+
+Branchement proposé dans `apkStoreFetch.ts`, non fait : interroger d'abord cette adresse
+en `HEAD`, lire le `versionCode` dans la redirection, et ne passer à la page web qu'en
+secours. Aucun pack à nommer, donc valable pour tout `androidPackageId`.
+
+## À reprendre
+
+- `2026-12-27-masques-yugioh.md`, partie « Client officiel examiné : pas de masque par
+  carte » : titre à corriger (18 cartes débordantes ont un détourage officiel), ainsi que les neuf masques de MDPro3.
+- `docs/foil_apk_sources.md` dit TCG Live absent d'APKPure : à corriger.
+- Duel Links : pas ouvert.

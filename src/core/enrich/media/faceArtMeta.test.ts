@@ -11,6 +11,7 @@ describe("stampFaceArtMetaFromBasename", () => {
     ["art.corrected.webp", "corrected", false],
     ["art.reconstructed.png", "reconstructed", false],
     ["art.sample.jpg", "sample", true],
+    ["art.jeu.illustration.webp", "illustration", false],
     ["art.official.webp", "official", false],
     ["art.coleka.webp", "dump", false],
     ["demo-plate.png", "dump", true],
@@ -32,6 +33,10 @@ describe("faceArtKindQuality", () => {
     );
     expect(faceArtKindQuality("dump")).toBeGreaterThan(
       faceArtKindQuality("sample"),
+    );
+    // Un dessin sans texte ne passe jamais devant une face imprimée.
+    expect(faceArtKindQuality("sample")).toBeGreaterThan(
+      faceArtKindQuality("illustration"),
     );
   });
 });

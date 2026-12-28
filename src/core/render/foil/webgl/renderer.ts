@@ -80,8 +80,9 @@ export type { WebglFoilRenderer, WebglFoilSurfaces } from "./webglTypes";
 
 /**
  * Quad plein écran → UV, plus les varyings d'une carte Unity posée et
- * inclinée. Les fragments à UV seuls lisent `vs_INTERP*` ; les autres lisent
- * `vs_TEXCOORD*` selon l'une des deux conventions de `varyingPacking`.
+ * inclinée. Les fragments à UV seuls lisent `vs_INTERP*` ; les autres suivent
+ * l'une des conventions de `varyingPacking`. `GRAPH_VARYINGS` choisit celle du
+ * Shader Graph, qui donne d'autres types aux mêmes noms.
  *
  * La base monde de la carte (`u_CardTangent`, `u_CardBitangent`,
  * `u_CardNormal`) arrive déjà inclinée : voir `cardFrame`.
@@ -100,7 +101,13 @@ uniform float u_VectorVaryings;
 // UV du mesh de carte sur sa texture (scène du matériau) : décalage, étendue.
 uniform vec4 u_MeshUv;
 out highp vec4 vs_INTERP0;
+#ifdef GRAPH_VARYINGS
+out highp vec4 vs_INTERP1;
+out highp vec3 vs_INTERP2;
+out highp vec3 vs_INTERP3;
+#else
 out highp vec4 vs_INTERP2;
+#endif
 out highp vec2 vs_TEXCOORD0;
 out highp vec4 vs_TEXCOORD1;
 out highp vec4 vs_TEXCOORD2;
@@ -113,8 +120,6 @@ void main() {
   // Les fragments calculent leurs motifs dans les UV du mesh ; la géométrie
   // de la face, elle, reste celle du quad.
   vec2 meshUv = u_MeshUv.xy + uv * u_MeshUv.zw;
-  vs_INTERP0 = vec4(meshUv, 0.0, 0.0);
-  vs_INTERP2 = vec4(1.0);
   vs_TEXCOORD0 = meshUv;
   // La position monde doit varier sur la carte : des fragments en tirent un
   // décalage de vue par dFdx/dFdy ; une constante donne inversesqrt(0) = ∞.
@@ -124,6 +129,16 @@ void main() {
   vec3 B = u_CardBitangent;
   vec3 N = u_CardNormal;
   vec3 worldPos = T * local.x + B * local.y;
+#ifdef GRAPH_VARYINGS
+  // Le fragment refait la bitangente : cross(N, T) × signe.
+  vs_INTERP0 = vec4(T, dot(cross(N, T), B) < 0.0 ? -1.0 : 1.0);
+  vs_INTERP1 = vec4(meshUv, 0.0, 0.0);
+  vs_INTERP2 = worldPos;
+  vs_INTERP3 = N;
+#else
+  vs_INTERP0 = vec4(meshUv, 0.0, 0.0);
+  vs_INTERP2 = vec4(1.0);
+#endif
   if (u_VectorVaryings > 0.5) {
     vs_TEXCOORD1 = vec4(T, 1.0);
     vs_TEXCOORD2 = vec4(N, 0.0);
@@ -139,6 +154,13 @@ void main() {
   vs_TEXCOORD4 = vec4(worldPos, 1.0);
   gl_Position = vec4(position, 0.0, 1.0);
 }`;
+
+/** Le vertex qui parle la convention de varyings de ce fragment. */
+export function vertexSourceFor(fragmentSrc: string): string {
+  return varyingPacking(fragmentSrc) === "graph"
+    ? VERTEX_SRC.replace("\n", "\n#define GRAPH_VARYINGS\n")
+    : VERTEX_SRC;
+}
 
 function compile(
   gl: WebGL2RenderingContext,
@@ -163,7 +185,10 @@ function linkProgram(
 ): WebGLProgram {
   const linked = gl.createProgram();
   if (!linked) throw new Error("createProgram failed");
-  gl.attachShader(linked, compile(gl, gl.VERTEX_SHADER, VERTEX_SRC));
+  gl.attachShader(
+    linked,
+    compile(gl, gl.VERTEX_SHADER, vertexSourceFor(fragmentSrc)),
+  );
   gl.attachShader(linked, compile(gl, gl.FRAGMENT_SHADER, fragmentSrc));
   gl.linkProgram(linked);
   if (!gl.getProgramParameter(linked, gl.LINK_STATUS)) {
@@ -374,6 +399,16 @@ function recoverFoilMaskRgb(
   return createImageBitmap(full);
 }
 
+/** Matrices d'Unity (`hlslcc_mtx4x4unity_*`) que donne la pose de la carte. */
+const FRAME_MATRICES: Record<
+  string,
+  "objectToWorld" | "worldToObject" | "view"
+> = {
+  ObjectToWorld: "objectToWorld",
+  WorldToObject: "worldToObject",
+  MatrixV: "view",
+};
+
 type ProgramBindings = {
   program: WebGLProgram;
   tiltLoc: WebGLUniformLocation | null;
@@ -383,10 +418,10 @@ type ProgramBindings = {
   normalLoc: WebGLUniformLocation | null;
   objectNormalLoc: WebGLUniformLocation | null;
   cardSizeLoc: WebGLUniformLocation | null;
-  /** Matrices objet ↔ monde que le fragment déclare, entières ou en partie. */
+  /** Matrices que le fragment déclare, entières ou en partie. */
   matrices: {
     loc: WebGLUniformLocation;
-    which: "objectToWorld" | "worldToObject";
+    which: (typeof FRAME_MATRICES)[string];
     first: number;
     size: number;
   }[];
@@ -395,6 +430,7 @@ type ProgramBindings = {
   cosTimeLoc: WebGLUniformLocation | null;
   sinTimeLoc: WebGLUniformLocation | null;
   timeLoc: WebGLUniformLocation | null;
+  timeParametersLoc: WebGLUniformLocation | null;
   deviceRotLoc: WebGLUniformLocation | null;
   /** Globaux de temps du client, et leur loi (`FoilScene.globals`). */
   timeGlobals: { loc: WebGLUniformLocation; law: FoilTimeLaw }[];
@@ -1052,6 +1088,9 @@ export function createWebglFoilRenderer(
           gl!.uniform4f(location, 1, 1, 0, 0);
         } else if (info.name === "_Time" || info.name.startsWith("_Time[")) {
           gl!.uniform4f(location, 0, 0, 0, 0);
+        } else if (info.name === "unity_WorldTransformParams") {
+          // `w` : signe de l'échelle de l'objet. La carte n'est pas en miroir.
+          gl!.uniform4f(location, 0, 0, 0, 1);
         }
       }
     }
@@ -1125,20 +1164,19 @@ export function createWebglFoilRenderer(
     return { loc, size: 3 };
   }
 
-  /** Les matrices objet ↔ monde parmi les uniformes actifs du programme. */
+  /** Les matrices de la pose parmi les uniformes actifs du programme. */
   function matrixBindings(program: WebGLProgram): ProgramBindings["matrices"] {
     const out: ProgramBindings["matrices"] = [];
     const count = gl!.getProgramParameter(program, gl!.ACTIVE_UNIFORMS);
     for (let i = 0; i < count; i++) {
       const info = gl!.getActiveUniform(program, i);
-      const match = info?.name.match(
-        /^hlslcc_mtx4x4unity_(WorldToObject|ObjectToWorld)\[(\d+)\]$/,
-      );
-      const loc = match && gl!.getUniformLocation(program, info!.name);
-      if (!match || !loc) continue;
+      const match = info?.name.match(/^hlslcc_mtx4x4unity_(\w+)\[(\d+)\]$/);
+      const which = match && FRAME_MATRICES[match[1]!];
+      const loc = which && gl!.getUniformLocation(program, info!.name);
+      if (!loc) continue;
       out.push({
         loc,
-        which: match[1] === "WorldToObject" ? "worldToObject" : "objectToWorld",
+        which,
         first: Number(match[2]),
         size: info!.size,
       });
@@ -1173,6 +1211,7 @@ export function createWebglFoilRenderer(
       cosTimeLoc: gl!.getUniformLocation(program, "_CosTime"),
       sinTimeLoc: gl!.getUniformLocation(program, "_SinTime"),
       timeLoc: gl!.getUniformLocation(program, "_Time"),
+      timeParametersLoc: gl!.getUniformLocation(program, "_TimeParameters"),
       deviceRotLoc: gl!.getUniformLocation(program, "_DeviceRotationDegrees"),
       timeGlobals: timeGlobals(material.scene).flatMap(({ name, law }) => {
         const loc = gl!.getUniformLocation(program, name);
@@ -1244,6 +1283,16 @@ export function createWebglFoilRenderer(
         seconds,
         seconds * 2,
         seconds * 3,
+      );
+    }
+    if (active.timeParametersLoc) {
+      // URP `_TimeParameters` : (t, sin t, cos t, 0).
+      gl!.uniform4f(
+        active.timeParametersLoc,
+        seconds,
+        Math.sin(seconds),
+        Math.cos(seconds),
+        0,
       );
     }
     if (active.deviceRotLoc) {

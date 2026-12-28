@@ -100,13 +100,18 @@ partiel dans le dessin, la page ne dit pas où, le dessin entier brille. Pour le
 Super, Ultra et Secrète, le foil est en réalité derrière le personnage : le dessin
 entier brille en attendant un détourage.
 
-## Client officiel examiné : pas de masque par carte
+## Client officiel examiné : masques de mise en page, et un masque propre à 62 cartes
 
-Master Duel n'a que neuf masques, un par mise en page (cadre, illustration, relief ;
-chacun en normal, Pendule et Lien), les mêmes pour toutes les cartes. Vu dans
-[MDPro3](https://github.com/SethPDA/MDPro3/tree/HEAD/Assets/Texture/CardFrames/OCG_Masks),
-sous GPL : rien n'en est repris. Celui de l'illustration est un simple rectangle, comme
-nos zones mesurées : le brancher n'apporterait rien.
+Corrigé le 2026-12-27 : la première version disait « pas de masque par carte ».
+
+- **Mise en page** : Master Duel a un masque par gabarit (normal, Pendule, Lien, manga).
+  Celui de l'illustration est un rectangle qui tombe à 0,7 point de nos zones mesurées :
+  le brancher n'apporterait rien.
+- **Cartes débordantes** : le jeu recopie la transparence de l'image de la carte en
+  second masque, lu par ses finitions Shine et Royal. Le paquet en liste 62, sans leurs
+  images : elles arrivent au premier lancement. Le lien avec ces illustrations vient d'un
+  outil tiers, il n'a pas été vu sur une image officielle. **À reprendre**.
+- Détail, preuves et couverture : [2026-12-27-app-yugioh.md](2026-12-27-app-yugioh.md).
 
 ## À reprendre
 

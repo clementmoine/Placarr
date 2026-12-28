@@ -6,6 +6,7 @@ import {
   objectToWorldColumns,
   tiltedBasis,
   varyingPacking,
+  viewColumns,
   worldToObjectColumns,
   type CardBasis,
   type Vec3,
@@ -249,4 +250,42 @@ describe("sens de la face dans son mesh", () => {
       frame.objectNormal,
     );
   });
+});
+
+describe("viewColumns", () => {
+  const eyed = (columns: number[][], point: Vec3): Vec3 =>
+    [0, 1, 2].map(
+      (row) => apply(columns, point)[row]! + columns[3]![row]!,
+    ) as unknown as Vec3;
+
+  it("met la carte devant l'œil, son haut en haut et sa droite à droite", () => {
+    for (const rest of [FACING, null]) {
+      const { basis, camera, view } = cardFrame(rest, null, 0, 0, 14);
+      expectVec(eyed(view, camera), [0, 0, 0]);
+      // Unity regarde vers -Z.
+      const card = eyed(view, [0, 0, 0]);
+      expect(card[0]).toBeCloseTo(0, 6);
+      expect(card[1]).toBeCloseTo(0, 6);
+      expect(card[2]).toBeCloseTo(-Math.hypot(...camera), 6);
+      expect(apply(view, basis.tangent)[0]).toBeCloseTo(1, 6);
+      expect(apply(view, basis.bitangent)[1]).toBeGreaterThan(0);
+    }
+  });
+
+  it("garde des axes perpendiculaires quand le haut est penché", () => {
+    const view = viewColumns([0, 1.7, 1.3], [0, 0, 1]);
+    const [right, up, back] = [0, 1, 2].map(
+      (row) => [0, 1, 2].map((i) => view[i]![row]!) as unknown as Vec3,
+    );
+    expect(dot(right!, up!)).toBeCloseTo(0, 6);
+    expect(dot(up!, back!)).toBeCloseTo(0, 6);
+    expect(dot(up!, up!)).toBeCloseTo(1, 6);
+  });
+});
+
+it("reconnaît les varyings d'un Shader Graph éclairé", () => {
+  const graph = "in highp  vec3 vs_INTERP2;\nin highp  vec3 vs_INTERP3;";
+  expect(varyingPacking(graph)).toBe("graph");
+  // Shader Graph sans éclairage : seulement des UV.
+  expect(varyingPacking("in highp  vec4 vs_INTERP0;")).toBe("rows");
 });

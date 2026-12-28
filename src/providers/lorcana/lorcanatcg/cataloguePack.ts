@@ -29,6 +29,9 @@ export const hubPack: CataloguePackInfo = {
   expandLocales: true,
   catalogueLocales: ["en", "fr"],
   androidPackageId: "com.ravensburger.disney.lorcana",
+  // Relevé sur une installation Play Store (ADB).
+  androidSignerSha256:
+    "d205b25b0262c55adc51b05e5640b79c9e6305bab515574f9af7240bf82e6c7b",
   defaultScope: "foils",
   extractTarget: "lorcana",
   extractMarkers: [

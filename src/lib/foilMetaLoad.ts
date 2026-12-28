@@ -160,6 +160,16 @@ export function loadShaderProps(pack: string): unknown {
   return readDataJsonSync<unknown>(`${pack}/foil/shaderProps.json`, null);
 }
 
+/** Cartes d'exemple de la galerie, écrites par la Sync du pack. */
+export function loadPlayroomSamples(
+  pack: string,
+): { imageUrl: string; maskUrl: string; label: string }[] {
+  const { samples } = readDataJsonSync<{
+    samples?: { imageUrl: string; maskUrl: string; label: string }[];
+  }>(`${pack}/foil/samples.json`, {});
+  return samples ?? [];
+}
+
 /** Plaque du laminé par carte ; vide tant que l'extraction ne l'a pas écrite. */
 export function loadLaminates() {
   return readDataJsonSync<{
@@ -365,6 +375,22 @@ const FOIL_META_PACK_HYDRATE: readonly FoilMetaPackHydrate[] = [
   },
 ];
 
+/** Fichiers que les packs d'effets annoncent : clé sous `data/` → adresse. */
+const registeredFoilMeta = new Map<string, string>();
+
+/**
+ * Un pack annonce les fichiers de `data/<pack>/foil/` dont son rendu a besoin
+ * dans le navigateur. À appeler en se déclarant, avant la première carte.
+ */
+export function registerFoilMetaFiles(
+  pack: string,
+  files: readonly string[],
+): void {
+  for (const file of files) {
+    registeredFoilMeta.set(`${pack}/foil/${file}`, `/assets/${pack}/${file}`);
+  }
+}
+
 async function runFoilMetaHydrate(fetchImpl: typeof fetch): Promise<void> {
   for (const entry of FOIL_META_PACK_HYDRATE) {
     if (entry.apiFields.length === 0) continue;
@@ -386,19 +412,21 @@ async function runFoilMetaHydrate(fetchImpl: typeof fetch): Promise<void> {
   }
 
   // Optional `/assets/` fallback when admin meta is unavailable.
+  const assetFiles = [
+    ...FOIL_META_PACK_HYDRATE.flatMap((entry) => entry.assetFallbacks),
+    ...[...registeredFoilMeta].map(([key, url]) => ({ key, url })),
+  ];
   await Promise.all(
-    FOIL_META_PACK_HYDRATE.flatMap((entry) => entry.assetFallbacks).map(
-      async ({ key, url }) => {
-        if (cache()[key] !== undefined) return;
-        try {
-          const res = await fetchImpl(url);
-          if (!res.ok) return;
-          cache()[key] = await res.json();
-        } catch {
-          /* keep fallback */
-        }
-      },
-    ),
+    assetFiles.map(async ({ key, url }) => {
+      if (cache()[key] !== undefined) return;
+      try {
+        const res = await fetchImpl(url);
+        if (!res.ok) return;
+        cache()[key] = await res.json();
+      } catch {
+        /* keep fallback */
+      }
+    }),
   );
 
   for (const entry of FOIL_META_PACK_HYDRATE) {

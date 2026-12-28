@@ -1,6 +1,11 @@
 /**
  * Store APK auto-fetch — no phone needed (`docs/foil_apk_sources.md` §Sync auto).
  *
+ * The APKPure **file host** is asked first: `/b/XAPK/<pkg>?version=latest`
+ * redirects to the current file without any challenge, and the redirect spells
+ * the versionCode. Checked on nine packages on 2026-12-27. The pages below are
+ * the fallback.
+ *
  * Two mirrors, complementary coverage (verified live):
  * - **APKPure** hosts Lorcana but not TCG Live. Pages sit behind Cloudflare
  *   (probe goes through `fetchGetWithFlareFallback`); the artifact host
@@ -35,7 +40,7 @@ import { promisify } from "node:util";
 import { cataloguePackInfo } from "@/lib/admin/cataloguePackQueries";
 import { isAbortError } from "@/lib/http/abort";
 import { flareSolverrCookiesFor } from "@/lib/http/flareSolverr";
-import { httpGet } from "@/lib/http/httpClient";
+import { httpGet, httpHead } from "@/lib/http/httpClient";
 import { verifyApkSignature } from "@/lib/admin/apkSignature";
 import { fetchTextWithFlareFallback } from "@/lib/http/scrapeFetch";
 import { packApksDir, packLogsDir } from "@/lib/packPaths";
@@ -50,15 +55,6 @@ const APKPURE_CDN_HOST = "https://d.cdnpure.com";
 const APKPURE_DOWNLOAD_HOST = "https://d.apkpure.com";
 const APKCOMBO_HOST = "https://apkcombo.com";
 
-/**
- * Pinned SHA-256 of the primary signer certificate for each pack's APK.
- * Sourced from a trusted install (ADB pull from Play Store). A downloaded
- * artifact whose signer does not match is rejected before promotion.
- */
-export const APK_SIGNER_CERT_SHA256: Record<string, string> = {
-  pokemon: "5cc331190198aebcd21f2c738dbcbd2006ab83650a650c11f1a322eae1bcca22",
-  lorcana: "d205b25b0262c55adc51b05e5640b79c9e6305bab515574f9af7240bf82e6c7b",
-};
 /** Anti-runaway cap — Live/Lorcana artifacts are hundreds of MB, not GBs. */
 const MAX_ARTIFACT_BYTES = 2 * 1024 * 1024 * 1024;
 const DOWNLOAD_TIMEOUT_MS = 20 * 60 * 1000;
@@ -134,6 +130,22 @@ export function parseApkPureLatestVersion(
     }
   }
   return best;
+}
+
+/**
+ * versionCode spelled by the file host's redirect: the last path segment is
+ * `<package>_<versionCode>_<hash>` in base64.
+ */
+export function parseApkPureFileRedirect(
+  location: string | null | undefined,
+  packageId: string,
+): number | null {
+  if (!location || !URL.canParse(location)) return null;
+  const segment = new URL(location).pathname.split("/").pop() ?? "";
+  const label = Buffer.from(segment, "base64url").toString("utf8");
+  if (!label.startsWith(`${packageId}_`)) return null;
+  const code = Number(label.slice(packageId.length + 1).split("_")[0]);
+  return Number.isInteger(code) && code > 0 ? code : null;
 }
 
 /** `.apk` entries at the root of an XAPK zip listing (base + splits). */
@@ -305,6 +317,34 @@ export async function probeApkPureLatest(
   return parseApkPureLatestVersion(downloadPage, packageId);
 }
 
+/** Latest XAPK on the file host; headers only, nothing is downloaded. */
+async function probeApkPureFileHost(
+  packageId: string,
+  signal?: AbortSignal,
+): Promise<StoreLatest | null> {
+  const url = `${APKPURE_CDN_HOST}/b/XAPK/${packageId}?version=latest`;
+  try {
+    const { headers } = await httpHead(url, {
+      maxRedirects: 0,
+      validateStatus: (status) => status >= 300 && status < 400,
+      signal,
+    });
+    const versionCode = parseApkPureFileRedirect(
+      String(headers.location ?? ""),
+      packageId,
+    );
+    if (!versionCode) return null;
+    return {
+      source: "apkpure",
+      versionCode,
+      attempts: [{ label: "cdnpure-latest", url }],
+    };
+  } catch (error) {
+    if (isAbortError(error)) throw error;
+    return null;
+  }
+}
+
 /** APKCombo probe — generic `a` slug redirects to the app's download page. */
 export async function probeApkComboLatest(
   packageId: string,
@@ -336,6 +376,10 @@ export async function probeStoreLatest(
   signal?: AbortSignal,
   log: (line: string) => void = () => {},
 ): Promise<StoreLatest | null> {
+  log(`probe cdnpure ${packageId}…`);
+  const file = await probeApkPureFileHost(packageId, signal);
+  if (file) return file;
+
   log(`probe APKPure ${packageId}…`);
   const pure = await probeApkPureLatest(packageId, signal);
   if (pure) {
@@ -642,7 +686,7 @@ export async function fetchStoreApksForPack(
     }
 
     const files = await installApkArtifact(pack, artifact, packageId);
-    const expectedCert = APK_SIGNER_CERT_SHA256[pack] ?? null;
+    const expectedCert = info.androidSignerSha256 ?? null;
     for (const name of files) {
       const installedPath = path.join(packApksDir(pack), name);
       const sig = verifyApkSignature(installedPath, expectedCert);

@@ -18,9 +18,15 @@ export const hubPack: CataloguePackInfo = {
   lineLabelEn: "TCG",
   labelFr: "Yu-Gi-Oh!",
   labelEn: "Yu-Gi-Oh!",
-  hasFoilEffects: false,
+  hasFoilEffects: true,
   defaultScope: "all",
   extractTarget: "yugioh",
+  /** Yu-Gi-Oh! Master Duel : finitions et textures de la galerie. */
+  androidPackageId: "jp.konami.masterduel",
+  // Relevé sur le miroir, version 94 : Konami ne publie pas son certificat. Il
+  // garantit que les versions suivantes viennent du même signataire.
+  androidSignerSha256:
+    "f764822437950fba21adac85f119c20a6a156e4da57f5abfe8ceb1037ecc8dbf",
   catalogueOnly: true,
   expandLocales: true,
   catalogueLocales: ["fr", "en"],
@@ -35,7 +41,7 @@ export const hubPack: CataloguePackInfo = {
     prelude: [
       "Yu-Gi-Oh!: YGOPRODeck (EN/FR) + ScanFlip FR → data/yugioh",
       "Faces locales only (no cross-locale borrow); ygocards.fr sleeve → cards/back.webp",
-      "Scellé ygocards.fr (boosters + displays) ; liste prix + faces boutique : --ygocards-faces",
+      "Scellé ygocards.fr (boosters + displays) ; liste prix + faces boutique",
     ],
     timeoutMs: CATALOGUE_EXTRACT_TIMEOUT_MS,
   },

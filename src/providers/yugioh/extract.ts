@@ -4,13 +4,15 @@
  * Sources:
  * - YGOPRODeck API — EN (+ FR names) TCG printings (LOB-EN…) + images
  * - ScanFlip FR (`scanflip.fr/fr/yugioh/cards`) — regional FR codes (LDD-F…)
+ * - Master Duel — illustrations débordantes et leur détourage, finitions Shine
+ *   et Royal du paquet posé dans `staging/apks/` (`--skip masterduel`)
  * - ygocards.fr — pack sleeve (`cards/original/back.webp`), sealed SKUs,
- *   optional FR shop faces (`--ygocards-faces`)
+ *   FR shop faces (`--skip ygocards-faces`)
  *
  * STEPS (`--only` / `--skip` / `--offline`) : `seed` · `faces` · `products` · `documents`.
- * `--skip-faces` remains an alias for `--skip faces`. Shop faces stay opt-in
- * via `--ygocards-faces`. FR residual fill: `--ygoresources-faces`
- * (artworks.ygoresources.com). Konami Neuron has no public API.
+ * `--skip-faces` remains an alias for `--skip faces`. FR residual fill
+ * stays opt-in via `--ygoresources-faces` (artworks.ygoresources.com : 200 × 290,
+ * barrées « SAMPLE »). Konami Neuron has no public API.
  */
 import {
   catalogueArgList,
@@ -42,6 +44,7 @@ import {
 } from "./ygoprodeck";
 import { argvSkips as skipToken } from "@/providers/shared/cliArgs";
 import { createLog } from "@/lib/log";
+import { foilPackDir, packApksDir } from "@/lib/packPaths";
 
 // Lignes de progression : sortie telle quelle (journal du job compris).
 const rawLog = createLog();
@@ -121,7 +124,7 @@ export async function runYugiohPackPipeline(
 
   const skipScanflip = argv.includes("--skip-scanflip");
   const skipYgoprodeck = argv.includes("--skip-ygoprodeck");
-  const wantShopFaces = argv.includes("--ygocards-faces");
+  const skipShopFaces = skipToken(argv, "ygocards-faces");
   const wantYgoresourcesFaces = argv.includes("--ygoresources-faces");
   const skipYgocardsList =
     argv.includes("--skip-ygocards-list") || skipToken(argv, "ygocards-list");
@@ -338,18 +341,24 @@ export async function runYugiohPackPipeline(
         );
       }
 
-      if (downloadFaces && wantShopFaces && !offline) {
-        const shop = await fillYgocardsFaces({
-          index,
-          force,
-          refreshIndex: false,
-          maxPages: Number.isFinite(maxPages) ? maxPages : undefined,
-          limit: Number.isFinite(limit) ? limit : undefined,
-        });
-        faces += shop.written;
-        rawLog.info(
-          `── ygocards.fr faces — ${shop.written} écrites, ${shop.skipped} déjà là, ${shop.unmapped} sans clé, ${shop.unknownPrint} hors catalogue, ${shop.failed} échecs (${shop.indexCards} tuiles)`,
-        );
+      if (downloadFaces && !skipShopFaces && !offline) {
+        try {
+          const shop = await fillYgocardsFaces({
+            index,
+            force,
+            refreshIndex: false,
+            maxPages: Number.isFinite(maxPages) ? maxPages : undefined,
+            limit: Number.isFinite(limit) ? limit : undefined,
+          });
+          faces += shop.written;
+          rawLog.info(
+            `── ygocards.fr faces — ${shop.written} écrites, ${shop.skipped} déjà là, ${shop.unmapped} sans clé, ${shop.unknownPrint} hors catalogue, ${shop.absent} absentes du site, ${shop.failed} échecs (${shop.indexCards} tuiles)`,
+          );
+        } catch (err) {
+          rawLog.warn(
+            `── ygocards.fr faces — ${err instanceof Error ? err.message : err}`,
+          );
+        }
       }
 
       if (downloadFaces && wantYgoresourcesFaces && !offline) {
@@ -395,6 +404,71 @@ export async function runYugiohPackPipeline(
     if (sets) {
       rawLog.info(
         `── CCG Trader sets — ${sets.codes} reliés au catalogue, ${sets.unmatched} absents${sets.fromDisk ? " (registre disque)" : ""}`,
+      );
+    }
+  }
+  if (
+    (steps.includes("seed") || downloadFaces) &&
+    !offline &&
+    !skipToken(argv, "masterduel")
+  ) {
+    try {
+      const { syncMasterDuelOverframes } = await import("./sources/masterduel");
+      const passcodeOf = new Map(
+        Object.entries(loadYgoprodeckLedger()?.cards ?? {}).flatMap(
+          ([passcode, { konamiId }]) =>
+            konamiId ? [[konamiId, passcode] as const] : [],
+        ),
+      );
+      const run = await syncMasterDuelOverframes(passcodeOf);
+      rawLog.info(
+        `── Master Duel — ${run.illustrations} illustrations débordantes, ${run.linked} reliées, ${run.written} écrites, ${run.missing} manquantes`,
+      );
+    } catch (err) {
+      rawLog.warn(
+        `── Master Duel — images précédentes gardées ; si les liens ne répondent plus, les relever de nouveau (curated/sources/masterduel-cdn.json) : ${err instanceof Error ? err.message : err}`,
+      );
+    }
+  }
+  if (
+    (steps.includes("seed") || downloadFaces) &&
+    !skipToken(argv, "masterduel")
+  ) {
+    try {
+      const { syncMasterDuelKit } = await import("./foil/masterDuelKit");
+      const kit = await syncMasterDuelKit({
+        apksDir: packApksDir(YUGIOH_PACK_ID),
+        foilDir: foilPackDir(YUGIOH_PACK_ID),
+      });
+      rawLog.info(
+        kit.status === "written"
+          ? `── Master Duel — finitions ${kit.materials.join(", ")}, ${kit.textures} textures`
+          : kit.status === "up-to-date"
+            ? "── Master Duel — finitions à jour"
+            : "── Master Duel — pas de paquet du jeu, finitions précédentes gardées",
+      );
+    } catch (err) {
+      rawLog.warn(
+        `── Master Duel — finitions précédentes gardées : ${err instanceof Error ? err.message : err}`,
+      );
+    }
+    try {
+      const { readMasterDuelOverframes } = await import("./sources/masterduel");
+      const { syncOverframes } = await import("./foil/overframes");
+      const { catalogueFoilPrints } = await import("./foil/syncFoilMasks");
+      const names = loadYgoprodeckLedger();
+      const run = await syncOverframes({
+        illustrations: readMasterDuelOverframes(),
+        prints: catalogueFoilPrints(),
+        nameOf: (passcode) =>
+          names?.frNames[passcode] ?? names?.enNames[passcode],
+      });
+      rawLog.info(
+        `── Master Duel — ${run.linked} illustrations reliées à ${run.prints} tirages, sans tirage prouvé : ${run.apart.join(", ") || "aucune"}`,
+      );
+    } catch (err) {
+      rawLog.warn(
+        `── Master Duel — tirages précédents gardés : ${err instanceof Error ? err.message : err}`,
       );
     }
   }

@@ -24,6 +24,9 @@ export const hubPack: CataloguePackInfo = {
   hasFoilMeta: true,
   foilAwareBrowse: true,
   androidPackageId: "com.pokemon.pokemontcgl",
+  // Relevé sur une installation Play Store (ADB).
+  androidSignerSha256:
+    "5cc331190198aebcd21f2c738dbcbd2006ab83650a650c11f1a322eae1bcca22",
   defaultScope: "foils",
   /**
    * TCGdex corpus = JA original + FR + EN. Live may still dump de/it/es/ptbr

@@ -13,6 +13,8 @@ export const FACE_ART_KINDS = [
   "reconstructed",
   "official",
   "sample",
+  /** Le dessin sans le texte imprimé : jamais la face par défaut. */
+  "illustration",
 ] as const;
 
 export type FaceArtKind = (typeof FACE_ART_KINDS)[number];
@@ -42,6 +44,9 @@ export function stampFaceArtMetaFromBasename(
   ) {
     return { artKind: "sample", watermarked: true };
   }
+  if (/\.illustration\./i.test(name)) {
+    return { artKind: "illustration", watermarked: false };
+  }
   if (/\.official\.|^(?:art\.)?official(?:\.|$)/i.test(name)) {
     return { artKind: "official", watermarked: false };
   }
@@ -62,6 +67,8 @@ export function faceArtKindQuality(artKind?: string | null): number {
       return 70;
     case "sample":
       return 20;
+    case "illustration":
+      return 5;
     case "dump":
     default:
       return 50;

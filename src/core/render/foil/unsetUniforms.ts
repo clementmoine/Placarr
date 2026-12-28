@@ -14,14 +14,19 @@ const ENGINE_UNIFORMS = new Set([
   "_Time",
   "_CosTime",
   "_SinTime",
+  "_TimeParameters",
   "_Tilt",
   "_DeviceRotationDegrees",
   "_WorldSpaceCameraPos",
+  "unity_WorldTransformParams",
+  // Zéro est leur valeur : caméra en perspective, aucun biais de mip.
+  "unity_OrthoParams",
+  "_GlobalMipBias",
 ]);
 
-/** Matrices objet ↔ monde et `*_ST` (identité par défaut), `*_TexelSize`. */
+/** Matrices de la pose et `*_ST` (identité par défaut), `*_TexelSize`. */
 const ENGINE_UNIFORM_PATTERN =
-  /^hlslcc_mtx4x4unity_(?:WorldToObject|ObjectToWorld)$|_ST$|_TexelSize$/;
+  /^hlslcc_mtx4x4unity_(?:WorldToObject|ObjectToWorld|MatrixV)$|_ST$|_TexelSize$/;
 
 const UNIFORM_DECLARATION =
   /\buniform\s+(?:(?:lowp|mediump|highp)\s+)?(?:float|vec[234])\s+(\w+)/g;

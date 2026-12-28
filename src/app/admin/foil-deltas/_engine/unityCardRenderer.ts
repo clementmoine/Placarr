@@ -112,7 +112,7 @@ export type UnityCardRendererOptions = {
 
 /** Ce que le renderer a constaté en préparant le matériau. */
 export type UnityCardReport = {
-  packing: "rows" | "vectors";
+  packing: ReturnType<typeof varyingPacking>;
   /** Uniformes déclarés qui restent sans valeur après fiche, bloc et globaux. */
   unset: string[];
   /** Uniformes que le bloc de propriétés ou un global a fournis. */

@@ -4,6 +4,7 @@ import {
   apkEntriesFromZipListing,
   normalizedApkFileName,
   parseApkComboDownload,
+  parseApkPureFileRedirect,
   parseApkPureLatestVersion,
   shouldDownloadStoreApk,
   xapkManifestPackageId,
@@ -63,6 +64,27 @@ describe("parseApkPureLatestVersion", () => {
     },
   ])("returns null — $name (honest empty, never a guess)", ({ html }) => {
     expect(parseApkPureLatestVersion(html, PKG)).toBeNull();
+  });
+});
+
+describe("parseApkPureFileRedirect", () => {
+  const PKG = "com.bandai.dbscgapp";
+  const at = (label: string) =>
+    `https://data.winudf.com/XAPK/${Buffer.from(label).toString("base64url")}?filename=x.xapk`;
+
+  it("reads the versionCode off a real redirect", () => {
+    expect(
+      parseApkPureFileRedirect(
+        "https://data.winudf.com/XAPK/Y29tLmJhbmRhaS5kYnNjZ2FwcF8xMl83YzhmMGQ1Yg?_p=x",
+        PKG,
+      ),
+    ).toBe(12);
+  });
+
+  it("refuses another package and an unreadable label", () => {
+    expect(parseApkPureFileRedirect(at("com.other_12_ab"), PKG)).toBeNull();
+    expect(parseApkPureFileRedirect(at(`${PKG}_x_ab`), PKG)).toBeNull();
+    expect(parseApkPureFileRedirect("", PKG)).toBeNull();
   });
 });
 

@@ -1,6 +1,7 @@
 /**
  * Yu-Gi-Oh! — ligne catalogue locale (vide jusqu'à la moisson).
  */
+import { apkStoreClient } from "@/providers/shared/apkStoreClient";
 import { createEmptyLocalTcgProvider } from "@/providers/shared/cardCatalogue/createEmptyLocalTcgProvider";
 import { fullsetSetLabel } from "@/providers/shared/fullset/setLabels";
 
@@ -68,4 +69,8 @@ const built = createEmptyLocalTcgProvider({
   },
 });
 
-export const yugiohModule = built.module;
+/** La Sync pose d'abord Master Duel, d'où viennent les finitions (ADR-026). */
+export const yugiohModule = built.line.attachCatalog({
+  ...built.catalog,
+  ensureClient: apkStoreClient(YUGIOH_PACK_ID),
+});

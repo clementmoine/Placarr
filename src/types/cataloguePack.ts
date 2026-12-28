@@ -218,6 +218,11 @@ export type CataloguePackInfo = {
    */
   androidPackageId?: string;
   /**
+   * SHA-256 of that app's primary signer certificate, read on a trusted copy.
+   * A store artifact signed by anyone else is rejected before promotion.
+   */
+  androidSignerSha256?: string;
+  /**
    * Extract-presence probes, relative to `data/<pack>/` — foilStatus watches
    * their newest mtime; the newest hit over 200 bytes marks the extract present.
    */

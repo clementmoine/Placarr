@@ -32,6 +32,16 @@ describe("resolveYgoresourcesFrUrl", () => {
     expect(url).toBe("https://artworks-fr-db.ygoresources.com/1/0/0_1.png");
   });
 
+  it("cherche par numéro Konami, pas par numéro imprimé", () => {
+    // Magicien Sombre : 46986414 sur la carte, 4041 chez Konami.
+    const fr = [{ path: "//fr.test/4041.png", source: "database" }];
+    const manifest = { cards: { "4041": { "1": { idx: { fr } } } } };
+    expect(resolveYgoresourcesFrUrl(manifest, 4041)).toBe(
+      "https://fr.test/4041.png",
+    );
+    expect(resolveYgoresourcesFrUrl(manifest, 46986414)).toBeNull();
+  });
+
   it("returns null when FR slot is absent", () => {
     expect(
       resolveYgoresourcesFrUrl(

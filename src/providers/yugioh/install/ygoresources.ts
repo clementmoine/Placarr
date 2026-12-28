@@ -1,7 +1,8 @@
 /**
  * Fill missing FR Yu-Gi-Oh! faces from artworks.ygoresources.com (language=fr).
  *
- * Passcodes come from the YGOPRODeck ledger; FR regional prints without a
+ * The site files its images by Konami id, not passcode; both come from the
+ * YGOPRODeck ledger; FR regional prints without a
  * local `art.*` get `art.ygoresources.webp`.
  */
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
@@ -47,9 +48,9 @@ export function ygoresourcesManifestPath(): string {
 
 export function resolveYgoresourcesFrUrl(
   manifest: YgoresourcesManifest,
-  passcode: string | number,
+  konamiId: number,
 ): string | null {
-  const card = manifest.cards?.[String(passcode)];
+  const card = manifest.cards?.[String(konamiId)];
   if (!card) return null;
   // Artwork index "1" is the default face; prefer FR database scan.
   const slots = Object.values(card);
@@ -166,11 +167,12 @@ export async function fillYgoresourcesFrFaces(
     }
     const nameKey = row.fullName?.trim().toLowerCase() ?? "";
     const passcode = nameKey ? passcodeByFrName.get(nameKey) : undefined;
-    if (!passcode) {
+    const konamiId = passcode && ledger.cards?.[passcode]?.konamiId;
+    if (!passcode || !konamiId) {
       unmapped += 1;
       continue;
     }
-    const url = resolveYgoresourcesFrUrl(manifest, passcode);
+    const url = resolveYgoresourcesFrUrl(manifest, konamiId);
     if (!url) {
       unmapped += 1;
       continue;

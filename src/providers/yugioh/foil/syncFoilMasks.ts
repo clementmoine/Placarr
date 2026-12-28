@@ -43,7 +43,7 @@ import {
 const MASKS_VERSION = 1;
 const TEMPLATE_ASPECT = 813 / 1185;
 
-type CataloguePrint = FoilPrint & {
+export type CataloguePrint = FoilPrint & {
   printKey: string;
   lang: string;
   number?: string;

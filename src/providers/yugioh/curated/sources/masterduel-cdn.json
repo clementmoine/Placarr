@@ -1,0 +1,37 @@
+{
+  "source": "https://ayk-web.mo.konami.net/ayk/api/Download.begin",
+  "observed": "2026-12-27",
+  "version": "2.9.0",
+  "platform": "Android",
+  "lang": "fr",
+  "urls": [
+    {
+      "index": "c7ce9377b37a4b76ced6db6f56a744fed0de041fee137a520cdae38addff0525",
+      "url": "https://d2z2594camlaoa.cloudfront.net/fbfecfe235b22a20fbc91fc3f45793cc1dc27ba0/a1baf95187cacbab3804756042171cc1c8a11244/1928f95c598b9e69462fcb512625cf8e28923044/bb0b6647e93b6fb3593e649f301d6c4b49990a8a/ebe33f96c4f9fc5ff80bc6ecbddd7163ad6c8036/"
+    },
+    {
+      "index": "1520f06cb7114fe942f8d8eb90cbd3fe5f321400a66c430fc97f3d4b8481f562",
+      "url": "https://d2z2594camlaoa.cloudfront.net/fbfecfe235b22a20fbc91fc3f45793cc1dc27ba0/a1baf95187cacbab3804756042171cc1c8a11244/1928f95c598b9e69462fcb512625cf8e28923044/3da9f5fbb8ceafb708717ecd2f9fccb444df91cc/b858a87c07b04c4568f51b0dce655f78d73c02b3/"
+    },
+    {
+      "index": "7386dab986269369a1b1cb61f7c5e3a9321f6ae30059a3774576e4b6b7e4e092",
+      "url": "https://d2z2594camlaoa.cloudfront.net/fbfecfe235b22a20fbc91fc3f45793cc1dc27ba0/a1baf95187cacbab3804756042171cc1c8a11244/1928f95c598b9e69462fcb512625cf8e28923044/3da9f5fbb8ceafb708717ecd2f9fccb444df91cc/ebe33f96c4f9fc5ff80bc6ecbddd7163ad6c8036/"
+    },
+    {
+      "index": "5d27f6eb17ca2a6981bef52c9cf7d01060f1ecc87cd34d4e9e66c3f70bfa59c8",
+      "url": "https://d2z2594camlaoa.cloudfront.net/fbfecfe235b22a20fbc91fc3f45793cc1dc27ba0/a1baf95187cacbab3804756042171cc1c8a11244/1928f95c598b9e69462fcb512625cf8e28923044/bb0b6647e93b6fb3593e649f301d6c4b49990a8a/94c8c21d08740f5da9eaa38d1f175c592692f0d1/"
+    },
+    {
+      "index": "0c81d78ddfd36a253dd1449cdfc65632b1cfb2db0aa704e13da7fda48e003ae3",
+      "url": "https://d2z2594camlaoa.cloudfront.net/fbfecfe235b22a20fbc91fc3f45793cc1dc27ba0/a1baf95187cacbab3804756042171cc1c8a11244/1928f95c598b9e69462fcb512625cf8e28923044/3da9f5fbb8ceafb708717ecd2f9fccb444df91cc/94c8c21d08740f5da9eaa38d1f175c592692f0d1/"
+    },
+    {
+      "index": "7bc11359fd88e19f4f19e7e57287cbba56a16d33773c5dbaca310adf72185403",
+      "url": "https://d2z2594camlaoa.cloudfront.net/fbfecfe235b22a20fbc91fc3f45793cc1dc27ba0/a1baf95187cacbab3804756042171cc1c8a11244/1928f95c598b9e69462fcb512625cf8e28923044/bb0b6647e93b6fb3593e649f301d6c4b49990a8a/b858a87c07b04c4568f51b0dce655f78d73c02b3/"
+    },
+    {
+      "index": "e61a020dd77822836343618ba1e757e9f030f574c04c62c57d8d09437649d5ca",
+      "url": "https://d2z2594camlaoa.cloudfront.net/fbfecfe235b22a20fbc91fc3f45793cc1dc27ba0/a1baf95187cacbab3804756042171cc1c8a11244/1928f95c598b9e69462fcb512625cf8e28923044/311192e036e9fd55e97a9433580e0f71f499eced/94c8c21d08740f5da9eaa38d1f175c592692f0d1/"
+    }
+  ]
+}

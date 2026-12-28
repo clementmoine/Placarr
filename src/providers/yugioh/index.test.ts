@@ -52,10 +52,9 @@ describe("yugioh curated back", () => {
     expect(backs.length === 0 || backs.includes("back.webp")).toBe(true);
   });
 
-  it("registers a catalogue-only effect pack", () => {
+  it("registers an effect pack that never guesses a print's material", () => {
     expect(yugiohEffectPack.id).toBe("yugioh");
     expect(yugiohEffectPack.cardBackUrl).toBe("/assets/yugioh/backs/en");
-    expect(yugiohEffectPack.listMaterials()).toEqual([]);
     expect(yugiohEffectPack.resolveMaterial("foil", null)).toBeNull();
   });
 });

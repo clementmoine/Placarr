@@ -9,7 +9,7 @@ vi.mock("@/core/render/foil/cache", () => ({
 
 import { resetFoilClock } from "../clock";
 import { parseFoilScene } from "../scene";
-import { createWebglFoilRenderer } from "./renderer";
+import { createWebglFoilRenderer, vertexSourceFor } from "./renderer";
 
 const TIME_UNIFORMS = ["_Time", "_SinTime", "_CosTime", "_FoilSeconds"];
 
@@ -427,4 +427,46 @@ it("la phase et l'orientation suivent la loi de la scène, lissées", async () =
   run(6000);
   expect(uniforms._DeviceRotationDegrees![0]).toBeCloseTo(90, 2);
   renderer.destroy();
+});
+
+it("un Shader Graph reçoit le temps, la vue et le sens d'URP", async () => {
+  const { gl, uniforms } = fakeGl([
+    "_TimeParameters",
+    "hlslcc_mtx4x4unity_MatrixV[0]",
+    "unity_WorldTransformParams",
+  ]);
+  const renderer = createWebglFoilRenderer(
+    { getContext: () => gl, width: 1, height: 1 } as never,
+    {
+      graph: "Graph",
+      fragment: "graph.frag",
+      keywords: [],
+      floats: {},
+      colors: {},
+      textures: {},
+    },
+    { artUrl: "" } as never,
+    "",
+  );
+  await renderer.ready;
+  now += 2_000;
+  tick();
+  const [seconds, sin, cos] = uniforms._TimeParameters!;
+  expect(seconds).toBeGreaterThan(0);
+  expect(sin).toBeCloseTo(Math.sin(seconds!), 6);
+  expect(cos).toBeCloseTo(Math.cos(seconds!), 6);
+  expect(uniforms.unity_WorldTransformParams).toEqual([0, 0, 0, 1]);
+  const view = uniforms["hlslcc_mtx4x4unity_MatrixV[0]"]![0] as unknown;
+  expect(view).toHaveLength(16);
+  renderer.destroy();
+});
+
+it("le vertex suit la convention du fragment", () => {
+  const graph = vertexSourceFor("in highp vec3 vs_INTERP3;");
+  expect(graph.startsWith("#version 300 es\n#define GRAPH_VARYINGS\n")).toBe(
+    true,
+  );
+  expect(vertexSourceFor("in highp vec4 vs_INTERP0;")).not.toContain(
+    "#define GRAPH_VARYINGS",
+  );
 });

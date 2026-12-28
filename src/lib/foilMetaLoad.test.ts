@@ -6,7 +6,9 @@ import {
   type FoilMetaFileReader,
   hydrateFoilMetaFromAssets,
   installFoilMetaFileReader,
+  loadFoilScene,
   readDataJsonSync,
+  registerFoilMetaFiles,
   resetFoilMetaCache,
 } from "./foilMetaLoad";
 
@@ -76,6 +78,16 @@ describe("hydrateFoilMetaFromAssets", () => {
       "/api/admin/foil-meta?pack=lorcana",
       "/api/admin/foil-meta?pack=pokemon",
     ]);
+  });
+
+  it("charge les fichiers qu'un pack annonce", async () => {
+    vi.stubGlobal("window", {});
+    registerFoilMetaFiles("jeu/ligne", ["scene.json"]);
+    await hydrateFoilMetaFromAssets((async (url: RequestInfo | URL) =>
+      String(url) === "/assets/jeu/ligne/scene.json"
+        ? new Response(JSON.stringify({ version: 1 }))
+        : new Response("missing", { status: 404 })) as typeof fetch);
+    expect(loadFoilScene("jeu/ligne")).toEqual({ version: 1 });
   });
 
   it("re-fetches after resetFoilMetaCache", async () => {

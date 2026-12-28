@@ -127,8 +127,15 @@ export function basisFacingCamera(rotation: readonly number[]): CardBasis {
  * - `rows` : `TEXCOORD1..3 = (T.i, B.i, N.i, posMonde.i)`.
  * - `vectors` : `TEXCOORD1 = tangente`, `2 = normale`, `3 = bitangente`,
  *   `TEXCOORD4 = position monde`, `NORMAL0 = normale objet`.
+ * - `graph` : Shader Graph d'URP éclairé, `INTERP0 = tangente et son signe`,
+ *   `INTERP1 = UV`, `INTERP2 = position monde`, `INTERP3 = normale`.
  */
-export function varyingPacking(fragmentSource: string): "rows" | "vectors" {
+export function varyingPacking(
+  fragmentSource: string,
+): "rows" | "vectors" | "graph" {
+  if (/\bin\s+highp\s+vec3\s+vs_INTERP3\s*;/.test(fragmentSource)) {
+    return "graph";
+  }
   return /\bin\s+highp\s+vec3\s+vs_NORMAL0\s*;/.test(fragmentSource) &&
     /\bvs_TEXCOORD4\b/.test(fragmentSource)
     ? "vectors"
@@ -197,6 +204,20 @@ const NEUTRAL_VIEWPOINT: CardViewpoint = {
   eyeDistance: Math.hypot(NEUTRAL_EYE.alongNormal, NEUTRAL_EYE.alongBitangent),
 };
 
+/**
+ * Colonnes de `unity_MatrixV` : une caméra en `eye` qui vise la carte, `up`
+ * vers le haut. Comme Unity, l'axe de visée est le -Z de la vue.
+ */
+export function viewColumns(eye: Vec3, up: Vec3): number[][] {
+  const forward = normalize(scale(eye, -1));
+  const right = normalize(cross(up, forward));
+  const rows = [right, cross(forward, right), scale(forward, -1)];
+  return [
+    ...([0, 1, 2] as const).map((axis) => [...rows.map((row) => row[axis]), 0]),
+    [...rows.map((row) => -dot(row, eye)), 1],
+  ];
+}
+
 /** Ce qu'un fragment attend de la pose de la carte, pour une image. */
 export type CardFrame = {
   basis: CardBasis;
@@ -207,6 +228,8 @@ export type CardFrame = {
   objectNormal: Vec3;
   /** Position monde de la caméra : fixe, elle ne suit pas l'inclinaison. */
   camera: Vec3;
+  /** Colonnes de `unity_MatrixV` pour cette caméra. */
+  view: number[][];
   /** Largeur et hauteur de la face, dans l'unité de la caméra. */
   size: readonly [number, number];
 };
@@ -233,27 +256,31 @@ export function cardFrame(
   const reach = Math.tan((maxTiltDeg * Math.PI) / 180);
   if (!rest) {
     const basis = neutralTiltedBasis(tiltX * reach, tiltY * reach);
+    const camera = add(
+      scale(NEUTRAL_REST.normal, NEUTRAL_EYE.alongNormal),
+      scale(NEUTRAL_REST.bitangent, NEUTRAL_EYE.alongBitangent),
+    );
     return {
       basis,
       objectToWorld: IDENTITY,
       worldToObject: IDENTITY,
       objectNormal: basis.normal,
-      camera: add(
-        scale(NEUTRAL_REST.normal, NEUTRAL_EYE.alongNormal),
-        scale(NEUTRAL_REST.bitangent, NEUTRAL_EYE.alongBitangent),
-      ),
+      camera,
+      view: viewColumns(camera, NEUTRAL_REST.bitangent),
       size: [NEUTRAL_VIEWPOINT.width, NEUTRAL_VIEWPOINT.height],
     };
   }
   const { width, height, eyeDistance } = viewpoint ?? NEUTRAL_VIEWPOINT;
   const basis = tiltedBasis(rest, tiltX * reach, -tiltY * reach);
+  // La carte fait face à sa caméra : l'œil est sur sa normale de repos.
+  const camera = scale(rest.normal, eyeDistance);
   return {
     basis,
     objectToWorld: objectToWorldColumns(basis, face),
     worldToObject: worldToObjectColumns(basis, face),
     objectNormal: face.normal,
-    // La carte fait face à sa caméra : l'œil est sur sa normale de repos.
-    camera: scale(rest.normal, eyeDistance),
+    camera,
+    view: viewColumns(camera, rest.bitangent),
     size: [width, height],
   };
 }

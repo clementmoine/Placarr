@@ -61,8 +61,9 @@ Note détaillée : `docs/backlog/2026-12-27-app-yugioh.md`. Preuves : `app-yugio
 ## 5. Décisions du propriétaire
 
 - **Prise** : aucune rareté papier ne reçoit Shine ou Royal.
-- **À prendre** : essayer les pièces de monstres pour séparer le monstre de ses effets ?
-  Recommandation : oui, d'abord sur les 14 cartes débordantes concernées.
+- **À prendre** : refaire les 11 593 faces françaises depuis ScanFlip, malgré ses conditions
+  d'utilisation ? Recommandation : chercher d'abord les fichiers dans l'historique du NAS.
+- **Fait** : l'essai des pièces de monstres, concluant (voir plus bas).
 - **À prendre** : effacer la copie de travail du jeu et la capture réseau (partie 7) ?
   Recommandation : décider des pièces de monstres d'abord, puis effacer.
 - **À prendre** : ouvrir Duel Links (81 Mo) ? Recommandation : plus tard, rien n'indique un gain.
@@ -123,6 +124,94 @@ Rien n'est effacé.
 
 `/private/tmp` peut être vidé par un redémarrage du Mac : la copie du jeu serait alors à
 retélécharger en relançant le jeu dans l'émulateur.
+
+## Ajout du 28 décembre, 11 h : les faces ScanFlip absentes
+
+**Cause prouvée : les images ont existé, puis ont été effacées du disque, et la Sync ne sait plus
+les refaire.**
+
+1. **Effacées.** Depuis la première version du code, l'index ne note une face qu'après l'avoir écrite.
+   245 séries manquent en entier, dossier compris, presque toutes de L5DD à la fin de l'alphabet ;
+   229 sont complètes, 13 à moitié. Les fichiers restants datent presque tous du 16 septembre 2026.
+   La date de l'effacement n'est pas prouvée ; l'incident Synology de novembre est le suspect
+   naturel.
+2. **Pas refaites.** ScanFlip a changé de site. L'ancien point d'accès répond 400, et la page de
+   secours annonce 500 cartes mais n'en affiche que 20. La moisson s'arrête à la première page
+   incomplète : **79 cartes lues sur 42 740**. Ces 79 ont remplacé la liste complète. La dernière Sync
+   n'a donc demandé aucune image au CDN.
+3. **Les adresses marchent encore** : 6 essayées sur 6 répondent, avec la bonne taille d'image.
+
+**Compte exact** sur les 12 057 : **11 593 sont françaises et refaisables**, 149 sont des images anglaises
+notées sur un tirage français, 315 n'ont pas de titre français (portugais, anglais, espagnol surtout).
+Le dossier écrit dans l'adresse dit la langue.
+
+**Patch** : `pose-2026-12-28/yugioh-scanflip.patch`, `install/scanflip.ts` et son test (nouveau). Non posé.
+
+- Une moisson partielle complète la liste connue, elle ne la remplace plus.
+- Une face notée dont le fichier a disparu est reprise à son adresse, si l'image est française.
+- 3 tests passent, types et ESLint propres. Essai à blanc sur une copie du vrai index : 11 593
+  demandées, sans téléchargement. À la première Sync : environ 1 Go et une à deux heures (estimation, à
+  0,3 s et 90 Ko par image).
+
+**À savoir avant de lancer**
+
+- **Conditions du site** : la page de ScanFlip dit que l'aspiration de ses données est contraire à ses
+  conditions d'utilisation, et le dit aussi aux IA. C'est au propriétaire de décider. **Réponse du 28 décembre : ScanFlip a donné
+  son accord au propriétaire.**
+- **Sans rien télécharger** : l'historique de Synology Drive ou la corbeille du NAS a peut-être encore
+  `data/yugioh/cards/fr/`. À regarder d'abord.
+- **Adresses fragiles** : elles ne sont plus que dans `catalog.sqlite`, et le site ne les redonne plus.
+  Copie des 26 534 dans `app-yugioh-preuves/adresses-scanflip.tsv.gz`.
+- **Trouvaille** : l'index contient l'adresse des images « extended art » de Magnificent Monsters
+  (`MAMO-EN001` à `EN018`, suffixe `EA`), rangées à tort en français. MAMO-001, 003 et 004 font partie des
+  12 cartes débordantes sans preuve : ces images pourraient la donner.
+
+## Ajout du 28 décembre, 11 h : les monstres animés comme silhouettes
+
+**Oui, ils peuvent servir de silhouettes, avec un tri.** Dix monstres assemblés depuis la copie locale, par
+un petit programme écrit d'après les seules données JSON (os, maillages, atlas), sans le lecteur Spine.
+Les pièces au nom d'effet sont retirées. Calage automatique : échelle et position.
+
+Sur l'illustration normale, les dix tombent au bon endroit :
+
+| Monstre | Accord des couleurs | Pixels fidèles | Part du monstre dans l'image |
+| ------- | ------------------- | -------------- | ---------------------------- |
+| 22977   | 0,84                | 85 %           | 75 %                         |
+| 8258    | 0,83                | 87 %           | 92 %                         |
+| 10534   | 0,82                | 81 %           | 97 %                         |
+| 22690   | 0,71                | 75 %           | 73 %                         |
+| 22976   | 0,70                | 66 %           | 50 %                         |
+| 13418   | 0,67                | 74 %           | 95 %                         |
+| 22693   | 0,67                | 74 %           | 62 %                         |
+| 18510   | 0,66                | 70 %           | 50 %                         |
+| 14952   | 0,55                | 72 %           | 87 %                         |
+| 13358   | 0,48                | 73 %           | 88 %                         |
+
+Accord : corrélation des couleurs sous le monstre. Pixel fidèle : écart moyen sous 45 sur 255.
+
+Sur les sept cartes débordantes, contre la découpe officielle :
+
+| Image | Silhouette dans la découpe | Découpe couverte |
+| ----- | -------------------------- | ---------------- |
+| 22768 | 99 %                       | 61 %             |
+| 23034 | 98 %                       | 79 %             |
+| 22771 | 97 %                       | 63 %             |
+| 23033 | 96 %                       | 68 %             |
+| 22809 | 95 %                       | 79 %             |
+| 22815 | 93 %                       | 76 %             |
+| 22804 | 89 %                       | 83 %             |
+
+- **Lecture** : ce que l'assemblage dit « monstre » l'est presque toujours. La découpe officielle est plus
+  large, surtout à cause des auras : c'est ce que ces silhouettes retirent.
+- **Limite** : la pose de repos n'est pas toujours celle du dessin. Queue et jambes de 14952, cheveux de
+  22976, queue de 13358 : le bras ou la queue tombe à côté. Le contour n'est donc pas exact au pixel.
+- **Effets** : reconnus à leur nom. La sphère de 22976, nommée « Sphere », reste dans la silhouette.
+- **Usage conseillé** : garder les monstres dont l'accord dépasse un seuil, et ignorer à l'entraînement les
+  zones où les couleurs ne concordent pas. Le seuil se fixe en regardant une centaine de cas.
+- **Coût** : environ 7 secondes par monstre, soit une heure pour les 533. Rien à télécharger.
+- **Refaisable par la Sync** : oui, les adresses du CDN sont dans les listes déjà lues. Pas branché.
+
+Planches, programme et réglages : `app-yugioh-preuves/monstres/`.
 
 ## 8. Archivable ?
 

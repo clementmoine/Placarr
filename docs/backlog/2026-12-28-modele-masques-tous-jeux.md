@@ -124,6 +124,9 @@ imprimée. Sans source, le modèle propose la zone la plus courante, et le masqu
 - **Plafond** : deux masques officiels Pokémon d'une même illustration s'accordent à 95 %. Viser ce
   niveau ; au-delà, on apprendrait les hésitations des dessinateurs.
 
+Contrôle de plus, jamais montré à l'entraînement : les 28 couples de Dragon Ball Heroes et les 2 de
+Naruto Mythos ([détail](2026-12-28-sources-foil-autres-jeux.md)). Petits, ils jugent la zone, pas la finesse.
+
 ## Ordre de travail
 
 1. Test commun « l'officiel passe avant », pour tous les jeux.
@@ -134,7 +137,9 @@ imprimée. Sans source, le modèle propose la zone la plus courante, et le masqu
    programmé après l'entraînement en cours : d'abord l'épreuve du jeu caché (1 200 étapes, Fusion World
    jamais montré), puis 8 000 étapes sur tout. L'épreuve ne juge que texte, cadre et dessin : le point
    de départ a déjà vu la silhouette de cartes Fusion World.
-5. Sync Magic complète (accord nécessaire), puis ajouter ses masques et ses illustrations seules.
+5. Sync Magic complète (lancée le 28 décembre), puis ajouter ses masques et ses illustrations seules.
+   Ajouter aussi les 533 monstres de Master Duel : dix essayés, dix bien calés, mais une queue ou des
+   cheveux n'ont pas toujours la pose du dessin ; ces zones sont à ignorer à l'entraînement.
 6. Essais des cartes fabriquées (générateur écrit : quatre langues, cadres jamais vus), puis essais à l'œil sur les jeux sans masque.
 7. Publier une version seulement si elle fait mieux partout ; brancher les couches dans la Sync et
    le banc d'essai de l'admin.

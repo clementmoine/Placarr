@@ -346,7 +346,7 @@ série.
 
 ## Si on prend les finitions de Master Duel : branchement dans la Sync
 
-**Posé dans `src/` le 27 décembre à 22 h 05, vu dans la galerie de l'app. Pas commité.**
+**Posé dans `src/` le 27 décembre à 22 h 05, vu dans la galerie de l'app. Commité le 28 (`15eb0025`).**
 
 1. **Lecture** (`foil/masterDuelKit.ts`) : ouvre `datapack.unity3d` dans l'APK posé dans
    `data/yugioh/staging/apks/`. Écrit les deux shaders, leurs réglages et 16 textures dans
@@ -372,8 +372,8 @@ APKPure, 273 Mo à chaque nouvelle version (`androidPackageId`,
 version 94, et les trois APK déjà sur disque portent la bonne signature. Un nouveau paquet se
 reconnaît au CRC de `datapack.unity3d` : les APK gardent tous la même date, 1980.
 
-**À décider par le propriétaire** : quelles raretés recevraient Shine ou Royal. Rien ne le
-prouve, ce serait un choix de rendu, à dire comme tel.
+**Décidé par le propriétaire le 2026-12-28** : aucune rareté papier ne reçoit Shine ou Royal.
+Les deux finitions restent dans la galerie « Rendu ».
 
 ## Une source d'APK pour toutes les applications
 

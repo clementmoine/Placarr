@@ -21,7 +21,8 @@ import { onepiecePrintKey } from "./printIdentity";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const SOURCE_ID = "don-cardlist";
-const SOURCE_URL = "https://www.onepiece-cardgame.com/pdf/don-cardlist.pdf";
+export const DON_CARDLIST_URL =
+  "https://www.onepiece-cardgame.com/pdf/don-cardlist.pdf";
 const EXTRACT_FOLDER = "don-cardlist-extract";
 
 export type DonCardlistEntry = {
@@ -39,6 +40,8 @@ export type DonCardlistEntry = {
 export type DonCardlistLedger = {
   sourcePdf?: string;
   sourceUrl?: string;
+  /** Empreinte du PDF lu : un autre fichier est relu. */
+  pdfSha256?: string;
   uniqueCards: number;
   cards: DonCardlistEntry[];
 };
@@ -123,7 +126,7 @@ export function buildDonCardlistPrintWrites(
       grouping: null,
       setCodes,
       category: "DON!!",
-      sourceUrl: ledger.sourceUrl ?? SOURCE_URL,
+      sourceUrl: ledger.sourceUrl ?? DON_CARDLIST_URL,
       titles,
     });
   }
@@ -210,7 +213,7 @@ export async function installOnepieceDonCardlistFaces(
           printKey,
           lang,
           art,
-          sourceUrl: ledger.sourceUrl ?? SOURCE_URL,
+          sourceUrl: ledger.sourceUrl ?? DON_CARDLIST_URL,
         });
         continue;
       }
@@ -220,7 +223,7 @@ export async function installOnepieceDonCardlistFaces(
         printKey,
         lang,
         art,
-        sourceUrl: ledger.sourceUrl ?? SOURCE_URL,
+        sourceUrl: ledger.sourceUrl ?? DON_CARDLIST_URL,
       });
     }
   }

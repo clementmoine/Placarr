@@ -20,14 +20,15 @@ import { packCardsDir, packStagingDir } from "@/lib/packPaths";
 import { downloadCardFaceBytes } from "@/providers/shared/cardCatalogue/faceInstall";
 import {
   catalogArtefactIsFresh,
-  hashCatalogArtefactBytes,
+  declaredSourceHash,
   packCatalogIngestLedgerPath,
   readCatalogIngestLedger,
   recordCatalogPromoteAndPurgeStaging,
 } from "@/providers/shared/catalogIngestLedger";
 import type { LocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 
-import { DBS_LAMINCARDS_PACK_ID, dbsLamincardsSyncedSourcePath } from "../pack";
+import { DRAGONBALL_CENTER } from "../sources/declared";
+import { DBS_LAMINCARDS_PACK_ID } from "../pack";
 import {
   DBC_ORIGIN,
   dbcAbsoluteUrl,
@@ -48,7 +49,6 @@ import { createLog } from "@/lib/log";
 // Lignes de progression : sortie telle quelle (journal du job compris).
 const rawLog = createLog();
 
-const LEDGER_FILE = "dragonball-center.json";
 const STAGING_FOLDER = "dbc-faces";
 const SOURCE_ID = "dbc";
 const ARTEFACT_ID = "lamincards:dbc-faces";
@@ -59,6 +59,10 @@ export type DbcFacesLedger = {
   url: string;
   sourceId: string;
   origin: string;
+  licenseNote?: string;
+  observed?: string;
+  ingest?: string;
+  line?: string;
   series: DbcSeriesSpec[];
 };
 
@@ -76,21 +80,17 @@ export type DbcCardManifest = {
   title: string;
 };
 
-export function dbcFacesLedgerPath(): string {
-  return dbsLamincardsSyncedSourcePath(LEDGER_FILE);
-}
-
 export function readDbcFacesLedger(): DbcFacesLedger {
-  return readJsonFile<DbcFacesLedger>(dbcFacesLedgerPath());
+  return DRAGONBALL_CENTER;
 }
 
 export function dbcFacesStagingDir(): string {
   return path.join(packStagingDir(DBS_LAMINCARDS_PACK_ID), STAGING_FOLDER);
 }
 
-/** Stable hash from curated DBC series ledger — survives staging purge. */
+/** Empreinte des séries déclarées : survit à la purge du staging. */
 export function dbcFacesContentHash(): string {
-  return hashCatalogArtefactBytes(readFileSync(dbcFacesLedgerPath()));
+  return declaredSourceHash(DRAGONBALL_CENTER);
 }
 
 function seriesStagingDir(setCode: string, stagingRoot?: string): string {

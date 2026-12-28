@@ -6,17 +6,16 @@
  * Ce n'est pas un hôte Panini. Le verso d’album est un packshot, pas le
  * sleeve `cards/back.fr.webp`.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 
-import { hashCatalogArtefactBytes } from "@/providers/shared/catalogIngestLedger";
 import { writeLocalSealedProducts } from "@/providers/shared/sealedProducts/localWrite";
 import type { SealedKind } from "@/providers/shared/sealedProducts/kinds";
 
 import {
-  colekaAlbumPath,
+  COLEKA_ALBUM,
+  COLEKA_ALBUM_HASH,
   colekaAlbumStagingDir,
-  readColekaAlbumLedger,
 } from "./sources/faces";
 import { NARUTO_ULTRA_PACK_ID, narutoUltraCuratedDir } from "./pack";
 import { NARUTO_ULTRA_SET_CODE } from "./printKey";
@@ -71,7 +70,7 @@ export function ingestUltraSealedProducts(
   } = {},
 ): { written: number; skipped: number; file: string } {
   const reconstructed = readUltraReconstructedLedger();
-  const coleka = readColekaAlbumLedger();
+  const coleka = COLEKA_ALBUM;
   const curated = opts.curatedProductsDir ?? ultraCuratedProductsDir();
   const lang = reconstructed.lang?.trim().toLowerCase();
   const colekaStaging = opts.colekaStagingDir ?? colekaAlbumStagingDir();
@@ -79,11 +78,10 @@ export function ingestUltraSealedProducts(
   const colekaDump = existsSync(colekaArt)
     ? [{ source: coleka.sourceId, artPath: colekaArt }]
     : [];
-  const contentHash = hashCatalogArtefactBytes(readFileSync(colekaAlbumPath()));
   const purgeStaging = {
     artefactId: "sealed:coleka-album",
     stagingPath: colekaStaging,
-    contentHash,
+    contentHash: COLEKA_ALBUM_HASH,
   };
 
   const products = reconstructed.products.flatMap((sku) => {

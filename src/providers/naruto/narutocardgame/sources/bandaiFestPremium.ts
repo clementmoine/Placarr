@@ -13,31 +13,42 @@ import { NARUTO_CARDGAME_PACK_ID } from "../pack";
 import { narutoCardgameCuratedDir } from "../curatedPaths";
 import { narutoCardgameSourcePath } from "../syncedSources";
 import { narutoCardgamePrintKey } from "../printKey";
-import { readJsonFile } from "@/lib/fs/jsonFile";
+import { readJsonFileIfExists } from "@/lib/fs/jsonFile";
 import { printCardFolder } from "@/core/identify/printKey";
 
 const ART_NAME = "art.bandai.webp";
-const REFERER =
+export const BANDAI_FEST_FILE = "bandai-fest-premium-vol00.json";
+export const BANDAI_FEST_URL =
   "https://www.bandaicardgames-fest.com/26-27/jp/tokyo/products/828.html";
 
-type FestCard = {
+export type FestCard = {
   number: string;
   grouping?: string | null;
   nameJa: string;
   faceUrl: string;
 };
 
-type FestLedger = {
+export type FestLedger = {
   sourceId: string;
   url: string;
   setCode: string;
+  observed?: string;
+  packshotUrl?: string;
   productNameJa?: string;
   cards: FestCard[];
 };
 
 function loadLedger(): FestLedger {
-  const file = narutoCardgameSourcePath("bandai-fest-premium-vol00.json");
-  return readJsonFile<FestLedger>(file);
+  return (
+    readJsonFileIfExists<FestLedger>(
+      narutoCardgameSourcePath(BANDAI_FEST_FILE),
+    ) ?? {
+      sourceId: "bandai-fest",
+      url: BANDAI_FEST_URL,
+      setCode: "premium00",
+      cards: [],
+    }
+  );
 }
 
 export async function installBandaiFestPremiumVol00(
@@ -84,7 +95,7 @@ export async function installBandaiFestPremiumVol00(
       }),
       artName: ART_NAME,
       url: card.faceUrl,
-      referer: REFERER,
+      referer: BANDAI_FEST_URL,
       minBytes: 8_000,
     });
   }
@@ -96,8 +107,7 @@ export async function installBandaiFestPremiumVol00(
 export async function ensureBandaiFestPremiumPackshot(): Promise<
   string | null
 > {
-  const ledger = loadLedger() as FestLedger & { packshotUrl?: string };
-  const url = ledger.packshotUrl?.trim();
+  const url = loadLedger().packshotUrl?.trim();
   if (!url) return null;
   const destDir = path.join(
     narutoCardgameCuratedDir(),
@@ -112,7 +122,7 @@ export async function ensureBandaiFestPremiumPackshot(): Promise<
     destDir,
     artName: "art.bandai.webp",
     url,
-    referer: REFERER,
+    referer: BANDAI_FEST_URL,
     minBytes: 4_000,
   });
   return installed ? dest : null;

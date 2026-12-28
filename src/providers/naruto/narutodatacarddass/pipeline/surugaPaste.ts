@@ -1,10 +1,11 @@
 /**
  * Merge Suruga category HTML (Cloudflare-paste / Wayback) into the DCD TSV.
  *
- * Category pages are not crawlable; CDN JPEGs are. Paste HTML → append TSV →
- * `installSurugaFaces` downloads.
+ * Le relevé de la Sync (`harvestSurugaDcd`) et un HTML collé passent par ici ;
+ * les faces viennent ensuite du CDN (`installSurugaFaces`).
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
 
 import { narutoDataCarddassSyncedSourcePath } from "../pack";
 import {
@@ -26,11 +27,12 @@ export function mergeSurugaHtmlIntoListingsTsv(
     parseSurugaDataCarddassCategoryHtml(html),
     parseSurugaDataCarddassKaitoriHtml(html),
   );
-  const existing = parseSurugaDataCarddassListingsTsv(
-    readFileSync(tsvPath, "utf8"),
-  );
+  const existing = existsSync(tsvPath)
+    ? parseSurugaDataCarddassListingsTsv(readFileSync(tsvPath, "utf8"))
+    : [];
   const before = existing.length;
   const merged = mergeSurugaDataCarddassListings(existing, fromHtml);
+  mkdirSync(path.dirname(tsvPath), { recursive: true });
   writeFileSync(tsvPath, formatSurugaDataCarddassListingsTsv(merged), "utf8");
   return {
     before,

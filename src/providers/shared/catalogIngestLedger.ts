@@ -37,6 +37,14 @@ export function hashCatalogArtefactBytes(buf: Buffer | string): string {
   return createHash("sha256").update(buf).digest("hex");
 }
 
+/**
+ * Empreinte d'une source déclarée dans le code, égale à celle du fichier JSON
+ * qui la portait : le journal d'ingestion existant reste valable.
+ */
+export function declaredSourceHash(source: unknown): string {
+  return hashCatalogArtefactBytes(`${JSON.stringify(source, null, 2)}\n`);
+}
+
 export function readCatalogIngestLedger(filePath: string): CatalogIngestLedger {
   try {
     if (!existsSync(filePath)) return emptyCatalogIngestLedger();

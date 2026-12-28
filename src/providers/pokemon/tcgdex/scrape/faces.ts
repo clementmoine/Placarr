@@ -39,7 +39,8 @@ import {
 import { loadTcgdexSetLogoIndex } from "../setLogos";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 import { loadCardsIndex as loadIndex } from "@/providers/shared/cardCatalogue/faceFiles";
-import { readJsonFile } from "@/lib/fs/jsonFile";
+import { readJsonFile, readJsonFileIfExists } from "@/lib/fs/jsonFile";
+import { reportSyncGap } from "@/lib/http/syncReport";
 import { sleep } from "@/lib/async";
 
 /** TCGdex REST root (absorbed from former api.ts stub). */
@@ -740,7 +741,13 @@ function pokemonComMcdoLedgerPath(): string {
 export function loadPokemonComMcdoLedger(
   filePath = pokemonComMcdoLedgerPath(),
 ): PokemonComMcdoLedger {
-  return readJsonFile<PokemonComMcdoLedger>(filePath);
+  return (
+    readJsonFileIfExists<PokemonComMcdoLedger>(filePath) ?? {
+      source: "",
+      baseUrl: "",
+      campaigns: [],
+    }
+  );
 }
 
 /** Fill `{nn}` with zero-padded card number (01…). */
@@ -1060,7 +1067,7 @@ function mcdnGalleryLedgerPath(): string {
 export function loadMcdnGalleryLedger(
   filePath = mcdnGalleryLedgerPath(),
 ): McdnGalleryLedger {
-  return readJsonFile<McdnGalleryLedger>(filePath);
+  return readJsonFileIfExists<McdnGalleryLedger>(filePath) ?? { campaigns: [] };
 }
 
 /** Parse `1-15` or a JSON array of ids into local id strings. */
@@ -1191,6 +1198,9 @@ export async function fillMcdnGalleryFaces(
   } = {},
 ): Promise<McdnFillReport[]> {
   const ledger = loadMcdnGalleryLedger(opts.ledgerPath);
+  if (ledger.campaigns.length === 0) {
+    reportSyncGap("pokemon.com encyclopédie", "liste des galeries absente");
+  }
   const aliases = {
     ...loadMcdnGalleryAliases(),
     ...(ledger.aliases ?? {}),

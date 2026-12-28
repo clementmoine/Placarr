@@ -18,6 +18,7 @@ import {
   resolveTcgdexLanguage,
   printKeyFromTcgdexIds,
 } from "../fetch";
+import { discoveredPokemonSets } from "../discoveredSets";
 import { loadPokecardexMcdoLedger } from "./pokecardex/fillMcdo";
 import { POKEMONTCG_MCDO_STEMS } from "./faces";
 import { loadPokemonCatalogueSets } from "./setCrosswalks";
@@ -104,7 +105,15 @@ export async function harvestTcgdexMcdoPrices(
   } = {},
 ): Promise<{ ledger: ColekaPriceLedger; outPath: string }> {
   const language = resolveTcgdexLanguage(opts.language?.trim() || "fr");
-  const targets = tcgdexMcdoPriceTargets(opts.ledgerPath);
+  // Un set que TCGdex ne publie pas encore n'y a pas de cote.
+  const unpublished = new Set(
+    discoveredPokemonSets()
+      .filter((set) => !set.primaryId)
+      .map((set) => set.setId.toLowerCase()),
+  );
+  const targets = tcgdexMcdoPriceTargets(opts.ledgerPath).filter(
+    (target) => !unpublished.has(target.setId),
+  );
   const setIdsByLang = {
     [language]: catalogueSetIds(language),
     en: catalogueSetIds("en"),

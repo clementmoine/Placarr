@@ -60,6 +60,25 @@ describe("mergeChecklistWithPrevious", () => {
   });
 });
 
+describe("assembleOfficialDataCarddassChecklist — Suruga", () => {
+  it("nomme par les annonces les seules cartes qu'aucune liste ne porte", () => {
+    const { cards } = assembleOfficialDataCarddassChecklist({
+      stagingRoot: mkdtempSync(path.join(tmpdir(), "dcd-suruga-")),
+      hinokunianFacts: null,
+      ebaySeed: [{ printed: "NX-175", nameJa: "我愛羅" }],
+      surugaListings: [
+        { id: "GL1", printed: "NX-174", title: "NARUTO/NX-174[N]：綱手" },
+        { id: "GL2", printed: "NX-175", title: "NARUTO/NX-175[N]：autre" },
+        { id: "GL3", printed: "NX-176" },
+      ],
+    });
+    expect(cards.map((c) => [c.printed, c.name, c.note])).toEqual([
+      ["NX-174", "綱手", "suruga-ya GL1"],
+      ["NX-175", "我愛羅", "ebay seed"],
+    ]);
+  });
+});
+
 describe("assembleOfficialDataCarddassChecklist", () => {
   it("reads the DN table from the archived battle_card.shtml", () => {
     // The page's own CSV was never archived; the page carries the same table.
@@ -70,11 +89,15 @@ describe("assembleOfficialDataCarddassChecklist", () => {
       path.join(dn, "battle_card.shtml"),
       Buffer.from(
         new TextEncoder().encode(
-          '<tr><td align="center">DN-001T</td><td align="left">NARUTO</td></tr>',
+          '<table><tr><td align="center">DN-001T</td><td align="left">NARUTO</td></tr></table>',
         ),
       ),
     );
-    const assembled = assembleOfficialDataCarddassChecklist({ stagingRoot });
+    const assembled = assembleOfficialDataCarddassChecklist({
+      stagingRoot,
+      hinokunianFacts: null,
+      surugaListings: [],
+    });
     expect(assembled.sources).toContain("dn/battle_card.shtml");
     expect(assembled.cards.map((c) => c.printed)).toContain("DN-001T");
   });

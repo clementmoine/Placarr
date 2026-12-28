@@ -19,9 +19,8 @@ import {
   narutoMythosCuratedDir,
   narutoMythosSourcePath,
 } from "./pack";
-import { readJsonFile } from "@/lib/fs/jsonFile";
-
-const LEDGER_FILE = "lorenzone-products.json";
+import { LORENZONE_PRODUCTS_FILE } from "./sources/lists";
+import { readJsonFileIfExists } from "@/lib/fs/jsonFile";
 
 export type LorenzoneProductEntry = {
   slug: string;
@@ -49,11 +48,18 @@ export type LorenzoneProductsLedger = {
 };
 
 export function lorenzoneProductsPath(): string {
-  return narutoMythosSourcePath(LEDGER_FILE);
+  return narutoMythosSourcePath(LORENZONE_PRODUCTS_FILE);
 }
 
 export function readLorenzoneProductsLedger(): LorenzoneProductsLedger {
-  return readJsonFile<LorenzoneProductsLedger>(lorenzoneProductsPath());
+  return (
+    readJsonFileIfExists<LorenzoneProductsLedger>(lorenzoneProductsPath()) ?? {
+      source: "",
+      url: "",
+      observed: "",
+      products: [],
+    }
+  );
 }
 
 function artPath(slug: string, lang: string): string {

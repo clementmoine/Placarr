@@ -29,7 +29,7 @@ import {
   parseColekaPokemonMcdoListing,
   type ColekaPokemonMcdoCard,
 } from "./parseColekaPokemon";
-import { readJsonFile } from "@/lib/fs/jsonFile";
+import { readJsonFileIfExists } from "@/lib/fs/jsonFile";
 import { downloadCardFaceBytes } from "@/providers/shared/cardCatalogue/faceInstall";
 
 export type ColekaMcdoBranch = {
@@ -50,14 +50,10 @@ export type ColekaMcdoLedger = {
 };
 
 export function readColekaMcdoFrLedger(): ColekaMcdoLedger {
-  return readJsonFile<ColekaMcdoLedger>(
-    pokemonSourcePath("coleka-mcdo-fr.json"),
-  );
-}
-
-export function readColekaMcdoEnLedger(): ColekaMcdoLedger {
-  return readJsonFile<ColekaMcdoLedger>(
-    pokemonSourcePath("coleka-mcdo-en.json"),
+  return (
+    readJsonFileIfExists<ColekaMcdoLedger>(
+      pokemonSourcePath("coleka-mcdo-fr.json"),
+    ) ?? { source: "", branches: [] }
   );
 }
 
@@ -143,7 +139,7 @@ export function promoteAndPurgeColekaMcdoStaging(opts: {
   return true;
 }
 
-/** Purge every FR/EN McDo branch whose faces are already complete. */
+/** Purge every McDo branch whose faces are already complete. */
 export function promoteAndPurgeAllColekaMcdoStaging(
   opts: {
     cardsRoot?: string;
@@ -151,20 +147,18 @@ export function promoteAndPurgeAllColekaMcdoStaging(
   } = {},
 ): { purged: string[] } {
   const purged: string[] = [];
-  for (const ledger of [readColekaMcdoFrLedger(), readColekaMcdoEnLedger()]) {
-    const observed = ledger.observed ?? "unknown";
-    for (const branch of ledger.branches) {
-      if (!branch.scrape) continue;
-      if (
-        promoteAndPurgeColekaMcdoStaging({
-          branch,
-          observed,
-          cardsRoot: opts.cardsRoot,
-          packId: opts.packId,
-        })
-      ) {
-        purged.push(branch.id);
-      }
+  const ledger = readColekaMcdoFrLedger();
+  for (const branch of ledger.branches) {
+    if (!branch.scrape) continue;
+    if (
+      promoteAndPurgeColekaMcdoStaging({
+        branch,
+        observed: ledger.observed ?? "unknown",
+        cardsRoot: opts.cardsRoot,
+        packId: opts.packId,
+      })
+    ) {
+      purged.push(branch.id);
     }
   }
   return { purged };
@@ -314,24 +308,18 @@ export async function harvestColekaMcdoFaces(
   opts: {
     force?: boolean;
     cardsRoot?: string;
-    lang?: "fr" | "en" | "all";
   } = {},
 ): Promise<ColekaPokemonHarvestReport[]> {
-  const lang = opts.lang ?? "all";
   const out: ColekaPokemonHarvestReport[] = [];
-  const run = async (ledger: ColekaMcdoLedger) => {
-    const observed = ledger.observed ?? "unknown";
-    for (const branch of ledger.branches) {
-      if (!branch.scrape) continue;
-      out.push(
-        await harvestColekaMcdoBranch(branch, {
-          ...opts,
-          observed,
-        }),
-      );
-    }
-  };
-  if (lang === "fr" || lang === "all") await run(readColekaMcdoFrLedger());
-  if (lang === "en" || lang === "all") await run(readColekaMcdoEnLedger());
+  const ledger = readColekaMcdoFrLedger();
+  for (const branch of ledger.branches) {
+    if (!branch.scrape) continue;
+    out.push(
+      await harvestColekaMcdoBranch(branch, {
+        ...opts,
+        observed: ledger.observed ?? "unknown",
+      }),
+    );
+  }
   return out;
 }

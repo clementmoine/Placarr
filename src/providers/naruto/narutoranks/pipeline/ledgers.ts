@@ -2,27 +2,16 @@ import { createLocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPr
 
 import { ninjaRanksPrintKey } from "../printKey";
 import { narutoRanksSourcePath, NARUTO_RANKS_PACK_ID } from "../pack";
-import { readJsonFile } from "@/lib/fs/jsonFile";
+import {
+  INKWORKS_CHECKLIST_FILE,
+  SUPPLEMENTAL_PROMOS_FILE,
+  type InkworksChecklist,
+  type InkworksChecklistCard,
+  type SupplementalChecklist,
+} from "../sources/lists";
+import { readJsonFileIfExists } from "@/lib/fs/jsonFile";
 
-export type InkworksChecklistCard = {
-  printed: string;
-  setCode: string;
-  number: string;
-  name: string;
-  rarity?: string;
-};
-
-type Checklist = {
-  source: string;
-  wayback: string;
-  ingest: string;
-  cards: InkworksChecklistCard[];
-};
-
-type SupplementalChecklist = {
-  source: string;
-  cards: InkworksChecklistCard[];
-};
+export type { InkworksChecklistCard };
 
 type EuropeanNsChecklist = {
   source: string;
@@ -30,14 +19,19 @@ type EuropeanNsChecklist = {
   cards: InkworksChecklistCard[];
 };
 
-const CHECKLIST_FILE = "inkworks-checklist.json";
-
 export function inkworksChecklistPath(): string {
-  return narutoRanksSourcePath(CHECKLIST_FILE);
+  return narutoRanksSourcePath(INKWORKS_CHECKLIST_FILE);
 }
 
-export function readInkworksChecklist(): Checklist {
-  return readJsonFile<Checklist>(inkworksChecklistPath());
+/** Une liste absente se lit vide : la Sync la refait (`sources/lists.ts`). */
+export function readInkworksChecklist(): InkworksChecklist {
+  return (
+    readJsonFileIfExists<InkworksChecklist>(inkworksChecklistPath()) ?? {
+      source: "",
+      wayback: "",
+      cards: [],
+    }
+  );
 }
 
 export type RanksLedgerBuildReport = {
@@ -117,7 +111,13 @@ export function europeanNsChecklistPath(): string {
 }
 
 export function readEuropeanNsChecklist(): EuropeanNsChecklist {
-  return readJsonFile<EuropeanNsChecklist>(europeanNsChecklistPath());
+  return (
+    readJsonFileIfExists<EuropeanNsChecklist>(europeanNsChecklistPath()) ?? {
+      source: "",
+      notUs: true,
+      cards: [],
+    }
+  );
 }
 
 /** NS1–6 : insert EU, absent de la checklist Inkworks US. */
@@ -130,14 +130,16 @@ export function buildEuropeanNsFromLedger(
   return writeLedgerCards(readEuropeanNsChecklist(), opts);
 }
 
-const SUPPLEMENTAL_PROMOS_FILE = "supplemental-promos-checklist.json";
-
 export function supplementalPromosChecklistPath(): string {
   return narutoRanksSourcePath(SUPPLEMENTAL_PROMOS_FILE);
 }
 
 export function readSupplementalPromosChecklist(): SupplementalChecklist {
-  return readJsonFile<SupplementalChecklist>(supplementalPromosChecklistPath());
+  return (
+    readJsonFileIfExists<SupplementalChecklist>(
+      supplementalPromosChecklistPath(),
+    ) ?? { source: "", cards: [] }
+  );
 }
 
 /** Promos attestées hors feuille Inkworks US (ex. PN-SD2006 SDCC). */

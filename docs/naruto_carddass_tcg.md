@@ -274,7 +274,8 @@ Exemple face :
 ### Implication dump
 
 1. **CLI Placarr** : Catalogue Sync — CDX Wayback → faces FR sous **`cards/{set}/fr/`** **+** extras `staging/carddass-fr/images/`.
-   - `--locale fr|en|jap` (défaut `fr`) ; `--cdx-only` / `--cards-only` / `--limit N` / `--force` / `--index-only`
+   - Sans option, la Sync en ligne relève aussi le Japon (carddas.com, naruto-card.jp) et l'Italie (série 6), une fois par mois au plus, et les visuels de produits.
+   - `--locale fr|en|jap|s6it` (une seule langue) ; `--cdx-only` / `--cards-only` / `--limit N` / `--force` / `--index-only`
 2. **FR** `cards/{set}/fr/` = Wayback `carddass.fr` — seule ligne catalogue pour l’instant.
 3. **EN** `staging/bandaicg-en/{images,pages}/` = miroir officiel Wayback `bandaicg.com/naruto` (**hors forums** vBulletin). Images `cards_*` partielles (surtout thumbs) + cardlists HTML/PHP. **Pas** sous `cards/`. TCDB (S1–S3 2006) = même règle : `staging/tcdb-en/` si dump, jamais `cards/s1/en/` à côté du Carddass FR.
 4. **JA** `staging/carddas-jp/{www.carddas.com,www.carddass.com}/naruto/` = miroir site officiel (HTML cardlists 巻ノ…, product, PDF règles, specials sparses). **Pas** sous `cards/`.

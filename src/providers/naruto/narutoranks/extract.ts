@@ -27,6 +27,7 @@ import {
   buildEuropeanNsFromLedger,
   buildSupplementalPromosFromLedger,
 } from "./pipeline/ledgers";
+import { narutoRanksLists } from "./sources/lists";
 import { buildFrenchNinjaRanksTitles } from "./sources/titles";
 import { ingestNinjaRanksSealedProducts } from "./sealed";
 import { installReconstructedFaces } from "./install/reconstructedFaces";
@@ -57,6 +58,8 @@ export async function runNarutoRanksPackPipeline(
   rawLog.info(
     `── Naruto Ninja Ranks — étapes : ${steps.join(" → ") || "(curated only)"}`,
   );
+
+  if (steps.includes("seed") && !offline) await narutoRanksLists.refresh();
 
   if (steps.includes("faces") && !offline) {
     const harvested = await harvestInkworksOfficialAssets({ force });

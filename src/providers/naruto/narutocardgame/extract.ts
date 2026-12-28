@@ -34,6 +34,10 @@ import {
   harvestNarutoTcgCards,
   installNarutoTcgCards,
 } from "./sources/narutotcgcards";
+import {
+  narutoCardgameFestLists,
+  narutoCardgameProductLists,
+} from "./sources/lists";
 import { createLog } from "@/lib/log";
 
 // Lignes de progression : sortie telle quelle (journal du job compris).
@@ -178,6 +182,7 @@ export async function runNarutoCardgamePackPipeline(
       }
 
       if (steps.includes("fest")) {
+        await narutoCardgameFestLists.refresh();
         const fest = await installBandaiFestPremiumVol00(index, {
           downloadFaces: true,
         });
@@ -202,6 +207,9 @@ export async function runNarutoCardgamePackPipeline(
     },
     seedProducts: steps.includes("products")
       ? async () => {
+          if (!argv.includes("--offline")) {
+            await narutoCardgameProductLists.refresh();
+          }
           await ensureBandaiFestPremiumPackshot();
           const sealed = ingestNarutoCardgameSealedProducts();
           rawLog.info(

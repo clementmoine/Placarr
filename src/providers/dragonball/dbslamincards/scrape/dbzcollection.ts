@@ -25,7 +25,8 @@ import {
   type LocalSealedWrite,
 } from "@/providers/shared/sealedProducts/localWrite";
 
-import { DBS_LAMINCARDS_PACK_ID, dbsLamincardsSyncedSourcePath } from "../pack";
+import { DBZCOLLECTION_LAMINCARDS } from "../sources/declared";
+import { DBS_LAMINCARDS_PACK_ID } from "../pack";
 import { dbcCardFolderName } from "../parse/dragonballCenter";
 import {
   dbzcAbsoluteUrl,
@@ -45,7 +46,6 @@ import { createLog } from "@/lib/log";
 // Lignes de progression : sortie telle quelle (journal du job compris).
 const rawLog = createLog();
 
-const LEDGER_FILE = "dbzcollection.json";
 const STAGING_FOLDER = "dbzcollection";
 const SOURCE_ID = "dbzcollection";
 const DELAY_MS = 100;
@@ -72,6 +72,9 @@ export type DbzcLedger = {
   lang: string;
   origin: string;
   collectionIdc?: string;
+  observed?: string;
+  ingest?: string;
+  line?: string;
   sets: DbzcSetSpec[];
 };
 
@@ -83,12 +86,8 @@ function setLang(set: DbzcSetSpec, ledger: DbzcLedger): string {
   return (set.lang || ledger.lang || "fr").trim().toLowerCase();
 }
 
-export function dbzcollectionLedgerPath(): string {
-  return dbsLamincardsSyncedSourcePath(LEDGER_FILE);
-}
-
 export function readDbzcollectionLedger(): DbzcLedger {
-  return readJsonFile<DbzcLedger>(dbzcollectionLedgerPath());
+  return DBZCOLLECTION_LAMINCARDS;
 }
 
 export function dbzcollectionStagingDir(): string {

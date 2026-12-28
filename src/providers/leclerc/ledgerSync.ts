@@ -281,7 +281,15 @@ export function buildLeclercChecklistLedger(input: {
       ...((existing?.coverage as Record<string, unknown> | undefined) ?? {}),
       ...checklistCoverage(cards),
     },
-    ...(input.operation ? { operation: input.operation } : {}),
+    ...(input.operation
+      ? {
+          // Un champ absent de la page relue garde sa valeur connue.
+          operation: {
+            ...(existing?.operation as LeclercOperationFacts | undefined),
+            ...input.operation,
+          },
+        }
+      : {}),
     ...(input.numbering ? { numbering: input.numbering } : {}),
     ...(input.raritySource ? { raritySource: input.raritySource } : {}),
     cards,
@@ -343,6 +351,8 @@ export function buildLeclercSealedLedger(input: {
   checklistCount: number;
   items: ReadonlyMap<string, LeclercSealedItemRead>;
   observed: string;
+  /** Prix de l'album lu sur la fiche de l'opération. */
+  albumEur?: number;
   /** Ledger précédent : un prix attesté reste si la fiche n'a pas été relue. */
   previous?: readonly LeclercSealedLedgerRow[];
   notes?: readonly string[];
@@ -361,17 +371,30 @@ export function buildLeclercSealedLedger(input: {
       if (prev.citations?.priceCents) {
         citations.priceCents = prev.citations.priceCents;
       }
+    } else if (sku.priceFromAlbum) {
+      priceCents =
+        input.albumEur != null
+          ? Math.round(input.albumEur * 100)
+          : (prev?.priceCents ?? null);
+    } else if (sku.listedPriceCents != null) {
+      priceCents = sku.listedPriceCents;
     }
     return {
       slug: sku.slug,
       kind: sku.kind,
       category: sku.category,
       name: sku.name,
+      ...(sku.source ? { source: sku.source } : {}),
+      ...(sku.art ? { art: sku.art } : {}),
+      ...(sku.back ? { back: sku.back } : {}),
       declaredCardCount:
         sku.declaredCardCount === "checklist"
           ? input.checklistCount || null
           : sku.declaredCardCount,
       ...(sku.cardsPerPack != null ? { cardsPerPack: sku.cardsPerPack } : {}),
+      ...(sku.packsContained != null
+        ? { packsContained: sku.packsContained }
+        : {}),
       priceCents,
       ...(sku.packComposition !== undefined
         ? { packComposition: sku.packComposition }
@@ -618,9 +641,20 @@ export async function syncLeclercLedgers(
       const facts = parsePaninimaniaAlbumFacts(html);
       operation = leclercOperationFromPaninimania(facts, spec.paninimania);
       if (facts.finishes.length) {
-        cards = applyLeclercFinishes(cards, facts.finishes, (raw) =>
+        const known = new Map(cards.map((card) => [card.number, card.rarity]));
+        const read = applyLeclercFinishes(cards, facts.finishes, (raw) =>
           colekaLeclercListingRefToNumber(raw),
         );
+        // Une page qui en dit moins que la liste connue ne l'appauvrit pas.
+        const partial =
+          read.filter((card) => card.rarity).length <
+          cards.filter((card) => card.rarity).length;
+        cards = partial
+          ? read.map((card) => {
+              const rarity = card.rarity ?? known.get(card.number);
+              return rarity ? { ...card, rarity } : card;
+            })
+          : read;
         raritySource = {
           url: spec.paninimania,
           fetchedAt: deps.today(),
@@ -713,6 +747,7 @@ export async function syncLeclercLedgers(
       spec: spec.sealed,
       checklistCount: report.checklist?.cards ?? 0,
       items,
+      albumEur: operation?.albumEur,
       observed: deps.today(),
       previous: previous?.products ?? [],
       notes: [

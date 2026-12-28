@@ -39,6 +39,7 @@ import {
   runKayouOfficialCatalogCrawl,
 } from "./sources/crawl";
 import { harvestKayouFaces, installKayouFaces } from "./sources/faces";
+import { narutoKayouLists } from "./sources/lists";
 import { withTitlesOnlyAlias } from "@/providers/naruto/shared/titlesOnlyAlias";
 import { createLog } from "@/lib/log";
 
@@ -98,6 +99,7 @@ export async function runNarutoKayouPackPipeline(
   const wantFaces = steps.includes("faces");
 
   if (steps.includes("seed")) {
+    if (!offline) await narutoKayouLists.refresh();
     if (!skipGg) {
       try {
         const gg = await harvestGgArchiveCards({

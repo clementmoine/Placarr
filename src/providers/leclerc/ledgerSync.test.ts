@@ -249,8 +249,17 @@ describe("leclercOperationFromAnnouncement", () => {
 describe("LECLERC_LEDGER_SOURCES", () => {
   it("déclare des pages publiques profondes (jamais une page d'accueil)", () => {
     expect(Object.keys(LECLERC_LEDGER_SOURCES).sort()).toEqual([
+      "disney25",
+      "disney26",
       "marvel20",
+      "marvel21",
+      "marvel22",
+      "marvel23",
+      "marvel24",
+      "sw15",
+      "sw16",
       "sw17",
+      "sw18",
       "sw19",
     ]);
     for (const spec of Object.values(LECLERC_LEDGER_SOURCES)) {

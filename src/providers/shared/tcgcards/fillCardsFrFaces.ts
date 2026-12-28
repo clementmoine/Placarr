@@ -7,6 +7,7 @@
  */
 import { existsSync } from "node:fs";
 
+import { knownProbeAbsence } from "@/lib/http/probeAbsences";
 import { packCardDir } from "@/lib/packPaths";
 import {
   installCardFace,
@@ -44,6 +45,8 @@ export type FillCardsFrFacesReport = {
   skipped: number;
   unmapped: number;
   unknownPrint: number;
+  /** Le site a répondu que cette face n'existe pas (retenu 30 jours). */
+  absent: number;
   failed: number;
   indexFile: string | null;
 };
@@ -109,6 +112,7 @@ async function fillCardsFrFaces(opts: {
     skipped: 0,
     unmapped: 0,
     unknownPrint: 0,
+    absent: 0,
     failed: 0,
     indexFile,
   };
@@ -167,6 +171,12 @@ async function fillCardsFrFaces(opts: {
       continue;
     }
 
+    // Absence déjà répondue : ni requête, ni attente.
+    if (knownProbeAbsence(url)) {
+      report.absent += 1;
+      continue;
+    }
+
     if (delay > 0) await sleep(delay);
     const installed = await installCardFace({
       destDir: cardDir,
@@ -179,12 +189,15 @@ async function fillCardsFrFaces(opts: {
           referer: site.origin + "/",
           timeoutMs: 40_000,
           minBytes: 4_000,
+          probe: true,
         }),
     });
     if (installed) {
       if (installed.downloaded) report.written += 1;
       else report.skipped += 1;
       assets.push({ printKey, lang, art: installed.art, sourceUrl: url });
+    } else if (knownProbeAbsence(url)) {
+      report.absent += 1;
     } else {
       report.failed += 1;
     }

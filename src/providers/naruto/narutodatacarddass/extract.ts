@@ -2,7 +2,8 @@
  * Naruto Data Carddass pack extract — Catalogue Sync / worker (in-process).
  *
  * STEPS (`--only` / `--skip` / `--offline`) : `seed` · `faces` · `products` · `documents`.
- * Opt-in crawls (`--crawl-chito`, `--crawl-suruga`) stay explicit.
+ * Le relevé Suruga (une centaine de pages) part de lui-même quand sa liste
+ * manque ou a plus d'un mois ; `--crawl-suruga` le force.
  */
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,7 +16,6 @@ import {
   installArcadeDataCarddassFaces,
 } from "./arcadeGameCards";
 import {
-  harvestChitoroshopDataCarddassFaces,
   harvestNaoYoshiSeesaa,
   applyNaoYoshiSeesaaToChecklist,
   applyMojibakeRepairToChecklist,
@@ -35,10 +35,14 @@ import {
 import {
   NARUTO_DATA_CARDDASS_PACK_ID,
   narutoDataCarddassCuratedDir,
+  narutoDataCarddassSyncedSourcePath,
 } from "./pack";
 import { buildDataCarddassFromLedgers } from "./pipeline/ledgers";
 import { mergeSurugaHtmlFileIntoListingsTsv } from "./pipeline/surugaPaste";
 import { ingestDataCarddassSealedProducts } from "./sealed";
+import { dataCarddassFaceLists } from "./sources/lists";
+import { runDueCrawl } from "@/providers/shared/crawlCadence";
+import { createSourceAttempts } from "@/providers/shared/sourceAttempts";
 import { createLog } from "@/lib/log";
 
 // Lignes de progression : sortie telle quelle (journal du job compris).
@@ -81,7 +85,6 @@ export async function runNarutoDataCarddassPackPipeline(
   );
 
   const skipArcade = argv.includes("--skip-arcade");
-  const crawlChito = argv.includes("--crawl-chito");
   const wantFaces = steps.includes("faces");
 
   if (wantFaces && !offline && !skipArcade) {
@@ -96,26 +99,24 @@ export async function runNarutoDataCarddassPackPipeline(
       );
     }
   }
-  if (wantFaces && !offline && crawlChito) {
-    try {
-      const chitoHarvest = await harvestChitoroshopDataCarddassFaces();
-      rawLog.info(
-        `── Chitoroshop crawl — ${chitoHarvest.products} produits → ${chitoHarvest.faces} faces → ${chitoHarvest.path}`,
+  if (!offline) {
+    if (wantFaces) await dataCarddassFaceLists.refresh();
+    if (steps.includes("seed") || wantFaces) {
+      const target = narutoDataCarddassSyncedSourcePath(
+        "suruga-ya-data-carddass-listings.tsv",
       );
-    } catch (err) {
-      rawLog.warn(
-        `── Chitoroshop crawl — échec : ${err instanceof Error ? err.message : err}`,
-      );
-    }
-  }
-  const crawlSuruga = argv.includes("--crawl-suruga");
-  if (wantFaces && !offline && crawlSuruga) {
-    try {
-      await harvestSurugaDcd();
-    } catch (err) {
-      rawLog.warn(
-        `── Suruga crawl — échec : ${err instanceof Error ? err.message : err}`,
-      );
+      const crawled = await runDueCrawl(createSourceAttempts(), {
+        packId: NARUTO_DATA_CARDDASS_PACK_ID,
+        source: "Suruga-ya — annonces Data Carddass",
+        target,
+        force: argv.includes("--crawl-suruga"),
+        run: () => harvestSurugaDcd(),
+      });
+      if (crawled) {
+        rawLog.info(
+          `── Suruga — ${crawled.pages} page(s), +${crawled.added} annonce(s)`,
+        );
+      }
     }
   }
   if (

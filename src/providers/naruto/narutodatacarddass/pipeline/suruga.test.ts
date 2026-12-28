@@ -49,7 +49,33 @@ import { parseSurugaDataCarddassListingsTsv } from "../parse/catalogues";
       expect(report.added).toBe(1);
       expect(
         parseSurugaDataCarddassListingsTsv(readFileSync(tsvPath, "utf8")),
-      ).toEqual([{ id: "GL344283", printed: "NF-151" }]);
+      ).toEqual([
+        {
+          id: "GL344283",
+          printed: "NF-151",
+          title: "NF-151[N]：うずまきナルト(疾風伝)",
+        },
+      ]);
+    });
+
+    it("crée la liste absente et complète le titre d'une annonce connue", () => {
+      const tmp = mkdtempSync(path.join(os.tmpdir(), "placarr-suruga-cold-"));
+      const row = (id: string, title: string) =>
+        `<table><tr class="listap"><td><input type="hidden" name="shinaban" value="${id}"></td><td><h3 class="product-name">${title}</h3></td></tr></table>`;
+      const cold = path.join(tmp, "sources", "listings.tsv");
+      expect(
+        mergeSurugaHtmlIntoListingsTsv(row("GL1", "NX-174[N]：綱手"), cold),
+      ).toMatchObject({ before: 0, after: 1, added: 1 });
+
+      const known = path.join(tmp, "listings.tsv");
+      writeFileSync(known, "# productId\tprinted\nGL1\tNX-174\nGL2\tNX-175\n");
+      mergeSurugaHtmlIntoListingsTsv(row("GL1", "NX-174[N]：綱手"), known);
+      expect(
+        parseSurugaDataCarddassListingsTsv(readFileSync(known, "utf8")),
+      ).toEqual([
+        { id: "GL1", printed: "NX-174", title: "NX-174[N]：綱手" },
+        { id: "GL2", printed: "NX-175" },
+      ]);
     });
   });
 }

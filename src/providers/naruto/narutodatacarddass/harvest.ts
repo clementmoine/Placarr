@@ -43,7 +43,8 @@ import {
   parseFormationCardlistHtml,
   parseMissionCardlistHtml,
   parseNaoYoshiSeesaaBytes,
-  parseSurugaDataCarddassPrintedFromTitle,
+  loadSurugaDataCarddassCuratedListings,
+  type SurugaDataCarddassListing,
   type NaoYoshiSeesaaRow,
   type OfficialDcdCard,
 } from "@/providers/naruto/narutodatacarddass/parse/catalogues";
@@ -60,10 +61,10 @@ import {
 } from "@/providers/naruto/narutodatacarddass/printKey";
 import { CHROME_USER_AGENT, SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { normalizeChitoroshopImageUrl } from "@/providers/shared/chitoroshop";
-import {
-  fetchShopifyCollectionProducts,
-  type ShopifyCollectionProduct,
-} from "@/providers/shopify/collection";
+import type { ShopifyCollectionProduct } from "@/providers/shopify/collection";
+import { mergeListRows } from "@/providers/shared/syncedLists";
+import { waybackRawUrl } from "@/providers/shared/wayback/waybackRawUrl";
+import { reportSyncGap } from "@/lib/http/syncReport";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { isChallengeSolverConfigured } from "@/lib/http/challengeSolver";
 import { sleep } from "@/lib/async";
@@ -76,7 +77,7 @@ const surugaDcdLog = createLog("suruga-dcd");
 
 // ─── Chitoroshop Shopify crawl ─────────────────────────────────────────────
 
-const COLLECTION =
+export const CHITOROSHOP_COLLECTION =
   "https://chitoroshop.com/collections/naruto-tcg-cartes-a-lunite-japonaises-naruto/products.json?limit=250";
 
 /** Printed ref in Shopify title / handle. */
@@ -163,26 +164,6 @@ export function buildChitoroshopLedger(
   };
 }
 
-export function writeChitoroshopLedger(
-  ledger: ChitoroshopLedger,
-  outPath = narutoDataCarddassSyncedSourcePath("chitoroshop.json"),
-): string {
-  writeJsonFile(outPath, ledger);
-  return outPath;
-}
-
-/** Live harvest → rewrite curated ledger. */
-export async function harvestChitoroshopDataCarddassFaces(): Promise<{
-  products: number;
-  faces: number;
-  path: string;
-}> {
-  const products = await fetchShopifyCollectionProducts(COLLECTION);
-  const ledger = buildChitoroshopLedger(products);
-  const out = writeChitoroshopLedger(ledger);
-  return { products: products.length, faces: ledger.faces.length, path: out };
-}
-
 // ─── nao-yoshi Seesaa ───────────────────────────────────────────────────────
 
 const LEDGER_FILE = "nao-yoshi-seesaa.json";
@@ -249,7 +230,12 @@ export async function harvestNaoYoshiSeesaa(
       buf = readFileSync(cachePath);
     }
     if (!buf || buf.byteLength < 400) {
-      buf = await fetchArticleBytes(url);
+      // Le blog refuse souvent les robots : capture Wayback connue en secours.
+      buf =
+        (await fetchArticleBytes(url)) ??
+        (article.capture
+          ? await fetchArticleBytes(waybackRawUrl(article.capture, url))
+          : null);
       if (!buf) {
         rawLog.warn(`── nao-yoshi — échec fetch ${article.id}`);
         continue;
@@ -273,13 +259,26 @@ export async function harvestNaoYoshiSeesaa(
     );
   }
 
-  const merged = mergeNaoYoshiSeesaaRows(allRows);
+  const previous = readNaoYoshiSeesaaLedger();
+  if (allRows.length === 0) {
+    reportSyncGap("nao-yoshi Seesaa", "aucun article lisible");
+    if (previous) return previous;
+  }
+  // Un article muet ne retire pas les lignes déjà relevées.
+  const merged = mergeNaoYoshiSeesaaRows([
+    ...allRows,
+    ...(previous?.rows ?? []),
+  ]);
   const ledger: NaoYoshiSeesaaLedger = {
     source: "nao-yoshi.seesaa.net",
     sourceId: "nao-yoshi-seesaa",
     origin: NAO_YOSHI_SEESAA_ORIGIN,
     harvestedAt: new Date().toISOString(),
-    articles: articleMeta,
+    articles: mergeListRows(
+      previous?.articles,
+      articleMeta,
+      (article) => article.id,
+    ),
     rows: [...merged.values()].sort((a, b) =>
       a.printed.localeCompare(b.printed),
     ),
@@ -507,6 +506,8 @@ export function assembleOfficialDataCarddassChecklist(opts?: {
     nameJa?: string | null;
     note?: string;
   }>;
+  /** Défaut : relevé Suruga du pack. */
+  surugaListings?: readonly SurugaDataCarddassListing[];
 }): OfficialChecklistAssembly {
   const root = officialRoot(opts?.stagingRoot);
   const byPrinted = new Map<string, DataCarddassChecklistCard>();
@@ -603,44 +604,19 @@ export function assembleOfficialDataCarddassChecklist(opts?: {
     if (card) mergeCard(byPrinted, card);
   }
 
-  const surugaScanGl411Path = narutoDataCarddassSyncedSourcePath(
-    "suruga-scan-gl411.json",
-  );
-  if (existsSync(surugaScanGl411Path)) {
-    sources.push("suruga-scan-gl411.json");
-    try {
-      const scan = readJsonFile<
-        Array<{
-          id: string;
-          h1: string;
-          isNaruto: boolean;
-          status: number;
-        }>
-      >(surugaScanGl411Path);
-      for (const item of scan) {
-        if (!item.isNaruto || item.status !== 200) continue;
-        const printed = parseSurugaDataCarddassPrintedFromTitle(item.h1);
-        if (!printed) continue;
-        const parsed = parseDataCarddassPrinted(printed);
-        if (!parsed) continue;
-        const colonIdx =
-          item.h1.lastIndexOf("：") !== -1
-            ? item.h1.lastIndexOf("：")
-            : item.h1.lastIndexOf(":");
-        const nameJa =
-          colonIdx !== -1 ? item.h1.slice(colonIdx + 1).trim() : printed;
-        const card: DataCarddassChecklistCard = {
-          printed: parsed.printed,
-          set: parsed.set,
-          number: parsed.number,
-          name: nameJa,
-          nameJa,
-          note: `suruga-ya ${item.id}`,
-        };
-        mergeCard(byPrinted, card);
-      }
-    } catch {
-      /* ignore */
+  // Annonces Suruga titrées : seulement les cartes qu'aucune liste ne nomme.
+  const listed = (
+    opts?.surugaListings ?? loadSurugaDataCarddassCuratedListings()
+  ).filter((row) => row.title && !byPrinted.has(row.printed));
+  if (listed.length > 0) {
+    sources.push("suruga-ya listings");
+    for (const row of listed) {
+      const nameJa = /[：:]([^：:]+)$/.exec(row.title!)?.[1]?.trim();
+      const card = toChecklistCard(
+        { printed: row.printed, nameJa: nameJa ?? row.printed },
+        `suruga-ya ${row.id}`,
+      );
+      if (card) mergeCard(byPrinted, card);
     }
   }
 
@@ -827,9 +803,10 @@ async function harvestSurugaDcdPages(
   urlForPage: (page: number) => string,
   maxPages: number,
   options: { stopAfterEmptyPages?: number } = {},
-): Promise<number> {
+): Promise<{ added: number; pages: number }> {
   const stopAfterEmpty = options.stopAfterEmptyPages ?? 1;
   let added = 0;
+  let pages = 0;
   let emptyStreak = 0;
   for (let page = 1; page <= maxPages; page++) {
     const url = urlForPage(page);
@@ -844,6 +821,7 @@ async function harvestSurugaDcdPages(
       }
       const resMerge = mergeSurugaHtmlIntoListingsTsv(html);
       added += resMerge.added;
+      pages += 1;
       surugaDcdLog.info(
         `${label} page ${page}: listings ${resMerge.after} (+${resMerge.added})`,
       );
@@ -882,7 +860,7 @@ async function harvestSurugaDcdPages(
       break;
     }
   }
-  return added;
+  return { added, pages };
 }
 
 export async function harvestSurugaDcd(
@@ -894,7 +872,7 @@ export async function harvestSurugaDcd(
     "NARUTO ナルティメット",
   ],
   maxPagesPerQuery = 26,
-): Promise<void> {
+): Promise<{ added: number; pages: number }> {
   if (!isChallengeSolverConfigured()) {
     throw new Error(
       "TRAWL_URL requis pour le crawl Suruga — ex. http://127.0.0.1:8191",
@@ -902,46 +880,60 @@ export async function harvestSurugaDcd(
   }
 
   let grandTotalAdded = 0;
+  let pages = 0;
+  const count = (shelf: { added: number; pages: number }): number => {
+    pages += shelf.pages;
+    grandTotalAdded += shelf.added;
+    return shelf.added;
+  };
 
   // Buyback catalogue first — denser SKU shelf (~55 pages / ~1100 ids).
   rawLog.info(`\n=== Harvesting Suruga DCD kaitori 501080113 ===`);
-  grandTotalAdded += await harvestSurugaDcdPages(
-    "kaitori",
-    (page) =>
-      page <= 1
-        ? SURUGA_DCD_JP_KAITORI
-        : `${SURUGA_DCD_JP_KAITORI}&search_word=&page=${page}`,
-    Math.max(maxPagesPerQuery, 55),
-    // New IDs can sit on late pages while early pages are already in TSV.
-    { stopAfterEmptyPages: Number.POSITIVE_INFINITY },
+  count(
+    await harvestSurugaDcdPages(
+      "kaitori",
+      (page) =>
+        page <= 1
+          ? SURUGA_DCD_JP_KAITORI
+          : `${SURUGA_DCD_JP_KAITORI}&search_word=&page=${page}`,
+      Math.max(maxPagesPerQuery, 55),
+      // New IDs can sit on late pages while early pages are already in TSV.
+      { stopAfterEmptyPages: Number.POSITIVE_INFINITY },
+    ),
   );
 
   // Bare used-stock category — covers whatever search_word would miss.
   rawLog.info(`\n=== Harvesting Suruga DCD category 501080113 ===`);
-  grandTotalAdded += await harvestSurugaDcdPages(
-    "category",
-    (page) =>
-      page <= 1
-        ? SURUGA_DCD_JP_CATEGORY
-        : `${SURUGA_DCD_JP_CATEGORY}&page=${page}`,
-    maxPagesPerQuery,
+  count(
+    await harvestSurugaDcdPages(
+      "category",
+      (page) =>
+        page <= 1
+          ? SURUGA_DCD_JP_CATEGORY
+          : `${SURUGA_DCD_JP_CATEGORY}&page=${page}`,
+      maxPagesPerQuery,
+    ),
   );
 
   for (const q of queries) {
     const encoded = encodeURIComponent(q);
     rawLog.info(`\n=== Harvesting query: "${q}" ===`);
-    const queryAdded = await harvestSurugaDcdPages(
-      `"${q}"`,
-      (page) => `${SURUGA_DCD_JP_CATEGORY}&search_word=${encoded}&page=${page}`,
-      maxPagesPerQuery,
+    const queryAdded = count(
+      await harvestSurugaDcdPages(
+        `"${q}"`,
+        (page) =>
+          `${SURUGA_DCD_JP_CATEGORY}&search_word=${encoded}&page=${page}`,
+        maxPagesPerQuery,
+      ),
     );
-    grandTotalAdded += queryAdded;
     surugaDcdLog.info(`Query "${q}" finished: added ${queryAdded}.`);
   }
 
   rawLog.info(
     `\n[suruga-dcd] Grand total new listings added: ${grandTotalAdded}`,
   );
+  if (pages === 0) throw new Error("aucune page Suruga lisible");
+  return { added: grandTotalAdded, pages };
 }
 
 const isDirectCli =

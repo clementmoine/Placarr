@@ -22,17 +22,23 @@ import {
   readNarutopiaKayouImageIndex,
 } from "../sources/crawl";
 import { enrichChecklistWithOfficialFaces } from "../sources/faces";
+import { NARUTOCARDS_CHECKLIST_FILE } from "../sources/lists";
 import { mergeKayouChecklists } from "./checklists";
-import { readJsonFile } from "@/lib/fs/jsonFile";
-
-const NARUTOCARDS_CHECKLIST_FILE = "narutocards-kayou-checklist.json";
+import { readJsonFileIfExists } from "@/lib/fs/jsonFile";
 
 export function narutocardsKayouChecklistPath(): string {
   return narutoKayouSourcePath(NARUTOCARDS_CHECKLIST_FILE);
 }
 
 export function readNarutocardsKayouChecklist(): KayouChecklist {
-  return readJsonFile<KayouChecklist>(narutocardsKayouChecklistPath());
+  // Absente (source jamais jointe) : le catalogue part des autres sources.
+  return (
+    readJsonFileIfExists<KayouChecklist>(narutocardsKayouChecklistPath()) ?? {
+      source: "narutocards.ca",
+      url: "https://www.narutocards.ca/",
+      sets: [],
+    }
+  );
 }
 
 /** Merged catalogue used by the pack pipeline and face harvest. */

@@ -8,7 +8,7 @@ import {
   NARUTO_CARDGAME_PREVIEW_SET,
   narutoCardgamePrintKey,
 } from "../printKey";
-import { readJsonFile } from "@/lib/fs/jsonFile";
+import { readJsonFileIfExists } from "@/lib/fs/jsonFile";
 
 const CDN = "https://www.naruto-cardgame.com";
 const ART_NAME = "art.bandai.webp";
@@ -36,7 +36,8 @@ type GalleryLedger = {
 
 function loadLedger(): GalleryLedger {
   const file = narutoCardgameSourcePath("bandai-welcome-gallery.json");
-  return readJsonFile<GalleryLedger>(file);
+  // Transcription à la main, sans source qui l'écrive : absente, rien à poser.
+  return readJsonFileIfExists<GalleryLedger>(file) ?? { cards: [] };
 }
 
 function faceUrl(langFolder: "en" | "jp", gallery: string): string {

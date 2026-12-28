@@ -25,6 +25,7 @@ import {
   installMythosScanflipFaces,
   installOfficialMythosFaces,
 } from "./sources/faces";
+import { narutoMythosLists, narutoMythosProductLists } from "./sources/lists";
 import { ingestMythosSealedProducts } from "./sealed";
 import { NARUTO_MYTHOS_PACK_ID, narutoMythosCuratedDir } from "./pack";
 import { withTitlesOnlyAlias } from "@/providers/naruto/shared/titlesOnlyAlias";
@@ -67,6 +68,11 @@ export async function runNarutoMythosPackPipeline(
   const skipNarutopia = argv.includes("--skip-narutopia");
   const skipNarutomythosSite = argv.includes("--skip-narutomythos-site");
   const wantFaces = steps.includes("faces");
+
+  if (!offline && !skipLorenzone) {
+    if (steps.includes("seed")) await narutoMythosLists.refresh();
+    if (steps.includes("products")) await narutoMythosProductLists.refresh();
+  }
 
   if (steps.includes("seed") && !skipGg) {
     try {

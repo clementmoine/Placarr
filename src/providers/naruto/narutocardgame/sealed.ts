@@ -38,11 +38,14 @@ export type NarutoCardgameSealedLedger = {
   sourceId: string;
   lang: string;
   setCode: string;
+  observed?: string;
   products: NarutoCardgameSealedSku[];
 };
 
+export const NARUTO_CARDGAME_SEALED_FILE = "naruto-cardgame-sealed.json";
+
 export function narutoCardgameSealedLedgerPath(): string {
-  return narutoCardgameSourcePath("naruto-cardgame-sealed.json");
+  return narutoCardgameSourcePath(NARUTO_CARDGAME_SEALED_FILE);
 }
 
 export function readNarutoCardgameSealedLedger(): NarutoCardgameSealedLedger | null {
@@ -68,7 +71,7 @@ function curatedFile(
   return existsSync(dest) ? dest : null;
 }
 
-/** Seed minimal : display launch FR (Pixel Heart) tant que le corpus cartes est vide. */
+/** Produits suivis ; leur prix est relu par la Sync (`sources/lists.ts`). */
 export function narutoCardgameSealedSeedProducts(): NarutoCardgameSealedSku[] {
   const title = narutoCardgameSetLabel(NARUTO_CARDGAME_LAUNCH_SET);
   return [
@@ -86,6 +89,66 @@ export function narutoCardgameSealedSeedProducts(): NarutoCardgameSealedSku[] {
       packsContained: null,
       priceCents: 17999,
       path: "https://www.pixelheart.eu/fr/produit/naruto-card-game-by-bandai-worldwide-launch-summer-2027-francais/",
+    },
+    {
+      slug: "display-launch-en",
+      kind: "display",
+      category: "displays",
+      name: "Display — Worldwide Launch (Summer 2027) (EN)",
+      art: "art.pixelheart.webp",
+      lang: "en",
+      setCode: "launch",
+      releaseDate: "2027-07",
+      declaredCardCount: null,
+      cardsPerPack: null,
+      packsContained: null,
+      priceCents: 17999,
+      path: "https://www.pixelheart.eu/en/produit/naruto-card-game-by-bandai-worldwide-launch-summer-2027-english/",
+    },
+    {
+      slug: "display-launch-jp",
+      kind: "display",
+      category: "displays",
+      name: "Display — 1st Edition (JP)",
+      art: "art.deckdynastie.webp",
+      lang: "ja",
+      setCode: "launch",
+      releaseDate: "2027-07",
+      declaredCardCount: null,
+      cardsPerPack: null,
+      packsContained: null,
+      priceCents: 10000,
+      path: "https://deckdynastie.com/products/naruto-card-game-1st-edition?variant=58417751195992",
+    },
+    {
+      slug: "case-launch-jp",
+      kind: "case",
+      category: "cases",
+      name: "Case — 1st Edition (JP)",
+      art: "art.deckdynastie.webp",
+      lang: "ja",
+      setCode: "launch",
+      releaseDate: "2027-07",
+      declaredCardCount: null,
+      cardsPerPack: null,
+      packsContained: null,
+      priceCents: 120000,
+      path: "https://deckdynastie.com/products/naruto-card-game-1st-edition?variant=58417751228760",
+    },
+    {
+      slug: "premium-chakra-vol00-jp",
+      kind: "collector_box",
+      category: "collector",
+      name: "プレミアムカードコレクション vol.00 -チャクラセット-",
+      art: "art.bandai.webp",
+      lang: "ja",
+      setCode: "premium00",
+      releaseDate: "2026-12",
+      declaredCardCount: 6,
+      cardsPerPack: null,
+      packsContained: null,
+      priceCents: 1650,
+      path: "https://www.bandaicardgames-fest.com/26-27/jp/tokyo/products/828.html",
     },
   ];
 }

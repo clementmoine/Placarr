@@ -15,6 +15,8 @@ import {
 } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+
+import { createSourceAttempts } from "@/providers/shared/sourceAttempts";
 import { dataRoot } from "@/lib/runtimeData";
 import { httpGet } from "@/lib/http/httpClient";
 import {
@@ -570,7 +572,7 @@ export function readNarutoCcgDriveHarvestManifest(
 /**
  * Remoissonne les visuels de produit qui vivent sous `staging/`.
  *
- *   npx tsx src/providers/naruto/narutocarddass/harvest.ts --product-packshots
+ *   étape `products` de la Sync (en ligne)
  *
  * Ces trois lots étaient arrivés dans `staging/` par des scripts jetables, ce
  * qui violait la règle du pack : **`staging/` doit se reconstruire**. Sans
@@ -737,33 +739,21 @@ export async function harvestTvTokyo(
   return packshotResult("tv-tokyo", staged);
 }
 
+/** Visuels de produits, une source après l'autre : un échec n'arrête que la sienne. */
 export async function harvestNarutoProductPackshots(
   opts: { root?: string; force?: boolean } = {},
 ): Promise<HarvestResult[]> {
-  return [
-    await harvestCarddassOfficial(opts),
-    await harvestComicplanetDe(opts),
-    await harvestSurugaKaitori(opts),
-    await harvestTvTokyo(opts),
-  ];
-}
-
-async function main(): Promise<void> {
-  const force = process.argv.includes("--force");
-  for (const r of await harvestNarutoProductPackshots({ force })) {
+  const { attempt } = createSourceAttempts();
+  const results = [
+    await attempt("carddass-official", () => harvestCarddassOfficial(opts)),
+    await attempt("comicplanet-de", () => harvestComicplanetDe(opts)),
+    await attempt("suruga-kaitori", () => harvestSurugaKaitori(opts)),
+    await attempt("tv-tokyo", () => harvestTvTokyo(opts)),
+  ].filter((result) => result != null);
+  for (const r of results) {
     rawLog.info(
       `── ${r.folder.padEnd(20)} ${r.written} écrits, ${r.failed} échecs`,
     );
   }
-}
-
-if (
-  process.argv[1] &&
-  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url) &&
-  process.argv.includes("--product-packshots")
-) {
-  main().catch((error) => {
-    rawLog.error(error);
-    process.exit(1);
-  });
+  return results;
 }

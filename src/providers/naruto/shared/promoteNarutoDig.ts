@@ -6,7 +6,7 @@
  * via {@link narutoDigArtefactFresh} **before** re-download. Folder fingerprints
  * are useless after purge (staging empty ⇒ harvest always restarts).
  */
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 
 import { packStagingDir } from "@/lib/packPaths";
@@ -42,10 +42,6 @@ export function narutoDigFolderFingerprint(stagingPath: string): string {
   };
   walk(stagingPath);
   return `files:${files}|bytes:${bytes}`;
-}
-
-export function hashNarutoCuratedFile(absPath: string): string {
-  return hashCatalogArtefactBytes(readFileSync(absPath));
 }
 
 export function hashNarutoCuratedJson(value: unknown): string {

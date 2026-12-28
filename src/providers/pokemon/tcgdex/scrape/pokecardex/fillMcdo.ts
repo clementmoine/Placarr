@@ -19,7 +19,7 @@ import {
   type PokecardexScanZone,
 } from "./scanUrl";
 import { downloadScan } from "@/providers/pokemon/tcgdex/scrape/pokecardex/downloadScan";
-import { readJsonFile } from "@/lib/fs/jsonFile";
+import { readJsonFileIfExists } from "@/lib/fs/jsonFile";
 
 export type PokecardexMcdoCampaign = {
   id: string;
@@ -55,7 +55,12 @@ function ledgerPath(): string {
 export function loadPokecardexMcdoLedger(
   filePath = ledgerPath(),
 ): PokecardexMcdoLedger {
-  return readJsonFile<PokecardexMcdoLedger>(filePath);
+  return (
+    readJsonFileIfExists<PokecardexMcdoLedger>(filePath) ?? {
+      source: "",
+      campaigns: [],
+    }
+  );
 }
 
 export async function fillPokecardexMcdoCampaign(opts: {

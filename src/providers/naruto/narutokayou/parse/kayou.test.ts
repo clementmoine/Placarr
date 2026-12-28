@@ -327,6 +327,10 @@ import { hashKayouOfficialCatalog } from "../sources/crawl";
       expect(kayouPrintedToNumber("NR-SS-HR-011")).toBe("nrss.hr.011");
       expect(kayouPrintedToNumber("NR-CC-R-001")).toBe("cc.r.001");
       expect(canonicalizeKayouNumber("nr.ss.hr.002")).toBe("nrss.hr.002");
+      expect(canonicalizeKayouNumber("nr.ar.001.silver")).toBe(
+        canonicalizeKayouNumber("nr.ar.001 (silver)"),
+      );
+      expect(canonicalizeKayouNumber("nrss.sv.g05")).toBe("ss.sv.g05");
       expect(canonicalizeKayouNumber("nr.cc.mr.001s")).toBe("cc.mr.001s");
     });
 

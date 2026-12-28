@@ -25,13 +25,13 @@ import {
 import {
   cutImadokiSheet,
   ingestInkworksProducts,
+  inkworksCapture,
   inkworksHarvestList,
-  inkworksSkippedFiles,
   inkworksWaybackRawUrl,
   installInkworksSampleFaces,
-  readInkworksProductsLedger,
   readNinjaRanksReconstructedArt,
 } from "./faces";
+import { INKWORKS_PRODUCTS } from "./declared";
 import { NARUTO_RANKS_PACK_ID } from "../pack";
 import type { ImadokiSheet } from "../parse/catalogues";
 
@@ -57,7 +57,7 @@ import type { ImadokiSheet } from "../parse/catalogues";
   function stageOfficialJpegs(): string {
     const staging = mkdtempSync(path.join(os.tmpdir(), "inkworks-stage-"));
     roots.push(staging);
-    const ledger = readInkworksProductsLedger();
+    const ledger = INKWORKS_PRODUCTS;
     for (const sku of ledger.skus) {
       writeFileSync(path.join(staging, sku.art), TINY);
     }
@@ -69,29 +69,23 @@ import type { ImadokiSheet } from "../parse/catalogues";
   }
 
   describe("Inkworks official assets", () => {
-    it("dumps every official JPEG into staging; ingest still skips the marketing", () => {
-      const ledger = readInkworksProductsLedger();
+    it("ne descend que les visuels officiels utiles", () => {
+      const ledger = INKWORKS_PRODUCTS;
       expect(ledger.skus.map((row) => row.slug)).toEqual([
         "booster",
         "display",
         "collector-album",
       ]);
-      expect(inkworksHarvestList(ledger).map((row) => row.file)).toEqual(
-        Object.keys(ledger.captures).sort(),
-      );
-      expect(inkworksSkippedFiles(ledger)).toEqual([
-        "nnrsetssm.jpg",
-        "nnrcard1sm.jpg",
-        "nnrcard1med.jpg",
-        "nnrpism.jpg",
-        "nnrpimed2.jpg",
-        "paninilogosm.jpg",
+      expect(inkworksHarvestList(ledger).map((row) => row.file)).toEqual([
+        "narutosjlogomed.jpg",
+        "nnralbumssm.jpg",
+        "nnrboxsmed2.jpg",
+        "nnrg71med2.jpg",
+        "nnrsd1med2.jpg",
+        "nnrwrapmed.jpg",
       ]);
-      expect(inkworksHarvestList(ledger).map((row) => row.file)).toEqual(
-        expect.arrayContaining(inkworksSkippedFiles(ledger)),
-      );
-      expect(inkworksWaybackRawUrl(ledger.captures["nnrwrapmed.jpg"]!)).toBe(
-        "https://web.archive.org/web/20060624044103id_/http://inkworks.com/images/productsimg/naruto/ninjaranks/nnrwrapmed.jpg",
+      expect(inkworksWaybackRawUrl(inkworksCapture("nnrwrapmed.jpg"))).toBe(
+        "https://web.archive.org/web/20060624id_/http://inkworks.com/images/productsimg/naruto/ninjaranks/nnrwrapmed.jpg",
       );
     });
 
@@ -152,13 +146,11 @@ import type { ImadokiSheet } from "../parse/catalogues";
     });
 
     it("attests sell-sheet UPCs without minting a case SKU", () => {
-      const { sellSheet, skus } = readInkworksProductsLedger();
+      const { sellSheet, skus } = INKWORKS_PRODUCTS;
       expect(skus.map((row) => row.slug)).not.toContain("case");
       expect(upcAChecksumOk(sellSheet.upc.pack)).toBe(true);
       expect(upcAChecksumOk(sellSheet.upc.display)).toBe(true);
-      expect(upcAChecksumOk(sellSheet.upc.case)).toBe(true);
       expect(upcAChecksumOk(sellSheet.upc.album)).toBe(true);
-      expect(upcAChecksumOk(sellSheet.upc.albumCase)).toBe(true);
       expect(sellSheet.upc.pack).toBe("080557205523");
       expect(sellSheet.upc.album).toBe("080557205516");
     });
@@ -184,7 +176,7 @@ import type { ImadokiSheet } from "../parse/catalogues";
       const staging = stageOfficialJpegs();
       const curated = mkdtempSync(path.join(os.tmpdir(), "nr-curated-"));
       roots.push(curated);
-      for (const sku of readInkworksProductsLedger().skus) {
+      for (const sku of INKWORKS_PRODUCTS.skus) {
         const dir = path.join(curated, sku.slug, "en");
         mkdirSync(dir, { recursive: true });
         writeFileSync(path.join(dir, "art.reconstructed.png"), TINY);

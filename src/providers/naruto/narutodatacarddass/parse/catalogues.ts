@@ -14,7 +14,7 @@ import {
   surugaProductTiles,
   surugaScriptItems,
 } from "@/providers/naruto/shared/surugaSearchPage";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 import { narutoDataCarddassSourcePath } from "../pack";
 import {
@@ -318,6 +318,8 @@ export const NAO_YOSHI_SEESAA_ARTICLES: ReadonlyArray<{
   cabinet: "dn" | "nm" | "nf" | "nx";
   label: string;
   path: string;
+  /** Dernière capture Wayback lisible de l'article. */
+  capture?: string;
 }> = [
   {
     id: "387082531",
@@ -330,12 +332,14 @@ export const NAO_YOSHI_SEESAA_ARTICLES: ReadonlyArray<{
     cabinet: "dn",
     label: "Card Battle DN-108–250",
     path: "/article/387082805.html",
+    capture: "20200806200351",
   },
   {
     id: "387083049",
     cabinet: "nm",
     label: "Mission NM + DMP",
     path: "/article/387083049.html",
+    capture: "20261224014252",
   },
   {
     id: "387083386",
@@ -783,29 +787,30 @@ export function parseSurugaDataCarddassListingsTsv(
       continue;
     }
     seen.add(id);
-    out.push({ id, printed });
+    const title = rest.split("\t")[1]?.trim();
+    out.push({ id, printed, ...(title ? { title } : {}) });
   }
   return out;
 }
 
 export function loadSurugaDataCarddassCuratedListings(): SurugaDataCarddassListing[] {
+  if (!existsSync(LISTINGS_TSV)) return [];
   return parseSurugaDataCarddassListingsTsv(readFileSync(LISTINGS_TSV, "utf8"));
 }
 
 export function mergeSurugaDataCarddassListings(
   ...groups: readonly (readonly SurugaDataCarddassListing[])[]
 ): SurugaDataCarddassListing[] {
-  const seen = new Set<string>();
-  const out: SurugaDataCarddassListing[] = [];
+  const byId = new Map<string, SurugaDataCarddassListing>();
   for (const group of groups) {
     for (const row of group) {
       const id = row.id.toUpperCase();
-      if (seen.has(id)) continue;
-      seen.add(id);
-      out.push({ ...row, id });
+      const known = byId.get(id);
+      if (!known) byId.set(id, { ...row, id });
+      else if (!known.title && row.title) known.title = row.title;
     }
   }
-  return out;
+  return [...byId.values()];
 }
 
 export function foldSurugaDataCarddassListings(
@@ -838,8 +843,10 @@ export function formatSurugaDataCarddassListingsTsv(
   listings: readonly SurugaDataCarddassListing[],
 ): string {
   const lines = [
-    "# productId\tprinted",
-    ...listings.map((row) => `${row.id}\t${row.printed}`),
+    "# productId\tprinted\ttitle",
+    ...listings.map((row) =>
+      [row.id, row.printed, ...(row.title ? [row.title] : [])].join("\t"),
+    ),
   ];
   return `${lines.join("\n")}\n`;
 }

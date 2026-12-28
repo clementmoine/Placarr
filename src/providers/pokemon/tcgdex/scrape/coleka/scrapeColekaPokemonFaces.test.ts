@@ -10,7 +10,9 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import { writeJsonFile } from "@/lib/fs/jsonFile";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   colekaMcdoBranchContentHash,
@@ -99,18 +101,18 @@ describe("coleka McDo staging purge", () => {
     expect(existsSync(staging)).toBe(true);
   });
 
-  it("purges_repo_staging_m23fr_m24fr_when_cards_complete", () => {
-    const out = promoteAndPurgeAllColekaMcdoStaging();
-    // Idempotent: first run may list m23fr/m24fr; later runs report [].
-    // Only assert disk absence for branches this run actually purged —
-    // incomplete local cards leave staging in place.
-    for (const id of out.purged) {
-      expect(["m23fr", "m24fr"]).toContain(id);
-      expect(
-        existsSync(
-          path.join(process.cwd(), "data/pokemon/staging", `coleka-mcdo-${id}`),
-        ),
-      ).toBe(false);
+  it("purge le staging des feuilles complètes déclarées par la liste", () => {
+    vi.stubEnv("PLACARR_DATA_DIR", root);
+    try {
+      // Liste absente : rien à purger, rien ne lève.
+      expect(promoteAndPurgeAllColekaMcdoStaging()).toEqual({ purged: [] });
+      writeJsonFile(
+        path.join(root, "pokemon", "sources", "coleka-mcdo-fr.json"),
+        { source: "test", observed: "2026-09-04", branches: [branch] },
+      );
+      expect(promoteAndPurgeAllColekaMcdoStaging()).toEqual({ purged: [] });
+    } finally {
+      vi.unstubAllEnvs();
     }
   });
 });

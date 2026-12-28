@@ -10,7 +10,6 @@ import {
   existsSync,
   mkdirSync,
   readdirSync,
-  readFileSync,
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
@@ -22,7 +21,7 @@ import type {
 } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 import {
   catalogArtefactIsFresh,
-  hashCatalogArtefactBytes,
+  declaredSourceHash,
   packCatalogIngestLedgerPath,
   readCatalogIngestLedger,
 } from "@/providers/shared/catalogIngestLedger";
@@ -37,7 +36,7 @@ import {
 } from "@/providers/shared/sealedProducts/localWrite";
 import { sealedSlugHostId } from "@/providers/shared/sealedProducts/rewrite";
 
-import { DBS_JCC_PACK_ID, dbsJccSyncedSourcePath } from "../pack";
+import { DBS_JCC_PACK_ID } from "../pack";
 import {
   dbzcAbsoluteUrl,
   dbzcSerieUrl,
@@ -45,6 +44,7 @@ import {
   type DbzcCardDetail,
   type DbzcCardTile,
 } from "../parse/dbzcollection";
+import { DBZCOLLECTION_JCC, DBZCOLLECTION_SUPER } from "../sources/declared";
 import { dbzcDetailForTile } from "../harvest/dbzcollectionArchive";
 import pinnedGroupingsLedger from "../curated/sources/dbzcollection-groupings.json";
 import {
@@ -67,8 +67,6 @@ import { createLog } from "@/lib/log";
 // Lignes de progression : sortie telle quelle (journal du job compris).
 const rawLog = createLog();
 
-const LEDGER_FILE = "dbzcollection.json";
-const SUPER_LEDGER_FILE = "dbzcollection-super.json";
 const STAGING_FOLDER = "dbzcollection";
 const SOURCE_ID = "dbzcollection";
 const ARTEFACT_ID = "jcc:dbzcollection";
@@ -93,36 +91,33 @@ export type DbzcLedger = {
   lang: string;
   origin: string;
   collectionIdc: string;
+  collectionName?: string;
+  period?: string;
+  publisher?: string;
+  dimensions?: string;
+  note?: string;
   sets: DbzcSetSpec[];
 };
 
-export function dbzcollectionLedgerPath(): string {
-  return dbsJccSyncedSourcePath(LEDGER_FILE);
-}
-
-export function dbzcollectionSuperLedgerPath(): string {
-  return dbsJccSyncedSourcePath(SUPER_LEDGER_FILE);
-}
-
 export function readDbzcollectionLedger(): DbzcLedger {
-  return readJsonFile<DbzcLedger>(dbzcollectionLedgerPath());
+  return DBZCOLLECTION_JCC;
 }
 
 export function readDbzcollectionSuperLedger(): DbzcLedger {
-  return readJsonFile<DbzcLedger>(dbzcollectionSuperLedgerPath());
+  return DBZCOLLECTION_SUPER;
 }
 
 export function dbzcollectionStagingDir(): string {
   return path.join(packStagingDir(DBS_JCC_PACK_ID), STAGING_FOLDER);
 }
 
-/** Stable hash from curated dbzc sets ledger — survives staging purge. */
+/** Empreinte des séries déclarées : survit à la purge du staging. */
 export function jccDbzcollectionContentHash(): string {
-  return hashCatalogArtefactBytes(readFileSync(dbzcollectionLedgerPath()));
+  return declaredSourceHash(DBZCOLLECTION_JCC);
 }
 
 export function jccDbzcollectionSuperContentHash(): string {
-  return hashCatalogArtefactBytes(readFileSync(dbzcollectionSuperLedgerPath()));
+  return declaredSourceHash(DBZCOLLECTION_SUPER);
 }
 
 function setStagingDir(setCode: string, root?: string): string {
@@ -482,6 +477,58 @@ export async function harvestSet(
   };
 }
 
+/**
+ * Tout ce que la page série annonce est-il en staging ? Une carte manquée par
+ * une panne ne doit ni quitter le catalogue ni clore la moisson.
+ */
+export function dbzcStagingIsComplete(
+  sets: readonly DbzcSetSpec[],
+  stagingRoot: string = dbzcollectionStagingDir(),
+): boolean {
+  return sets.every((set) => {
+    const staging = setStagingDir(set.setCode, stagingRoot);
+    const listing = path.join(staging, "cards.json");
+    if (!existsSync(listing)) return false;
+    const { cards, packs } = readJsonFile<{
+      cards: {
+        printed: string;
+        normalizedNumber: string | null;
+        grouping: string | null;
+      }[];
+      packs: { label: string; packId: string }[];
+    }>(listing);
+    const names = [
+      ...cards.map((card) =>
+        cardFolderName(
+          card.normalizedNumber ?? card.printed.trim().toLowerCase(),
+          card.grouping,
+        ),
+      ),
+      ...packs.map((pack) =>
+        path.join("packs", packSlug(set.setCode, pack.label, pack.packId)),
+      ),
+    ];
+    return (
+      cards.length > 0 &&
+      names.every(
+        (name) =>
+          existsSync(path.join(staging, `${name}.jpg`)) &&
+          existsSync(path.join(staging, `${name}.json`)),
+      )
+    );
+  });
+}
+
+/** Séries JCC classiques et Super : même staging, purgé d'un seul coup. */
+export function jccDbzcStagingIsComplete(
+  argv: readonly string[] = [],
+): boolean {
+  return dbzcStagingIsComplete([
+    ...enabledDbzcSets(readDbzcollectionLedger(), argv),
+    ...enabledDbzcSets(readDbzcollectionSuperLedger(), argv),
+  ]);
+}
+
 export async function harvestDbzcollection(
   opts: {
     force?: boolean;
@@ -832,7 +879,8 @@ export function installDbzcollectionFaces(
   }
   if (assets.length) index.writeAssets(assets);
 
-  if (opts.prune !== false) {
+  // Moisson incomplète : le tirage manqué reste au catalogue.
+  if (opts.prune !== false && dbzcStagingIsComplete(sets, stagingRoot)) {
     const keep = new Set(printRows.map((row) => row.printKey));
     if (keep.size) index.prunePrintsExcept(keep);
   }

@@ -5,7 +5,7 @@ import {
 
 import { ninjaRanksPrintKey } from "../printKey";
 import { narutoRanksSourcePath, NARUTO_RANKS_PACK_ID } from "../pack";
-import { readJsonFile } from "@/lib/fs/jsonFile";
+import { readJsonFileIfExists } from "@/lib/fs/jsonFile";
 
 /** Locales EU hors EN : noms partagés = titre Inkworks, sauf attestation. */
 export const NINJA_RANKS_SHARED_TITLE_LANGS = ["fr", "it"] as const;
@@ -48,7 +48,17 @@ export function languageSpecificCardsPath(): string {
 }
 
 export function readFrenchTitlesLedger(): FrenchTitlesLedger {
-  return readJsonFile<FrenchTitlesLedger>(frenchTitlesLedgerPath());
+  return (
+    readJsonFileIfExists<FrenchTitlesLedger>(frenchTitlesLedgerPath()) ?? {
+      source: "",
+      observed: "",
+      ingest: "",
+      lang: "fr",
+      note: "",
+      missing: [],
+      cards: [],
+    }
+  );
 }
 
 function readLanguageSpecificTitles(): Array<{
@@ -57,7 +67,7 @@ function readLanguageSpecificTitles(): Array<{
   lang: string;
   name: string;
 }> {
-  const ledger = readJsonFile<LanguageSpecificLedger>(
+  const ledger = readJsonFileIfExists<LanguageSpecificLedger>(
     languageSpecificCardsPath(),
   );
   const out: Array<{
@@ -66,7 +76,7 @@ function readLanguageSpecificTitles(): Array<{
     lang: string;
     name: string;
   }> = [];
-  for (const row of ledger.languageSpecific ?? []) {
+  for (const row of ledger?.languageSpecific ?? []) {
     const setCode = (row.setCode ?? SET_CODE).trim().toLowerCase() || SET_CODE;
     const number = row.number.trim().toLowerCase();
     /*

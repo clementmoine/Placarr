@@ -10,12 +10,9 @@ import os from "node:os";
 import path from "node:path";
 import { packProductsIndexPath } from "@/lib/packPaths";
 import { loadSealedProductsIndex } from "@/providers/shared/sealedProducts/persistProductsIndex";
-import {
-  ingestNinjaRanksSealedProducts,
-  readPaniniEuProductsLedger,
-} from "./sealed";
+import { ingestNinjaRanksSealedProducts } from "./sealed";
 import { NARUTO_RANKS_PACK_ID } from "./pack";
-import { readInkworksProductsLedger } from "./sources/faces";
+import { INKWORKS_PRODUCTS, PANINI_EU_PRODUCTS } from "./sources/declared";
 
 // —— paniniEuProducts ——
 {
@@ -45,14 +42,14 @@ import { readInkworksProductsLedger } from "./sources/faces";
   /** JPEG officiels Inkworks en staging + packshots EU curés, dans des tmp. */
   function stageBothEditions(): { staging: string; curated: string } {
     const staging = tmpDir("nr-inkworks-stage-");
-    const inkworks = readInkworksProductsLedger();
+    const inkworks = INKWORKS_PRODUCTS;
     for (const sku of inkworks.skus) {
       writeFileSync(path.join(staging, sku.art), TINY);
     }
     writeFileSync(path.join(staging, inkworks.logo.file), TINY);
 
     const curated = tmpDir("nr-eu-curated-");
-    const eu = readPaniniEuProductsLedger();
+    const eu = PANINI_EU_PRODUCTS;
     const lang = eu.lang?.trim().toLowerCase();
     for (const sku of eu.skus) {
       const dir = path.join(curated, sku.slug, lang);

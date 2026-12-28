@@ -42,7 +42,7 @@ depuis l'admin (onglet Providers).
 | `facebookNarutoGroupDig.mjs`          | Fouille du groupe Facebook « Naruto Collection France »                                              |
 | `harvest-coleka-quotations.ts`        | Cotes premium Coleka de Naruto Carddass (`COLEKA_COOKIE`, POST `action=update` : hors Sync, ADR-056) |
 | `render-naruto-fr-finishes-wip.ts`    | Régénère `fr-finishes-wip.md`                                                                        |
-| `extractDonCardlist.py`               | Extrait la liste des cartes DON!! (One Piece)                                                        |
+| `extractDonCardlist.py`               | Ancienne extraction des DON!! (One Piece) ; la Sync lit le PDF elle-même (`donCardlistPdf.ts`)       |
 | `surveyObjectPresentation.ts`         | Relevé du moteur de présentation (ADR-048), lecture seule                                            |
 
 ## Modèles 3D

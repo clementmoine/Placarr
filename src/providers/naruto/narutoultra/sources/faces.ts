@@ -26,7 +26,6 @@ import { packCardsDir, packCatalogDb, packStagingDir } from "@/lib/packPaths";
 import type { LocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 import { writeLocalSealedProducts } from "@/providers/shared/sealedProducts/localWrite";
 import type { SealedKind } from "@/providers/shared/sealedProducts/kinds";
-import { hashCatalogArtefactBytes } from "@/providers/shared/catalogIngestLedger";
 import {
   hashNarutoCuratedJson,
   narutoDigArtefactFresh,
@@ -44,7 +43,7 @@ import {
 } from "../parse/coleka";
 import { NARUTO_ULTRA_SET_CODE, ultraChallengePrintKey } from "../printKey";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
-import { readJsonFile } from "@/lib/fs/jsonFile";
+import { readJsonFileIfExists } from "@/lib/fs/jsonFile";
 
 // ─── AnimeCollection faces ───────────────────────────────────────────────
 
@@ -53,10 +52,10 @@ import { readJsonFile } from "@/lib/fs/jsonFile";
  *
  * La checklist laststicker donne les titres ; AC donne les scans numérotés
  * 1–100 (plus grands que LastSticker, et sans mur robots sur `/cartes/`).
- * Mapping attesté dans `curated/sources/animecollection.json`.
+ * La grille `(numéro, id de scan)` est relue par la Sync (`lists.ts`).
  */
 
-const AC_LEDGER_FILE = "animecollection.json";
+export const ANIMECOLLECTION_ULTRA_FILE = "animecollection.json";
 const AC_STAGING_FOLDER = "animecollection-faces";
 const AC_ARTEFACT = "faces:animecollection-ultra";
 
@@ -86,13 +85,26 @@ export type AnimeCollectionFacesLedger = {
   faces: AnimeCollectionFaceRow[];
 };
 
+/** Page de la série chez AnimeCollection ; `h400` est son plus grand palier. */
+export const ANIMECOLLECTION_ULTRA: Omit<AnimeCollectionFacesLedger, "faces"> =
+  {
+    source: "AnimeCollection — Naruto Ultra card / Panini Ultra Challenge",
+    url: "http://www.animecollection.fr/cartes.php?idl=4&idc=113&ids=254",
+    sourceId: "animecollection",
+    lang: "fr",
+    faceUrlTemplate:
+      "http://www.animecollection.fr/cartes/113/254/h400_{acId}_carte.jpg",
+  };
+
 export function animeCollectionFacesLedgerPath(): string {
-  return narutoUltraSourcePath(AC_LEDGER_FILE);
+  return narutoUltraSourcePath(ANIMECOLLECTION_ULTRA_FILE);
 }
 
 export function readAnimeCollectionFacesLedger(): AnimeCollectionFacesLedger {
-  return readJsonFile<AnimeCollectionFacesLedger>(
-    animeCollectionFacesLedgerPath(),
+  return (
+    readJsonFileIfExists<AnimeCollectionFacesLedger>(
+      animeCollectionFacesLedgerPath(),
+    ) ?? { ...ANIMECOLLECTION_ULTRA, faces: [] }
   );
 }
 
@@ -271,31 +283,15 @@ export function installAnimeCollectionFaces(
  */
 
 const COLEKA_ULTRA_STAGING_FOLDER = "coleka-ultra-faces";
-const COLEKA_ULTRA_LEDGER_FILE = "coleka-ultra-faces.json";
+const COLEKA_ULTRA_SOURCE_ID = "coleka";
 const COLEKA_ULTRA_ARTEFACT = "faces:coleka-ultra";
 const COLEKA_ULTRA_REFERER = `${COLEKA_ULTRA_ORIGIN}${COLEKA_ULTRA_LISTING_PATH}`;
 
 export function colekaUltraFacesContentHash(): string {
   return hashNarutoCuratedJson({
-    ledger: readColekaUltraFacesLedger(),
+    source: COLEKA_ULTRA_SOURCE_ID,
     pages: colekaUltraListingPageUrls(),
   });
-}
-
-export type ColekaUltraFacesLedger = {
-  source: string;
-  url: string;
-  sourceId: string;
-  lang: string;
-  listingPath: string;
-};
-
-export function colekaUltraFacesLedgerPath(): string {
-  return narutoUltraSourcePath(COLEKA_ULTRA_LEDGER_FILE);
-}
-
-export function readColekaUltraFacesLedger(): ColekaUltraFacesLedger {
-  return readJsonFile<ColekaUltraFacesLedger>(colekaUltraFacesLedgerPath());
 }
 
 export function colekaUltraFacesStagingDir(): string {
@@ -443,9 +439,8 @@ export function installColekaUltraFaces(
   index: LocalPrintsIndex,
   opts: { stagingDir?: string } = {},
 ): ColekaUltraInstall {
-  const ledger = readColekaUltraFacesLedger();
   const staging = opts.stagingDir ?? colekaUltraFacesStagingDir();
-  const lang = ledger.lang?.trim().toLowerCase() || COLEKA_ULTRA_LANG;
+  const lang = COLEKA_ULTRA_LANG;
   const missing: string[] = [];
   const placeholderNumbers: string[] = [];
   const assets: {
@@ -487,7 +482,7 @@ export function installColekaUltraFaces(
       );
       mkdirSync(destDir, { recursive: true });
       const ext = path.extname(src).toLowerCase() || ".webp";
-      const art = `art.${ledger.sourceId}${ext}`;
+      const art = `art.${COLEKA_ULTRA_SOURCE_ID}${ext}`;
       copyFileSync(src, path.join(destDir, art));
       assets.push({
         printKey,
@@ -539,16 +534,26 @@ export type ColekaAlbumLedger = {
   };
 };
 
-const COLEKA_ALBUM_LEDGER_FILE = "coleka-album.json";
+export const COLEKA_ALBUM: ColekaAlbumLedger = {
+  sourceId: "coleka",
+  lang: "fr",
+  released: "2007-09",
+  url: "https://www.coleka.com/it/carte-collezionabili/carte-panini/naruto-ultra-challenge/album_i886778",
+  printedUrl: "www.paninigroup.com",
+  sku: {
+    slug: "collector-album",
+    kind: "coffret",
+    category: "albums",
+    name: "Naruto Ultra Challenge collector's album",
+    file: "album.webp",
+    url: "https://www.coleka.com/media/item/202103/24/naruto-ultra-challenge-new-item.webp",
+    declaredCardCount: null,
+  },
+};
+
 const COLEKA_ALBUM_STAGING_FOLDER = "coleka";
 
-export function colekaAlbumPath(): string {
-  return narutoUltraSourcePath(COLEKA_ALBUM_LEDGER_FILE);
-}
-
-export function readColekaAlbumLedger(): ColekaAlbumLedger {
-  return readJsonFile<ColekaAlbumLedger>(colekaAlbumPath());
-}
+export const COLEKA_ALBUM_HASH = hashNarutoCuratedJson(COLEKA_ALBUM);
 
 export function colekaAlbumStagingDir(): string {
   return path.join(
@@ -560,8 +565,8 @@ export function colekaAlbumStagingDir(): string {
 export async function harvestColekaAlbum(
   opts: { force?: boolean } = {},
 ): Promise<{ ok: number; skip: number; fail: number }> {
-  const ledger = readColekaAlbumLedger();
-  const contentHash = hashCatalogArtefactBytes(readFileSync(colekaAlbumPath()));
+  const ledger = COLEKA_ALBUM;
+  const contentHash = COLEKA_ALBUM_HASH;
   if (
     narutoDigArtefactFresh({
       packId: NARUTO_ULTRA_PACK_ID,
@@ -602,7 +607,7 @@ export function ingestColekaAlbum(opts: { stagingDir?: string } = {}): {
   skipped: number;
   file: string;
 } {
-  const ledger = readColekaAlbumLedger();
+  const ledger = COLEKA_ALBUM;
   const staging = opts.stagingDir ?? colekaAlbumStagingDir();
   return writeLocalSealedProducts({
     packId: NARUTO_ULTRA_PACK_ID,
@@ -624,7 +629,7 @@ export function ingestColekaAlbum(opts: { stagingDir?: string } = {}): {
     purgeStaging: {
       artefactId: "sealed:coleka-album",
       stagingPath: staging,
-      contentHash: hashCatalogArtefactBytes(readFileSync(colekaAlbumPath())),
+      contentHash: COLEKA_ALBUM_HASH,
     },
   });
 }

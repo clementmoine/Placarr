@@ -32,7 +32,10 @@ import {
   installDbzcollectionFaces,
   installDbzcollectionSuperFaces,
   jccDbzcollectionContentHash,
+  jccDbzcStagingIsComplete,
 } from "./scrape/dbzcollection";
+import { harvestCarddassFrDbzNames } from "./harvest/carddassFrNames";
+import { harvestDbzcollectionNames } from "./harvest/dbzcollectionNames";
 import { harvestCarddassFrDbz } from "./harvest/carddassFr";
 import { harvestDbsJccChitoroshopFaces } from "./harvest/chitoroshop";
 import { harvestDbsJccDeckcardmania } from "./harvest/deckcardmania";
@@ -136,26 +139,17 @@ export async function runDbsJccPackPipeline(
     rawLog.info(
       `── carddass.fr pouvoirs — ${frOfficial.pouvoirMarkers} marqueur(s) PA/PB/vc → ${frOfficial.pouvoirMarkersPath}`,
     );
+    // Avant les pouvoirs, qui partent de la liste des noms.
+    const frNames = await harvestCarddassFrDbzNames();
+    rawLog.info(`── carddass.fr names — ${frNames.names} → ${frNames.path}`);
+    const dbzcNames = await harvestDbzcollectionNames();
+    rawLog.info(
+      `── dbzcollection names — ${dbzcNames.named} Nom, ${dbzcNames.missingNom} sans → ${dbzcNames.path}`,
+    );
     const dbzcPouvoirs = await harvestDbzcollectionPouvoirs({ force });
     rawLog.info(
       `── dbzcollection pouvoirs — ${dbzcPouvoirs.withPouvoir}/${dbzcPouvoirs.listed} → ${dbzcPouvoirs.path}`,
     );
-    if (argv.includes("--names") || argv.includes("--harvest-names")) {
-      const { harvestCarddassFrDbzNames } = await import(
-        /* webpackIgnore: true */
-        "./harvest/carddassFrNames"
-      );
-      const { harvestDbzcollectionNames } = await import(
-        /* webpackIgnore: true */
-        "./harvest/dbzcollectionNames"
-      );
-      const frNames = await harvestCarddassFrDbzNames();
-      rawLog.info(`── carddass.fr names — ${frNames.names} → ${frNames.path}`);
-      const dbzcNames = await harvestDbzcollectionNames();
-      rawLog.info(
-        `── dbzcollection names — ${dbzcNames.named} Nom, ${dbzcNames.missingNom} sans → ${dbzcNames.path}`,
-      );
-    }
     rawLog.info(
       "── carddass.com DBC JA — pas de dump faces utilisable (voir curated/BACK.md)",
     );
@@ -291,7 +285,15 @@ export async function runDbsJccPackPipeline(
       ? async () => {
           const sealed = ingestDbzcollectionSealedProducts({ argv });
           const staging = dbzcollectionStagingDir();
-          if (!force && existsSync(staging)) {
+          if (
+            !force &&
+            existsSync(staging) &&
+            !jccDbzcStagingIsComplete(argv)
+          ) {
+            rawLog.warn(
+              "── dbzc staging — gardé : moisson incomplète, reprise à la prochaine Sync",
+            );
+          } else if (!force && existsSync(staging)) {
             recordCatalogPromoteAndPurgeStaging({
               ledgerPath: packCatalogIngestLedgerPath(DBS_JCC_PACK_ID),
               artefactId: "jcc:dbzcollection",

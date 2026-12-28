@@ -37,6 +37,8 @@ import {
   type ScanflipExplorerSpec,
 } from "@/providers/shared/scanflip/client";
 
+import { mergeListRows } from "@/providers/shared/syncedLists";
+
 import {
   NARUTO_MYTHOS_KS1E2_SET_CODE,
   NARUTO_MYTHOS_KS1PROMO_SET_CODE,
@@ -664,7 +666,7 @@ export async function harvestMythosNarutomythosSite(
   return { cards: ledgerCards.length, path: out };
 }
 
-function loadSiteLedger(): NarutomythosSiteLedgerCard[] {
+export function loadMythosSiteCards(): NarutomythosSiteLedgerCard[] {
   const p = mythosNarutomythosLedgerPath();
   if (!existsSync(p)) return [];
   try {
@@ -746,7 +748,7 @@ export async function installMythosNarutomythosSiteFaces(
   index: LocalPrintsIndex,
   opts: { downloadFaces?: boolean; force?: boolean } = {},
 ): Promise<{ faces: number; matched: number; skipped: number }> {
-  const cards = loadSiteLedger();
+  const cards = loadMythosSiteCards();
   const assets: LocalPrintAssetWrite[] = [];
   let faces = 0;
   let matched = 0;
@@ -981,7 +983,16 @@ export async function harvestOfficialMythosFaces(
     }
   }
 
-  const prints = opts.prints ?? (await fetchOfficialMythosPrints());
+  const fetched = opts.prints ?? (await fetchOfficialMythosPrints());
+  // Une réponse partielle met à jour la liste connue, elle ne la réduit pas.
+  const prints =
+    opts.prints || fetched.length === 0
+      ? fetched
+      : mergeListRows(
+          readOfficialMythosChecklist(),
+          fetched,
+          (print) => `${print.setCode}|${print.number}|${print.grouping ?? ""}`,
+        );
   // Never clobber a known-good checklist with an empty API response.
   const checklistPath =
     prints.length > 0

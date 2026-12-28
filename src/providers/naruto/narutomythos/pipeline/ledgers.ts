@@ -19,6 +19,9 @@ import {
   NARUTO_MYTHOS_KS1PROMO_SET_CODE,
   mythosPrintKey,
 } from "../printKey";
+import { loadMythosSiteCards } from "../sources/faces";
+import { LORENZONE_KS1_FILE, LORENZONE_SS2_FILE } from "../sources/lists";
+import { siteMythosChecklists } from "../sources/siteChecklist";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 
 export type MythosChecklistCard = {
@@ -36,15 +39,13 @@ export type MythosChecklistCard = {
 export type MythosChecklist = {
   source: string;
   url: string;
+  observed?: string;
   set: { code: string; label?: string; denominator?: number };
   cards: MythosChecklistCard[];
   note?: string;
 };
 
-const LORENZONE_FILES = [
-  "lorenzone-ks1-checklist.json",
-  "lorenzone-ss2-checklist.json",
-] as const;
+const LORENZONE_FILES = [LORENZONE_KS1_FILE, LORENZONE_SS2_FILE] as const;
 
 const OFFICIAL_CHECKLIST = "narutotcgmythos-checklist.json";
 /** Salon / Shippuden preview promos — absents de l’API CICABOOM. */
@@ -190,7 +191,12 @@ export function readAllMythosChecklists(): MythosChecklist[] {
   if (official.length) {
     return [...official, ...lorenzoneChecklistSupplement(official), ...events];
   }
-  return [...lorenzoneChecklists(), ...events];
+  // L'API officielle n'a jamais répondu : base du site fan, puis boutique.
+  return [
+    ...siteMythosChecklists(loadMythosSiteCards()),
+    ...lorenzoneChecklists(),
+    ...events,
+  ];
 }
 
 export type MythosLedgerBuildReport = {
@@ -364,7 +370,10 @@ export function buildMythosFromLedgers(
   index.writePrints(rows);
   const pruned = pruneMythosComingSoonPlaceholders(index);
   if (pruned.length) report.prunedComingSoon = pruned;
-  const prunedGhosts = pruneMythosUnattestedPrints(index);
-  if (prunedGhosts.length) report.prunedUnattested = prunedGhosts;
+  // Sans la liste officielle, un tirage absent n'est pas un fantôme.
+  if (officialAsChecklists().length) {
+    const prunedGhosts = pruneMythosUnattestedPrints(index);
+    if (prunedGhosts.length) report.prunedUnattested = prunedGhosts;
+  }
   return report;
 }

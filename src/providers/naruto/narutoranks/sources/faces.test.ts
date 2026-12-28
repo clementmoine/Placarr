@@ -9,22 +9,23 @@ import { loadSealedProductsIndex } from "@/providers/shared/sealedProducts/persi
 import {
   animeCollectionRanksContentHash,
   arcadeGameCardsContentHash,
-  bloggerPackRipSkippedReasons,
   installBloggerPackRip,
-  readBloggerPackRipLedger,
   colekaBackOnlyStagingFile,
   colekaNinjaRanksRejectedFaceKeys,
   installColekaNinjaRanks,
   preferredNinjaRanksDisplayArt,
-  readColekaNinjaRanksLedger,
   ingestInkworksProducts,
-  readInkworksProductsLedger,
   parseAnimeCollectionRanksBackImageId,
   parseAnimeCollectionRanksFaces,
   ranksSetForAcPrinted,
   ranksSetForAcPrintedLabel,
-  readEbayNinjaRanksLedger,
 } from "./faces";
+import {
+  BLOGGER_PACK_RIP,
+  COLEKA_NINJA_RANKS,
+  EBAY_NINJA_RANKS,
+  INKWORKS_PRODUCTS,
+} from "./declared";
 import { buildNinjaRanksFromLedgers } from "../pipeline/ledgers";
 import { NARUTO_RANKS_PACK_ID } from "../pack";
 import {
@@ -133,9 +134,9 @@ const PNG_1X1 = Buffer.from(
     });
   });
 
-  describe("readColekaNinjaRanksLedger", () => {
+  describe("COLEKA_NINJA_RANKS", () => {
     it("documente le verso FR de la carte de base 3, pas GS03/bl-0003", () => {
-      const row = readColekaNinjaRanksLedger().backOnly?.find(
+      const row = COLEKA_NINJA_RANKS.backOnly?.find(
         (entry) => entry.number === "0003",
       );
       expect(row).toMatchObject({
@@ -278,7 +279,7 @@ const PNG_1X1 = Buffer.from(
     });
 
     it("rejette les photos Coleka reflétées NR-26 / 39 / 44", () => {
-      const ledger = readColekaNinjaRanksLedger();
+      const ledger = COLEKA_NINJA_RANKS;
       const keys = colekaNinjaRanksRejectedFaceKeys(ledger);
       expect(keys.has("nr-0026")).toBe(true);
       expect(keys.has("nr-0039")).toBe(true);
@@ -429,18 +430,15 @@ const PNG_1X1 = Buffer.from(
     vi.unstubAllEnvs();
   });
 
-  describe("ebay-ninja-ranks ledger", () => {
-    it("documents expired pick-a-card and live sell sheet", () => {
-      const ledger = readEbayNinjaRanksLedger();
+  describe("annonces eBay Ninja Ranks", () => {
+    it("ne met en staging que la notice revendeur", () => {
+      const ledger = EBAY_NINJA_RANKS;
       expect(ledger.marketplaceId).toBe("EBAY_US");
       expect(
-        ledger.listings.find((row) => row.legacyItemId === "293490000296")
-          ?.state,
-      ).toBe("expired");
-      expect(
-        ledger.listings.find((row) => row.legacyItemId === "403984180609")
-          ?.ingest,
-      ).toBe("staging");
+        ledger.listings
+          .filter((row) => row.ingest === "staging")
+          .map((row) => row.legacyItemId),
+      ).toEqual(["403984180609"]);
       expect(ebayBrowseItemId("127955574207", "429137825416")).toBe(
         "v1|127955574207|429137825416",
       );
@@ -470,7 +468,7 @@ const PNG_1X1 = Buffer.from(
   function stageRip(): string {
     const staging = mkdtempSync(path.join(os.tmpdir(), "blogger-stage-"));
     roots.push(staging);
-    const ledger = readBloggerPackRipLedger();
+    const ledger = BLOGGER_PACK_RIP;
     for (const asset of ledger.assets) {
       writeFileSync(path.join(staging, asset.file), TINY);
     }
@@ -479,22 +477,20 @@ const PNG_1X1 = Buffer.from(
 
   describe("Ninja Ranks unofficial dumps", () => {
     it("keeps the 3×3 pack grid and the TDmonthly tin off the catalogue", () => {
-      const ledger = readBloggerPackRipLedger();
+      const ledger = BLOGGER_PACK_RIP;
       expect(ledger.assets.map((row) => row.role).sort()).toEqual([
         "card-art",
         "card-back",
         "product-art",
       ]);
       expect(ledger.assets.some((row) => row.printed === "SD-4")).toBe(true);
-      expect(bloggerPackRipSkippedReasons().join(" ")).toMatch(/collage/i);
-      expect(bloggerPackRipSkippedReasons().join(" ")).toMatch(/tin/i);
     });
 
     it("dumps the green wrap beside the official yellow packshot, not as a SKU", () => {
       tmpDataRoot();
       const official = mkdtempSync(path.join(os.tmpdir(), "inkworks-stage-"));
       roots.push(official);
-      const inkworks = readInkworksProductsLedger();
+      const inkworks = INKWORKS_PRODUCTS;
       for (const sku of inkworks.skus) {
         writeFileSync(path.join(official, sku.art), TINY);
       }

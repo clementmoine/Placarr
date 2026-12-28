@@ -1,7 +1,7 @@
 /**
  * Bleach SCB sealed SKUs — starters Compagnons / Rivaux + booster S1 + display.
  * Decklists: carddass.fr catalogue S1 (Wayback HTML under curated/sources/wayback).
- * Packshots: curated/products + provenance `data/bleach/scb/sources/press-packshots.json`.
+ * Packshots: curated/products + source de chaque image dans `BLEACH_SCB_CURATED_ART`.
  */
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -35,10 +35,6 @@ import {
   parseBleachS1StarterDecks,
 } from "./parse/starterDecks";
 import { readJsonFile } from "@/lib/fs/jsonFile";
-
-const pressPackshotsLedgerJson = readJsonFile<{
-  products: Array<{ ingest?: boolean; host?: string; [key: string]: unknown }>;
-}>(bleachScbSourcePath("press-packshots.json"));
 
 const SOURCE =
   "http://www.carddass.fr/bleach/catalogue_S1_Bleach.html (Wayback staging bleach-s1.html)";
@@ -78,10 +74,6 @@ export const BLEACH_SCB_CURATED_ART: Record<string, CuratedArtSpec> = {
     source: "ultrajeux",
   },
 };
-
-export function bleachScbPressPackshotLedger() {
-  return pressPackshotsLedgerJson;
-}
 
 function stagingS1Html(): string | null {
   const p = path.join(

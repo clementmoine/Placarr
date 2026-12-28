@@ -29,7 +29,7 @@ import {
   installColekaUltraFaces,
   parseAnimeCollectionUltraFaces,
   readAnimeCollectionFacesLedger,
-  readColekaAlbumLedger,
+  COLEKA_ALBUM,
 } from "./faces";
 import {
   catalogArtefactIsFresh,
@@ -382,7 +382,7 @@ import {
   describe("Ultra Challenge Coleka album", () => {
     it("mints the album as a sealed SKU without inventing cards", () => {
       tmpDataRoot();
-      const ledger = readColekaAlbumLedger();
+      const ledger = COLEKA_ALBUM;
       expect(ledger.sku.slug).toBe("collector-album");
       expect(ledger.printedUrl).toBe("www.paninigroup.com");
 

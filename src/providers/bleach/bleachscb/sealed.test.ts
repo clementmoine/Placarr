@@ -3,25 +3,20 @@ import { describe, expect, it } from "vitest";
 import {
   BLEACH_SCB_CURATED_ART,
   bleachFrS1BoosterPoolPrintKeys,
-  bleachScbPressPackshotLedger,
   buildBleachScbProductsContents,
 } from "./sealed";
 
 describe("bleachscb sealed press packshots", () => {
   it("keeps Ultrajeux display distinct from Temps Libre booster (same EAN trap)", () => {
-    const ledger = bleachScbPressPackshotLedger();
-    const boosterFace = ledger.products.find(
-      (row) =>
-        row.slug === "booster-s1-shinigami-and-ichigo" && row.face === true,
-    );
-    const display = ledger.products.find(
-      (row) => row.slug === "display-s1-shinigami-and-ichigo",
-    );
-    expect(boosterFace?.host).toBe("tempslibre");
-    expect(boosterFace?.kind).toBe("booster");
-    expect(display?.host).toBe("ultrajeux");
-    expect(display?.kind).toBe("display");
-    expect(display?.ean).toBe(boosterFace?.ean);
+    const booster = BLEACH_SCB_CURATED_ART["booster-s1-shinigami-and-ichigo"];
+    const display = BLEACH_SCB_CURATED_ART["display-s1-shinigami-and-ichigo"];
+    expect(booster?.source).toBe("tempslibre");
+    expect(display?.source).toBe("ultrajeux");
+    const boosterFiles = [
+      booster?.primary,
+      ...(booster?.extras ?? []).map((extra) => extra.file),
+    ];
+    expect(boosterFiles).not.toContain(display?.primary);
   });
 
   it("maps curated faces to retail hosts without dropping carddass dumps", () => {

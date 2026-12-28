@@ -13,7 +13,12 @@ import {
   parseCarddassFrCardPageName,
   printedFromCarddassFrCardPath,
 } from "../parse/carddassFrNames";
-import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import { mergeListRows } from "@/providers/shared/syncedLists";
+import {
+  readJsonFile,
+  readJsonFileIfExists,
+  writeJsonFile,
+} from "@/lib/fs/jsonFile";
 import { sleep } from "@/lib/async";
 
 export type CarddassFrNameRow = {
@@ -77,12 +82,15 @@ export async function harvestCarddassFrDbzNames(opts?: {
 }): Promise<{ names: number; path: string; rows: CarddassFrNameRow[] }> {
   const outPath = dbsJccCarddassFrNamesLedgerPath();
   mkdirSync(path.dirname(outPath), { recursive: true });
-  const pages = cardPagesFromScout().slice(
-    0,
-    opts?.limit && opts.limit > 0 ? opts.limit : undefined,
-  );
+  const known =
+    readJsonFileIfExists<{ names?: CarddassFrNameRow[] }>(outPath)?.names ?? [];
+  const have = new Set(known.map((row) => row.waybackUrl));
+  const pages = cardPagesFromScout()
+    // Une capture Wayback ne change pas : seules les manquantes sont lues.
+    .filter((page) => !have.has(page.waybackUrl))
+    .slice(0, opts?.limit && opts.limit > 0 ? opts.limit : undefined);
   const delayMs = opts?.delayMs ?? 200;
-  const rows: CarddassFrNameRow[] = [];
+  const fresh: CarddassFrNameRow[] = [];
 
   for (const page of pages) {
     const printed = printedFromCarddassFrCardPath(page.original);
@@ -96,7 +104,7 @@ export async function harvestCarddassFrDbzNames(opts?: {
       const html = typeof res.data === "string" ? res.data : "";
       const name = parseCarddassFrCardPageName(html);
       if (name) {
-        rows.push({
+        fresh.push({
           printed: printed.printed,
           number: printed.number,
           setHint: "part1",
@@ -111,7 +119,10 @@ export async function harvestCarddassFrDbzNames(opts?: {
     if (delayMs > 0) await sleep(delayMs);
   }
 
-  rows.sort((a, b) =>
+  if (fresh.length === 0) {
+    return { names: known.length, path: outPath, rows: known };
+  }
+  const rows = mergeListRows(known, fresh, (row) => row.number).sort((a, b) =>
     a.number.localeCompare(b.number, "en", { numeric: true }),
   );
   writeJsonFile(outPath, {

@@ -17,6 +17,7 @@ import {
   dbzcSerieUrl,
   parseDbzcollectionListing,
 } from "../parse/dbzcollection";
+import { DBZCOLLECTION_JCC } from "../sources/declared";
 import { dbzcDetailForTile } from "./dbzcollectionArchive";
 import { parseDbsjccNumber } from "../printKey";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
@@ -30,27 +31,8 @@ export type DbzcollectionNameRow = {
   rarity: string | null;
 };
 
-type DbzcLedger = {
-  sets?: Array<{ ids: string; setCode: string; label?: string }>;
-};
-
-const LEDGER_SETS = dbsJccSyncedSourcePath("dbzcollection.json");
-
 export function dbsJccDbzcollectionNamesLedgerPath(): string {
   return dbsJccSyncedSourcePath("dbzcollection-names.json");
-}
-
-function loadSets(): Array<{ ids: string; setCode: string }> {
-  if (!existsSync(LEDGER_SETS)) return [];
-  const doc = readJsonFile<DbzcLedger>(LEDGER_SETS);
-  return (doc.sets ?? [])
-    .map((row) => ({
-      ids: String(row.ids ?? "").trim(),
-      setCode: String(row.setCode ?? "")
-        .trim()
-        .toLowerCase(),
-    }))
-    .filter((row) => row.ids && row.setCode);
 }
 
 export async function harvestDbzcollectionNames(opts?: {
@@ -83,7 +65,7 @@ export async function harvestDbzcollectionNames(opts?: {
   const rows: DbzcollectionNameRow[] = [...prevByCardId.values()];
   let missingNom = 0;
 
-  for (const set of loadSets()) {
+  for (const set of DBZCOLLECTION_JCC.sets) {
     if (want && !want.has(set.setCode)) continue;
     // `listing_<set>.html` = capture du site 2v2 : gardée telle quelle.
     const html = await loadDbzcListingHtml({

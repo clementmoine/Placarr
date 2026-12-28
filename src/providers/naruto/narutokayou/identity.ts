@@ -117,6 +117,10 @@ export function canonicalizeKayouNumber(number: string): string {
   // `NR-AR-001 (SILVER)` → `nr.ar.001silver`
   n = n.replace(/\s*\(([^)]+)\)\s*/g, "$1");
   n = n.replace(/\s+/g, "");
+  // Même carte, écrite `NR-AR-001-SILVER` par narutocards.ca.
+  n = n.replace(/\.silver$/, "silver");
+  // `NRSS-SV-G05` (narutocards.ca) = `SS-SV-G05` (kayouofficial).
+  n = n.replace(/^nrss\.sv\./, "ss.sv.");
   n = n.replace(/^nr\.ss\./, "nrss.");
   n = n.replace(/^nr\.cc\./, "cc.");
   n = n.replace(/^nr\.z(\d{2})\./, "nrz$1.");

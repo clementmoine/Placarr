@@ -46,6 +46,11 @@ export type DownloadCardFaceOptions = {
   requireImage?: boolean;
   timeoutMs?: number;
   maxRedirects?: number;
+  /**
+   * La face peut ne pas exister : une absence répondue (404, 410) est retenue
+   * d'une Sync à l'autre (`lib/http/probeAbsences`) au lieu d'être redemandée.
+   */
+  probe?: boolean;
 };
 
 /** Télécharge les octets d'une face. `null` = échec ou trop petit. */
@@ -65,6 +70,7 @@ export async function downloadCardFaceBytes(
       timeout: opts.timeoutMs ?? 40_000,
       noDedup: true,
       ...(opts.maxRedirects != null ? { maxRedirects: opts.maxRedirects } : {}),
+      ...(opts.probe ? { probe: true } : {}),
       validateStatus: (s) => s === 200,
     });
     const buf = Buffer.from(res.data as ArrayBuffer);

@@ -51,7 +51,6 @@ import {
 import { probeFaceFileDimensionsSync } from "@/providers/shared/faceFileDimensions";
 import { waybackRawUrl } from "@/providers/shared/wayback/waybackRawUrl";
 import {
-  hashNarutoCuratedFile,
   hashNarutoCuratedJson,
   narutoDigArtefactFresh,
   promoteAndPurgeNarutoDig,
@@ -68,6 +67,7 @@ import type { SealedKind } from "@/providers/shared/sealedProducts/kinds";
 
 import {
   narutoRanksSourcePath,
+  narutoRanksSyncedSourcePath,
   NARUTO_RANKS_PACK_ID,
   narutoRanksCuratedDir,
 } from "../pack";
@@ -98,7 +98,21 @@ import {
   type ImadokiSheet,
 } from "../parse/catalogues";
 import { CHROME_USER_AGENT, SAFARI_USER_AGENT } from "@/lib/http/userAgents";
-import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import {
+  readJsonFile,
+  readJsonFileIfExists,
+  writeJsonFile,
+} from "@/lib/fs/jsonFile";
+import { mergeListRows } from "@/providers/shared/syncedLists";
+
+import {
+  ARCADE_VENDOR_TITLE_ALIASES,
+  BLOGGER_PACK_RIP,
+  COLEKA_NINJA_RANKS,
+  EBAY_NINJA_RANKS,
+  INKWORKS_IMAGE_DIR,
+  INKWORKS_PRODUCTS,
+} from "./declared";
 import { sleep } from "@/lib/async";
 
 /** eBay Browse API image fetch. */
@@ -135,6 +149,15 @@ export function animeCollectionRanksContentHash(): string {
 
 const AC_SET_PATH = "87/200";
 
+const AC_SOURCE: AnimeCollectionRanksLedger = {
+  source: "AnimeCollection — Naruto Ninja Ranks",
+  url: "http://www.animecollection.fr/cartes.php?idl=4&idc=87&ids=200",
+  sourceId: "animecollection",
+  lang: "fr",
+  faceUrlTemplate: animeCollectionCardImageUrl(AC_SET_PATH, "{acId}", "h400"),
+  faces: [],
+};
+
 /** Printed label on the AC grid → Placarr set / number. */
 const INSERT_LABEL_RE = /^(FF|NW|SD|NS|GS)(\d+)$/i;
 
@@ -164,9 +187,12 @@ export function animeCollectionRanksLedgerPath(): string {
 }
 
 export function readAnimeCollectionRanksLedger(): AnimeCollectionRanksLedger {
-  return readJsonFile<AnimeCollectionRanksLedger>(
-    animeCollectionRanksLedgerPath(),
-  );
+  return {
+    ...AC_SOURCE,
+    ...readJsonFileIfExists<AnimeCollectionRanksLedger>(
+      animeCollectionRanksLedgerPath(),
+    ),
+  };
 }
 
 export function animeCollectionRanksStagingDir(): string {
@@ -304,7 +330,12 @@ export async function harvestAnimeCollectionRanksFaces(
       headers: { "User-Agent": SAFARI_USER_AGENT },
       timeout: 60_000,
     });
-    faces = parseAnimeCollectionRanksFaces(html ?? "");
+    // Page absente ou tronquée : les cartes déjà relevées restent.
+    faces = mergeListRows(
+      faces,
+      parseAnimeCollectionRanksFaces(html ?? ""),
+      (row) => `${row.set}:${row.number}`,
+    );
   }
 
   // Enrich verso ids from detail AJAX (needed for first full archive).
@@ -328,7 +359,7 @@ export async function harvestAnimeCollectionRanksFaces(
     }
   }
 
-  writeJsonFile(animeCollectionRanksLedgerPath(), {
+  writeJsonFile(narutoRanksSyncedSourcePath(AC_LEDGER_FILE), {
     ...ledger,
     ingest:
       "archive complète ids=200 — fronts h3000 (fallback h400) + dos AJAX → art/back.animecollection.jpg",
@@ -470,7 +501,6 @@ export function installAnimeCollectionRanksFaces(index: LocalPrintsIndex): {
  */
 
 const COLEKA_STAGING_FOLDER = "coleka-ninja-ranks";
-const COLEKA_LEDGER_FILE = "coleka-ninja-ranks.json";
 
 const COLEKA_NINJA_RANKS_REFERER =
   "https://www.coleka.com/en/trading-cards/panini-cards/naruto-ninja-ranks_r25928";
@@ -496,18 +526,9 @@ export type ColekaNinjaRanksLedger = {
   url: string;
   lang: string;
   sourceId: string;
-  notIngested: { what: string; reason: string }[];
   backOnly?: ColekaNinjaRanksBackOnly[];
   rejectedFaces?: ColekaNinjaRanksRejectedFace[];
 };
-
-export function colekaNinjaRanksLedgerPath(): string {
-  return narutoRanksSourcePath(COLEKA_LEDGER_FILE);
-}
-
-export function readColekaNinjaRanksLedger(): ColekaNinjaRanksLedger {
-  return readJsonFile<ColekaNinjaRanksLedger>(colekaNinjaRanksLedgerPath());
-}
 
 export function colekaNinjaRanksRejectedFaceKey(row: {
   setCode?: string;
@@ -518,7 +539,7 @@ export function colekaNinjaRanksRejectedFaceKey(row: {
 }
 
 export function colekaNinjaRanksRejectedFaceKeys(
-  ledger: ColekaNinjaRanksLedger = readColekaNinjaRanksLedger(),
+  ledger: ColekaNinjaRanksLedger = COLEKA_NINJA_RANKS,
 ): Set<string> {
   const keys = new Set<string>();
   for (const row of ledger.rejectedFaces ?? []) {
@@ -811,7 +832,7 @@ export async function harvestColekaNinjaRanks(
 ): Promise<ColekaNinjaRanksHarvest> {
   const staging = colekaNinjaRanksStagingDir();
   mkdirSync(staging, { recursive: true });
-  const ledger = readColekaNinjaRanksLedger();
+  const ledger = COLEKA_NINJA_RANKS;
   const seen = new Map<string, ColekaNinjaRanksCard>();
   const rejected: ColekaNinjaRanksHarvest["rejected"] = [];
   // Une page derrière le mur n'est pas lue : elle n'est pas comptée comme
@@ -907,7 +928,7 @@ export function installColekaNinjaRanks(
   opts: { stagingDir?: string } = {},
 ): ColekaNinjaRanksInstall {
   const staging = opts.stagingDir ?? colekaNinjaRanksStagingDir();
-  const ledger = readColekaNinjaRanksLedger();
+  const ledger = COLEKA_NINJA_RANKS;
   const lang = ledger.lang?.trim().toLowerCase();
   const missing: string[] = [];
   const rejected = colekaNinjaRanksRejectedFaceKeys(ledger);
@@ -1057,11 +1078,9 @@ export function installColekaNinjaRanks(
 /**
  * Annonces eBay Ninja Ranks via Browse API — pas de scrape HTML.
  *
- * Le ledger `ebay-ninja-ranks.json` liste les item ids. Seul le sell sheet
- * dealer entre en staging ; les annonces pick-a-card servent d'attestation.
+ * Seule la notice revendeur (`EBAY_NINJA_RANKS`) entre en staging.
  */
 
-const EBAY_LEDGER_FILE = "ebay-ninja-ranks.json";
 const EBAY_STAGING_FOLDER = "ebay-ninja-ranks";
 
 export type EbayNinjaRanksListing = {
@@ -1077,18 +1096,9 @@ export type EbayNinjaRanksListing = {
 };
 
 export type EbayNinjaRanksLedger = {
-  source: string;
   marketplaceId: string;
   listings: EbayNinjaRanksListing[];
 };
-
-export function ebayNinjaRanksLedgerPath(): string {
-  return narutoRanksSourcePath(EBAY_LEDGER_FILE);
-}
-
-export function readEbayNinjaRanksLedger(): EbayNinjaRanksLedger {
-  return readJsonFile<EbayNinjaRanksLedger>(ebayNinjaRanksLedgerPath());
-}
 
 export function ebayNinjaRanksStagingDir(): string {
   return path.join(packStagingDir(NARUTO_RANKS_PACK_ID), EBAY_STAGING_FOLDER);
@@ -1104,7 +1114,7 @@ export type EbayNinjaRanksSyncReport = {
 export async function syncEbayNinjaRanksFromBrowseApi(
   opts: { force?: boolean } = {},
 ): Promise<EbayNinjaRanksSyncReport> {
-  const ledger = readEbayNinjaRanksLedger();
+  const ledger = EBAY_NINJA_RANKS;
   const staging = ebayNinjaRanksStagingDir();
   mkdirSync(staging, { recursive: true });
   const skipped: string[] = [];
@@ -1194,9 +1204,7 @@ export type InkworksSellSheet = {
   upc: {
     pack: string;
     display: string;
-    case: string;
     album: string;
-    albumCase: string;
   };
 };
 
@@ -1209,21 +1217,20 @@ export type InkworksProductsLedger = {
   skus: InkworksSku[];
   logo: { file: string };
   sampleCards: InkworksSampleCard[];
-  notIngested: { file: string; reason: string }[];
   sellSheet: InkworksSellSheet;
-  captures: Record<string, InkworksCapture>;
 };
 
-const INKWORKS_LEDGER_FILE = "inkworks-products.json";
 const INKWORKS_STAGING_FOLDER = "inkworks";
 const INKWORKS_ART_FILE = "art.inkworks.jpg";
 
-export function inkworksProductsPath(): string {
-  return narutoRanksSourcePath(INKWORKS_LEDGER_FILE);
-}
+/** Date des captures : le Wayback rend la plus proche. */
+const INKWORKS_CAPTURE_DATE = "20060624";
 
-export function readInkworksProductsLedger(): InkworksProductsLedger {
-  return readJsonFile<InkworksProductsLedger>(inkworksProductsPath());
+export function inkworksCapture(file: string): InkworksCapture {
+  return {
+    timestamp: INKWORKS_CAPTURE_DATE,
+    original: `${INKWORKS_IMAGE_DIR}${file}`,
+  };
 }
 
 export function inkworksStagingDir(): string {
@@ -1237,30 +1244,23 @@ export function inkworksWaybackRawUrl(capture: InkworksCapture): string {
   return waybackRawUrl(capture.timestamp, capture.original);
 }
 
-/**
- * Tout le dump officiel : packshots, échantillons **et** le marketing.
- * Staging = cache de scrape. L'ingest choisit ensuite ce qui devient un
- * produit ou une face.
- */
+/** Visuels officiels utiles : packshots, logo et échantillons de cartes. */
 export function inkworksHarvestList(
-  ledger: InkworksProductsLedger = readInkworksProductsLedger(),
+  ledger: InkworksProductsLedger = INKWORKS_PRODUCTS,
 ): { file: string; capture: InkworksCapture }[] {
-  return Object.entries(ledger.captures)
-    .map(([file, capture]) => ({ file, capture }))
-    .sort((a, b) => a.file.localeCompare(b.file));
-}
-
-export function inkworksSkippedFiles(
-  ledger: InkworksProductsLedger = readInkworksProductsLedger(),
-): string[] {
-  return ledger.notIngested.map((row) => row.file);
+  return [
+    ...ledger.skus.map((sku) => sku.art),
+    ledger.logo.file,
+    ...ledger.sampleCards.map((card) => card.file),
+  ]
+    .sort((a, b) => a.localeCompare(b))
+    .map((file) => ({ file, capture: inkworksCapture(file) }));
 }
 
 export async function harvestInkworksOfficialAssets(
   opts: { force?: boolean } = {},
 ): Promise<{ ok: number; skip: number; fail: number }> {
-  const ledger = readInkworksProductsLedger();
-  const contentHash = hashNarutoCuratedFile(inkworksProductsPath());
+  const contentHash = hashNarutoCuratedJson(INKWORKS_PRODUCTS);
   if (
     narutoDigArtefactFresh({
       packId: NARUTO_RANKS_PACK_ID,
@@ -1269,11 +1269,11 @@ export async function harvestInkworksOfficialAssets(
       force: opts.force,
     })
   ) {
-    const n = inkworksHarvestList(ledger).length;
+    const n = inkworksHarvestList().length;
     return { ok: 0, skip: n, fail: 0 };
   }
 
-  return stageFaceFiles(inkworksHarvestList(ledger), {
+  return stageFaceFiles(inkworksHarvestList(), {
     stagingDir: inkworksStagingDir(),
     fileName: (row) => row.file,
     download: (row) =>
@@ -1324,7 +1324,7 @@ export function inkworksSealedSpecs(
     curatedProductsDir?: string;
   } = {},
 ): { products: LocalSealedWrite[]; source: string } {
-  const ledger = readInkworksProductsLedger();
+  const ledger = INKWORKS_PRODUCTS;
   const staging = opts.stagingDir ?? inkworksStagingDir();
   const logoPath = path.join(staging, ledger.logo.file);
   /*
@@ -1405,7 +1405,7 @@ export function installInkworksSampleFaces(
   index: LocalPrintsIndex,
   opts: { stagingDir?: string } = {},
 ): { installed: number; skipped: string[] } {
-  const ledger = readInkworksProductsLedger();
+  const ledger = INKWORKS_PRODUCTS;
   const staging = opts.stagingDir ?? inkworksStagingDir();
   const skipped: string[] = [];
   const assets: {
@@ -1430,7 +1430,7 @@ export function installInkworksSampleFaces(
     );
     mkdirSync(destDir, { recursive: true });
     copyFileSync(src, path.join(destDir, INKWORKS_ART_FILE));
-    const capture = ledger.captures[sample.file];
+    const capture = inkworksCapture(sample.file);
     assets.push({
       printKey,
       lang: "en",
@@ -1470,31 +1470,15 @@ export type BloggerPackRipLedger = {
   referer: string;
   url: string;
   assets: BloggerPackRipAsset[];
-  notIngested: { file?: string; url?: string; reason: string }[];
 };
 
-const BLOGGER_LEDGER_FILE = "blogger-pack-rip.json";
 const BLOGGER_STAGING_FOLDER = "blogger-pack-rip";
-
-export function bloggerPackRipPath(): string {
-  return narutoRanksSourcePath(BLOGGER_LEDGER_FILE);
-}
-
-export function readBloggerPackRipLedger(): BloggerPackRipLedger {
-  return readJsonFile<BloggerPackRipLedger>(bloggerPackRipPath());
-}
 
 export function bloggerPackRipStagingDir(): string {
   return path.join(
     packStagingDir(NARUTO_RANKS_PACK_ID),
     BLOGGER_STAGING_FOLDER,
   );
-}
-
-export function bloggerPackRipSkippedReasons(
-  ledger: BloggerPackRipLedger = readBloggerPackRipLedger(),
-): string[] {
-  return ledger.notIngested.map((row) => row.reason);
 }
 
 function downloadBloggerImage(
@@ -1511,7 +1495,7 @@ function downloadBloggerImage(
 export async function harvestBloggerPackRip(
   opts: { force?: boolean } = {},
 ): Promise<{ ok: number; skip: number; fail: number }> {
-  const ledger = readBloggerPackRipLedger();
+  const ledger = BLOGGER_PACK_RIP;
   return stageFaceFiles(ledger.assets, {
     stagingDir: bloggerPackRipStagingDir(),
     fileName: (asset) => asset.file,
@@ -1530,7 +1514,7 @@ export function installBloggerPackRip(
   index: LocalPrintsIndex,
   opts: { stagingDir?: string } = {},
 ): { cards: number; products: number; backs: number; skipped: string[] } {
-  const ledger = readBloggerPackRipLedger();
+  const ledger = BLOGGER_PACK_RIP;
   const staging = opts.stagingDir ?? bloggerPackRipStagingDir();
   const skipped: string[] = [];
   const cardAssets: {
@@ -1864,28 +1848,17 @@ export async function installImadokiSheets(
  */
 
 const ARCADE_STAGING_FOLDER = "arcadegamecards";
-const ARCADE_LEDGER_FILE = "arcadegamecards.json";
 const ARCADE_ARTEFACT = "faces:arcadegamecards-ranks";
 
 export function arcadeGameCardsContentHash(): string {
   return hashNarutoCuratedJson({
-    aliases: readArcadeGameCardsLedger().vendorTitleAliases ?? [],
+    aliases: ARCADE_VENDOR_TITLE_ALIASES,
     urls: arcadeListingUrls(),
   });
 }
 
 export function arcadeStagingDir(): string {
   return path.join(packStagingDir(NARUTO_RANKS_PACK_ID), ARCADE_STAGING_FOLDER);
-}
-
-export function readArcadeGameCardsLedger(): {
-  vendorTitleAliases?: {
-    setCode: string;
-    number: string;
-    vendorTitles: string[];
-  }[];
-} {
-  return readJsonFile(narutoRanksSourcePath(ARCADE_LEDGER_FILE));
 }
 
 /** La checklist Inkworks sert de troisième signal : le nom doit tomber juste. */
@@ -1906,7 +1879,7 @@ export function inkworksNameLookup(): (
 export function createArcadeNameCheck(): ArcadeNameCheck {
   const nameOf = inkworksNameLookup();
   const aliases = new Map<string, readonly string[]>();
-  for (const row of readArcadeGameCardsLedger().vendorTitleAliases ?? []) {
+  for (const row of ARCADE_VENDOR_TITLE_ALIASES) {
     aliases.set(
       `${row.setCode.trim().toLowerCase()}-${row.number.trim().toLowerCase()}`,
       row.vendorTitles,

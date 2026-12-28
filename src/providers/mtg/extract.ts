@@ -364,7 +364,7 @@ export async function runMtgPackPipeline(
           limit: Number.isFinite(faceLimitRaw) ? faceLimitRaw : undefined,
         });
         rawLog.info(
-          `── mtgcards.fr faces — ${shop.written} écrites, ${shop.skipped} déjà là, ${shop.unmapped} sans clé, ${shop.unknownPrint} hors catalogue, ${shop.failed} échecs (${shop.indexCards} tuiles)`,
+          `── mtgcards.fr faces — ${shop.written} écrites, ${shop.skipped} déjà là, ${shop.unmapped} sans clé, ${shop.unknownPrint} hors catalogue, ${shop.absent} absentes du site, ${shop.failed} échecs (${shop.indexCards} tuiles)`,
         );
       }
 

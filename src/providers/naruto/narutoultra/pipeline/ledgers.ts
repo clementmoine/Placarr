@@ -2,7 +2,7 @@ import { createLocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPr
 
 import { narutoUltraSourcePath, NARUTO_ULTRA_PACK_ID } from "../pack";
 import { NARUTO_ULTRA_SET_CODE, ultraChallengePrintKey } from "../printKey";
-import { readJsonFile } from "@/lib/fs/jsonFile";
+import { readJsonFileIfExists } from "@/lib/fs/jsonFile";
 
 export type UltraChecklistCard = {
   printed: string;
@@ -27,7 +27,14 @@ export function ultraChecklistPath(): string {
 }
 
 export function readUltraChecklist(): Checklist {
-  return readJsonFile<Checklist>(ultraChecklistPath());
+  return (
+    readJsonFileIfExists<Checklist>(ultraChecklistPath()) ?? {
+      source: "",
+      url: "",
+      ingest: "",
+      cards: [],
+    }
+  );
 }
 
 export type UltraLedgerBuildReport = {

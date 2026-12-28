@@ -5,6 +5,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { refreshNarutoShippudenCatalog } from "./catalog";
+import { runDueCrawl } from "@/providers/shared/crawlCadence";
+import { createSourceAttempts } from "@/providers/shared/sourceAttempts";
 import { createLog } from "@/lib/log";
 
 // Lignes de progression : sortie telle quelle (journal du job compris).
@@ -13,17 +15,20 @@ const rawLog = createLog();
 export async function runNarutoShippudenPackPipeline(
   argv: readonly string[] = [],
 ): Promise<void> {
-  const crawlSuruga = argv.includes("--crawl-suruga");
-  if (crawlSuruga) {
-    try {
-      const { harvestSurugaShippuden } = await import("./pipeline/suruga");
-      const res = await harvestSurugaShippuden();
+  if (!argv.includes("--offline")) {
+    const { harvestSurugaShippuden, SURUGA_SHIPPUDEN_TSV } =
+      await import("./pipeline/suruga");
+    // Une soixantaine de pages : au plus une fois par mois, sauf demande.
+    const res = await runDueCrawl(createSourceAttempts(), {
+      packId: "naruto/shippuden",
+      source: "Suruga-ya — annonces 疾風伝",
+      target: SURUGA_SHIPPUDEN_TSV,
+      force: argv.includes("--crawl-suruga"),
+      run: () => harvestSurugaShippuden(),
+    });
+    if (res) {
       rawLog.info(
         `── Suruga Shippuden crawl : ${res.crawledPages} pages, ${res.totalListings} listings (+${res.newListings} nouveaux) → ${res.tsvPath}`,
-      );
-    } catch (err) {
-      rawLog.warn(
-        `── Suruga Shippuden crawl — échec : ${err instanceof Error ? err.message : err}`,
       );
     }
   }

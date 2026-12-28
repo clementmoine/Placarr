@@ -25,7 +25,11 @@ import {
 } from "@/providers/shared/sealedProducts/persistProductsIndex";
 
 import { DBS_JCC_PACK_ID, dbsJccSourcePath } from "../pack";
-import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
+import {
+  CARDDASS_FR_PACKSHOTS,
+  MANGA_SANCTUARY_PACKSHOTS,
+} from "../sources/declared";
+import { readJsonFileIfExists, writeJsonFile } from "@/lib/fs/jsonFile";
 
 /** One packshot, as written by the press / carddass.fr dig (`data/…/sources/`). */
 export type PressPackshotRow = {
@@ -57,24 +61,25 @@ export type PressPackshotLedger = {
   products: PressPackshotRow[];
 };
 
-const pressPackshotsLedgerJson = readJsonFile<PressPackshotLedger>(
-  dbsJccSourcePath("press-packshots.json"),
-);
-const carddassFrPackshotsLedgerJson = readJsonFile<PressPackshotLedger>(
-  dbsJccSourcePath("carddass-fr-packshots.json"),
-);
-
-export function pressPackshotLedger() {
-  return pressPackshotsLedgerJson;
+/**
+ * Images choisies à la main sur douze sites : aucune étape ne les réécrit.
+ * Sans ce fichier, restent les starters de l'article de presse.
+ */
+export function pressPackshots(): readonly PressPackshotRow[] {
+  return (
+    readJsonFileIfExists<PressPackshotLedger>(
+      dbsJccSourcePath("press-packshots.json"),
+    )?.products ?? MANGA_SANCTUARY_PACKSHOTS
+  );
 }
 
 export function pressIngestPackshots(): PressPackshotRow[] {
-  return pressPackshotsLedgerJson.products.filter((row) => row.ingest);
+  return pressPackshots().filter((row) => row.ingest);
 }
 
 /** Official carddass.fr Wayback sealed art — face:false complementary dumps. */
 export function carddassFrIngestPackshots(): PressPackshotRow[] {
-  return carddassFrPackshotsLedgerJson.products.filter((row) => row.ingest);
+  return CARDDASS_FR_PACKSHOTS.filter((row) => row.ingest);
 }
 
 /** Index keys may still be `dbs/jcc::…` after the pack-id rename. */

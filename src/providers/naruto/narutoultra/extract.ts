@@ -14,6 +14,7 @@ import {
   installAnimeCollectionFaces,
   installColekaUltraFaces,
 } from "./sources/faces";
+import { narutoUltraLists } from "./sources/lists";
 import { ingestUltraSealedProducts } from "./sealed";
 import { NARUTO_ULTRA_PACK_ID, narutoUltraCuratedDir } from "./pack";
 import { createLog } from "@/lib/log";
@@ -44,6 +45,7 @@ export async function runNarutoUltraPackPipeline(
   );
 
   if (steps.includes("faces") && !offline) {
+    await narutoUltraLists.refresh();
     const harvested = await harvestColekaAlbum({ force });
     rawLog.info(
       `── Coleka album — ${harvested.ok} visuel, ${harvested.skip} déjà là, ${harvested.fail} manqué${harvested.fail === 1 ? "" : "s"}`,

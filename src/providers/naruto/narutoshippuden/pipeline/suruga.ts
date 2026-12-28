@@ -3,7 +3,7 @@
  * and update `data/naruto/shippuden/sources/suruga-ya-shippuden-listings.tsv`.
  * Requires direct connection or Japanese VPN.
  */
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -25,7 +25,7 @@ const rawLog = createLog();
 
 const surugaShippudenLog = createLog("suruga-shippuden");
 
-const TSV_PATH = narutoShippudenSyncedSourcePath(
+export const SURUGA_SHIPPUDEN_TSV = narutoShippudenSyncedSourcePath(
   "suruga-ya-shippuden-listings.tsv",
 );
 
@@ -76,7 +76,7 @@ export async function harvestSurugaShippuden(
   newListings: number;
   tsvPath: string;
 }> {
-  const tsvPath = options.tsvPath ?? TSV_PATH;
+  const tsvPath = options.tsvPath ?? SURUGA_SHIPPUDEN_TSV;
   const delayMs = options.delayMs ?? 400;
   const pageCap = options.maxPagesPerQuery;
 
@@ -159,6 +159,8 @@ export async function harvestSurugaShippuden(
     surugaShippudenLog.info(`Query "${q.word}" finished: +${queryAdded} new.`);
   }
 
+  if (crawledPages === 0) throw new Error("aucune page Suruga lisible");
+  mkdirSync(path.dirname(tsvPath), { recursive: true });
   const merged = serializeSurugaShippudenListingsTsv(Array.from(byId.values()));
   writeFileSync(tsvPath, merged, "utf8");
 

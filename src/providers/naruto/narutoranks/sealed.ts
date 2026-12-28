@@ -2,7 +2,7 @@
  * Scellés de l'édition européenne Panini (2007) — distincte de l'édition US
  * Inkworks (102 cartes, NS/GS EU-only, 5 cartes/pochette contre 9).
  *
- * Ledger curé `sources/panini-eu-products.json`, packshots sous
+ * Produits déclarés dans `sources/declared.ts`, packshots sous
  * `curated/products/{slug}/fr/`. Le conditionnement est pan-européen
  * multilingue ; `lang: "fr"` car vendu par Panini France avec étiquette
  * prix FR (1,50 € la pochette, 2,6 € l'album).
@@ -11,29 +11,19 @@
  * regroupe les SKU Inkworks US et Panini EU dans le même `writeLocalSealedProducts`,
  * chaque SKU portant la source de son packshot (`art.paninimania.jpg`, …).
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 
-import { hashCatalogArtefactBytes } from "@/providers/shared/catalogIngestLedger";
+import { hashNarutoCuratedJson } from "@/providers/naruto/shared/promoteNarutoDig";
 import {
   writeLocalSealedProducts,
   type LocalSealedWrite,
 } from "@/providers/shared/sealedProducts/localWrite";
 import type { SealedKind } from "@/providers/shared/sealedProducts/kinds";
 
-import {
-  inkworksProductsPath,
-  inkworksSealedSpecs,
-  inkworksStagingDir,
-} from "./sources/faces";
-import {
-  narutoRanksSourcePath,
-  NARUTO_RANKS_PACK_ID,
-  narutoRanksCuratedDir,
-} from "./pack";
-import { readJsonFile } from "@/lib/fs/jsonFile";
-
-const LEDGER_FILE = "panini-eu-products.json";
+import { INKWORKS_PRODUCTS, PANINI_EU_PRODUCTS } from "./sources/declared";
+import { inkworksSealedSpecs, inkworksStagingDir } from "./sources/faces";
+import { NARUTO_RANKS_PACK_ID, narutoRanksCuratedDir } from "./pack";
 
 export type PaniniEuSku = {
   slug: string;
@@ -45,6 +35,7 @@ export type PaniniEuSku = {
   declaredCardCount: number | null;
   packsContained?: number | null;
   priceCents: number | null;
+  attestedBy?: readonly string[];
 };
 
 export type PaniniEuProductsLedger = {
@@ -55,14 +46,6 @@ export type PaniniEuProductsLedger = {
   skus: PaniniEuSku[];
 };
 
-export function paniniEuProductsPath(): string {
-  return narutoRanksSourcePath(LEDGER_FILE);
-}
-
-export function readPaniniEuProductsLedger(): PaniniEuProductsLedger {
-  return readJsonFile<PaniniEuProductsLedger>(paniniEuProductsPath());
-}
-
 /** Hôte du packshot (`art.paninimania.jpg` → `paninimania`), pour le nom stocké. */
 function artHost(file: string): string {
   const match = /^(?:art|back)\.([^.]+)\./.exec(file);
@@ -72,7 +55,7 @@ function artHost(file: string): string {
 export function paniniEuSealedSpecs(
   opts: { curatedProductsDir?: string } = {},
 ): LocalSealedWrite[] {
-  const ledger = readPaniniEuProductsLedger();
+  const ledger = PANINI_EU_PRODUCTS;
   const curated =
     opts.curatedProductsDir ?? path.join(narutoRanksCuratedDir(), "products");
   const lang = ledger.lang?.trim().toLowerCase();
@@ -121,9 +104,7 @@ export function ingestNinjaRanksSealedProducts(
   const inkworks = inkworksSealedSpecs(opts);
   const eu = paniniEuSealedSpecs(opts);
   const stagingPath = opts.stagingDir ?? inkworksStagingDir();
-  const contentHash = hashCatalogArtefactBytes(
-    readFileSync(inkworksProductsPath()),
-  );
+  const contentHash = hashNarutoCuratedJson(INKWORKS_PRODUCTS);
   return writeLocalSealedProducts({
     packId: NARUTO_RANKS_PACK_ID,
     source: inkworks.source,

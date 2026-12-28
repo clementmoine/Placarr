@@ -179,6 +179,17 @@ Inspiré de `docs/ADR.md` de tako-firehouse (analyse : `archive/structure_vs_tak
   constructions manuelles, scans maison). Premier lot fait : checklists
   officielles EN / JP (graine `official-checklists-seed.json`, étape Sync
   `checklists`).
+- **Précision 2026-12-27** : une liste de `data/<pack>/sources/` est refaite par
+  la Sync, elle n'est pas copiée dans git. Le code déclare l'adresse de la page
+  et sa lecture (`shared/syncedLists.ts`, `sources/lists.ts` de chaque pack) ;
+  ce qui n'est que configuration est dans `sources/declared.ts`. Une relecture
+  ajoute ou met à jour, elle n'efface jamais une ligne ; une source en panne
+  garde la dernière liste, n'arrête qu'elle-même (`shared/sourceAttempts.ts`) et
+  paraît dans le relevé de Sync. Les relevés longs partent de la même Sync, une
+  fois par mois au plus (`shared/crawlCadence.ts`). Gardes :
+  `lib/guards/syncedListsGuard.test.ts` (toute liste lue a une étape qui
+  l'écrit) et `lib/guards/packExtractLoads.test.ts` (chaque `extract.ts` se
+  charge sans `data/`).
 
 ## ADR-007 : Contrat provider déclaratif typé + hooks (capabilities)
 
@@ -2253,3 +2264,17 @@ symbole du client>" }`. L'extraction n'écrit jamais une valeur sans
   `isolated object`, sans second mot, avec un seuil de confiance de 0,2. La mise en page le déclare (`depicts: "object"`) et
   le détourage est rangé à part (`<carte>.object.png`) : `version` ne change pas, aucun
   détourage de personnage n'est refait.
+- **Complément 2026-12-27, modèle réentraîné** : un second modèle, `card-silhouettes-1`
+  (BiRefNet_lite, MIT, 95 Mo), a appris les silhouettes officielles d'environ 4 200 cartes de trois jeux.
+  Il lit la carte et son miroir ; SAM 3 ne pèse plus que 0,25 et tranche les points
+  hésitants (`cardReader.ts`). Accord avec le masque officiel sur des cartes exclues de
+  l'entraînement, SAM 3 seul puis les deux : Pokémon 81,6 → 87,7 % (40 cartes), Fusion
+  World 86,8 → 91,8 % (24 cartes). Les objets restent à SAM 3 seul : le modèle n'en a pas
+  appris. Le fichier est une Release du dépôt, relue à son empreinte. Les détourages sont
+  rangés sous les deux versions (`CUT_VERSION`) : changer l'un des modèles les refait.
+- **Plafond mesuré** : deux masques officiels d'une même illustration Pokémon, quand ils ont
+  été refaits, s'accordent à 95,1 % en moyenne (104 paires, une à 42 %). Viser au-delà
+  apprendrait leurs erreurs.
+- **Écarté** : des réglages propres à chaque jeu à l'usage. Ils ont servi à l'entraînement ;
+  un seul est livré, car celui de Fusion World n'apporte rien aux cartes Pokémon et le code
+  commun ne connaît aucun jeu.

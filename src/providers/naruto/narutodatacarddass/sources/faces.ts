@@ -27,7 +27,7 @@ type FrilFaceRow = FaceRowBase & {
   curated: string;
 };
 
-type TvTokyoFaceRow = FaceRowBase & {
+export type TvTokyoFaceRow = FaceRowBase & {
   printed: string;
   name: string;
   page: string;
@@ -69,11 +69,6 @@ function loadSyncedFacesLedger<Row>(fileName: string): FacesLedger<Row> {
   return readJsonFile<FacesLedger<Row>>(p);
 }
 
-const ebayLedger = loadSyncedFacesLedger<EbayFaceRow>("ebay.json");
-const frilLedger = loadSyncedFacesLedger<FrilFaceRow>("fril.json");
-const mercariLedger = loadSyncedFacesLedger<MercariFaceRow>("mercari.json");
-const tvTokyoLedger = loadSyncedFacesLedger<TvTokyoFaceRow>("tvtokyo.json");
-
 // ─── Chitoroshop (synced) ──────────────────────────────────────────────────
 
 export type DataCarddassChitoroshopFace = ChitoroshopFaceRow;
@@ -89,7 +84,9 @@ export function dataCarddassChitoroshopIngestFaces(): DataCarddassChitoroshopFac
 export type DataCarddassFrilFace = FrilFaceRow;
 
 export function dataCarddassFrilIngestFaces(): DataCarddassFrilFace[] {
-  return frilLedger.faces.filter((row) => row.ingest !== false);
+  return loadSyncedFacesLedger<FrilFaceRow>("fril.json").faces.filter(
+    (row) => row.ingest !== false,
+  );
 }
 
 // ─── TV Tokyo ──────────────────────────────────────────────────────────────
@@ -97,7 +94,9 @@ export function dataCarddassFrilIngestFaces(): DataCarddassFrilFace[] {
 export type DataCarddassTvTokyoFace = TvTokyoFaceRow;
 
 export function dataCarddassTvTokyoIngestFaces(): DataCarddassTvTokyoFace[] {
-  return tvTokyoLedger.faces.filter((row) => row.ingest !== false);
+  return loadSyncedFacesLedger<TvTokyoFaceRow>("tvtokyo.json").faces.filter(
+    (row) => row.ingest !== false,
+  );
 }
 
 // ─── eBay ──────────────────────────────────────────────────────────────────
@@ -109,7 +108,9 @@ export function dataCarddassEbayListingImageFull(url: string): string {
 }
 
 export function dataCarddassEbayIngestFaces(): DataCarddassEbayFace[] {
-  return ebayLedger.faces.filter((row) => row.ingest);
+  return loadSyncedFacesLedger<EbayFaceRow>("ebay.json").faces.filter(
+    (row) => row.ingest,
+  );
 }
 
 // ─── Mercari ───────────────────────────────────────────────────────────────
@@ -117,10 +118,12 @@ export function dataCarddassEbayIngestFaces(): DataCarddassEbayFace[] {
 export type DataCarddassMercariFace = MercariFaceRow;
 
 export function dataCarddassMercariIngestFaces(): DataCarddassMercariFace[] {
-  return mercariLedger.faces.filter((row) => {
-    if (!row.ingest) return false;
-    const hasCurated = "curated" in row && typeof row.curated === "string";
-    const hasUrl = typeof row.url === "string" && row.url.length > 0;
-    return hasCurated || hasUrl;
-  });
+  return loadSyncedFacesLedger<MercariFaceRow>("mercari.json").faces.filter(
+    (row) => {
+      if (!row.ingest) return false;
+      const hasCurated = "curated" in row && typeof row.curated === "string";
+      const hasUrl = typeof row.url === "string" && row.url.length > 0;
+      return hasCurated || hasUrl;
+    },
+  );
 }

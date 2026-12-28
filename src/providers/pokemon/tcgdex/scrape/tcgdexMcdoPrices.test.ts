@@ -1,16 +1,45 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
 import { describe, expect, it } from "vitest";
+
+import { writeJsonFile } from "@/lib/fs/jsonFile";
 
 import { mcdoSetLanguage, tcgdexMcdoPriceTargets } from "./tcgdexMcdoPrices";
 
 describe("tcgdexMcdoPriceTargets", () => {
   it("covers PokéCardex McDo years including 2011bw / 2012bw", () => {
-    const targets = tcgdexMcdoPriceTargets();
+    const dir = mkdtempSync(path.join(tmpdir(), "mcdo-prices-"));
+    const ledger = path.join(dir, "pokecardex-mcdo.json");
+    writeJsonFile(ledger, {
+      source: "test",
+      campaigns: [
+        ["MC1", "2011bw", 12],
+        ["MC2", "2012bw", 12],
+        ["M23", "2023sv", 15],
+        ["M24", "2024sv", 15],
+      ].map(([seriesCode, setId, cardCount]) => ({
+        seriesCode,
+        setId,
+        cardCount,
+      })),
+    });
+    const targets = tcgdexMcdoPriceTargets(ledger);
+    rmSync(dir, { recursive: true, force: true });
     const ids = targets.map((t) => t.setId);
     expect(ids).toEqual(
       expect.arrayContaining(["2011bw", "2012bw", "2023sv", "2024sv"]),
     );
     expect(targets.find((t) => t.setId === "2011bw")?.cardCount).toBe(12);
     expect(targets.find((t) => t.setId === "2012bw")?.cardCount).toBe(12);
+  });
+});
+
+describe("liste PokéCardex absente", () => {
+  it("garde les sets de pokemontcg.io au lieu d'échouer", () => {
+    const targets = tcgdexMcdoPriceTargets("/nulle/part/pokecardex-mcdo.json");
+    expect(targets.map((t) => t.setId)).toContain("2022swsh");
   });
 });
 

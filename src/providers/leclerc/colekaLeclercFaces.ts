@@ -69,13 +69,6 @@ function readStagingListingCards(
 
 const STAGING_FOLDER = "coleka-faces";
 
-export type ColekaLeclercFacesLedger = {
-  source: string;
-  sourceId: string;
-  lang: string;
-  sets: Record<string, { listingPath: string; url: string }>;
-};
-
 export type ColekaCdnFacesLedger = {
   source: string;
   sourceId: string;
@@ -84,16 +77,8 @@ export type ColekaCdnFacesLedger = {
   sets: Record<string, Record<string, string>>;
 };
 
-export function colekaLeclercFacesLedgerPath(): string {
-  return leclercSourcePath("coleka-leclerc-faces.json");
-}
-
 export function colekaCdnFacesLedgerPath(): string {
   return leclercSourcePath("coleka-cdn-faces.json");
-}
-
-export function readColekaLeclercFacesLedger(): ColekaLeclercFacesLedger {
-  return readJsonFile<ColekaLeclercFacesLedger>(colekaLeclercFacesLedgerPath());
 }
 
 export function readColekaCdnFacesLedger(): ColekaCdnFacesLedger | null {
@@ -349,16 +334,9 @@ export function installColekaLeclercFaces(
   const packId = opts.packId ?? op.packId;
   const staging = opts.stagingDir ?? colekaLeclercFacesStagingDir(packId);
 
-  const facesLedger = existsSync(colekaLeclercFacesLedgerPath())
-    ? readColekaLeclercFacesLedger()
-    : null;
   const cdnLedger = readColekaCdnFacesLedger();
-  const lang =
-    facesLedger?.lang?.trim().toLowerCase() ||
-    cdnLedger?.lang?.trim().toLowerCase() ||
-    COLEKA_LECLERC_LANG;
-  const sourceId =
-    facesLedger?.sourceId || cdnLedger?.sourceId || COLEKA_LECLERC_SOURCE_ID;
+  const lang = cdnLedger?.lang?.trim().toLowerCase() || COLEKA_LECLERC_LANG;
+  const sourceId = cdnLedger?.sourceId || COLEKA_LECLERC_SOURCE_ID;
 
   const cards = mergeCardsByNumber(
     ...readStagingListingCards(staging, setCode),

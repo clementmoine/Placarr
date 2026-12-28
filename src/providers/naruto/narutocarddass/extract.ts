@@ -6,6 +6,7 @@
  * Steps: scrape → reconstruct → index → products → thumbs → checklist → known → sources
  * (resume via --skip / --only from the admin extract plan).
  */
+import { existsSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 import "dotenv/config";
@@ -61,6 +62,7 @@ import { probeSurugaVol1Listings } from "./pipeline/suruga";
 import { probeSurugaMissingVol1 } from "./pipeline/suruga";
 import {
   harvestNarutoCcgDriveStaging,
+  harvestNarutoProductPackshots,
   driveStagingHubFileCount,
   driveStagingHubPopulated,
 } from "./harvest";
@@ -98,6 +100,9 @@ import {
   selectCatalogueSteps,
 } from "@/providers/shared/cardCatalogue/catalogueSteps";
 import { readEnv } from "@/lib/env";
+import { packCardsDir, packCatalogDb } from "@/lib/packPaths";
+import { runDueCrawl } from "@/providers/shared/crawlCadence";
+import { createSourceAttempts } from "@/providers/shared/sourceAttempts";
 import { createLog } from "@/lib/log";
 
 // Lignes de progression : sortie telle quelle (journal du job compris).
@@ -137,6 +142,135 @@ export function selectSteps(argv: readonly string[]): Step[] {
   });
 }
 
+type ScrapeOptions = {
+  force: boolean;
+  cdxOnly: boolean;
+  cardsOnly: boolean;
+  limit?: number;
+  concurrency?: number;
+  delayMs?: number;
+};
+
+/** Miroir officiel japonais (Wayback) et faces du volume 1. */
+async function scrapeJapaneseCarddass(shared: ScrapeOptions): Promise<void> {
+  await scrapeNarutoJpCards(shared);
+  if (shared.cdxOnly) return;
+  await harvestCarddasVol1Faces({
+    force: shared.force,
+    delayMs: shared.delayMs,
+    limit: shared.limit,
+  });
+}
+
+/** Faces japonaises de naruto-card.jp, rangées d'après l'index du pack. */
+async function installNarutocardjpCarddass(
+  shared: ScrapeOptions,
+): Promise<void> {
+  const { harvestNarutocardjpFaces, installNarutocardjpFaces } =
+    await import("@/providers/naruto/shared/narutocardjp/harvest");
+  const { narutoDiskCardId, mintNarutoPrintKey } = await import("./identity");
+  const { DatabaseSync } = await import("node:sqlite");
+  const harvested = await harvestNarutocardjpFaces({
+    packId: NARUTO_PACK_ID,
+    line: "carddass-ja",
+  });
+  rawLog.info(
+    `── naruto-card.jp Carddass JA — ${harvested.hits} faces → ${harvested.path}`,
+  );
+  const catalogPath = packCatalogDb(NARUTO_PACK_ID);
+  const catalog = existsSync(catalogPath)
+    ? new DatabaseSync(catalogPath, { readOnly: true })
+    : null;
+  try {
+    const lookup = catalog?.prepare(
+      "SELECT print_key, set_code FROM prints WHERE number = ? ORDER BY set_code LIMIT 8",
+    );
+    const installed = await installNarutocardjpFaces({
+      packId: NARUTO_PACK_ID,
+      line: "carddass-ja",
+      force: shared.force,
+      resolveDest: (hit) => {
+        if (!hit.family || !hit.number) return null;
+        const card = narutoDiskCardId(`${hit.family}${hit.number}`);
+        if (!card) return null;
+        const rows = (lookup?.all(card) ?? []) as Array<{
+          print_key: string;
+          set_code: string;
+        }>;
+        const preferred =
+          rows.find((row) => /^s\d+$/i.test(row.set_code)) ?? rows[0];
+        if (preferred) {
+          return {
+            set: preferred.set_code,
+            lang: "ja",
+            card,
+            printKey: preferred.print_key,
+          };
+        }
+        // Hors index : le dossier où la carte est déjà posée.
+        const jaRoot = path.join(packCardsDir(NARUTO_PACK_ID), "ja");
+        if (!existsSync(jaRoot)) return null;
+        for (const set of readdirSync(jaRoot)) {
+          if (!existsSync(path.join(jaRoot, set, card))) continue;
+          const printKey = mintNarutoPrintKey(card, set);
+          if (printKey) return { set, lang: "ja", card, printKey };
+        }
+        return null;
+      },
+    });
+    rawLog.info(
+      `── naruto-card.jp Carddass JA install — ${installed.written} écrites, ${installed.skipped} skip, ${installed.failed} fail`,
+    );
+  } finally {
+    catalog?.close();
+  }
+}
+
+/** Série 6 italienne (Rivalità) : Coleka, CardGameClub, Primegame, eBay. */
+async function scrapeItalianCarddass(shared: ScrapeOptions): Promise<void> {
+  await scrapeNarutoColekaS6ItCards(shared);
+  await scrapeCardgameclubItFaces({
+    force: shared.force,
+    delayMs: shared.delayMs,
+    limit: shared.limit,
+    redownloadOnly: true,
+  });
+  await scrapePrimegameIt({
+    force: shared.force,
+    delayMs: shared.delayMs,
+    limit: shared.limit,
+    faces: true,
+  });
+  const ebayIt = await installEbayFaces({ force: shared.force });
+  rawLog.info(
+    `── eBay IT faces : ${ebayIt.written.length} écrits, ${ebayIt.skipped.length} sautés, ${ebayIt.failed.length} échecs`,
+  );
+}
+
+/**
+ * Éditions japonaise et italienne : relevées par la Sync ordinaire, une fois
+ * par mois au plus (des centaines de pages d'archives).
+ */
+async function runDueLocaleCrawls(shared: ScrapeOptions): Promise<void> {
+  const attempts = createSourceAttempts();
+  const due = (source: string, run: () => Promise<void>) =>
+    runDueCrawl(attempts, {
+      packId: NARUTO_PACK_ID,
+      source,
+      force: shared.force,
+      run,
+    });
+  await due("Carddass JA (carddas.com)", () => scrapeJapaneseCarddass(shared));
+  if (existsSync(packCatalogDb(NARUTO_PACK_ID))) {
+    await due("Carddass JA (naruto-card.jp)", () =>
+      installNarutocardjpCarddass(shared),
+    );
+  } else {
+    rawLog.info("── naruto-card.jp — après le premier index (Sync suivante)");
+  }
+  await due("Carddass IT (série 6)", () => scrapeItalianCarddass(shared));
+}
+
 async function runScrape(argv: readonly string[]): Promise<void> {
   const shared = {
     force: argv.includes("--force"),
@@ -152,10 +286,9 @@ async function runScrape(argv: readonly string[]): Promise<void> {
       ? Number(catalogueArgValue(argv, "--delay"))
       : undefined,
   };
-  const raw =
-    catalogueArgValue(argv, "--locale") ??
-    catalogueArgValue(argv, "--lang") ??
-    "fr";
+  const asked =
+    catalogueArgValue(argv, "--locale") ?? catalogueArgValue(argv, "--lang");
+  const raw = asked ?? "fr";
   const locales = raw
     .split(",")
     .map((s) => s.trim().toLowerCase())
@@ -164,87 +297,9 @@ async function runScrape(argv: readonly string[]): Promise<void> {
     if (locale === "fr") await scrapeNarutoCards(shared);
     else if (locale === "en") await scrapeNarutoEnCards(shared);
     else if (locale === "jap" || locale === "ja" || locale === "jp") {
-      await scrapeNarutoJpCards(shared);
-      if (!shared.cdxOnly) {
-        await harvestCarddasVol1Faces({
-          force: shared.force,
-          delayMs: shared.delayMs,
-          limit: shared.limit,
-        });
-        if (!argv.includes("--skip-narutocardjp")) {
-          try {
-            const { harvestNarutocardjpFaces, installNarutocardjpFaces } =
-              await import("@/providers/naruto/shared/narutocardjp/harvest");
-            const { narutoDiskCardId, mintNarutoPrintKey } =
-              await import("./identity");
-            const { readdirSync, existsSync } = await import("node:fs");
-            const { packCardsDir } = await import("@/lib/packPaths");
-            const harvested = await harvestNarutocardjpFaces({
-              packId: NARUTO_PACK_ID,
-              line: "carddass-ja",
-            });
-            rawLog.info(
-              `── naruto-card.jp Carddass JA — ${harvested.hits} faces → ${harvested.path}`,
-            );
-            const { DatabaseSync } = await import("node:sqlite");
-            const { packCatalogDb } = await import("@/lib/packPaths");
-            const catalogPath = packCatalogDb(NARUTO_PACK_ID);
-            const catalog = existsSync(catalogPath)
-              ? new DatabaseSync(catalogPath, { readOnly: true })
-              : null;
-            const lookup = catalog?.prepare(
-              "SELECT print_key, set_code FROM prints WHERE number = ? ORDER BY set_code LIMIT 8",
-            );
-            const installed = await installNarutocardjpFaces({
-              packId: NARUTO_PACK_ID,
-              line: "carddass-ja",
-              force: shared.force,
-              resolveDest: (hit) => {
-                if (!hit.family || !hit.number) return null;
-                const diskId = narutoDiskCardId(`${hit.family}${hit.number}`);
-                if (!diskId) return null;
-                const rows = (lookup?.all(diskId) ?? []) as Array<{
-                  print_key: string;
-                  set_code: string;
-                }>;
-                const preferred =
-                  rows.find((row) => /^s\d+$/i.test(row.set_code)) ?? rows[0];
-                if (preferred) {
-                  return {
-                    set: preferred.set_code,
-                    lang: "ja",
-                    card: diskId,
-                    printKey: preferred.print_key,
-                  };
-                }
-                // Fall back to any on-disk appearance folder.
-                const jaRoot = path.join(packCardsDir(NARUTO_PACK_ID), "ja");
-                if (!existsSync(jaRoot)) return null;
-                for (const set of readdirSync(jaRoot)) {
-                  const cardDir = path.join(jaRoot, set, diskId);
-                  if (!existsSync(cardDir)) continue;
-                  const printKey = mintNarutoPrintKey(diskId, set);
-                  if (!printKey) continue;
-                  return {
-                    set,
-                    lang: "ja",
-                    card: diskId,
-                    printKey,
-                  };
-                }
-                return null;
-              },
-            });
-            catalog?.close();
-            rawLog.info(
-              `── naruto-card.jp Carddass JA install — ${installed.written} écrites, ${installed.skipped} skip, ${installed.failed} fail`,
-            );
-          } catch (err) {
-            rawLog.warn(
-              `── naruto-card.jp Carddass JA — ${err instanceof Error ? err.message : err}`,
-            );
-          }
-        }
+      await scrapeJapaneseCarddass(shared);
+      if (!shared.cdxOnly && !argv.includes("--skip-narutocardjp")) {
+        await installNarutocardjpCarddass(shared);
       }
     } else if (locale === "storm3" || locale === "s28" || locale === "uns3") {
       // Storm 3 runs after this loop (not a Wayback locale).
@@ -307,25 +362,7 @@ async function runScrape(argv: readonly string[]): Promise<void> {
       await scrapeNarutoColekaSagesLegacyCards(shared);
     }
     // IT (Rivalità / CardGameClub / Primegame / eBay) — opt-in `--locale s6it|ita`.
-    if (s6it) {
-      await scrapeNarutoColekaS6ItCards(shared);
-      await scrapeCardgameclubItFaces({
-        force: shared.force,
-        delayMs: shared.delayMs,
-        limit: shared.limit,
-        redownloadOnly: true,
-      });
-      await scrapePrimegameIt({
-        force: shared.force,
-        delayMs: shared.delayMs,
-        limit: shared.limit,
-        faces: true,
-      });
-      const ebayIt = await installEbayFaces({ force: shared.force });
-      rawLog.info(
-        `── eBay IT faces : ${ebayIt.written.length} écrits, ${ebayIt.skipped.length} sautés, ${ebayIt.failed.length} échecs`,
-      );
-    }
+    if (s6it) await scrapeItalianCarddass(shared);
     if (wayback || colekafr) {
       await scrapeNarutoColekaCarddassFrCards(shared);
     }
@@ -535,6 +572,9 @@ async function runScrape(argv: readonly string[]): Promise<void> {
       await installCarddasDoubleIllustrationFaces({ force: shared.force });
     }
   }
+  if (asked == null && !shared.cdxOnly && shared.limit == null) {
+    await runDueLocaleCrawls(shared);
+  }
 }
 
 /** Programmatic entry (Catalogue refresh / worker) — same steps as CLI. */
@@ -600,6 +640,9 @@ export async function runNarutoPackPipeline(
         break;
       }
       case "products": {
+        if (!argv.includes("--offline")) {
+          await harvestNarutoProductPackshots({ force });
+        }
         const trictrac = await installTrictracPackshots({ force });
         if (trictrac.written.length || trictrac.skipped.length) {
           rawLog.info(

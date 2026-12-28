@@ -1,5 +1,5 @@
 {
-  "notes": "Faces qu'une source range sous une langue qui n'est pas la leur, relues sur planche contact le 2026-12-26 : source → langue du dossier → série. Seulement ce que la comparaison des textes (scrape/faceLanguage.ts) ne tranche pas : pour dpp, la face anglaise de référence est elle-même française ; pour smp, ces promos portent trop peu de texte ; pop4 008 est une énergie spéciale et pop9 012 un scan trop flou. Rien n'est effacé : la face est écartée du choix.",
+  "notes": "Faces qu'une source range sous une langue qui n'est pas la leur, relues sur planche contact le 2026-12-26 : source → langue du dossier → série. Seulement ce que la comparaison des textes (scrape/faceLanguage.ts) ne tranche pas : pour dpp, la face anglaise de référence est elle-même française ; pour smp, ces promos portent trop peu de texte ; pop4 008 est une énergie spéciale et pop9 012 un scan trop flou. 2013bw, 2018sm-fr et 2019sm-fr n'existent qu'en français, la zone « US » de PokéCardex y répète les scans français (sans localIds : toute la série). Rien n'est effacé : la face est écartée du choix.",
   "scans": {
     "tcgdex": {
       "en": {
@@ -15,7 +15,20 @@
         }
       }
     },
+    "pokemontcg": {
+      "en": {
+        "dpp": {
+          "language": "fr",
+          "localIds": ["DP54", "DP55"]
+        }
+      }
+    },
     "pokecardex": {
+      "en": {
+        "2013bw": { "language": "fr" },
+        "2018sm-fr": { "language": "fr" },
+        "2019sm-fr": { "language": "fr" }
+      },
       "fr": {
         "smp": {
           "language": "en",
@@ -29,6 +42,10 @@
         "pop9": {
           "language": "en",
           "localIds": ["12"]
+        },
+        "xyp": {
+          "language": "en",
+          "localIds": ["XY178"]
         }
       }
     }

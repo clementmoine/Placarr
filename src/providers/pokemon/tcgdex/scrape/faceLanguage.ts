@@ -7,6 +7,7 @@
  * tirage, par son texte imprimé. Rien n'est effacé : `disk/foreignFaces.ts`
  * écarte ces faces du choix, et une vraie face française prend leur place.
  */
+import { createHash } from "node:crypto";
 import { statSync } from "node:fs";
 import path from "node:path";
 
@@ -67,7 +68,11 @@ type Judged = Face & {
 type ScanLedger = {
   scans: Record<
     string,
-    Record<string, Record<string, { language: string; localIds: string[] }>>
+    Record<
+      string,
+      /** Sans `localIds`, toute la série. */
+      Record<string, { language: string; localIds?: string[] }>
+    >
   >;
 };
 
@@ -128,17 +133,18 @@ function referenceFiles(
 
 /** Faces relues à l'œil : clé → langue réelle. */
 function curatedFaces(
-  setIds: Iterable<string>,
+  bySet: ReadonlyMap<string, readonly FacePrint[]>,
   cardsRoot: string,
 ): Map<string, string> {
-  const wanted = new Set(setIds);
   const out = new Map<string, string>();
   const { scans } = readJsonFile<ScanLedger>(curatedLedgerPath());
   for (const [source, langs] of Object.entries(scans)) {
     for (const [lang, sets] of Object.entries(langs)) {
       for (const [setId, { language, localIds }] of Object.entries(sets)) {
-        if (!wanted.has(setId)) continue;
-        for (const localId of localIds) {
+        const prints = bySet.get(setId);
+        if (!prints) continue;
+        for (const localId of localIds ??
+          prints.map((print) => print.localId)) {
           const dir = pokemonPaperCardDir({ setId, lang, localId, cardsRoot });
           for (const face of storedFaces(dir)) {
             if (face.source === source) out.set(face.key, language);
@@ -148,6 +154,15 @@ function curatedFaces(
     }
   }
   return out;
+}
+
+/** Ce que le relevé à l'œil dit d'une série : s'il change, elle est relue. */
+function ledgerMark(faces: readonly [string, string][]): string | undefined {
+  if (faces.length === 0) return undefined;
+  return createHash("sha1")
+    .update(JSON.stringify([...faces].sort()))
+    .digest("hex")
+    .slice(0, 12);
 }
 
 async function judgeFace(
@@ -228,7 +243,7 @@ export async function syncForeignFaces(
     if (opts.sets && !opts.sets.includes(setId)) continue;
     bySet.set(setId, [...(bySet.get(setId) ?? []), { ...print, setId }]);
   }
-  const curated = curatedFaces(bySet.keys(), cardsRoot);
+  const curated = curatedFaces(bySet, cardsRoot);
 
   const previous = readForeignFaces();
   const usable = previous?.method === METHOD ? previous : null;
@@ -266,7 +281,13 @@ export async function syncForeignFaces(
     );
     const done = index.sets[setId];
     const count = work.reduce((n, { faces }) => n + faces.length, 0);
-    if (done && done.faces === count && newest <= Date.parse(done.checkedAt)) {
+    const ledger = ledgerMark(curatedHere);
+    if (
+      done &&
+      done.faces === count &&
+      done.ledger === ledger &&
+      newest <= Date.parse(done.checkedAt)
+    ) {
       continue;
     }
 
@@ -330,7 +351,12 @@ export async function syncForeignFaces(
       if (key.startsWith(`${LANG}/`)) foreign += 1;
       add(key, { language, by: "curated" });
     }
-    index.sets[setId] = { checkedAt: startedAt, faces: count, foreign };
+    index.sets[setId] = {
+      checkedAt: startedAt,
+      faces: count,
+      foreign,
+      ledger,
+    };
     report.sets += 1;
     report.faces += judged.length;
     if (foreign > 0)

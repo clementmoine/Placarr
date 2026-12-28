@@ -34,7 +34,16 @@ export type ForeignFaceIndex = {
   method: number;
   observedAt: string;
   /** Dernier passage par série, pour ne relire que les faces nouvelles. */
-  sets: Record<string, { checkedAt: string; faces: number; foreign: number }>;
+  sets: Record<
+    string,
+    {
+      checkedAt: string;
+      faces: number;
+      foreign: number;
+      /** Empreinte du relevé fait à l'œil, s'il cite la série. */
+      ledger?: string;
+    }
+  >;
   /** `fr/ex7/001/art.tcgdex.webp` → langue réelle. */
   faces: Record<string, ForeignFace>;
 };

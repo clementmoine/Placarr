@@ -4,12 +4,15 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  statSync,
   utimesSync,
 } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { writeJsonFile } from "@/lib/fs/jsonFile";
 
 import type { TcgdexCardFact } from "../cardFacts";
 import {
@@ -331,5 +334,66 @@ describe("syncForeignFaces", () => {
     expect(resolvePokemonArtFilename(path.dirname(file("fr")), "fr")).toBe(
       "art.tcgdex.png",
     );
+  });
+
+  it("relit une série dont le relevé fait à l'œil a changé", async () => {
+    const file = (lang: string) =>
+      path.join(cards, lang, "dpp", "dp55", "art.pokecardex.png");
+    const reference = path.join(cards, "en/dpp/dp55/art.pokemontcg.png");
+    await writeCard(reference, { art: "a", text: "français" });
+    await writeCard(file("fr"), { art: "a", text: "français", scan: "2" });
+    const key = "fr/dpp/dp55/art.pokecardex.png";
+    // Relevé d'avant : la référence, française elle aussi, condamnait la face.
+    writeJsonFile(foreignFacesPath(), {
+      version: 1,
+      method: 1,
+      observedAt: "2026-12-27T00:00:00.000Z",
+      sets: {
+        dpp: { checkedAt: "2099-01-01T00:00:00.000Z", faces: 1, foreign: 1 },
+      },
+      faces: {
+        [key]: { language: "en", by: "text", size: statSync(file("fr")).size },
+      },
+    });
+    clearForeignFacesCache();
+    const run = () =>
+      syncForeignFaces({
+        prints: [
+          {
+            setId: "dpp",
+            localId: "DP55",
+            providerId: "dpp-DP55",
+            french: true,
+          },
+        ],
+        facts: [fact("dpp-DP55")],
+      });
+    expect((await run()).sets).toBe(1);
+    expect(Object.keys(readForeignFaces()!.faces)).toEqual([
+      "en/dpp/dp55/art.pokemontcg.png",
+    ]);
+    expect((await run()).sets).toBe(0);
+  });
+
+  it("écarte de l'anglais toute une série que la source n'a qu'en français", async () => {
+    const file = (lang: string) =>
+      path.join(cards, lang, "2018sm-fr", "007", "art.pokecardex.png");
+    for (const lang of ["en", "fr"]) {
+      await writeCard(file(lang), { art: "a", text: "français" });
+    }
+    await syncForeignFaces({
+      prints: [
+        {
+          setId: "2018sm-fr",
+          localId: "7",
+          providerId: "2018sm-fr-7",
+          french: true,
+        },
+      ],
+      facts: [fact("ex7-1")],
+    });
+    expect(Object.keys(readForeignFaces()!.faces)).toEqual([
+      "en/2018sm-fr/007/art.pokecardex.png",
+    ]);
   });
 });

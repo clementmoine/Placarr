@@ -1,7 +1,8 @@
 # Faces anglaises rangées en français, Pokémon papier (2026-12-26)
 
-Codé, non commité. Aucun fichier de `data/` n'a été modifié : la prochaine Sync
-Pokémon applique la correction.
+Codé, et appliqué par la Sync Pokémon du 27 décembre : `ex7`, `ecard3` et `base4`
+n'ont plus de face française dans l'index. Complément du 28 décembre en bas de
+page, à appliquer par la Sync suivante.
 
 ## Cause
 
@@ -87,6 +88,41 @@ Dans l'autre sens, deux faces du dossier anglais sont françaises :
   90 existantes ont été lues par OCR : cinq sont anglaises (pkmcards, dossiers
   `sm2/1a`, `sm3/5a`, `sm5/9a`, `sm9/2a`, `sm10/9a`). Aucun tirage du catalogue
   n'utilise ces dossiers : elles ne s'affichent pas.
-- `en/2013bw`, `en/2018sm-fr` et `en/2019sm-fr` contiennent des cartes
-  françaises : ces séries n'existent qu'en français. Non traité.
-- Les autres langues que le français n'ont pas été contrôlées.
+
+## Complément du 28 décembre
+
+- **Un faux positif corrigé.** La Sync a écarté 445 faces, une de trop : `dpp`
+  DP55 de PokéCardex, bien française. Sa référence anglaise, venue depuis de
+  pokemontcg.io, est elle-même française, comme celle de TCGdex. DP54 et DP55 de
+  pokemontcg.io sont ajoutées au relevé.
+- **Le relevé fait à l'œil est suivi.** Une série était relue seulement si un
+  fichier changeait : corriger `foreign-scans.json` n'avait donc aucun effet.
+  Chaque série garde maintenant l'empreinte de ses lignes.
+- **`2013bw`, `2018sm-fr`, `2019sm-fr`** n'existent qu'en français. La zone
+  « US » de PokéCardex y répète les scans français (80 fichiers sur 92 identiques
+  à l'octet près) : leurs 92 faces sont écartées de l'anglais.
+- **Japonais contrôlé, rien à écarter.** 3 780 comparaisons avec l'anglais et le
+  français du même numéro : aucun texte commun. Pour les séries propres au Japon
+  (16 791 faces), une carte par série et par source, soit 176, vue à l'œil :
+  toutes japonaises. C'est un échantillon, pas un contrôle carte par carte.
+- **Rejoué sur les vraies images**, relevé écrit hors de `data/` : 444 faces
+  écartées du français, 96 de l'anglais, DP55 rendue au français.
+
+La Sync suivante doit donc annoncer 444 anglaises, et ne relire que `dpp`,
+`smp`, `pop4`, `pop9`, les trois séries McDonald's et les séries modifiées.
+
+## Tri à l'œil des 444 (28 décembre)
+
+Les 444 faces écartées ont été regardées une par une (titre et texte) :
+**444 anglaises, 0 douteuse, 0 faux positif**. Le seul faux positif de la Sync du
+27 décembre est DP55, déjà corrigé ci-dessus.
+
+- Elles touchent 414 cartes. **17 ont une vraie face française** d'une autre
+  source : `pop1` 1, `pop2` 4, `pop3` 6, `pop4` 5, `pop9` 1. Il en manque une à
+  397 cartes.
+- **Une anglaise a échappé au tri** : `xyp` XY178 de PokéCardex, vue en
+  contrôlant ces remplaçantes. À ajouter au relevé. Les autres faces gardées
+  n'ont pas été toutes regardées : d'autres oublis sont possibles.
+- **Garde à prévoir** : une « référence anglaise » elle-même française condamne
+  la bonne face française du même numéro. Quand une source n'a qu'une face
+  isolée au même texte dans une série, la noter à relire plutôt que l'écarter.

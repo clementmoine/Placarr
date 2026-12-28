@@ -1,45 +1,34 @@
 /**
  * Install DBH ledger into local prints index + optional face download.
  */
-import { existsSync } from "node:fs";
+import path from "node:path";
 
 import { packCardDir } from "@/lib/packPaths";
 import type { LocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 import { createPrintInstallBatch } from "@/providers/shared/cardCatalogue/printInstallBatch";
 
-import { DBH_PACK_ID, dbhSyncedSourcePath } from "../pack";
+import { DBH_PACK_ID } from "../pack";
 import { dbhPrintKey } from "../printKey";
-import type { DbhCard } from "../scrape/cardlist";
-import { readJsonFile } from "@/lib/fs/jsonFile";
-
-function loadLedger(): DbhCard[] {
-  const p = dbhSyncedSourcePath("carddass-dbh.json");
-  if (!existsSync(p)) return [];
-  const raw = readJsonFile<{ cards?: DbhCard[] }>(p);
-  return raw.cards ?? [];
-}
+import { readDbhLedger } from "../scrape/cardlist";
 
 export async function installDbhFromLedger(
   index: LocalPrintsIndex,
   opts: { downloadFaces?: boolean; faceLimit?: number } = {},
 ): Promise<{ prints: number; titles: number; faces: number }> {
-  const cards = loadLedger();
-  const batch = createPrintInstallBatch(index);
-  let faceAttempts = 0;
-  const faceLimit = opts.faceLimit ?? Number.POSITIVE_INFINITY;
-
+  const cards = readDbhLedger();
+  const prints = createPrintInstallBatch(index);
   for (const card of cards) {
     const printKey = dbhPrintKey(card.set, card.number);
-    if (!printKey) continue;
     const nameJa = (card.nameJa ?? "").trim();
-    if (!nameJa) continue;
-    batch.addPrint({
+    if (!printKey || !nameJa) continue;
+    prints.addPrint({
       printKey,
       setCode: card.set,
       number: card.number,
       cardType: card.set,
       category: card.categoryLabel || null,
-      sourceUrl: card.faceUrl || null,
+      // La page de la série : l'URL d'une image n'est pas une preuve ouvrable.
+      sourceUrl: card.pageUrl ?? null,
       titles: [
         {
           lang: "ja",
@@ -48,12 +37,16 @@ export async function installDbhFromLedger(
         },
       ],
     });
+  }
+  // Écrit avant les images : une Sync interrompue garde les cartes.
+  const written = prints.commit();
+  if (opts.downloadFaces === false) return written;
 
-    if (opts.downloadFaces === false) continue;
-    if (faceAttempts >= faceLimit) continue;
-    faceAttempts += 1;
-
-    await batch.installFace({
+  const faces = createPrintInstallBatch(index);
+  for (const card of cards.slice(0, opts.faceLimit)) {
+    const printKey = dbhPrintKey(card.set, card.number);
+    if (!printKey) continue;
+    await faces.installFace({
       printKey,
       lang: "ja",
       destDir: packCardDir(DBH_PACK_ID, {
@@ -61,12 +54,11 @@ export async function installDbhFromLedger(
         lang: "ja",
         card: card.number,
       }),
-      artName: "art.jpg",
+      artName: `art${path.extname(new URL(card.faceUrl).pathname) || ".jpg"}`,
       url: card.faceUrl,
       minBytes: 1_500,
       timeoutMs: 30_000,
     });
   }
-
-  return batch.commit();
+  return { ...written, faces: faces.commit().faces };
 }

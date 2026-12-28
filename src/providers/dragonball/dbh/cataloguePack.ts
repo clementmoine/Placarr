@@ -33,7 +33,7 @@ export const hubPack: CataloguePackInfo = {
   extract: {
     prelude: [
       "Dragon Ball Heroes / Super DBH : carddass.com/dbh cardlist → data/dragonball/heroes",
-      "Catalogue officiel JA (H/GM/JM/GDM + SDBH si branché)",
+      "Catalogue officiel JA : DBH (H/GM/JM/GDM), Super DBH (SH/UM/BM/UGM/MM), promos",
     ],
     timeoutMs: CATALOGUE_EXTRACT_DBS_FACES_TIMEOUT_MS,
     pipelineSteps: ["scrape", "faces"],

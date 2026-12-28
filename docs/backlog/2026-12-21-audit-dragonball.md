@@ -10,7 +10,38 @@ Lignes couvertes : Masters (`dbscg` → `data/dragonball/cg/`), Fusion World
 (`dbsfw` → `fw/`), Heroes (`dbh` → `heroes/`), JCC / Carddass (`dbsjcc` →
 `jcc/`), Lamincards (`dbslamincards` → `lamincards/`), prix (`dbsmarket`).
 
-## En bref
+## État au 28 décembre 2026
+
+**Réglé depuis** (Syncs du 25 au 27 décembre) : FB12, FS13 et FS14 ont leurs
+cartes JA (162, 37, 36) ; les bilans portent le champ `sources` ; README à jour.
+
+**Heroes, code écrit, Sync à lancer** : le relevé lit les deux listes officielles
+par leur menu (40 séries DBH + 53 Super DBH), promos comprises. Cause de chaque
+trou :
+
+- séries Super DBH et promos `133902-133904` : le relevé suivait des liens, pas
+  le menu, et une seule des deux listes ;
+- `source_url` vide : l'installeur citait l'URL de l'image, refusée par
+  `sanitizePublicCitationUrl` ; c'est maintenant la page de la série, sous
+  `cardlist/index.php?…` (sans `index.php`, elle est refusée aussi) ;
+- GM8 absente du relevé du 17 décembre : une série sans réponse perdait ses
+  cartes ; elle garde désormais celles du relevé précédent.
+
+Les rééditions (`UGM10-SEC LC`, `UM10-012 DA`…) sont des cartes à part
+(`dbh:ugm10-seclc`), comme l'étaient déjà les `…-SEC2 CP`. Les faces Super DBH
+font aussi 172×251 : pas de meilleure image sur ce site.
+
+**Reste ouvert** :
+
+- prix : dbscards.fr, relu du 26 au 28 décembre, ne donne toujours aucun prix pour FB11,
+  FB12, FS13, FS14 ni BT32 ; Heroes n'a aucune source de prix ;
+- scellés : aucun produit FB12, FS13, FS14, BT32, EX25 ; 217 Masters et 83
+  Fusion World sans contenu ;
+- `static.dbscards.fr` et `vitorjcorreia.github.io` muets à la Sync Masters du
+  25 décembre (6 088 et 1 045 réponses 404) ;
+- ligne Super Divers et ADR-049 : à décider par le propriétaire.
+
+## En bref (relevé du 20 décembre)
 
 | Ligne        | Sets pack / upstream             | Cartes pack                | Langues (titres)         | Scellés (avec contenu) | Prix cartes                          | Dernière Sync    |
 | ------------ | -------------------------------- | -------------------------- | ------------------------ | ---------------------- | ------------------------------------ | ---------------- |
@@ -64,8 +95,7 @@ kind='catalogProviderSync' …` (tous `completed`, dernier le 17/12 ; deux
    `dbh/scrape/cardlist.ts`, sélecteurs `div.card` / `dummys/`). La SDBH vit
    sur une autre page au gabarit différent :
    [dbh/sdbh_mm/cardlist](https://www.carddass.com/dbh/sdbh_mm/cardlist/?search=true&category=418140)
-   (`li.cardCol .cardNumber`, sans pagination). Relevé : **53 catégories,
-   5 881 entrées** — SH1-8 (418001-418008), UM1-12 (4181xx), BM1-12,
+   (`li.cardCol .cardNumber`, sans pagination). Relevé : **53 catégories, 5 863 cartes** (5 881 numéros affichés : 18 cartes duo en portent deux) — SH1-8 (418001-418008), UM1-12 (4181xx), BM1-12,
    UGM1-10, MM1-6 et cinq catégories de promos (313 + 459 + 400 + 349 + 135
    entrées). Les entrées comptent des rééditions (`HGD10-SEC2 LC`,
    `BM8-054 P`…) : le nombre de printKeys distinctes sera un peu plus bas.
@@ -97,7 +127,7 @@ kind='catalogProviderSync' …` (tous `completed`, dernier le 17/12 ; deux
    propres à l'EN (à confirmer avant d'en faire un trou).
 2. **Scellés récents manquants** : aucun produit FB12, FS13, FS14, ni le
    « 2nd ANNIVERSARY SET » (18/09/2026). 57 des 126 boosters / decks n'ont pas
-   de contenu ; 57 produits n'ont pas de `set_code`.
+   de contenu ; 59 produits n'ont pas de `set_code`.
 3. **Prix** : dumps `fw/dbscards-{en,ja}.json` du 17/12 ; 1 736 impressions
    de base sur 2 262 cotées (77 %), parallèles non cotées ; **FB11, FB12,
    FS13, FS14 : 0 ligne** dans le dump ; 85 lignes sans `ref`.
@@ -115,8 +145,7 @@ or set_code like 'ex2%'`).
 ### JCC (`dbsjcc`) et Lamincards
 
 - JCC : 39 produits, 0 contenu ; 1 920 impressions sur 2 782 sans
-  `source_url`. Le `catalog.sqlite` était momentanément illisible à 22 h 30
-  (écriture WAL en cours par l'appli) puis normal.
+  `source_url`.
 - Lamincards : 7 produits, 0 contenu ; prix Coleka du 23/09.
 - Upstream (dbzcollection.fr) non remesuré cette nuit.
 

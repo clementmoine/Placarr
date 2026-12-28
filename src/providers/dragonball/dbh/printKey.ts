@@ -9,14 +9,87 @@ import {
 import { DBH_PRINT_GAME } from "./pack";
 
 /**
- * Promo / starter alphabetic chapters (bare numbers like `01`).
+ * Promo / starter alphabetic chapters (bare numbers like `01`), as printed on
+ * the two official cardlists (2026-12-28).
  * Wave codes (`h1`, `hg10`…) already carry a digit.
  */
 export const DBH_CATALOGUE_SET_CODES = alphabeticCatalogueSetCodes([
+  "abs",
+  "bmp",
+  "bmpj",
+  "bmpp",
+  "bmps",
+  "bmwj",
+  "bpse",
+  "gb",
+  "gdb",
+  "gdds",
+  "gdpb",
+  "gdpc",
+  "gdpj",
+  "gdpk",
+  "gdpm",
+  "gdpt",
+  "gdse",
+  "gdsg",
+  "gpb",
+  "gpj",
+  "hum",
+  "jb",
+  "jbl",
+  "jpb",
+  "jpbb",
+  "jpj",
+  "mmp",
+  "mmpj",
   "pb",
+  "pbbs",
   "pbc",
+  "pbs",
+  "pcs",
+  "pdss",
+  "pg",
   "pj",
+  "pjs",
+  "pkrs",
+  "pks",
   "pm",
+  "pmds",
+  "pms",
+  "pses",
+  "pss",
+  "pts",
+  "pums",
+  "sbpsj",
+  "sbpvj",
+  "sgpsj",
+  "sgpvj",
+  "sjp",
+  "smpvj",
+  "ssjp",
+  "supsj",
+  "supvj",
+  "svjp",
+  "ugmla",
+  "ugmp",
+  "ugmps",
+  "ugmsh",
+  "ugmsl",
+  "ugpj",
+  "um",
+  "umbr",
+  "umds",
+  "uml",
+  "umla",
+  "umls",
+  "umm",
+  "ump",
+  "umpf",
+  "umpmd",
+  "umpw",
+  "umx",
+  "uvpj",
+  "uvwj",
 ]);
 
 export type DbhParsed = {
@@ -29,6 +102,7 @@ export type DbhParsed = {
  * `H1-01` → set `h1`, number `01`
  * `GDM10-SEC` → set `gdm10`, number `sec`
  * `MM1-ASEC` → set `mm1`, number `asec`
+ * `UGM10-SEC LC` → set `ugm10`, number `seclc` (réédition parallèle)
  */
 export function parseDbhPrinted(raw: string): DbhParsed | null {
   const trimmed = raw.trim().replace(/\s+/g, "").toUpperCase();

@@ -6,8 +6,8 @@ la main pour l'impression. La Sync du pack Magic le reprend. Code :
 `src/providers/mtg/underprint/`.
 
 **Lancer la Sync complète** : Admin → **Catalogue** → **Cartes** → choisir
-« Magic: The Gathering » → bouton **Sync**. Elle n'a pas été lancée : dix cartes
-d'essai seulement sont posées. `--only foil-masks` ou `--skip foil-masks` pour
+« Magic: The Gathering » → bouton **Sync**. Lancée le 28 décembre à 11 h 17, elle a été
+annulée à 11 h 41 avant tout masque : dix cartes d'essai seulement sont posées. `--only foil-masks` ou `--skip foil-masks` pour
 isoler l'étape.
 
 ## Clair = brillant : les preuves
@@ -51,6 +51,10 @@ Les règles viennent de `frame.db` : `AssetLayers` dit quels calques un style de
 `FrameLayouts.AssetVariant` ce qu'il ignore (couronne, texture, couleur…). Un
 cadre à encadré de texte déplacé (`TEXT_POSITION`) est refusé ; aucun tirage retenu
 n'est concerné aujourd'hui.
+
+Vues dans l'app le 28 décembre, une carte par cadre (TMT 228, TLA 305 et 341, ECL 341,
+TLE 22, EOS 15 et 46) : le masque se charge et s'applique. Les masques étaient servis
+depuis un dossier temporaire, pas par une vraie Sync.
 
 ## Adresses
 

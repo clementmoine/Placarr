@@ -29,7 +29,7 @@ et la première version de la note.
   une carte sans masque reste plate.
 - `tsc`, ESLint, Prettier et les tests Magic étaient propres le 27/12.
 
-**Non commité** : sept cadres « vitrines » de plus, soit **291 tirages** (3 693 → 3 984). Fichiers :
+**Commité** dans `509ac359` : sept cadres « vitrines » de plus, soit **291 tirages** (3 693 → 3 984). Fichiers :
 
 - `src/providers/mtg/underprint/cardData.ts`
 - `src/providers/mtg/underprint/composeMask.ts`
@@ -44,24 +44,22 @@ Copie : `masques-magic-preuves/masques-magic-vitrines.patch`, identique au disqu
 
 État des sept fichiers de `src/` :
 
-| Contrôle                                                  | Résultat                           |
-| --------------------------------------------------------- | ---------------------------------- |
-| Tests de `mtg/underprint`, sur le code final              | 23 sur 23                          |
-| ESLint et Prettier sur `src/providers/mtg`                | propres                            |
-| Vrai client MTGO : les 3 693 masques d'avant              | aucun ne change                    |
-| Vitrines comparées au scan, deux par cadre                | 14 alignées sur 14                 |
-| **`tsc`**                                                 | **pas passé** : arrêté, Mac saturé |
-| Tests `finishes`, `extract` et gardes après ce changement | **pas relancés**                   |
-| Vitrines dans l'app                                       | pas regardées                      |
+| Contrôle                                                  | Résultat                        |
+| --------------------------------------------------------- | ------------------------------- |
+| Tests de `mtg/underprint`, sur le code final              | 23 sur 23                       |
+| ESLint et Prettier sur `src/providers/mtg`                | propres                         |
+| Vrai client MTGO : les 3 693 masques d'avant              | aucun ne change                 |
+| Vitrines comparées au scan, deux par cadre                | 14 alignées sur 14              |
+| **`tsc`**                                                 | aucune erreur dans ces fichiers |
+| Tests `finishes`, `extract` et gardes après ce changement | 146 sur 146                     |
+| Vitrines dans l'app                                       | sept vues, une par cadre        |
 
-Les fichiers forment un tout : à commiter ensemble, après `tsc`.
+Contrôles finis le 28 décembre à 12 h 10.
 
 ## 3. Commencé, pas fini
 
-- **Vitrines** : le code est complet. Prochain geste, Syncs finies :
-  `pnpm exec tsc --noEmit`, puis
-  `pnpm vitest run src/providers/mtg src/effects/blindnessGuard.test.ts --maxWorkers=1`.
-- **Sync Magic complète** : jamais lancée. Admin → Catalogue → Cartes → « Magic: The Gathering » →
+- **Vitrines** : finies.
+- **Sync Magic complète** : lancée à 11 h 17, annulée à 11 h 41 avant tout masque. À relancer : Admin → Catalogue → Cartes → « Magic: The Gathering » →
   Sync. Environ 940 Mo pour les masques et 50 minutes, plus environ 400 Mo pour le fichier Scryfall,
   relu parce que `scryfall-foils.json` n'existe pas encore.
 
@@ -104,17 +102,17 @@ les langues d'un tirage : les comptes sont en tirages, pas par langue.
 
 **Avec masque, par cadre**
 
-| Cadre                     | Tirages | État        |
-| ------------------------- | ------- | ----------- |
-| `M15_Standard`            | 3 320   | commité     |
-| `Borderless_Favorite`     | 373     | commité     |
-| `CanvasOutlineText`       | 61      | non commité |
-| `ECLBedtimeStoryShowcase` | 50      | non commité |
-| `Borderless_Scene`        | 46      | non commité |
-| `EOEShadowLand`           | 45      | non commité |
-| `EOEStarfieldLand`        | 45      | non commité |
-| `TMTSewerShowcase`        | 30      | non commité |
-| `TLAElementalShowcase`    | 14      | non commité |
+| Cadre                     | Tirages | État    |
+| ------------------------- | ------- | ------- |
+| `M15_Standard`            | 3 320   | commité |
+| `Borderless_Favorite`     | 373     | commité |
+| `CanvasOutlineText`       | 61      | commité |
+| `ECLBedtimeStoryShowcase` | 50      | commité |
+| `Borderless_Scene`        | 46      | commité |
+| `EOEShadowLand`           | 45      | commité |
+| `EOEStarfieldLand`        | 45      | commité |
+| `TMTSewerShowcase`        | 30      | commité |
+| `TLAElementalShowcase`    | 14      | commité |
 
 **Sans masque**
 
@@ -133,7 +131,7 @@ les langues d'un tirage : les comptes sont en tirages, pas par langue.
 
 - 56 : numéro MTGO introuvable dans les fiches.
 
-**Règle de `frame.db`** (`AssetVariant` et `AssetLayers`) : +291 tirages, déjà dans le code non commité.
+**Règle de `frame.db`** (`AssetVariant` et `AssetLayers`) : +291 tirages, déjà dans le code commité.
 +0 sur l'art étendu.
 
 **Reste à récolter** : 3 974 masques et 2 905 surge, par la Sync complète.
@@ -142,7 +140,7 @@ les langues d'un tirage : les comptes sont en tirages, pas par langue.
 
 Dans `bilans/masques-magic-preuves/` :
 
-- `masques-magic-vitrines.patch` : le travail non commité ;
+- `masques-magic-vitrines.patch` : copie du travail, commité depuis ;
 - `dix-cartes-essai.png`, `vitrines-quatorze-cartes.png`, `art-etendu-et-vitrines-bruts.png` ;
 - `scryfall-foils-2026-12-27.json`, `plans-3984.json` : relevé et décision pour chaque tirage ;
 - `scripts/` : scripts d'essai et de comptage. Ils pointent vers le dossier temporaire.
@@ -155,5 +153,4 @@ Reste dans `/private/tmp/claude-1750933457/s/011020339835/scratchpad` (423 Mo) :
 
 ## 8. Archivable ?
 
-**Oui pour la conversation** : le patch, la note et ce bilan suffisent pour reprendre. Avant d'oublier le
-sujet, il reste à passer `tsc`, commiter les huit fichiers et lancer la Sync complète.
+**Oui.** Reste la Sync Magic complète, à relancer depuis l'admin, puis à contrôler (3 984 masques attendus).

@@ -82,12 +82,16 @@ export async function fetchFromNesCartDb(
   for (const name of names) {
     const query = name.trim();
     if (!query) continue;
-    const editions = pickNesCartDbEditions(await searchNesCartDb(query), query);
+    const rows = await searchNesCartDb(query);
+    // Page refusée (challenge) : ne pas insister avec les autres titres.
+    if (!rows) return null;
+    const editions = pickNesCartDbEditions(rows, query);
     if (editions.length === 0) continue;
     const attachments: MetadataAttachment[] = [];
     // À la suite, une page à la fois : le site est petit et bénévole.
     for (const row of editions) {
       const path = await fetchNesCartDbTopPhoto(row.profileId);
+      if (path === undefined) break;
       if (path)
         attachments.push(nesCartDbTopAttachment(row, path, platformKey));
     }

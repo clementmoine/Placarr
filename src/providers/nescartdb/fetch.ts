@@ -2,7 +2,7 @@
  * NesCartDB (nescartdb.com) : une fiche par édition de cartouche NES, avec la
  * photo de son dessus, où se lit l'étiquette de tranche.
  *
- * Pages HTML sans challenge ni JSON : la recherche donne le titre, le drapeau
+ * Pages HTML, parfois refusées par un challenge (l'appelant s'arrête alors) : la recherche donne le titre, le drapeau
  * de la région, l'éditeur et la référence ; la fiche donne la photo. Voir
  * `docs/catalogue_sources_underexploited.md` § NesCartDB.
  */
@@ -70,17 +70,21 @@ export function nesCartDbSearchUrl(title: string): string {
 
 const PAGE_OPTIONS = { referer: `${NESCARTDB_ORIGIN}/`, minLength: 500 };
 
-export async function searchNesCartDb(title: string): Promise<NesCartDbRow[]> {
+/** Lignes trouvées, ou `null` si le site n'a pas donné la page. */
+export async function searchNesCartDb(
+  title: string,
+): Promise<NesCartDbRow[] | null> {
   const html = await fetchHtmlPage(nesCartDbSearchUrl(title), PAGE_OPTIONS);
-  return html ? parseNesCartDbSearch(html) : [];
+  return html ? parseNesCartDbSearch(html) : null;
 }
 
+/** Photo du dessus, `null` si la fiche n'en a pas, `undefined` si refusée. */
 export async function fetchNesCartDbTopPhoto(
   profileId: string,
-): Promise<string | null> {
+): Promise<string | null | undefined> {
   const html = await fetchHtmlPage(
     nesCartDbProfileUrl(profileId),
     PAGE_OPTIONS,
   );
-  return html ? parseNesCartDbTopPhoto(html) : null;
+  return html ? parseNesCartDbTopPhoto(html) : undefined;
 }

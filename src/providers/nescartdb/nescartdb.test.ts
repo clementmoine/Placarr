@@ -86,6 +86,18 @@ describe("NesCartDB", () => {
     });
   });
 
+  it("s'arrête au premier refus du site, sans essayer les autres titres", async () => {
+    vi.mocked(searchNesCartDb).mockResolvedValue(null);
+    expect(await fetchFromNesCartDb(["Batman", "Hell Fire"], "nes")).toBeNull();
+    expect(searchNesCartDb).toHaveBeenCalledTimes(1);
+
+    vi.clearAllMocks();
+    vi.mocked(searchNesCartDb).mockResolvedValue(rows);
+    vi.mocked(fetchNesCartDbTopPhoto).mockResolvedValue(undefined);
+    expect(await fetchFromNesCartDb(["Batman"], "nes")).toBeNull();
+    expect(fetchNesCartDbTopPhoto).toHaveBeenCalledTimes(1);
+  });
+
   it("ne cherche rien hors de la NES", async () => {
     expect(await fetchFromNesCartDb(["Batman"], "famicom")).toBeNull();
     expect(await fetchFromNesCartDb(["Batman"], null)).toBeNull();

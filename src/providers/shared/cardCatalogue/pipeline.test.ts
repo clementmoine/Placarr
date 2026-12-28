@@ -9,12 +9,25 @@ import { cardCatalogueHooks, isIdentifyOnlyRefresh } from "./pipeline";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 import { recordSyncRequest, reportSyncGap } from "@/lib/http/syncReport";
 
+/*
+  L'étape réelle importe tout le registre des providers (plus de mille
+  fichiers) : sur une machine chargée, l'import seul dépassait le délai du test.
+  Elle est couverte par `visualIndexStep*.test.ts` ; ici, on vérifie l'aiguillage.
+*/
+const { rebuildIdentifyIndexes } = vi.hoisted(() => ({
+  rebuildIdentifyIndexes: vi.fn(),
+}));
+vi.mock("./identifyIndexesStep", () => ({
+  runDataPackCardIdentifyIndexes: rebuildIdentifyIndexes,
+}));
+
 const roots: string[] = [];
 afterEach(() => {
   for (const root of roots.splice(0)) {
     fs.rmSync(root, { recursive: true, force: true });
   }
   vi.unstubAllEnvs();
+  rebuildIdentifyIndexes.mockReset();
 });
 
 function tmpDataRoot(): string {
@@ -249,8 +262,11 @@ describe("cardCatalogueHooks", () => {
       runPipeline,
     });
 
-    // Soft-fail identify (pas de faces) — l'important : pas de moisson.
     await hooks.refresh({ only: ["identify"] });
+    expect(rebuildIdentifyIndexes).toHaveBeenCalledExactlyOnceWith(
+      "test/pack",
+      expect.objectContaining({ force: false }),
+    );
     expect(runPipeline).not.toHaveBeenCalled();
     const trace = path.join(
       packLogsDir("test/pack"),

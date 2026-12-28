@@ -103,7 +103,9 @@ function existingPokellectorArt(cardDir: string): string | null {
   return null;
 }
 
-async function downloadPokellectorFace(url: string): Promise<Buffer | null> {
+export async function downloadPokellectorFace(
+  url: string,
+): Promise<Buffer | null> {
   return softRetryNull(async () => {
     const res = await httpGet<ArrayBuffer>(url, {
       headers: {

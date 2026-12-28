@@ -40,6 +40,7 @@ import { fillPokecardexMcdoFaces } from "./pokecardex/fillMcdo";
 import { fillPokecardexRetailFaces } from "./pokecardex/fillSets";
 import { fillPokemontcgGapFaces } from "./pokemontcg/fillGapFaces";
 import { learnPkmcardsSetCrosswalk } from "./setCrosswalks";
+import { fillPokellectorFoilScans } from "./pokellector/fillFoilScans";
 import { fillPokellectorJaFaces } from "./pokellector/fillJaFaces";
 import { syncCommunityFoils } from "./communityMasks/syncCommunityFoils";
 import { syncReverseFoils } from "./reverses/syncReverseFoils";
@@ -478,6 +479,13 @@ export async function runPokemonPaperFacesHarvest(
       `   TCGplayer EN: ${tcgplayerGaps.written} écrites / ${tcgplayerGaps.unmapped} sans identifiant / ${tcgplayerGaps.ambiguous} ambigus / ${tcgplayerGaps.failed} fail (${tcgplayerGaps.prints} cibles)`,
     );
     return tcgplayerGaps;
+  });
+
+  await attempt("Pokéllector, scans où le foil se voit", async () => {
+    const scans = await fillPokellectorFoilScans({ cardsRoot: opts.cardsRoot });
+    rawLog.info(
+      `   Pokéllector EN, scans de foil : ${scans.written} écrits / ${scans.failed} fail`,
+    );
   });
 
   // Après toutes les faces : part des scans qui viennent d'être écrits.

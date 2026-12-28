@@ -10,6 +10,12 @@ import {
   syncTcgdexCardFacts,
 } from "./cardFacts";
 import {
+  matchCameoPrints,
+  parsePokemonCameos,
+  readPokemonCameos,
+  syncPokemonCameos,
+} from "./scrape/elitefourum/cameos";
+import {
   parseLimitlessStandings,
   readLimitlessDecks,
   syncLimitlessDecks,
@@ -186,5 +192,74 @@ describe("decks de tournoi Limitless", () => {
     expect(fetchJson.mock.calls.some(([url]) => url.includes("/t3/"))).toBe(
       false,
     );
+  });
+});
+
+describe("Pokémon visibles sur les illustrations", () => {
+  const LIST = [
+    "How to use this guide - 1",
+    "**Base Set - January 9, 1999**  ",
+    "78 - Weedle  ",
+    "87 - Dugtrio (on screen), Diglett (sign, left)",
+    "90 - Pikachu (maybe), ???",
+    "**Brilliant Stars - February 25, 2022**",
+    "TG05 - Eevee",
+    "15/82 (reprint) - Meowth",
+    "**XY Trainer Kit - Noivern**",
+    "None",
+    "3 - Zubat",
+  ].join("\n");
+
+  it("lit la série, le numéro et les noms, sans les cas douteux", () => {
+    expect(parsePokemonCameos(LIST)).toEqual([
+      { set: "Base Set", number: "78", pokemon: ["Weedle"] },
+      { set: "Base Set", number: "87", pokemon: ["Dugtrio", "Diglett"] },
+      { set: "Brilliant Stars", number: "TG05", pokemon: ["Eevee"] },
+      { set: "XY Trainer Kit - Noivern", number: "3", pokemon: ["Zubat"] },
+    ]);
+  });
+
+  it("retrouve le tirage, galerie comprise, sans confondre deux séries", () => {
+    const print = (setId: string, localId: string) => ({
+      printKey: `pokemon:${setId}-${localId}`,
+      setId,
+      localId,
+    });
+    const matched = matchCameoPrints(
+      parsePokemonCameos(LIST),
+      [
+        { id: "base4", name: "Base Set 2" },
+        { id: "base1", name: "Base Set" },
+        { id: "swsh9", name: "Brilliant Stars" },
+        { id: "swsh9tg", name: "Brilliant Stars Trainer Gallery" },
+      ],
+      [
+        print("base1", "78"),
+        print("base4", "87"),
+        print("swsh9tg", "TG05"),
+        print("tk-xy-n", "3"),
+      ],
+    );
+    expect(matched.map(({ printKey }) => printKey)).toEqual([
+      "pokemon:base1-78",
+      "pokemon:swsh9tg-TG05",
+      "pokemon:tk-xy-n-3",
+    ]);
+  });
+
+  it("garde le relevé précédent si la liste revient vide ou tronquée", async () => {
+    await syncPokemonCameos({
+      fetchText: async () => LIST,
+      now: new Date("2026-01-01"),
+    });
+    await expect(
+      syncPokemonCameos({ fetchText: async () => null }),
+    ).rejects.toThrow("relevé gardé");
+    await expect(
+      syncPokemonCameos({
+        fetchText: async () => "**Base Set**\n78 - Weedle",
+      }),
+    ).rejects.toThrow("relevé gardé");
+    expect(readPokemonCameos()?.cards).toHaveLength(4);
   });
 });

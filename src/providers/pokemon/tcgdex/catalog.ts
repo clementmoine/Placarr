@@ -225,6 +225,15 @@ export async function refreshTcgdexCatalog(
   }
   checkpoint();
 
+  log("── tcgdex : Pokémon visibles sur les illustrations (Elite Fourum)");
+  try {
+    const { syncPokemonCameos } = await import("./scrape/elitefourum/cameos");
+    progress(`${await syncPokemonCameos()} cartes`);
+  } catch (error) {
+    progress(`apparitions ignorées : ${reason(error)}`);
+  }
+  checkpoint();
+
   log("── tcgdex : decks officiels (pokemon-tcg-data)");
   try {
     const { syncPokemontcgDecks } = await import("./scrape/pokemontcg/decks");

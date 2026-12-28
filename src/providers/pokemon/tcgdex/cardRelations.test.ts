@@ -302,3 +302,51 @@ describe("decks Pokémon", () => {
     expect(deck!.name.fr).toContain("1er sur 174");
   });
 });
+
+describe("Pokémon visibles sur l'illustration", () => {
+  const cameo = {
+    printKey: "pokemon:base1-78",
+    pokemon: ["Weedle", "Inconnu"],
+    provider: "elitefourum",
+    observedAt,
+    url: "https://forum.example/t/1/1",
+  };
+  const cards = [
+    fact("base1-69", "Weedle", { dexId: [13] }),
+    fact("base1-33", "Kakuna", {
+      dexId: [14],
+      stage: "Stage1",
+      evolveFrom: "Weedle",
+    }),
+    fact("base1-78", "Scoop Up", { category: "Trainer", text: "a" }),
+    fact("base4-107", "Scoop Up", { category: "Trainer", text: "a" }),
+  ];
+
+  it("relie le tirage au Pokémon sans l'ajouter à ses cartes", () => {
+    const relations = build(cards, { cameos: [cameo] });
+    const shown = relations.links!.filter(({ kind }) => kind === "shows");
+    expect(shown).toEqual([
+      expect.objectContaining({
+        to: { kind: "character", key: "dex-13" },
+        proof: expect.objectContaining({
+          basis: "source",
+          provider: "elitefourum",
+        }),
+      }),
+    ]);
+    // La réédition a une autre illustration : elle n'est pas dans la scène.
+    const scene = relations.groups.filter(
+      ({ key }) => key === shown[0]!.from.key,
+    );
+    expect(scene.map(({ prints }) => prints)).toEqual([["pokemon:base1-78"]]);
+    // « Évolue de Weedle » ne doit lister que des Weedle.
+    expect(charactersOf(relations, "base1-78")).not.toContain("dex-13 source");
+  });
+
+  it("n'annonce pas le Pokémon que la carte nomme déjà", () => {
+    const relations = build(cards, {
+      cameos: [{ ...cameo, printKey: "pokemon:base1-69" }],
+    });
+    expect(relations.links!.some(({ kind }) => kind === "shows")).toBe(false);
+  });
+});

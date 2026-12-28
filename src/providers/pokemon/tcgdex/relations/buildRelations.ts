@@ -8,6 +8,10 @@
  *   sont la même carte si le nom **et** tout le texte de jeu sont identiques, ou
  *   si nous avons mesuré la même illustration. C'est toujours un lien déduit.
  *
+ * - **Apparitions** : Pokémon visibles sur l'illustration sans être nommés. C'est
+ *   un lien, pas une appartenance au personnage : sinon « Évolue de Aspicot »
+ *   listerait les cartes où Aspicot passe au fond du décor.
+ *
  * Un nom identique seul ne relie rien : il existe huit Alakazam différents.
  */
 import { slugify } from "@/lib/routing/slugs";
@@ -38,6 +42,8 @@ const CONFIDENCE = {
   field: 0.95,
   /** Nom de dresseur imprimé sur la carte. */
   printedName: 0.9,
+  /** Relevé à l'œil par un collectionneur, relu par d'autres. */
+  seenInArt: 0.8,
   /** Même nom, mêmes PV, attaques, talents, coûts et faiblesses. */
   sameText: 0.85,
   /** Évolution que toutes les autres cartes de l'espèce donnent. */
@@ -61,6 +67,12 @@ const EVOLVES = {
   reverseLabel: { fr: "Évolue en", en: "Evolves into" },
 };
 
+const SHOWS = {
+  kind: "shows",
+  label: { fr: "Montre aussi", en: "Also shows" },
+  reverseLabel: { fr: "Visible sur", en: "Also seen on" },
+};
+
 /** Stades qui n'évoluent de rien, ou d'une autre forme du même Pokémon. */
 const EVOLUTION_STAGES = new Set(["Stage1", "Stage2"]);
 /** « Ethan's Typhlosion » ; pas « Farfetch'd ». */
@@ -81,6 +93,14 @@ export type MeasuredReprint = {
   observedAt: string;
   url: string;
 };
+/** Pokémon visibles sur l'illustration d'un tirage, par leur nom anglais. */
+export type PokemonCameoInput = {
+  printKey: string;
+  pokemon: readonly string[];
+  provider: string;
+  observedAt: string;
+  url: string;
+};
 export type PokemonDeckInput = Omit<RelationDeck, "cards"> & {
   cards: readonly { printKey: string; quantity: number }[];
 };
@@ -88,6 +108,7 @@ export type PokemonRelationsInput = {
   facts: Partial<Record<CardFactLanguage, TcgdexCardFacts>>;
   catalogue: readonly PokemonRelationPrint[];
   reprints?: readonly MeasuredReprint[];
+  cameos?: readonly PokemonCameoInput[];
   decks?: readonly PokemonDeckInput[];
 };
 
@@ -114,6 +135,7 @@ export function buildPokemonRelations({
   facts,
   catalogue,
   reprints = [],
+  cameos = [],
   decks = [],
 }: PokemonRelationsInput): CardRelations {
   const factById = Object.fromEntries(
@@ -457,9 +479,42 @@ export function buildPokemonRelations({
     );
   }
 
+  // ── Apparitions : une illustration est celle d'un tirage, pas de la carte ──
+  for (const { printKey, pokemon, provider, observedAt, url } of cameos) {
+    const label = labels.get(printKey);
+    if (!label) continue;
+    const own = dexOf.get(printKey) ?? [];
+    const seen = new Set(
+      pokemon.flatMap((name) => {
+        const dexIds = species.of("en", name)?.dexIds ?? [];
+        return dexIds.length === 1 ? dexIds : [];
+      }),
+    );
+    const why: RelationProof = {
+      provider,
+      basis: "source",
+      observedAt,
+      confidence: CONFIDENCE.seenInArt,
+      url,
+    };
+    const scene = { kind: CHARACTER_GROUP, key: `scene-${printKey}` };
+    const others = [...seen].filter(
+      (dexId) => !own.includes(dexId) && present.has(dexId),
+    );
+    if (others.length) join(scene, () => label, printKey, why);
+    for (const dexId of others) {
+      links.set(`${scene.key}|${dexId}`, {
+        from: scene,
+        to: characterRef(dexId),
+        kind: SHOWS.kind,
+        proof: why,
+      });
+    }
+  }
+
   return {
     facets: FACETS,
-    linkKinds: [EVOLVES],
+    linkKinds: [EVOLVES, SHOWS],
     groups: [...groups.values()],
     links: [...links.values()],
     decks: decks.flatMap(({ cards: listed, ...deck }): RelationDeck[] => {

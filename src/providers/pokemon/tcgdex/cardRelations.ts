@@ -21,7 +21,7 @@ import {
   type CardFactLanguage,
   type TcgdexCardFacts,
 } from "./cardFacts";
-import { listTcgdexRowsForLanguage } from "./indexStore";
+import { listTcgdexRowsForLanguage, tcgdexSetNames } from "./indexStore";
 import {
   buildPokemonRelations,
   type MeasuredReprint,
@@ -29,6 +29,12 @@ import {
   type PokemonRelationPrint,
 } from "./relations/buildRelations";
 import { readReprintFoils } from "./reprintFoils";
+import {
+  CAMEOS_URL,
+  ELITEFOURUM_PROVIDER,
+  matchCameoPrints,
+  readPokemonCameos,
+} from "./scrape/elitefourum/cameos";
 import {
   readLimitlessDecks,
   type LimitlessDeckLedger,
@@ -200,10 +206,21 @@ export function loadPokemonRelations(): CardRelations | null {
         : [],
     ),
   ];
+  const cameos = readPokemonCameos();
   return buildPokemonRelations({
     facts,
     catalogue: prints,
     reprints: measuredReprints(prints),
+    cameos: matchCameoPrints(
+      cameos?.cards ?? [],
+      tcgdexSetNames("en"),
+      prints,
+    ).map((cameo) => ({
+      ...cameo,
+      provider: ELITEFOURUM_PROVIDER,
+      observedAt: cameos!.observedAt,
+      url: CAMEOS_URL,
+    })),
     decks: [
       ...officialDecks(readPokemontcgDecks(), links, prints),
       ...tournamentDecks(readLimitlessDecks(), codes, prints),

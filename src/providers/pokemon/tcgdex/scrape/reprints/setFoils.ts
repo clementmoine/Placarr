@@ -19,6 +19,12 @@ export type SetFoil = SetFinishes & {
   evidence: string;
   /** Logo imprimé en plus, relevé sur les scans de la série `from`. */
   stamp?: { box: FaceBox; from: string };
+  /**
+   * Cartes dont les scans habituels cachent le foil, et la page Pokéllector qui
+   * le montre. À regarder carte par carte : en 2021, la même source ne montre
+   * que la version mate, et la mesure s'y trompe.
+   */
+  foilScan?: { page: string; code: string; cards: readonly string[] };
 };
 
 export type CardLayout = {

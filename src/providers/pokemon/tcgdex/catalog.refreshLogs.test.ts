@@ -33,6 +33,9 @@ vi.mock("./scrape/pokemontcg/decks", () => ({
 vi.mock("./scrape/limitless/tournamentDecks", () => ({
   syncLimitlessDecks: () => tournamentDecks(),
 }));
+vi.mock("./scrape/elitefourum/cameos", () => ({
+  syncPokemonCameos: async () => 812,
+}));
 vi.mock("./setLogos", () => ({
   ensureTcgdexSetLogoIndex: (opts: unknown) => logos(opts),
 }));
@@ -107,6 +110,7 @@ describe("refreshTcgdexCatalog logs", () => {
     expect(log).toMatch(/── tcgdex : détails/);
     expect(log).toContain("12 titres sans rareté");
     expect(log).toMatch(/── tcgdex : titres FR/);
+    expect(log).toContain("812 cartes");
     expect(log).toContain("188 decks");
     expect(log).toContain("240 decks");
     expect(log).toMatch(/── tcgdex : terminé .*180 sets/);

@@ -73,6 +73,9 @@ vi.mock("./pokecardex/fillSets", () => ({
 vi.mock("./pokemontcg/fillGapFaces", () => ({
   fillPokemontcgGapFaces: ok("pokemontcgGaps", tally),
 }));
+vi.mock("./pokellector/fillFoilScans", () => ({
+  fillPokellectorFoilScans: async () => ({ written: 0, failed: 0 }),
+}));
 vi.mock("./pokellector/fillJaFaces", () => ({
   fillPokellectorJaFaces: ok("pokellector", tally),
 }));

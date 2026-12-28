@@ -203,7 +203,12 @@
       "zone": "window",
       "observedAt": "2026-12-26",
       "evidence": "https://bleedingcool.com/games/a-holographic-history-of-the-pokemon-tcg-mcdonalds-sparkles",
-      "tcgplayerGroup": 2364
+      "tcgplayerGroup": 2364,
+      "foilScan": {
+        "page": "https://www.pokellector.com/McDonalds-Collection-2018-Expansion/",
+        "code": "MCD8",
+        "cards": ["9"]
+      }
     },
     {
       "setId": "2019sm",

@@ -911,3 +911,12 @@ describe("backfillPacksBySetFromGuaranteedProducts", () => {
     expect(products.picsou?.packsBySet).toBeNull();
   });
 });
+
+describe("refineSealedKind — carton de displays", () => {
+  it("« Booster Box Case » est un carton, « Booster Box » reste un display", () => {
+    const kindOf = (name: string) =>
+      refineSealedKind({ category: "displays", name });
+    expect(kindOf("The First Chapter - Booster Box Case")).toBe("case");
+    expect(kindOf("The First Chapter - Booster Box")).toBe("display");
+  });
+});

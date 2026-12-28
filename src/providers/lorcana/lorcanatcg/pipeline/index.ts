@@ -12,9 +12,6 @@ import { cardCatalogueHooks } from "@/providers/shared/cardCatalogue/pipeline";
 import { apkStoreClient } from "@/providers/shared/apkStoreClient";
 
 import { lorcanaTcgDbPath } from "../indexStore";
-import { scrapeLorcardsProducts } from "../sources/lorcards";
-import { scrapeLorcanaCards } from "../scrape/cards";
-import { runOfficialSiteProductsStep } from "../scrape/officialSiteStep";
 import { createLog } from "@/lib/log";
 import { hubPack } from "../cataloguePack";
 import { hubHooks } from "../catalogueHubHooks";
@@ -39,11 +36,10 @@ const hooks = cardCatalogueHooks({
       );
       await runLorcanaFoilExtract(argv);
       /*
-        Jamais `force` ici : Sync = admin manuel ou auto, pas de CLI. Un
-        retéléchargement massif ne faisait que bouger les mtime (même pixels).
-        Les trous restent comblés (`skipExisting` dans scrapeLorcanaCards).
+        `runLorcanaFoilExtract` fait déjà cartes, produits et site officiel :
+        les relancer ici doublait les requêtes de chaque Sync. Pas de `force`
+        non plus, un retéléchargement massif ne bougeait que les mtime.
       */
-      await scrapeLorcanaCards({});
       // Decks officiels : un échec garde le relevé précédent (ADR-060).
       try {
         const { syncLorcanaDecks } =
@@ -52,16 +48,6 @@ const hooks = cardCatalogueHooks({
       } catch (error) {
         rawLog.warn("── decks LorcanaJSON : relevé précédent gardé", error);
       }
-      await scrapeLorcardsProducts({});
-      /*
-        Découverte automatique des SKU officiels (Hyperia, Quêtes, …) : harvest
-        TTL-gated → logos → upsert → purge. Sans ça, Sync ne voyait que lorcards.
-      */
-      await runOfficialSiteProductsStep({
-        force: false,
-        spoilers: false,
-        log: (message) => rawLog.info(message),
-      });
     },
   ),
 });

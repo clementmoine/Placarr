@@ -14,16 +14,37 @@ import {
 import { lorcanaTcgDbPath } from "./indexStore";
 import { lorcanaExtractPlan } from "./extractPlan";
 import { lorcanaFoilGapAudit } from "./foilGapAudit";
+import { createLog } from "@/lib/log";
+
+// Lignes de progression : sortie telle quelle (journal du job compris).
+const rawLog = createLog();
 
 export const hubHooks: CataloguePackServerHooks = {
   foilGapAudit: lorcanaFoilGapAudit,
   extractPlan: lorcanaExtractPlan,
   runExtract: async (argv, ctx) => {
-    const { runLorcanaFoilExtract } = await import("./extract");
+    const { runLorcanaFoilExtract, selectLorcanaSteps } =
+      await import("./extract");
     await runLorcanaFoilExtract(argv, {
       repo: ctx.repoRoot,
       signal: ctx.signal,
     });
+    /*
+      L'étape `products` réécrit l'index scellé depuis la boutique : sans ce
+      passage, un Extract seul perdait les scellés CardNexus jusqu'à la Sync.
+    */
+    if (
+      selectLorcanaSteps(argv).includes("products") &&
+      !argv.includes("--offline")
+    ) {
+      const { runCardnexusPackSealedStep } =
+        await import("@/providers/commerce/cardnexus/fillPackSealed");
+      await runCardnexusPackSealedStep({
+        packId: "lorcana",
+        printGame: "lorcana",
+        onLog: (line) => rawLog.info(line),
+      });
+    }
   },
   identityRows: () =>
     existsSync(lorcanaTcgDbPath()) ? buildLorcanaCatalogueBrowseRows() : null,

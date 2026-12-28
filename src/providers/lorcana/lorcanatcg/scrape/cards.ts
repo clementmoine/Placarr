@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Scrape Lorcana catalogue media (masks + art) as published bytes into
- * data/lorcana/cards/{set}/{lang}/{card}/ — LorcanaJSON languages (fr, en),
+ * data/lorcana/cards/{lang}/{set}/{card}/ — LorcanaJSON languages (fr, en),
  * trous Lorcast, puis titres/faces manquants via le catalogue Companion
  * (`api.lorcana.ravensburger.com/v3/catalog/{lang}`).
  *
@@ -226,7 +226,7 @@ function collectJobsForCard(card: LorcanaCard, cardsDir: string): Job[] {
   const language = card.language;
   const disk = cardDiskIdFromPrintKey(card.printKey, language);
   if (!disk) return [];
-  const dir = path.join(cardsDir, disk.set, disk.lang, disk.card);
+  const dir = path.join(cardsDir, disk.lang, disk.set, disk.card);
   const jobs: Job[] = [];
 
   const add = (field: keyof LangFiles, fileStem: string, url: string) => {
@@ -270,7 +270,7 @@ function collectJobsForLorcastPrint(
 ): Job[] {
   const disk = cardDiskIdFromPrintKey(print.printKey, LORCAST_LANGUAGE);
   if (!disk) return [];
-  const dir = path.join(cardsDir, disk.set, disk.lang, disk.card);
+  const dir = path.join(cardsDir, disk.lang, disk.set, disk.card);
   const jobs: Job[] = [];
 
   const add = (field: keyof LangFiles, fileStem: string, url: string) => {
@@ -301,7 +301,7 @@ function collectJobsForOfficialCatalogPrint(
 ): Job[] {
   const disk = cardDiskIdFromPrintKey(print.printKey, print.language);
   if (!disk) return [];
-  const dir = path.join(cardsDir, disk.set, disk.lang, disk.card);
+  const dir = path.join(cardsDir, disk.lang, disk.set, disk.card);
   const jobs: Job[] = [];
 
   const add = (field: keyof LangFiles, fileStem: string, url: string) => {
@@ -325,6 +325,28 @@ function collectJobsForOfficialCatalogPrint(
     add("varnishMask", "varnish_mask", print.varnishMaskUrl);
   }
   return jobs;
+}
+
+/**
+ * Un tirage que LorcanaJSON publie sous deux noms régionaux (`26/P2` : Moana
+ * et Vaiana) tient en une ligne : la dernière fiche donne titre et face, les
+ * autres noms restent cherchables. Sans ça, les deux faces visaient le même
+ * fichier et la première téléchargée gagnait, sous le titre de l'autre.
+ */
+export function mergeSamePrintCards(
+  cards: readonly LorcanaCard[],
+): LorcanaCard[] {
+  const byKey = new Map<string, LorcanaCard>();
+  for (const card of cards) {
+    const previous = byKey.get(card.printKey);
+    byKey.set(
+      card.printKey,
+      previous && previous.searchName !== card.searchName
+        ? { ...card, searchName: `${card.searchName} ${previous.searchName}` }
+        : card,
+    );
+  }
+  return [...byKey.values()];
 }
 
 export async function scrapeLorcanaCards(
@@ -373,7 +395,7 @@ export async function scrapeLorcanaCards(
   for (const language of SCRAPE_LANGUAGES) {
     const index = await loadLorcanaIndex(language);
     rawLog.info(`  ${language}: ${index.cards.length} cards`);
-    for (const card of index.cards) {
+    for (const card of mergeSamePrintCards(index.cards)) {
       if (!isLorcanaLanguage(card.language)) continue;
       // Language-agnostic print facts: last write wins (FR then EN); cost /
       // foilTypes / artists are stable across locales in LorcanaJSON.

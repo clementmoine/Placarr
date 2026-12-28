@@ -127,7 +127,8 @@ export function refineSealedKind(input: {
   }
   if (
     /\b(shipping[\s_-]*case|factory[\s_-]*case|casier)\b/.test(hay) ||
-    (/\bcase\b/.test(hay) && /\bdisplays?\b/.test(hay))
+    (/\bcase\b/.test(hay) &&
+      /\b(?:displays?|booster[\s_-]*box(?:es)?)\b/.test(hay))
   ) {
     return "case";
   }

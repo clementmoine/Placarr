@@ -351,3 +351,25 @@ retail) ou plus bas annonceur CardNexus (aberrant, § 5). Aucune
   déjà enregistrés changent à la prochaine Sync. **Reste à trancher** : les
   prix du plus bas annonceur sans garde (booster à 100 €, deck à 1 000 €) —
   écarter ou marquer « indicatif ».
+
+## Suite donnée le 28 décembre
+
+Préparé en patch, pas encore passé en Sync.
+
+- **Faces (P7)** : `scrape/cards.ts` écrit `cards/{lang}/{set}/{card}`. Les 21 786
+  anciens fichiers `cards/{set}/{lang}/…` (3,7 Go) restent en place : les effacer
+  attend l'accord du propriétaire.
+- **`26/P2` (P8)** : le fichier `en/7/26-p2/art.jpg` est l'image _Moana_, sous le titre
+  _Vaiana_. Une seule fiche donne désormais titre et image, l'autre nom reste
+  cherchable. Le fichier déjà présent n'est pas retéléchargé : il se corrige avec le
+  rangement des doublons, dont la copie récente est la bonne.
+- **Double passage de la Sync (P5)** : retiré.
+- **Scellés (P3)** : « Booster Box Case » est un carton. Un Extract seul effaçait
+  les scellés CardNexus jusqu'à la Sync suivante (0 au catalogue après celui du 27, 126
+  au relevé) : il les repose.
+- **Masque `1/fr/67`** : refait le 27 à 21 h 43, identique dans les deux arbres.
+- **Promos (P10)** : 19 promos numérotées et 6 Coconut, et non « environ 25 » promos.
+  Voir ADR-064, proposé.
+- **Ouvert** : prix CardNexus du plus bas annonceur ; attestation `p2-36` ; 5 SKU curés
+  absents du catalogue (`wilds-unknown-collector_box-de`,
+  `great-hunny-rescue-quest-{en,de}`, `attack-of-the-vine-quest{,-de}`) ; P9, P11, P12, P13.

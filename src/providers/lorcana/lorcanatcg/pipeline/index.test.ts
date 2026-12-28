@@ -5,13 +5,16 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 describe("lorcanatcg catalog Sync", () => {
-  it("never hardcodes force:true on scrapeLorcanaCards (admin/auto only)", () => {
+  it("laisse cartes et produits à l'extract : ni second passage, ni force", () => {
     const src = readFileSync(
       path.join(path.dirname(fileURLToPath(import.meta.url)), "index.ts"),
       "utf8",
     );
-    expect(src).toMatch(/scrapeLorcanaCards\(\{\}\)/);
-    expect(src).not.toMatch(/scrapeLorcanaCards\(\{[^}]*force:\s*true/);
+    expect(src).toMatch(/await runLorcanaFoilExtract\(argv\)/);
+    expect(src).not.toMatch(
+      /scrapeLorcanaCards|scrapeLorcardsProducts|runOfficialSiteProductsStep/,
+    );
+    expect(src).not.toMatch(/force:\s*true/);
     expect(src).not.toMatch(/argv\.includes\(["']--force["']\)/);
   });
 });

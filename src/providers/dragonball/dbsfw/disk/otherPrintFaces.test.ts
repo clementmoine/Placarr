@@ -206,3 +206,28 @@ describe("fetchDbsFwFaces — a number and its parallels", () => {
     expect(read("070", "back.dbscards.webp")).toEqual(art.baseBack);
   });
 });
+
+describe("fetchDbsFwFaces — une image que l'hôte n'a pas", () => {
+  const answer = (status: number, body = "") =>
+    mockedGet.mockReset().mockImplementation((async () => {
+      throw { response: { status, data: Buffer.from(body) } };
+    }) as never);
+  const asked = () => mockedGet.mock.calls.map(([url]) => url);
+
+  it("prend un 404 au mot et ne redemande pas", async () => {
+    answer(404);
+    expect((await run()).throttled).toBe(0);
+    // Deux tirages : chacun son image Bandai, puis l'entrée de leur numéro.
+    expect(asked()).toHaveLength(4);
+    for (const [, options] of mockedGet.mock.calls) {
+      expect(options).toMatchObject({ probe: true });
+    }
+  });
+
+  it("lit le 403 d'une clé absente comme une absence, pas un refus", async () => {
+    answer(403, "<Error><Code>AccessDenied</Code></Error>");
+    expect((await run()).throttled).toBe(0);
+    answer(403, "<h1>Forbidden</h1>");
+    expect((await run()).throttled).toBeGreaterThan(0);
+  });
+});

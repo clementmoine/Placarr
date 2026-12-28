@@ -41,7 +41,7 @@ import {
 } from "@/providers/shared/cardCatalogue/otherPrints";
 import {
   clearSoftbanState,
-  isSoftbanStatus,
+  isSoftbanRefusal,
   recordSoftbanFailure,
   softbanRemainingMs,
 } from "@/providers/shared/softban";
@@ -209,6 +209,7 @@ async function downloadFace(url: string): Promise<Download> {
         timeout: DOWNLOAD_TIMEOUT_MS,
         maxContentLength: MAX_FACE_BYTES,
         noDedup: true,
+        probe: true,
       });
       const buf = res.data;
       // A body too small to be an image is an error page wearing a `.webp` name.
@@ -218,9 +219,10 @@ async function downloadFace(url: string): Promise<Download> {
     } catch (error) {
       const status = (error as { response?: { status?: number } })?.response
         ?.status;
-      last = { buf: null, throttled: isSoftbanStatus(status) };
-      // Soft-ban: stop hammering. Other transient errors: retry.
-      if (last.throttled || attempt >= 3) return last;
+      last = { buf: null, throttled: isSoftbanRefusal(error) };
+      // A 4xx is an answer, refusal or absence; only a silence is asked again.
+      const answered = status != null && status < 500;
+      if (last.throttled || answered || attempt >= 3) return last;
       await sleep(400 * attempt);
     }
   }

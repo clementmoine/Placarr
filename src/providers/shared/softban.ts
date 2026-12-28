@@ -22,13 +22,24 @@ import {
   circuitCooldownMs,
   type CircuitState,
 } from "@/lib/http/circuitBreaker";
+import { isObjectStoreMissingKey } from "@/lib/http/challengeSolver";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
 /** Statuses that mean "slow down", never "not found". */
-export const SOFTBAN_STATUSES = new Set([403, 429, 503]);
+const SOFTBAN_STATUSES = new Set([403, 429, 503]);
 
-export function isSoftbanStatus(status: number | undefined): boolean {
-  return status != null && SOFTBAN_STATUSES.has(status);
+/**
+ * L'hôte nous refuse. Le 403 d'un stockage objet pour une clé absente n'en est
+ * pas un : c'est sa façon de dire 404.
+ */
+export function isSoftbanRefusal(error: unknown): boolean {
+  const response = (
+    error as { response?: { status?: number; data?: unknown } } | undefined
+  )?.response;
+  if (response?.status == null || !SOFTBAN_STATUSES.has(response.status)) {
+    return false;
+  }
+  return !(response.status === 403 && isObjectStoreMissingKey(response.data));
 }
 
 export type SoftbanState = {

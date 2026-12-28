@@ -16,7 +16,7 @@ import { foilPackDataDir } from "@/lib/runtimeData";
 
 import {
   clearSoftbanState,
-  isSoftbanStatus,
+  isSoftbanRefusal,
   recordSoftbanFailure,
   softbanRemainingMs,
 } from "@/providers/shared/softban";
@@ -402,6 +402,7 @@ async function downloadFace(
           timeout: DOWNLOAD_TIMEOUT_MS,
           maxContentLength: MAX_FACE_BYTES,
           noDedup: true,
+          probe: true,
           headers: {
             "User-Agent": CHROME_USER_AGENT,
             Accept: "image/webp,image/*,*/*;q=0.8",
@@ -417,13 +418,13 @@ async function downloadFace(
         }
         break;
       } catch (error) {
-        const status = (error as { response?: { status?: number } } | undefined)
-          ?.response?.status;
-        if (isSoftbanStatus(status)) {
+        if (isSoftbanRefusal(error)) {
           throttled = true;
           banned.add(hostOf(url));
           break;
         }
+        const status = (error as { response?: { status?: number } } | undefined)
+          ?.response?.status;
         // A status at all means the host answered; only silence is worth
         // asking again.
         if (status != null) {
@@ -674,7 +675,7 @@ export async function fetchDbsCgFaces(
       `── refroidissement actif : ${waitS}s restantes avant de réinterroger la source préférée.`,
     );
     rawLog.warn(
-      "   La passe continue avec les sources de repli — relancer --force après ce délai pour la haute définition.",
+      "   La passe continue avec les sources de repli ; la prochaine Sync redemandera la haute définition.",
     );
     banned.add(PREFERRED_HOST);
   }
@@ -1163,12 +1164,10 @@ export async function fetchDbsCgFaces(
   }
   if (stats.throttled > 0) {
     rawLog.warn(
-      `── ATTENTION : ${stats.throttled} tirages ont reçu une face de repli parce que la source préférée nous a bridés (403/429).`,
+      `── ATTENTION : ${stats.throttled} tirages ont une image manquante parce qu'un site nous a refusés (403/429).`,
     );
     rawLog.warn(`   Hôtes ayant refusé : ${[...banned].join(", ") || "—"}`);
-    rawLog.warn(
-      "   Relancer --force plus tard : ces cartes sont en basse définition, pas absentes.",
-    );
+    rawLog.warn("   La prochaine Sync réessaiera.");
   }
   return stats;
 }

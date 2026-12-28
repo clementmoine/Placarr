@@ -573,6 +573,83 @@ describe("fetchDbsCgFaces", () => {
     expect(bandaiCalls).toBe(1);
   });
 
+  describe("quand le stockage objet répond 403 pour une image absente", () => {
+    /** Réponse relevée chez Deckplanet le 28 décembre 2026, reçue en binaire. */
+    const missingKey = () =>
+      Object.assign(new Error("403"), {
+        response: {
+          status: 403,
+          data: Buffer.from(
+            '<?xml version="1.0" encoding="UTF-8"?><Error><Code>AccessDenied</Code><Message></Message></Error>',
+          ),
+        },
+      });
+    const deckplanet = (url: unknown) => String(url).includes("deckplanet");
+
+    beforeEach(() => {
+      writeDbsCgIndex({
+        prints: ["001", "002"].map((number) => ({
+          printKey: `dbscg:bt1-${number}`,
+          setCode: "bt1",
+          number,
+        })),
+        titles: ["001", "002"].map((number) => ({
+          printKey: `dbscg:bt1-${number}`,
+          lang: "en",
+          fullName: "Champa",
+        })),
+        assets: [],
+      });
+      resetDbsCgDbCache();
+    });
+    const run = () =>
+      fetchDbsCgFaces({ delayMs: 0, concurrency: 1, langs: ["en"] });
+    const deckplanetFace = (number: string) =>
+      path.join(
+        path.dirname(path.dirname(artPath("en"))),
+        number,
+        "art.deckplanet.webp",
+      );
+
+    it("continue de demander les cartes suivantes", async () => {
+      mockedGet.mockImplementation(async (url: string) => {
+        if (deckplanet(url) && String(url).includes("BT1-001")) {
+          throw missingKey();
+        }
+        if (deckplanet(url)) return { data: tinyWebp(), status: 200 } as never;
+        throw Object.assign(new Error("404"), { response: { status: 404 } });
+      });
+      const result = await run();
+      expect(result.throttled).toBe(0);
+      expect(existsSync(deckplanetFace("001"))).toBe(false);
+      expect(existsSync(deckplanetFace("002"))).toBe(true);
+    });
+
+    it("s'arrête toujours à un vrai refus du même hôte", async () => {
+      mockedGet.mockImplementation(async (url: string) => {
+        if (deckplanet(url)) {
+          throw Object.assign(new Error("403"), {
+            response: { status: 403, data: Buffer.from("<h1>Forbidden</h1>") },
+          });
+        }
+        throw Object.assign(new Error("404"), { response: { status: 404 } });
+      });
+      expect((await run()).throttled).toBe(2);
+      expect(
+        mockedGet.mock.calls.filter(([url]) => deckplanet(url)),
+      ).toHaveLength(1);
+    });
+  });
+
+  it("déclare chaque image demandée comme une sonde", async () => {
+    mockedGet.mockResolvedValue({ data: tinyWebp(), status: 200 } as never);
+    await fetchDbsCgFaces({ delayMs: 0, concurrency: 1 });
+    expect(mockedGet).toHaveBeenCalled();
+    for (const [, options] of mockedGet.mock.calls) {
+      expect(options).toMatchObject({ probe: true });
+    }
+  });
+
   it("does not count a plain 404 as throttling", async () => {
     mockedGet.mockImplementation(async (url: string) => {
       if (String(url).includes("dbscards.fr")) {

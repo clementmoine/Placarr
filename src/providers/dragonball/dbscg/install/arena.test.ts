@@ -128,8 +128,14 @@ describe("wipeUnusableArenaStaging", () => {
   it("recovers masters_superset from a sibling partial and wipes orphan partials", () => {
     const parent = tmp;
     const dest = path.join(parent, "dragon-ball-masters-arena");
-    const spare = path.join(parent, "dragon-ball-masters-arena.partial-42");
-    const junk = path.join(parent, "dragon-ball-masters-arena.partial-7");
+    const spare = path.join(
+      parent,
+      "dragon-ball-masters-arena.partial-99999942",
+    );
+    const junk = path.join(
+      parent,
+      "dragon-ball-masters-arena.partial-99999907",
+    );
     mkdirSync(path.join(dest, "assets"), { recursive: true });
     mkdirSync(spare, { recursive: true });
     mkdirSync(path.join(junk, "assets"), { recursive: true });

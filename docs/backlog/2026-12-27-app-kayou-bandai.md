@@ -9,8 +9,21 @@ Teaching FR/EN et JP, Masters Tutorial, TCG+, NARUTO: Ninja Cards). Les cinq pre
 contiennent ni masque de foil ni texture de finition par carte. **Ninja Cards a de vrais effets
 holo et dorure**, au code lisible, et 100 masques holo par carte, mais pour des cartes
 numériques seulement. Les deux applications d'apprentissage Bandai contiennent en
-revanche des **faces officielles sans mention SAMPLE**. Rien n'est branché dans la Sync.
+revanche des **faces officielles sans mention SAMPLE**, branchées dans la Sync avec BANDAI TCG+.
 Ce que chaque application télécharge après l'installation est relevé dans « Couverture ».
+
+## Reste ouvert au 28 décembre 2026
+
+- [ ] Masters : après la Sync en cours, relire la liste FR (5 457, environ 7 765 attendues) et les
+      contenus de produits (2 495, 4 013 au moins attendus). Les produits sont revenus à 371.
+- [ ] Masters : compter les images deckplanet gagnées (8 741 dossiers EN sur 9 868 à 10 h 45) et
+      recompter les Leaders inversés.
+- [ ] One Piece : première Sync avec Teaching (62 EN, 62 JA) et TCG+ (24 EN, 3 JA, 2 FR).
+- [ ] Fusion World : Sync après correction (1 852 parallèles d'un autre tirage, Leaders inversés).
+- [ ] Pokémon : recompter les fiches produit après une Sync lancée après 17 h 20 (1 relue sur 420).
+- [ ] `apksigner` dans l'image Docker, sinon ces applications ne seront pas lues sur le NAS.
+- [ ] Corriger le tableau de la partie 2 de `docs/one_piece_tcg.md` : renvoyer à sa partie 4c.
+- [ ] Décider du sort des fichiers de travail des applications (environ 5,6 Go dans `data/`).
 
 ## Résumé
 
@@ -119,7 +132,7 @@ Pièges relevés :
 
 - **Téléchargement branché** (101 et 116 Mo), avec l'accord du propriétaire du 27 décembre 2026.
   Masters Tutorial a été téléchargé par la Sync du 28 décembre à 0 h 03, signature contrôlée ;
-  ses faces ne sont pas encore posées. ONE PIECE Teaching attend sa première Sync.
+  ses 115 images sont posées (106 rectos, 9 versos). ONE PIECE Teaching attend sa première Sync.
 - La Sync reprend elle-même les deux applications à l'adresse stable d'APKPure et contrôle leur
   signature. Le fichier reste en place : il n'est repris que si une version plus récente sort,
   et relu une fois par mois.
@@ -133,8 +146,7 @@ Pièges relevés :
   Autres lecteurs de `shared/tcgcards/` et `shared/cardCatalogue/` relus le 28 décembre : aucun
   autre ne remplace une bonne liste par une liste coupée.
   Même défaut corrigé dans la moisson du JCC (`dbsjcc/scrape/dbzcollection.ts`).
-- **À contrôler** après ces Syncs : liste FR Masters (7 765), produits Masters (321) et contenus
-  (4 013), fiches produit Pokémon.
+- **À contrôler** après ces Syncs : voir « Reste ouvert ».
 - Essai sur les applications déjà téléchargées, hors de `data/` : **62 cartes JA et 62 EN** pour
   One Piece ; seules `ST01-007` et `ST01-008` restent dehors, comme prévu.
 - Masters : **115 faces EN**, tirage de base seulement ; `BT1-028B` et `SD9-04` restent dehors. Une carte de tournoi (`BT1-080` PR) porte un tampon

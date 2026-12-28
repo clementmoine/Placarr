@@ -19,11 +19,21 @@ import {
   renameSync,
   rmSync,
   statSync,
+  writeFileSync,
 } from "node:fs";
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import path from "node:path";
 
-import { packCardDir, packStagingDir } from "@/lib/packPaths";
+import { isAbortError } from "@/lib/http/abort";
+import { httpGet } from "@/lib/http/httpClient";
+import { getJobAbortSignal, throwIfJobAborted } from "@/lib/http/jobAbort";
+import { reportSyncGap } from "@/lib/http/syncReport";
+import { packCardDir, packLogsDir, packStagingDir } from "@/lib/packPaths";
+import {
+  packCatalogIngestLedgerPath,
+  readCatalogIngestLedger,
+  recordCatalogPromoteAndPurgeStaging,
+} from "@/providers/shared/catalogIngestLedger";
 
 import {
   dbsFaceFilename,
@@ -31,6 +41,10 @@ import {
   recordFaceDecision,
 } from "../disk/faceChoice";
 import { promoteBestFace } from "../disk/fetchFaces";
+import {
+  dbsCgFactsPath,
+  tryBuildDbsCgFacts,
+} from "../harvest/buildMastersFacts";
 import { DBS_CG_PACK_ID, dbsCgCardFolder } from "../indexStore";
 import { isSetAside } from "@/providers/shared/cardCatalogue/otherPrints";
 import { formatDbsCollectorNumber, parseDbsCollectorNumber } from "../identity";
@@ -46,6 +60,10 @@ export const DBS_CG_ARENA_STAGING_NAME = "dragon-ball-masters-arena";
 
 const LANG = "en";
 const CLONE_TIMEOUT_MS = 60 * 60 * 1000;
+const ASK_TIMEOUT_MS = 30_000;
+/** Registre d'ingestion : commit du dépôt dont faces et faits sont posés. */
+const ARENA_ARTEFACT_ID = "dbs-cg:arena-clone";
+const MASTERS_FILE = "masters_superset.json";
 
 export type ArenaFaceRole = "art" | "back";
 
@@ -136,19 +154,34 @@ export function recoverArenaMastersSupersetFromPartials(
   return arenaHasMastersSuperset(dest);
 }
 
+/** Le clone d'un worker encore en vie n'est pas un reste. */
+function cloneInProgress(name: string): boolean {
+  const pid = Number(name.slice(name.lastIndexOf("-") + 1));
+  try {
+    return process.kill(pid, 0);
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === "EPERM";
+  }
+}
+
 /**
  * Drop interrupted clone dirs that cannot yield facts (no masters, no `.git`).
- * Keeps partials that still hold `masters_superset.json` as a spare.
+ * One that still holds `masters_superset.json` is a spare, until the kept copy
+ * replaces it: 17 MB instead of 968 MB per interrupted clone.
  */
 export function wipeOrphanArenaPartials(
   stagingParent = packStagingDir(DBS_CG_PACK_ID),
 ): number {
   if (!existsSync(stagingParent)) return 0;
   let removed = 0;
+  const spareKept = existsSync(keptArenaMastersPath());
   for (const name of readdirSync(stagingParent)) {
-    if (!PARTIAL_DIR_RE.test(name)) continue;
+    if (!PARTIAL_DIR_RE.test(name) || cloneInProgress(name)) continue;
     const root = path.join(stagingParent, name);
-    if (arenaHasMastersSuperset(root) || existsSync(path.join(root, ".git"))) {
+    if (
+      !spareKept &&
+      (arenaHasMastersSuperset(root) || existsSync(path.join(root, ".git")))
+    ) {
       continue;
     }
     rmSync(root, { recursive: true, force: true });
@@ -253,14 +286,55 @@ async function promoteArenaCard(cardDir: string): Promise<void> {
   await promoteBestFace(cardDir, LANG);
 }
 
-function runGit(args: string[]): void {
-  const result = spawnSync("git", args, {
-    encoding: "utf8",
-    stdio: ["ignore", "inherit", "inherit"],
-    timeout: CLONE_TIMEOUT_MS,
+/**
+ * Lance `git` sans figer le worker : un clone dure des minutes, et un worker
+ * qui ne bat plus passe pour mort. L'annulation du job arrête aussi `git`.
+ * Rend la sortie standard quand `capture` la demande.
+ */
+function runGit(
+  args: string[],
+  opts: { capture?: boolean; timeoutMs?: number } = {},
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    // `core.askPass` : un dépôt retiré échoue au lieu de demander un mot de passe.
+    const git = spawn("git", ["-c", "core.askPass=true", ...args], {
+      stdio: ["ignore", opts.capture ? "pipe" : "inherit", "inherit"],
+      timeout: opts.timeoutMs ?? CLONE_TIMEOUT_MS,
+      signal: getJobAbortSignal(),
+    });
+    let out = "";
+    let failure: Error | null = null;
+    git.stdout?.on("data", (chunk: Buffer) => {
+      out += chunk.toString("utf8");
+    });
+    git.on("error", (error) => {
+      failure = error;
+    });
+    // `close` et pas `error` : le dossier n'est libre qu'une fois git sorti.
+    git.on("close", (code) => {
+      if (failure) reject(failure);
+      else if (code === 0) resolve(out.trim());
+      else reject(new Error(`git ${args.join(" ")} failed (status ${code})`));
+    });
   });
-  if (result.status !== 0) {
-    throw new Error(`git ${args.join(" ")} failed (status ${result.status})`);
+}
+
+/** Commit actuel du dépôt, sans rien télécharger. `null` : pas de réponse. */
+async function remoteArenaCommit(repo: string): Promise<string | null> {
+  try {
+    const out = await runGit(["ls-remote", repo, "HEAD"], {
+      capture: true,
+      timeoutMs: ASK_TIMEOUT_MS,
+    });
+    return /^[0-9a-f]{40}/.exec(out)?.[0] ?? null;
+  } catch (error) {
+    throwIfJobAborted();
+    if (isAbortError(error)) throw error;
+    reportSyncGap(
+      "Dragon-Ball-Masters-Arena",
+      error instanceof Error ? error.message : String(error),
+    );
+    return null;
   }
 }
 
@@ -288,6 +362,8 @@ export function wipeUnusableArenaStaging(root = arenaStagingDir()): boolean {
 export type EnsureArenaCloneOptions = {
   /** Skip git; succeed only if `assets/` is already on disk. */
   offline?: boolean;
+  /** Tests: another repository. */
+  repo?: string;
 };
 
 /**
@@ -295,7 +371,10 @@ export type EnsureArenaCloneOptions = {
  * "destination path already exists" when a previous run left junk (or an
  * empty dir) under the final staging name.
  */
-export function cloneArenaInto(dest: string): void {
+export async function cloneArenaInto(
+  dest: string,
+  repo = DBS_CG_ARENA_REPO,
+): Promise<void> {
   const parent = path.dirname(dest);
   mkdirSync(parent, { recursive: true });
   const tmp = path.join(
@@ -303,9 +382,9 @@ export function cloneArenaInto(dest: string): void {
     `${DBS_CG_ARENA_STAGING_NAME}.partial-${process.pid}`,
   );
   if (existsSync(tmp)) rmSync(tmp, { recursive: true, force: true });
-  rawLog.info(`── arena : git clone --depth 1 ${DBS_CG_ARENA_REPO}`);
+  rawLog.info(`── arena : git clone --depth 1 ${repo}`);
   try {
-    runGit(["clone", "--depth", "1", DBS_CG_ARENA_REPO, tmp]);
+    await runGit(["clone", "--depth", "1", repo, tmp]);
     if (existsSync(dest)) rmSync(dest, { recursive: true, force: true });
     renameSync(tmp, dest);
   } catch (error) {
@@ -314,7 +393,9 @@ export function cloneArenaInto(dest: string): void {
   }
 }
 
-export function ensureArenaClone(opts: EnsureArenaCloneOptions = {}): boolean {
+export async function ensureArenaClone(
+  opts: EnsureArenaCloneOptions = {},
+): Promise<boolean> {
   const dest = arenaStagingDir();
   const assets = arenaAssetsDir(dest);
   const parent = path.dirname(dest);
@@ -338,9 +419,10 @@ export function ensureArenaClone(opts: EnsureArenaCloneOptions = {}): boolean {
   if (existsSync(path.join(dest, ".git"))) {
     rawLog.info("── arena : git fetch (dump TCG Arena)");
     try {
-      runGit(["-C", dest, "fetch", "--depth", "1", "origin"]);
-      runGit(["-C", dest, "reset", "--hard", "FETCH_HEAD"]);
+      await runGit(["-C", dest, "fetch", "--depth", "1", "origin"]);
+      await runGit(["-C", dest, "reset", "--hard", "FETCH_HEAD"]);
     } catch (error) {
+      throwIfJobAborted();
       rawLog.warn(
         `── arena : fetch ignoré, on range le clone déjà là (${error instanceof Error ? error.message : error})`,
       );
@@ -366,7 +448,7 @@ export function ensureArenaClone(opts: EnsureArenaCloneOptions = {}): boolean {
     );
     rmSync(dest, { recursive: true, force: true });
   }
-  cloneArenaInto(dest);
+  await cloneArenaInto(dest, opts.repo);
   if (!arenaHasMastersSuperset(dest)) {
     recoverArenaMastersSupersetFromPartials(dest);
   }
@@ -457,4 +539,124 @@ export async function installArenaFaces(
 
   rawLog.info(`── arena ok=${stats.ok} skip=${stats.skip} dos=${stats.backs}`);
   return stats;
+}
+
+/** Textes des cartes gardés après la purge du clone (17 Mo contre 968). */
+export function keptArenaMastersPath(): string {
+  return path.join(
+    packLogsDir(DBS_CG_PACK_ID),
+    DBS_CG_ARENA_STAGING_NAME,
+    MASTERS_FILE,
+  );
+}
+
+/**
+ * Commit déjà posé que le dépôt n'a pas dépassé, ou `null` s'il faut cloner. Un
+ * dépôt qui ne répond pas laisse aussi en place ce qui est posé.
+ */
+async function currentPromotedCommit(repo: string): Promise<string | null> {
+  const promoted = readCatalogIngestLedger(
+    packCatalogIngestLedgerPath(DBS_CG_PACK_ID),
+  ).entries[ARENA_ARTEFACT_ID]?.contentHash;
+  // Un clone encore en staging n'a pas fini d'être rangé.
+  if (!promoted || !existsSync(dbsCgFactsPath()) || arenaStagingUsable()) {
+    return null;
+  }
+  const remote = await remoteArenaCommit(repo);
+  return !remote || remote === promoted ? promoted : null;
+}
+
+/** Les textes de ce commit, repris seuls quand aucune copie n'est gardée. */
+async function ensureKeptMasters(commit: string): Promise<string | null> {
+  const kept = keptArenaMastersPath();
+  if (existsSync(kept)) return kept;
+  const url = `${DBS_CG_ARENA_REPO.replace("github.com", "raw.githubusercontent.com").replace(/\.git$/, "")}/${commit}/${MASTERS_FILE}`;
+  try {
+    const { data } = await httpGet<string>(url, {
+      responseType: "text",
+      timeout: 120_000,
+    });
+    JSON.parse(data);
+    mkdirSync(path.dirname(kept), { recursive: true });
+    writeFileSync(kept, data, "utf8");
+    return kept;
+  } catch (error) {
+    throwIfJobAborted();
+    if (isAbortError(error)) throw error;
+    rawLog.warn(
+      `── arena : textes non repris, faits laissés en place (${error instanceof Error ? error.message : error})`,
+    );
+    return null;
+  }
+}
+
+/** Commit du clone ; à défaut de `.git`, celui déjà au registre. */
+async function stagedArenaCommit(staging: string): Promise<string | null> {
+  if (existsSync(path.join(staging, ".git"))) {
+    return runGit(["-C", staging, "rev-parse", "HEAD"], { capture: true });
+  }
+  return (
+    readCatalogIngestLedger(packCatalogIngestLedgerPath(DBS_CG_PACK_ID))
+      .entries[ARENA_ARTEFACT_ID]?.contentHash ?? null
+  );
+}
+
+/**
+ * Étape `arena` : faces anglaises et textes du dépôt. Le clone pèse 968 Mo, il
+ * n'est refait que si le dépôt a changé depuis la dernière pose.
+ */
+export async function syncArena(
+  opts: {
+    offline?: boolean;
+    force?: boolean;
+    limit?: number;
+    /** Tests: another repository. */
+    repo?: string;
+  } = {},
+): Promise<"current" | "promoted" | "kept" | "missing"> {
+  const { offline, force, limit, repo = DBS_CG_ARENA_REPO } = opts;
+  if (!offline && !force && !limit) {
+    const commit = await currentPromotedCommit(repo);
+    if (commit) {
+      rawLog.info(
+        `── arena : dépôt inchangé (${commit.slice(0, 8)}), clone sauté`,
+      );
+      // Les tirages ajoutés depuis reçoivent leurs textes.
+      const mastersPath = await ensureKeptMasters(commit);
+      if (mastersPath) tryBuildDbsCgFacts({ mastersPath });
+      wipeOrphanArenaPartials();
+      return "current";
+    }
+  }
+
+  if (!(await ensureArenaClone({ offline, repo }))) {
+    rawLog.warn("── arena : rien à ranger");
+    return "missing";
+  }
+  await installArenaFaces({ force, limit });
+  /*
+    Le clone porte aussi `masters_superset.json` : texte des cartes, traits,
+    ère, coûts, verso, statut tournoi et errata.
+  */
+  const staging = arenaStagingDir();
+  if (!arenaHasMastersSuperset(staging) || !tryBuildDbsCgFacts()) {
+    rawLog.warn(
+      "── arena : facts non reconstruits (masters_superset / catalogue) — pas de purge staging",
+    );
+    return "kept";
+  }
+  // Un essai limité n'a pas tout rangé : le noter ferait sauter le reste.
+  const commit = limit ? null : await stagedArenaCommit(staging);
+  if (!commit) return "kept";
+  mkdirSync(path.dirname(keptArenaMastersPath()), { recursive: true });
+  copyFileSync(arenaMastersSupersetPath(staging), keptArenaMastersPath());
+  recordCatalogPromoteAndPurgeStaging({
+    ledgerPath: packCatalogIngestLedgerPath(DBS_CG_PACK_ID),
+    artefactId: ARENA_ARTEFACT_ID,
+    contentHash: commit,
+    stagingPath: staging,
+  });
+  rawLog.info("── arena staging — purgé (faces + facts promus)");
+  wipeOrphanArenaPartials();
+  return "promoted";
 }

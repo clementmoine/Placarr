@@ -146,7 +146,7 @@ export function joinDbsCgFacts(
  * catalogue is missing — Sync must not hard-fail the whole job on that alone.
  */
 export function tryBuildDbsCgFacts(
-  opts: { root?: string } = {},
+  opts: { root?: string; mastersPath?: string } = {},
 ): DbsCgFactsFile | null {
   try {
     return buildDbsCgFacts(opts);
@@ -158,9 +158,11 @@ export function tryBuildDbsCgFacts(
   }
 }
 
-export function buildDbsCgFacts(opts: { root?: string } = {}): DbsCgFactsFile {
+export function buildDbsCgFacts(
+  opts: { root?: string; mastersPath?: string } = {},
+): DbsCgFactsFile {
   const root = packRoot(opts.root);
-  const mastersPath = path.join(root, MASTERS_STAGING);
+  const mastersPath = opts.mastersPath ?? path.join(root, MASTERS_STAGING);
   if (!existsSync(mastersPath)) {
     throw new Error(`dépôt Masters absent : ${mastersPath}`);
   }

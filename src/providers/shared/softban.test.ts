@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {
   clearSoftbanState,
+  isSoftbanRefusal,
   readSoftbanState,
   recordSoftbanFailure,
   softbanAllows,
@@ -146,5 +147,30 @@ describe("writeSoftbanState", () => {
       openings: 3,
     });
     expect(readJsonFile<{ openings: number }>(file).openings).toBe(3);
+  });
+});
+
+describe("isSoftbanRefusal", () => {
+  const error = (status: number, data?: unknown) => ({
+    response: { status, data },
+  });
+  const missingKey = "<Error><Code>AccessDenied</Code></Error>";
+
+  it("reconnaît un refus, pas une absence ni un silence", () => {
+    expect(isSoftbanRefusal(error(403))).toBe(true);
+    expect(isSoftbanRefusal(error(403, "<h1>Forbidden</h1>"))).toBe(true);
+    expect(isSoftbanRefusal(error(429))).toBe(true);
+    expect(isSoftbanRefusal(error(503))).toBe(true);
+    expect(isSoftbanRefusal(error(404))).toBe(false);
+    expect(isSoftbanRefusal(new Error("timeout"))).toBe(false);
+  });
+
+  it("lit la clé absente d'un stockage objet, même reçue en binaire", () => {
+    const bytes = new TextEncoder().encode(missingKey);
+    expect(isSoftbanRefusal(error(403, missingKey))).toBe(false);
+    expect(isSoftbanRefusal(error(403, Buffer.from(bytes)))).toBe(false);
+    expect(isSoftbanRefusal(error(403, bytes.buffer))).toBe(false);
+    // Le même corps sous un 429 reste un « ralentissez ».
+    expect(isSoftbanRefusal(error(429, missingKey))).toBe(true);
   });
 });

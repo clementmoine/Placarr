@@ -2044,6 +2044,18 @@ symbole du client>" }`. L'extraction n'écrit jamais une valeur sans
   de Pokémon Live, sondés jour par jour : la plupart n'existent pas, mais
   celui d'un nouveau set peut paraître le lendemain, et 30 jours de mémoire
   l'auraient caché.
+- **Addendum du 28 décembre — visuels d'étagère** : la Sync `wikimedia`
+  échouait à chaque passage pour les deux mêmes logos sur 687. Commons les
+  servait (200) ; notre limite de 32 Mpx les refusait (« Mario » : SVG de 7 ko
+  déclarant 10 883 × 5 096 ; « Metal Slug » : PNG de 9 011 × 4 089). La limite
+  passe à 100 Mpx, au même endroit pour la Sync et pour la route qui sert le
+  fichier (`openShelfArt`). Les téléchargements de `syncShelfArtFiles` sont
+  désormais des sondes, et une réponse `image/*` illisible est retenue comme
+  une absence : ces logos n'occupent plus le lot, ne laissent plus la Sync
+  « en attente » et ne la font plus échouer. Restent des échecs : refus, erreur
+  réseau, page HTML à la place de l'image, et plus de logos introuvables que
+  de logos en place (CDN déplacé). Tests : `shelfArtCatalogue.test.ts`,
+  `shelfArtFiles.test.ts`.
 
 ## ADR-058 — Trawl natif comme premier transport du fallback challenge partagé
 

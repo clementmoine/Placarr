@@ -1,10 +1,11 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import sharp from "sharp";
+import sharp, { type Sharp } from "sharp";
 
 import { writeFileAtomic } from "@/lib/fs/writeFileAtomic";
 import { httpGet } from "@/lib/http/httpClient";
+import { knownProbeAbsence, noteProbeOutcome } from "@/lib/http/probeAbsences";
 import { dataRoot } from "@/lib/runtimeData";
 import type { ShelfArtSuggestion } from "@/types/providerModule";
 
@@ -15,12 +16,32 @@ const shelfArtLog = createLog("Shelf art");
 
 const FILE_KEY = /^[a-f0-9]{64}$/;
 const DOWNLOAD_BATCH_SIZE = 4;
+/**
+ * Un logo peut être très grand sans être lourd : un SVG de 7 ko déclare
+ * 10 883 × 5 096. La limite n'écarte que les images démesurées.
+ */
+const MAX_PIXELS = 100_000_000;
 type Artwork = Pick<ShelfArtSuggestion, "url" | "previewUrl">;
 
+function normalizedUrl(rawUrl: string): string {
+  return URL.parse(rawUrl)?.href ?? rawUrl;
+}
+
 export function shelfArtFileKey(rawUrl: string): string {
-  return createHash("sha256")
-    .update(URL.parse(rawUrl)?.href ?? rawUrl)
-    .digest("hex");
+  return createHash("sha256").update(normalizedUrl(rawUrl)).digest("hex");
+}
+
+/**
+ * Visuel que sa source n'a plus (404) ou sert dans un fichier illisible,
+ * constaté depuis moins de 30 jours : le redemander n'y changerait rien.
+ */
+export function shelfArtKnownMissing(rawUrl: string): boolean {
+  return knownProbeAbsence(normalizedUrl(rawUrl));
+}
+
+/** Ouvre un visuel d'étagère : la même limite de taille partout. */
+export function openShelfArt(input: Buffer): Sharp {
+  return sharp(input, { limitInputPixels: MAX_PIXELS });
 }
 
 export function shelfArtFilePath(
@@ -42,7 +63,7 @@ export function shelfArtImportUrl(url: string): string {
 }
 
 function thumbnailFor(buffer: Buffer): Promise<Buffer> {
-  return sharp(buffer, { limitInputPixels: 32_000_000 })
+  return openShelfArt(buffer)
     .resize({
       width: 384,
       height: 192,
@@ -79,10 +100,13 @@ async function cacheArtwork(
   let buffer = needsDownload ? readCache(url.href) : readFileSync(original);
   if (suppliedFile && needsDownload) buffer = readFileSync(suppliedFile);
   let downloadError: unknown;
+  let servedAsImage = false;
   if (!buffer && allowDownload) {
     try {
-      const { data } = await httpGet<ArrayBuffer>(url.href, {
+      const { data, headers } = await httpGet<ArrayBuffer>(url.href, {
         responseType: "arraybuffer",
+        // Un 404 est une réponse : retenu, pas redemandé à chaque Sync.
+        probe: true,
         minIntervalMs: origin.minIntervalMs,
         maxRedirects: 0,
         maxContentLength: 20 * 1024 * 1024,
@@ -93,6 +117,7 @@ async function cacheArtwork(
         headers: headersFor(url.href),
       });
       buffer = Buffer.from(data);
+      servedAsImage = String(headers?.["content-type"]).startsWith("image/");
     } catch (error) {
       downloadError = error;
     }
@@ -107,7 +132,12 @@ async function cacheArtwork(
     throw downloadError ?? new Error("Original unavailable in local cache");
   }
 
-  const thumbnail = await thumbnailFor(buffer);
+  const thumbnail = await thumbnailFor(buffer).catch((error: unknown) => {
+    // Une vraie image, mais illisible : elle le restera. Une page HTML à sa
+    // place est une panne du site, à retenter.
+    if (servedAsImage) noteProbeOutcome(url.href, true);
+    throw error;
+  });
   signal?.throwIfAborted();
   if (needsDownload) writeFileAtomic(original, buffer);
   for (const { file } of previews) writeFileAtomic(file, thumbnail);
@@ -161,7 +191,7 @@ export async function syncShelfArtFiles(
         ),
     );
     signal?.throwIfAborted();
-    for (const result of results) {
+    for (const [index, result] of results.entries()) {
       if (result.status === "fulfilled") continue;
       failures++;
       const error = result.reason as
@@ -169,7 +199,10 @@ export async function syncShelfArtFiles(
       if (error?.response?.status === 403 || error?.response?.status === 429)
         accessDenied = true;
       if (failures <= 5)
-        shelfArtLog.warn("Image download failed", error?.message);
+        shelfArtLog.warn(
+          `Image download failed: ${assets[offset + index][0]}`,
+          error?.message,
+        );
     }
   }
   return failures;

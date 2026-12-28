@@ -5,11 +5,13 @@ import sharp from "sharp";
 import {
   shelfArtFileKey,
   shelfArtFilePath,
+  shelfArtKnownMissing,
   syncShelfArtFiles,
 } from "@/core/catalog/shelfArtFiles";
 import { listProbe } from "@/lib/dev/mappingProbe";
 import { readJsonFileIfExists } from "@/lib/fs/jsonFile";
 import { writeFileAtomic } from "@/lib/fs/writeFileAtomic";
+import { createLog } from "@/lib/log";
 import { dataRoot } from "@/lib/runtimeData";
 import { textMatchKey } from "@/lib/text/fold";
 import {
@@ -22,6 +24,8 @@ import type {
   ProviderCatalogHooks,
   ShelfArtCatalogueEntry,
 } from "@/types/providerModule";
+
+const log = createLog("Shelf art");
 
 export function localLogoCatalogue(
   provider: string,
@@ -68,13 +72,16 @@ export function localLogoCatalogue(
         options.downloadBatchSize === undefined
           ? artwork
           : nextDownloadBatch(artwork, options.downloadBatchSize);
-      const failures = await syncShelfArtFiles(targets, signal);
+      await syncShelfArtFiles(targets, signal);
       signal?.throwIfAborted();
+      const failures = countUrls(targets, isAwaited);
+      const missing = countUrls(artwork, isMissing);
+      const available = countUrls(artwork, (art) => !!cachedPreview(art));
       if (limit === undefined) {
         const accepted: ShelfArtCatalogueEntry[] = [];
         const pending =
           options.downloadBatchSize !== undefined &&
-          entries.some(({ art }) => !cachedPreview(art));
+          entries.some(({ art }) => isAwaited(art));
         const candidates = pending
           ? [...entries, ...listShelfArtCatalogue()]
           : entries;
@@ -104,6 +111,16 @@ export function localLogoCatalogue(
       }
       if (failures)
         throw new Error(`${provider}: ${failures} logo(s) non téléchargé(s)`);
+      // Quelques logos disparus sont la vie d'une source ; la plupart, une
+      // panne (CDN déplacé…), même si chaque adresse répond 404.
+      if (missing > available)
+        throw new Error(
+          `${provider}: ${missing} logo(s) introuvable(s) pour ${available} en place`,
+        );
+      if (missing)
+        log.warn(
+          `${provider}: ${missing} logo(s) introuvable(s) ou illisible(s), revérifiés sous 30 jours`,
+        );
     },
     preview: {
       list({ query, page }) {
@@ -190,7 +207,7 @@ function nextDownloadBatch(
 ): ShelfArtSuggestion[] {
   const missing = new Map<string, ShelfArtSuggestion>();
   for (const art of artwork) {
-    if (!cachedPreview(art)) missing.set(art.url, art);
+    if (isAwaited(art)) missing.set(art.url, art);
   }
   const candidates = [...missing.values()];
   if (candidates.length <= size) return candidates;
@@ -201,6 +218,23 @@ function nextDownloadBatch(
     0,
     size,
   );
+}
+
+/** Pas de copie locale, et la source ne l'a pas : rien à attendre. */
+function isMissing(art: ShelfArtSuggestion): boolean {
+  return !cachedPreview(art) && shelfArtKnownMissing(art.url);
+}
+
+/** Pas de copie locale, mais la source devrait pouvoir la donner. */
+function isAwaited(art: ShelfArtSuggestion): boolean {
+  return !cachedPreview(art) && !shelfArtKnownMissing(art.url);
+}
+
+function countUrls(
+  artwork: readonly ShelfArtSuggestion[],
+  matches: (art: ShelfArtSuggestion) => boolean,
+): number {
+  return new Set(artwork.filter(matches).map(({ url }) => url)).size;
 }
 
 function cachedPreview(art: ShelfArtSuggestion): string | null {

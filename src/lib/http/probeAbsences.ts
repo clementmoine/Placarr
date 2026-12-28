@@ -62,7 +62,11 @@ export function knownProbeAbsence(url: string): boolean {
   return seen != null && ledger!.now() - seen <= ledger!.ttlMs;
 }
 
-/** Retient l'issue d'une sonde : absente, ou présente (sort de la mémoire). */
+/**
+ * Retient l'issue d'une sonde : absente, ou présente (sort de la mémoire).
+ * Un fichier servi mais inutilisable (image illisible) compte comme absent :
+ * c'est à celui qui le lit de le noter.
+ */
 export function noteProbeOutcome(url: string, absent: boolean): void {
   const ledger = activeLedger.getStore();
   if (!ledger) return;

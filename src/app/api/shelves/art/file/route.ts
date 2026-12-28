@@ -1,8 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { NextRequest, NextResponse } from "next/server";
-import sharp from "sharp";
 
-import { shelfArtFilePath } from "@/core/catalog/shelfArtFiles";
+import { openShelfArt, shelfArtFilePath } from "@/core/catalog/shelfArtFiles";
 import { shelfArtOriginFor } from "@/core/catalog/shelfArtOrigins";
 import { remoteImageRequestHeaders } from "@/core/enrich/media/remoteProxy";
 import { requireOwner } from "@/lib/auth";
@@ -26,7 +25,7 @@ export async function GET(req: NextRequest) {
     const input = await readFile(file);
     const image = preview
       ? input
-      : await sharp(input, { limitInputPixels: 32_000_000 })
+      : await openShelfArt(input)
           .resize(1600, 1600, { fit: "inside", withoutEnlargement: true })
           .webp({ lossless: true })
           .toBuffer();
@@ -56,9 +55,7 @@ async function importRemoteLogo(rawUrl: string, signal: AbortSignal) {
       timeout: 12_000,
       signal,
     });
-    const image = await sharp(Buffer.from(data), {
-      limitInputPixels: 32_000_000,
-    })
+    const image = await openShelfArt(Buffer.from(data))
       .resize(1600, 1600, { fit: "inside", withoutEnlargement: true })
       .webp({ lossless: true })
       .toBuffer();

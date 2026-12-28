@@ -78,6 +78,22 @@ describe("syncShelfArtFiles", () => {
     );
   });
 
+  it("accepte un logo de très grandes dimensions", async () => {
+    // Logo « Mario » de Commons : 7 ko de SVG, 10 883 × 5 096 déclarés.
+    const url = "https://assets.iisu.network/raw/mario.svg";
+    const svg = Buffer.from(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10883 5096"><rect width="5000" height="5096"/></svg>',
+    );
+    vi.mocked(httpGet).mockResolvedValueOnce({ data: svg } as never);
+
+    await expect(syncShelfArtFiles([{ url }])).resolves.toBe(0);
+    const preview = shelfArtFilePath(shelfArtFileKey(url), "previews")!;
+    expect(await sharp(preview).metadata()).toMatchObject({
+      width: 384,
+      height: 180,
+    });
+  });
+
   it("ne télécharge rien hors des adresses déclarées par les sources", async () => {
     await expect(
       syncShelfArtFiles([{ url: "http://169.254.169.254/latest/meta-data" }]),

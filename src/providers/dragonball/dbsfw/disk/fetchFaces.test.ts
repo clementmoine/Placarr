@@ -16,7 +16,7 @@ import {
   DBS_FW_FACE_LANGS,
   buildFwAssetUrlMap,
   fwBandaiAssetUrl,
-  fwListedUrl,
+  fwListedFaces,
 } from "./fetchFaces";
 import {
   DBS_FW_CARDLIST_LOCALES,
@@ -64,14 +64,22 @@ describe("the Fusion World site", () => {
   });
 });
 
-describe("fwListedUrl", () => {
-  it("takes the side the tile names, never the filename suffix", () => {
-    expect(fwListedUrl(tile(), "art")).toMatch(/son-goten\.webp$/);
-    expect(fwListedUrl(tile(), "back")).toMatch(/son-goten-back\.webp$/);
+describe("fwListedFaces", () => {
+  it("reads a Leader's sides off the filenames, not off the tile labels", () => {
+    const sides = {
+      front: "https://static.fw.dbscards.fr/cards/en/fb01/beerus.webp",
+      back: "https://static.fw.dbscards.fr/cards/en/fb01/beerus-back.webp",
+    };
+    expect(
+      fwListedFaces({ imageFront: sides.back, imageBack: sides.front }),
+    ).toEqual(sides);
+    expect(
+      fwListedFaces({ imageFront: sides.front, imageBack: sides.back }),
+    ).toEqual(sides);
   });
 
   it("has no back for a card that has none", () => {
-    expect(fwListedUrl(tile({ imageBack: null }), "back")).toBeNull();
+    expect(fwListedFaces(tile({ imageBack: null })).back).toBeNull();
   });
 });
 

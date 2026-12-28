@@ -21,6 +21,12 @@ export const hubPack: CataloguePackInfo = {
   hasFoilEffects: false,
   defaultScope: "all",
   extractTarget: "onepiece",
+  /** ONE PIECE Teaching japonaise : faces nettes, sans SAMPLE. */
+  androidPackageId: "com.bandai.onepiece.card.gameteaching",
+  // Relevé sur le miroir : l'éditeur ne publie pas son certificat. Il garantit
+  // que les versions suivantes viennent du même signataire.
+  androidSignerSha256:
+    "e4931f8ab572701693516557ffa65fd99dca6d025f192393c2bf1781c46af82b",
   catalogueOnly: true,
   /**
    * JA titles often land before JA faces; EN/FR Bandai art is already on disk.

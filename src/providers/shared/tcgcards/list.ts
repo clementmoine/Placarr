@@ -158,10 +158,37 @@ export function buildDbscardsIndex(
 }
 
 /**
- * The entry for one print, narrowed by rarity when the code has several.
+ * Every entry listed under one collector number, likeliest first.
  *
  * Rarity is the only thing telling `bt31-001-uc` from `bt31-001-slr`, and both
- * are real prints with different art. Without a match the first entry is
+ * are real prints with different art. It is not always enough — the base card
+ * and its promo reprint share a code — so the others follow: a caller that can
+ * check the picture tries them in turn.
+ */
+export function listDbscardsEntries(
+  index: DbscardsIndex,
+  ref: string,
+  rarityCode?: string | null,
+): DbscardsIndexEntry[] {
+  const bucket = index.get(ref.toLowerCase()) ?? [];
+  const wanted = rarityCode?.trim().toLowerCase();
+  if (!wanted) return [...bucket];
+  const code = `${ref.toLowerCase()}-${wanted}`;
+  /*
+    The printed code first, the slug second — for the same reason the
+    reference is taken from it: on EX02 the slug says `ex2-01-ex-…`, so
+    matching it against `ex02-01-ex-` never fired and every rarity of the set
+    collapsed onto whichever print happened to be first.
+  */
+  const bySku = bucket.filter((entry) => entry.sku?.toLowerCase() === code);
+  const bySlug = bucket.filter((entry) =>
+    dbscardsBareSlug(entry.slug).startsWith(`${code}-`),
+  );
+  return [...new Set([...bySku, ...bySlug, ...bucket])];
+}
+
+/**
+ * The likeliest entry for one print. On an unknown rarity the first one is
  * returned rather than none: a face from the right card beats no face.
  */
 export function lookupDbscardsEntry(
@@ -169,23 +196,5 @@ export function lookupDbscardsEntry(
   ref: string,
   rarityCode?: string | null,
 ): DbscardsIndexEntry | null {
-  const bucket = index.get(ref.toLowerCase());
-  if (!bucket || bucket.length === 0) return null;
-  const wanted = rarityCode?.trim().toLowerCase();
-  if (wanted) {
-    const code = `${ref.toLowerCase()}-${wanted}`;
-    /*
-      The printed code first, the slug second — for the same reason the
-      reference is taken from it: on EX02 the slug says `ex2-01-ex-…`, so
-      matching it against `ex02-01-ex-` never fired and every rarity of the set
-      collapsed onto whichever print happened to be first.
-    */
-    const exact =
-      bucket.find((entry) => entry.sku?.toLowerCase() === code) ??
-      bucket.find((entry) =>
-        dbscardsBareSlug(entry.slug).startsWith(`${code}-`),
-      );
-    if (exact) return exact;
-  }
-  return bucket[0]!;
+  return listDbscardsEntries(index, ref, rarityCode)[0] ?? null;
 }

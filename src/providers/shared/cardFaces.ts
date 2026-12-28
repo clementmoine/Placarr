@@ -160,8 +160,15 @@ export function createCardFaceChoice<S extends string>(config: {
    * par le score d'affichage (padded thumbs vs real pack photos).
    */
   areaDecidesBelow?: number;
+  /**
+   * Sources qui servent l'image de l'éditeur, marquée SAMPLE. Celle dont le nom
+   * le dit (`*-sample`) comble un trou : elle ne concourt qu'avec les autres
+   * images de l'éditeur, et s'efface dès qu'une autre source tient la carte.
+   */
+  publisherSamples?: readonly S[];
 }): CardFaceChoice<S> {
   const { sources } = config;
+  const publisherSamples = new Set<S>(config.publisherSamples);
   const priority = config.priority ?? {};
   const defaultProvenance = config.coverProvenance ?? "catalog";
   const provenanceOf = (source: S): string =>
@@ -218,8 +225,18 @@ export function createCardFaceChoice<S extends string>(config: {
     faces: readonly StoredFace<S>[],
     lang = "fr",
   ): S | null => {
+    const heldElsewhere = faces.some(
+      (face) => !publisherSamples.has(face.source),
+    );
+    const competing = faces.filter(
+      (face) =>
+        !heldElsewhere ||
+        !publisherSamples.has(face.source) ||
+        !resolveFaceArtMetaForDig({ artFile: faceFilename(face.source) })
+          .watermarked,
+    );
     const picked = pickBestCatalogueFace(
-      faces.map((face) => {
+      competing.map((face) => {
         const artFile = face.file ?? faceFilename(face.source);
         const meta = resolveFaceArtMetaForDig({
           artFile,

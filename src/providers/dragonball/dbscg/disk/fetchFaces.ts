@@ -7,7 +7,7 @@
  * a gap-filler. Bandai SAMPLE URLs stay in sqlite as `artUrl`. Leader
  * `_b.webp` is not the pack sleeve.
  */
-import { readdirSync, rmSync } from "node:fs";
+import { readdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 
 import { httpGet } from "@/lib/http/httpClient";
@@ -38,7 +38,7 @@ import {
   buildDbscardsIndex,
   dbscardsFrontFromBack,
   dbscardsIsBackImage,
-  lookupDbscardsEntry,
+  listDbscardsEntries,
   type DbscardsIndex,
   type DbscardsIndexEntry,
 } from "@/providers/shared/tcgcards/list";
@@ -62,8 +62,23 @@ import {
   loadDbsCgIndex,
 } from "../indexStore";
 import { formatDbsCollectorNumber } from "../identity";
+import { cardArtLikeness } from "@/providers/shared/cardCatalogue/cardArtLikeness";
+import {
+  bestProvenFace,
+  loadOtherPrints,
+  saveOtherPrints,
+  settleFace,
+  setAsideFace,
+  setAsideOtherPrints,
+} from "@/providers/shared/cardCatalogue/otherPrints";
+import {
+  dbscardsLeaderSides,
+  loadLeaderSides,
+  saveLeaderSides,
+} from "@/providers/shared/tcgcards/leaderSides";
 
 import { runWithConcurrency, sleep } from "@/lib/async";
+import { createTtlCache } from "@/lib/cache";
 import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 import { writeFileAtomic } from "@/lib/fs/writeFileAtomic";
@@ -167,7 +182,15 @@ export function bandaiFaceUrl(collector: string, lang: string): string {
  * 860x1205 is only reachable for English prints — it is worth a lot of pixels
  * and none of them are in French.
  */
-export type FaceCandidate = { source: DbsFaceSource; urls: string[] };
+export type FaceCandidate = {
+  source: DbsFaceSource;
+  urls: string[];
+  /**
+   * Same collector number, other entries: the base card, a promo reprint, a
+   * judge foil… Only worth asking when the picture can be checked.
+   */
+  sameNumber?: string[];
+};
 
 const dbscardsIndexCache = new Map<string, DbscardsIndex>();
 
@@ -199,16 +222,18 @@ function dbscardsIndex(lang: string): DbscardsIndex {
 /**
  * Their own URL for this print, both sides, when the list carries it.
  *
- * The tile names the sides outright — `item-image-recto` and `-verso` — so
- * that is what we read. The `-back.webp` suffix rule below is the older way,
- * kept for entries crawled before the tiles were parsed: a Leader's `image`
- * points at its awakened side and the front is the same path without the
- * suffix, while a plain card's `image` is its front and has no back at all.
+ * A Leader's two files are told apart by their names, never by the tile's
+ * labels — see {@link dbscardsLeaderSides}. The last rule is for entries
+ * crawled before the tiles were parsed: a Leader's `image` points at its
+ * awakened side and the front is the same path without the suffix, while a
+ * plain card's `image` is its front and has no back at all.
  */
 function dbscardsListedUrls(
   entry: DbscardsIndexEntry,
   role: DbsFaceRole,
 ): string[] {
+  const sides = dbscardsLeaderSides(entry);
+  if (sides) return [role === "back" ? sides.back : sides.front];
   if (entry.imageFront ?? entry.imageBack) {
     const side = role === "back" ? entry.imageBack : entry.imageFront;
     return side ? [side] : [];
@@ -236,14 +261,22 @@ export function dbsCgFaceCandidates(input: {
     layout probe, no wasted request. Construction stays behind it for the ~47%
     of French prints the list does not cover.
   */
-  const listed = lookupDbscardsEntry(
+  const [listed, ...others] = listDbscardsEntries(
     dbscardsIndex(lang),
     `${input.setCode}-${input.number}`.toLowerCase(),
     dbscardsRarityCode(input.rarity),
   );
 
   if (listed) {
-    out.push({ source: "dbscards", urls: dbscardsListedUrls(listed, "art") });
+    const urls = dbscardsListedUrls(listed, "art");
+    const sameNumber = others
+      .flatMap((entry) => dbscardsListedUrls(entry, "art"))
+      .filter((url) => !urls.includes(url));
+    out.push({
+      source: "dbscards",
+      urls,
+      ...(sameNumber.length ? { sameNumber: [...new Set(sameNumber)] } : {}),
+    });
   } else if (input.fullName) {
     out.push({
       source: "dbscards",
@@ -318,6 +351,8 @@ export type FaceDownload = {
   buf: Buffer | null;
   /** The format the source served, which names the file. */
   ext?: "webp" | "png" | "jpg";
+  /** The address that served it. */
+  url?: string;
   throttled: boolean;
 };
 
@@ -378,7 +413,7 @@ async function downloadFace(
         const ext = faceFormat(raw);
         if (ext) {
           onAnswer?.(url, true);
-          return { buf: raw, ext, throttled };
+          return { buf: raw, ext, url, throttled };
         }
         break;
       } catch (error) {
@@ -644,6 +679,25 @@ export async function fetchDbsCgFaces(
     banned.add(PREFERRED_HOST);
   }
 
+  /** Leaders whose two sides are known to be the right way round. */
+  const leaderSides = loadLeaderSides(cacheRoot);
+  /** Faces that turned out to be another print of the same number. */
+  const otherPrints = loadOtherPrints(cacheRoot);
+  let setAside = 0;
+  /** Bandai's own awakened side, addressed by the exact print. */
+  const publisherBacks = new Map(
+    loaded.assets.flatMap((asset) =>
+      asset.back?.startsWith("http")
+        ? [[`${asset.lang.toLowerCase()}:${asset.printKey}`, asset.back]]
+        : [],
+    ),
+  );
+  /*
+    Prints of one number are walked one after the other and try the same
+    entries: one download serves them all.
+  */
+  const recent = createTtlCache<FaceDownload>({ ttlMs: 10 * 60_000, max: 24 });
+
   const stats: FetchDbsCgFacesResult = {
     ok: 0,
     skip: 0,
@@ -715,17 +769,18 @@ export async function fetchDbsCgFaces(
 
       let fetched = 0;
       let throttledHere = false;
-      for (const candidate of candidates) {
-        /*
-        Skip is per *source*, not per card. That is what lets a later pass fill
-        in only what is missing — a card already holding Bandai's face still
-        gets asked for the dbscards one, so a run interrupted by a ban is
-        repaired by simply running again, no `--force` needed.
-      */
-        const held = storedFaceFile(cardDir, candidate.source);
-        if (!force && held && !isNotWhatTheSourceServes(held, candidate.urls)) {
-          continue;
-        }
+      const printId = `${lang.toLowerCase()}:${print.printKey}`;
+      const listedEntries = listDbscardsEntries(
+        dbscardsIndex(lang),
+        `${print.setCode}-${print.number}`.toLowerCase(),
+        dbscardsRarityCode(title?.rarity),
+      );
+
+      const fetchFrom = async (
+        source: DbsFaceSource,
+        urls: readonly string[],
+        reference: Buffer | null = null,
+      ): Promise<FaceDownload> => {
         /*
         Try the pool that has been answering for this set first.
 
@@ -734,22 +789,95 @@ export async function fetchDbsCgFaces(
         card's answer settles the rest of its set, turning a wasted request per
         card into one per set.
       */
-        const orderKey = `${candidate.source}:${lang}:${print.setCode}`;
-        const urls =
-          candidate.source === "dbscards"
-            ? rankAttempts(order, orderKey, candidate.urls, dbscardsPoolOf)
-            : candidate.urls;
-        const { buf, ext, throttled } = await downloadFace(
+        const orderKey = `${source}:${lang}:${print.setCode}`;
+        const got = await bestProvenFace<FaceDownload>({
+          ledger: otherPrints,
+          print: printId,
           urls,
-          banned,
-          retryBackoffMs,
-          candidate.source === "dbscards"
-            ? (url, hit) =>
-                recordAttempt(order, orderKey, dbscardsPoolOf(url), hit)
-            : undefined,
+          reference,
+          download: async (left) => {
+            const known = left.length === 1 ? recent.get(left[0]!) : undefined;
+            if (known) return known;
+            const face = await downloadFace(
+              left,
+              banned,
+              retryBackoffMs,
+              source === "dbscards"
+                ? (url, hit) =>
+                    recordAttempt(order, orderKey, dbscardsPoolOf(url), hit)
+                : undefined,
+            );
+            if (face.buf && face.url && reference) recent.set(face.url, face);
+            return face;
+          },
+        });
+        if (got.throttled) throttledHere = true;
+        return got;
+      };
+
+      const pairs = listedEntries.flatMap((entry) => {
+        const sides = dbscardsLeaderSides(entry);
+        return sides ? [sides] : [];
+      });
+
+      const fillFrom = async (
+        candidate: FaceCandidate,
+        witness: { file: string; bytes: Buffer } | null = null,
+      ): Promise<void> => {
+        /*
+        Skip is per *source*, not per card. That is what lets a later pass fill
+        in only what is missing — a card already holding Bandai's face still
+        gets asked for the dbscards one, so a run interrupted by a ban is
+        repaired by simply running again, no `--force` needed.
+      */
+        const held = storedFaceFile(cardDir, candidate.source);
+        /*
+        Right picture, but not quite Bandai's: maybe a stamped version (Judge,
+        Collector) of a card whose own entry is listed too. Asked once.
+      */
+        const near = Boolean(
+          held &&
+          witness &&
+          candidate.sameNumber &&
+          !pairs.length &&
+          otherPrints.near[`${printId}/${held}`],
         );
-        if (throttled) throttledHere = true;
-        if (!buf) continue;
+        if (
+          !force &&
+          held &&
+          !near &&
+          !isNotWhatTheSourceServes(held, candidate.urls)
+        ) {
+          return;
+        }
+        const listed = witness
+          ? [...candidate.urls, ...(candidate.sameNumber ?? [])]
+          : candidate.urls;
+        const urls =
+          candidate.source === "dbscards" && !candidate.sameNumber
+            ? rankAttempts(
+                order,
+                `${candidate.source}:${lang}:${print.setCode}`,
+                listed,
+                dbscardsPoolOf,
+              )
+            : listed;
+        const { buf, ext, throttled } = await fetchFrom(
+          candidate.source,
+          urls,
+          witness?.bytes ?? null,
+        );
+        if (near && held && witness && !throttled) {
+          settleFace(otherPrints, printId, cardDir, held, witness.file);
+        }
+        if (!buf) return;
+        if (near && held && witness) {
+          const before = readFileSync(path.join(cardDir, held));
+          const gain =
+            ((await cardArtLikeness(witness.bytes, buf)) ?? 0) -
+            ((await cardArtLikeness(witness.bytes, before)) ?? 0);
+          if (gain <= 0) return;
+        }
         const file = path.join(
           cardDir,
           dbsFaceFilename(candidate.source, "art", ext ?? "webp"),
@@ -757,10 +885,135 @@ export async function fetchDbsCgFaces(
         try {
           writeFileAtomic(file, buf);
           removeOtherFormats(cardDir, path.basename(file));
+          if (witness) {
+            settleFace(
+              otherPrints,
+              printId,
+              cardDir,
+              path.basename(file),
+              witness.file,
+            );
+          }
           fetched += 1;
         } catch {
           stats.fail += 1;
         }
+      };
+
+      /*
+      Bandai first: its file is named after the exact print, so its picture is
+      what tells whether the others — filed by collector number alone — show
+      this print or another one under the same number.
+    */
+      for (const candidate of candidates) {
+        if (candidate.source === "bandai") await fillFrom(candidate);
+      }
+      const referenceFile = storedFaceFile(cardDir, "bandai");
+      const reference = referenceFile
+        ? readFileSync(path.join(cardDir, referenceFile))
+        : null;
+
+      /*
+      Both sides of a Leader are asked and written together, once. That is what
+      repairs the ones stored before their sides were read correctly: "held"
+      says nothing about which side a file is, and replacing only one of them
+      would show the same side twice. When a side does not answer, nothing held
+      is touched and the ordinary path below fills what is missing.
+    */
+      // Without a reference nothing tells the prints of a number apart.
+      const leaderPairs = reference ? pairs : pairs.slice(0, 1);
+      const pairKnown =
+        leaderPairs.some(
+          (sides) => leaderSides.fronts[printId] === sides.front,
+        ) &&
+        storedFaceFile(cardDir, "dbscards") != null &&
+        storedFaceFile(cardDir, "dbscards", "back") != null;
+      let pairWritten = false;
+      if (leaderPairs.length && (force || !pairKnown)) {
+        const front = await fetchFrom(
+          "dbscards",
+          leaderPairs.map((sides) => sides.front),
+          reference,
+        );
+        const sides = leaderPairs.find((pair) => pair.front === front.url);
+        const back =
+          front.buf && sides
+            ? await downloadFace([sides.back], banned, retryBackoffMs)
+            : null;
+        if (back?.throttled) throttledHere = true;
+        if (front.buf && back?.buf && sides) {
+          try {
+            for (const [role, side] of [
+              ["art", front],
+              ["back", back],
+            ] as const) {
+              const name = dbsFaceFilename(
+                "dbscards",
+                role,
+                side.ext ?? "webp",
+              );
+              writeFileAtomic(path.join(cardDir, name), side.buf!);
+              removeOtherFormats(cardDir, name);
+              if (role === "back") recordFaceDecision(cardDir, role, name);
+            }
+            leaderSides.fronts[printId] = sides.front;
+            leaderSides.dirty = true;
+            pairWritten = true;
+            fetched += 1;
+          } catch {
+            stats.fail += 1;
+          }
+        }
+      }
+
+      const refused = new Set(otherPrints.refused[printId] ?? []);
+      const pairRefused =
+        leaderPairs.length > 0 &&
+        leaderPairs.every((sides) => refused.has(sides.front));
+      if (referenceFile) {
+        /*
+        A Leader whose pair is still to be repaired may hold its awakened side
+        as its art: that is a side the wrong way round, not another print.
+      */
+        const pairPending =
+          leaderPairs.length > 0 && !pairKnown && !pairWritten && !pairRefused;
+        const faces = candidates.flatMap((candidate) => {
+          if (candidate.source === "bandai") return [];
+          if (candidate.source === "dbscards" && pairPending) return [];
+          const file = storedFaceFile(cardDir, candidate.source);
+          // Which entry a held file came from is unknown when there are
+          // several: they are asked again, one by one, picture in hand.
+          return file
+            ? [{ file, urls: candidate.sameNumber ? [] : candidate.urls }]
+            : [];
+        });
+        const aside = await setAsideOtherPrints({
+          ledger: otherPrints,
+          print: printId,
+          cardDir,
+          reference: referenceFile,
+          faces,
+        });
+        setAside += aside.length;
+        const back = storedFaceFile(cardDir, "dbscards", "back");
+        if (
+          back &&
+          pairRefused &&
+          aside.some((file) => dbsFaceSourceOf(file) === "dbscards")
+        ) {
+          setAsideFace(cardDir, back);
+        }
+      }
+
+      for (const candidate of candidates) {
+        if (candidate.source === "bandai") continue;
+        if (pairWritten && candidate.source === "dbscards") continue;
+        await fillFrom(
+          candidate,
+          referenceFile && reference
+            ? { file: referenceFile, bytes: reference }
+            : null,
+        );
       }
       /*
       The awakened verso, for the Leaders that have one.
@@ -773,36 +1026,40 @@ export async function fetchDbsCgFaces(
     */
       if (
         title?.awakenedName &&
+        !pairWritten &&
         (force || !storedFaceFile(cardDir, "dbscards", "back"))
       ) {
-        // Their listed `-back` when we have it, constructed otherwise.
-        const listedBack = lookupDbscardsEntry(
-          dbscardsIndex(lang),
-          `${print.setCode}-${print.number}`.toLowerCase(),
-          dbscardsRarityCode(title.rarity),
-        );
         /*
         Their listed verso when we have it, constructed otherwise — including
         when the tile carries a front but no verso. Our catalogue is what says
         this print has an awakened side, so a tile without one is a gap in
         their markup, not evidence the side does not exist.
       */
-        const listedBackUrls = listedBack
-          ? dbscardsListedUrls(listedBack, "back")
+        const refusedNow = new Set(otherPrints.refused[printId] ?? []);
+        const backEntry = listedEntries.find((entry) => {
+          const sides = dbscardsLeaderSides(entry);
+          return !sides || !refusedNow.has(sides.front);
+        });
+        const listedBackUrls = backEntry
+          ? dbscardsListedUrls(backEntry, "back")
           : [];
+        // Every listed pair is another print: so would a built address be.
+        const onlyOtherPrints = listedEntries.length > 0 && !backEntry;
         const backUrls = listedBackUrls.length
           ? listedBackUrls
-          : dbscardsFaceUrls(
-              {
-                setCode: print.setCode,
-                number: print.number,
-                lang,
-                rarity: title.rarity,
-                fullName: title.fullName,
-                awakenedName: title.awakenedName,
-              },
-              { face: "back" },
-            );
+          : onlyOtherPrints
+            ? []
+            : dbscardsFaceUrls(
+                {
+                  setCode: print.setCode,
+                  number: print.number,
+                  lang,
+                  rarity: title.rarity,
+                  fullName: title.fullName,
+                  awakenedName: title.awakenedName,
+                },
+                { face: "back" },
+              );
         const back = await downloadFace(backUrls, banned, retryBackoffMs);
         if (back.throttled) throttledHere = true;
         // A Leader without a published verso is ordinary, not a failure: it is
@@ -824,11 +1081,42 @@ export async function fetchDbsCgFaces(
         }
       }
 
+      /*
+      Bandai's awakened side when nobody else published one: small, but it is
+      this print's own.
+    */
+      const publisherBack = publisherBacks.get(printId);
+      if (
+        publisherBack &&
+        !storedFaceFile(cardDir, "bandai", "back") &&
+        !storedFaceFile(cardDir, "dbscards", "back") &&
+        !storedFaceFile(cardDir, "deckplanet", "back")
+      ) {
+        const back = await downloadFace(
+          [publisherBack],
+          banned,
+          retryBackoffMs,
+        );
+        if (back.throttled) throttledHere = true;
+        if (back.buf) {
+          const name = dbsFaceFilename("bandai", "back", back.ext ?? "png");
+          try {
+            writeFileAtomic(path.join(cardDir, name), back.buf);
+            recordFaceDecision(cardDir, "back", name);
+          } catch {
+            stats.fail += 1;
+          }
+        }
+      }
+
       if (throttledHere) stats.throttled += 1;
       done += 1;
       const now = Date.now();
       if (now - lastProgressAt >= PROGRESS_EVERY_MS || done === jobs.length) {
         lastProgressAt = now;
+        // A pass can be stopped halfway: what it repaired must not be redone.
+        saveLeaderSides(cacheRoot, leaderSides);
+        saveOtherPrints(cacheRoot, otherPrints);
         const pct = Math.round((done / jobs.length) * 100);
         rawLog.info(
           `   ${done}/${jobs.length} (${pct}%) ok=${stats.ok} skip=${stats.skip} miss=${stats.miss} bridé=${stats.throttled}`,
@@ -857,7 +1145,8 @@ export async function fetchDbsCgFaces(
   );
 
   rawLog.info(
-    `── faces ok=${stats.ok} skip=${stats.skip} miss=${stats.miss} fail=${stats.fail}`,
+    `── faces ok=${stats.ok} skip=${stats.skip} miss=${stats.miss} fail=${stats.fail}` +
+      (setAside ? ` autre-tirage=${setAside}` : ""),
   );
   if (banned.has(PREFERRED_HOST) && remainingMs === 0) {
     /*

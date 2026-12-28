@@ -8,6 +8,7 @@
 import { DBS_CG_EFFECT_PACK_ID } from "@/effects/dbscg";
 import type { ProviderCatalogHooks } from "@/types/providerModule";
 import { withCardnexusPackFacesStep } from "@/providers/commerce/cardnexus/fillPackFaces";
+import { apkStoreClient } from "@/providers/shared/apkStoreClient";
 import { cardCatalogueHooks } from "@/providers/shared/cardCatalogue/pipeline";
 
 import { dbsCgDbPath, DBS_CG_PACK_ID } from "../indexStore";
@@ -33,4 +34,7 @@ const hooks = cardCatalogueHooks({
   ),
 });
 
-export const dbscgCatalog: ProviderCatalogHooks = hooks;
+export const dbscgCatalog: ProviderCatalogHooks = {
+  ...hooks,
+  ensureClient: apkStoreClient(DBS_CG_PACK_ID),
+};

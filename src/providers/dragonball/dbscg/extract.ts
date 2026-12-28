@@ -31,10 +31,18 @@ const STEPS = [
   "products",
   "arena",
   "faces",
+  "tutorial",
+  "tcgplus",
   "documents",
 ] as const;
 type Step = (typeof STEPS)[number];
-const ONLINE = new Set<Step>(["scrape", "dbscards", "faces", "documents"]);
+const ONLINE = new Set<Step>([
+  "scrape",
+  "dbscards",
+  "faces",
+  "tcgplus",
+  "documents",
+]);
 
 export function selectDbsCgSteps(argv: readonly string[]): Step[] {
   return selectCatalogueSteps(argv, STEPS, { online: ONLINE });
@@ -240,6 +248,16 @@ export async function runDbsCgPackPipeline(
         delayMs: optionalNumber(argv, "--delay"),
         concurrency: optionalNumber(argv, "--concurrency"),
       });
+    }
+    if (step === "tutorial") {
+      // Après les faces : c'est à elles que l'application est comparée.
+      const { installDbsCgTutorialFaces } =
+        await import("./sources/tutorialApp");
+      await installDbsCgTutorialFaces();
+    }
+    if (step === "tcgplus") {
+      const { syncDbsCgTcgPlusFaces } = await import("./sources/bandaiTcgPlus");
+      await syncDbsCgTcgPlusFaces({ langs, force });
     }
     logCatalogueCheckpoint(step);
   }

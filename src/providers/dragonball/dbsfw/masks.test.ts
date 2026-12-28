@@ -18,6 +18,7 @@ describe("fusionWorldCardBundle", () => {
       number: "004",
       folder: "004",
       partial: false,
+      side: null,
     });
     expect(
       fusionWorldCardBundle("packdata_assets_card_series_e_e-111_para.bundle"),
@@ -31,7 +32,13 @@ describe("fusionWorldCardBundle", () => {
       number: "001",
       folder: "001-p1",
       partial: true,
+      side: "front",
     });
+    expect(
+      fusionWorldCardBundle(
+        "packdata_assets_card_series_fb01_fb01-001_back_para_sb01.bundle",
+      ),
+    ).toMatchObject({ folder: "001-para-sb01", side: "back" });
     expect(
       fusionWorldCardBundle(
         "packdata_assets_card_series_fb01_fb01-139_superpara.bundle",

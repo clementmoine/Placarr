@@ -1,6 +1,7 @@
 /**
  * One Piece Card Game — ligne catalogue locale (punk-records + faces Bandai).
  */
+import { apkStoreClient } from "@/providers/shared/apkStoreClient";
 import { createEmptyLocalTcgProvider } from "@/providers/shared/cardCatalogue/createEmptyLocalTcgProvider";
 
 import { loadOnepieceRelations } from "./cardRelations";
@@ -68,4 +69,8 @@ const built = createEmptyLocalTcgProvider({
   },
 });
 
-export const onepieceModule = built.module;
+/** La Sync pose d'abord ONE PIECE Teaching, d'où viennent des faces (ADR-026). */
+export const onepieceModule = built.line.attachCatalog({
+  ...built.catalog,
+  ensureClient: apkStoreClient(ONEPIECE_PACK_ID),
+});

@@ -1,10 +1,12 @@
 /**
  * Fusion World faces → `data/dragonball/fw/cards/{set}/{lang}/{card}/art.<source>.webp`.
  *
- * dbscards (`fw.dbscards.fr`) leads when the tile lists the print — larger scan,
- * front + back. Bandai's cardlist SAMPLE URL (already in `print_assets`) fills
- * the rest: Energy Markers and any print dbscards never indexed. No invented
- * URL — only the remote the scrape already stored.
+ * Bandai's own face first (its URL, already in `print_assets`, names the exact
+ * print), then dbscards (`fw.dbscards.fr`) for the larger scan and the awakened
+ * side. Their list knows collector numbers only, and a number holds the base
+ * card and its parallels: every picture is checked against Bandai's before it is
+ * filed. Taken at their word they had put the base card's picture on 2 257
+ * parallels. No invented URL — only what the scrapes stored.
  *
  * Two locales, each filed under its own folder because they are different
  * printings: `en` for the English one, `ja` for the Japanese one — read from
@@ -14,7 +16,7 @@
  * Sequential like every other pass here — this host bans by the hour when a
  * pass goes parallel.
  */
-import { existsSync, readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import sharp from "sharp";
@@ -23,11 +25,20 @@ import { httpGet } from "@/lib/http/httpClient";
 import { packCardDir } from "@/lib/packPaths";
 import {
   buildDbscardsIndex,
-  lookupDbscardsEntry,
+  listDbscardsEntries,
   type DbscardsIndex,
   type DbscardsIndexEntry,
 } from "@/providers/shared/tcgcards/list";
+import { dbscardsLeaderSides } from "@/providers/shared/tcgcards/leaderSides";
 import { dbscardsIndexPath } from "@/providers/shared/tcgcards/scrapeList";
+import {
+  bestProvenFace,
+  loadOtherPrints,
+  rightTwoSidedFace,
+  saveOtherPrints,
+  setAsideFace,
+  setAsideOtherPrints,
+} from "@/providers/shared/cardCatalogue/otherPrints";
 import {
   clearSoftbanState,
   isSoftbanStatus,
@@ -57,6 +68,7 @@ import { CHROME_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 import { writeFileAtomic } from "@/lib/fs/writeFileAtomic";
 import { sleep } from "@/lib/async";
+import { createTtlCache } from "@/lib/cache";
 import { createLog } from "@/lib/log";
 
 // Lignes de progression : sortie telle quelle (journal du job compris).
@@ -123,12 +135,19 @@ function fwIndex(lang: string): DbscardsIndex {
   return index;
 }
 
-/** Their listed URL for one side, when the tile carries it. */
-export function fwListedUrl(
-  entry: DbscardsIndexEntry,
-  role: DbsFwFaceRole,
-): string | null {
-  return (role === "back" ? entry.imageBack : entry.imageFront) ?? null;
+/**
+ * Both listed files of one entry. A Leader's are told apart by their names: the
+ * tile calls "recto" the side it shows first, which is the awakened one.
+ */
+export function fwListedFaces(
+  entry: Pick<DbscardsIndexEntry, "imageFront" | "imageBack">,
+): { front: string | null; back: string | null } {
+  return (
+    dbscardsLeaderSides(entry) ?? {
+      front: entry.imageFront ?? null,
+      back: entry.imageBack ?? null,
+    }
+  );
 }
 
 /**
@@ -178,17 +197,7 @@ function storedFaceFile(
   return null;
 }
 
-function hasArtOnDisk(cardDir: string): boolean {
-  let names: string[];
-  try {
-    names = readdirSync(cardDir);
-  } catch {
-    return false;
-  }
-  return names.some((name) => dbsFwFaceFileOf(name)?.role === "art");
-}
-
-type Download = { buf: Buffer | null; throttled: boolean };
+type Download = { buf: Buffer | null; url?: string; throttled: boolean };
 
 async function downloadFace(url: string): Promise<Download> {
   let last: Download = { buf: null, throttled: false };
@@ -205,7 +214,7 @@ async function downloadFace(url: string): Promise<Download> {
       // A body too small to be an image is an error page wearing a `.webp` name.
       if (!buf || buf.byteLength < MIN_WEBP_BYTES)
         return { buf: null, throttled: false };
-      return { buf: Buffer.from(buf), throttled: false };
+      return { buf: Buffer.from(buf), url, throttled: false };
     } catch (error) {
       const status = (error as { response?: { status?: number } })?.response
         ?.status;
@@ -310,6 +319,11 @@ export async function fetchDbsFwFaces(
   const stats = { ...empty };
   let throttledStreak = 0;
   const assetUrls = buildFwAssetUrlMap(loaded.assets);
+  const otherPrints = loadOtherPrints(cacheRoot);
+  /** Prints of one number try the same entries: one download serves them all. */
+  const recent = createTtlCache<Download>({ ttlMs: 10 * 60_000, max: 24 });
+  let setAside = 0;
+  let swapped = 0;
 
   const noteThrottle = (host: string): boolean => {
     throttledStreak += 1;
@@ -319,6 +333,7 @@ export async function fetchDbsFwFaces(
       reason: `${host} a refusé 20 requêtes d'affilée`,
       name: SOFTBAN_LEDGER,
     });
+    saveOtherPrints(cacheRoot, otherPrints);
     rawLog.warn("── fw faces : hôte fermé, arrêt et refroidissement");
     return true;
   };
@@ -343,77 +358,126 @@ export async function fetchDbsFwFaces(
 
     for (const print of prints) {
       done += 1;
-      const listed =
-        index.size > 0
-          ? lookupDbscardsEntry(
-              index,
-              `${print.setCode}-${print.number}`.toLowerCase(),
-            )
-          : undefined;
       const cardDir = packCardDir(DBS_FW_PACK_ID, {
         set: print.setCode,
         lang,
         card: dbsFwCardFolder(print),
       });
 
+      const printId = `${lang}:${print.printKey}`;
       let fetched = 0;
-      if (listed) {
-        for (const role of ["art", "back"] as const) {
-          const url = fwListedUrl(listed, role);
-          if (!url) continue;
-          const dest = path.join(cardDir, dbsFwFaceFilename("dbscards", role));
-          if (!opts.force && existsSync(dest)) continue;
-          const { buf, throttled } = await downloadFace(url);
-          if (throttled) {
-            if (noteThrottle("fw.dbscards.fr")) return stats;
-            continue;
-          }
-          throttledStreak = 0;
-          if (!buf) continue;
+      const write = (role: DbsFwFaceRole, source: DbsFwFaceSource) => {
+        return (buf: Buffer) => {
+          const name = dbsFwFaceFilename(source, role);
           try {
-            writeFileAtomic(dest, buf);
+            writeFileAtomic(path.join(cardDir, name), buf);
             fetched += 1;
-            if (role === "back") {
-              recordFwFaceDecision(
-                cardDir,
-                "back",
-                dbsFwFaceFilename("dbscards", "back"),
-              );
-            }
+            if (role === "back") recordFwFaceDecision(cardDir, "back", name);
           } catch {
             stats.fail += 1;
           }
-          if (delayMs > 0) await sleep(delayMs);
+        };
+      };
+
+      const bandaiUrl = fwBandaiAssetUrl(assetUrls, print.printKey, lang);
+      if (bandaiUrl && (opts.force || !storedFaceFile(cardDir, "bandai"))) {
+        const { buf, throttled } = await downloadFace(bandaiUrl);
+        if (throttled) {
+          if (noteThrottle("dbs-cardgame.com")) return stats;
+        } else {
+          throttledStreak = 0;
+          if (buf) write("art", "bandai")(buf);
+        }
+        if (delayMs > 0) await sleep(delayMs);
+      }
+      const referenceFile = storedFaceFile(cardDir, "bandai");
+      const reference = referenceFile
+        ? readFileSync(path.join(cardDir, referenceFile))
+        : null;
+
+      const entries = listDbscardsEntries(
+        index,
+        `${print.setCode}-${print.number}`,
+      ).map(fwListedFaces);
+      // Without Bandai's face nothing tells the prints of a number apart.
+      const listed = (reference ? entries : entries.slice(0, 1)).filter(
+        (faces): faces is { front: string; back: string | null } =>
+          faces.front != null,
+      );
+      const twoSided = listed.some((faces) => faces.back);
+      const held = storedFaceFile(cardDir, "dbscards");
+      const heldBack = storedFaceFile(cardDir, "dbscards", "back");
+
+      if (referenceFile && held) {
+        const pair = {
+          ledger: otherPrints,
+          print: printId,
+          cardDir,
+          reference: referenceFile,
+        };
+        if (heldBack) {
+          const sides = await rightTwoSidedFace({
+            ...pair,
+            art: held,
+            back: heldBack,
+          });
+          if (sides === "swapped") swapped += 1;
+        }
+        const aside = await setAsideOtherPrints({
+          ...pair,
+          // Which address a held file came from is unknown when there are
+          // several, and for a Leader, whose sides used to be mixed up.
+          faces: [
+            {
+              file: held,
+              urls: listed.length === 1 && !twoSided ? [listed[0]!.front] : [],
+            },
+          ],
+        });
+        if (aside.length) {
+          setAside += 1;
+          const back = storedFaceFile(cardDir, "dbscards", "back");
+          if (back) setAsideFace(cardDir, back);
         }
       }
+      const missing =
+        !storedFaceFile(cardDir, "dbscards") ||
+        (twoSided && !storedFaceFile(cardDir, "dbscards", "back"));
 
-      /*
-        Gap-fill from the Bandai URL already in sqlite — Energy Markers and
-        any print dbscards skipped. Skip when disk already has an art face
-        (dbscards / prior Bandai / CardNexus) unless --force.
-      */
-      if (opts.force || !hasArtOnDisk(cardDir)) {
-        const bandaiUrl = fwBandaiAssetUrl(assetUrls, print.printKey, lang);
-        if (bandaiUrl) {
-          const dest = path.join(cardDir, dbsFwFaceFilename("bandai", "art"));
-          if (opts.force || !storedFaceFile(cardDir, "bandai", "art")) {
-            const { buf, throttled } = await downloadFace(bandaiUrl);
-            if (throttled) {
-              if (noteThrottle("dbs-cardgame.com")) return stats;
-            } else {
-              throttledStreak = 0;
-              if (buf) {
-                try {
-                  writeFileAtomic(dest, buf);
-                  fetched += 1;
-                } catch {
-                  stats.fail += 1;
-                }
-              }
+      if (listed.length && (opts.force || missing)) {
+        let throttled = false;
+        const ask = async (url: string): Promise<Download> => {
+          const known = recent.get(url);
+          if (known) return known;
+          const got = await downloadFace(url);
+          if (got.buf) recent.set(url, got);
+          if (delayMs > 0) await sleep(delayMs);
+          return got;
+        };
+        const front = await bestProvenFace<Download>({
+          ledger: otherPrints,
+          print: printId,
+          urls: listed.map((faces) => faces.front),
+          reference,
+          download: async (urls) => {
+            for (const url of urls) {
+              const got = await ask(url);
+              if (got.buf || got.throttled) return got;
             }
-            if (delayMs > 0) await sleep(delayMs);
-          }
+            return { buf: null, throttled: false };
+          },
+        });
+        throttled ||= front.throttled;
+        const faces = listed.find((entry) => entry.front === front.url);
+        const back = front.buf && faces?.back ? await ask(faces.back) : null;
+        throttled ||= back?.throttled ?? false;
+        if (throttled) {
+          if (noteThrottle("fw.dbscards.fr")) return stats;
+        } else {
+          throttledStreak = 0;
         }
+        if (front.buf) write("art", "dbscards")(front.buf);
+        if (back?.buf) write("back", "dbscards")(back.buf);
       }
 
       try {
@@ -428,6 +492,7 @@ export async function fetchDbsFwFaces(
       const now = Date.now();
       if (now - lastProgressAt >= PROGRESS_EVERY_MS || done === prints.length) {
         lastProgressAt = now;
+        saveOtherPrints(cacheRoot, otherPrints);
         const pct = Math.round((done / prints.length) * 100);
         rawLog.info(
           `   ${done}/${prints.length} (${pct}%) ok=${stats.ok} skip=${stats.skip} miss=${stats.miss} bridé=${stats.throttled}`,
@@ -436,6 +501,14 @@ export async function fetchDbsFwFaces(
     }
   }
 
+  if (swapped > 0) {
+    rawLog.info(`── fw faces : ${swapped} Leaders remis à l'endroit`);
+  }
+  if (setAside > 0) {
+    rawLog.info(
+      `── fw faces : ${setAside} face${setAside === 1 ? "" : "s"} d'un autre tirage mise${setAside === 1 ? "" : "s"} de côté`,
+    );
+  }
   if (stats.throttled === 0) clearSoftbanState(cacheRoot, SOFTBAN_LEDGER);
 
   return stats;

@@ -12,6 +12,7 @@ vi.mock("@/providers/dragonball/dbsfw/cdn/ensureClient", () => ({
 }));
 
 import { discoverCatalogProviderModules } from "@/core/catalog/catalog";
+import { runWithSyncReport } from "@/lib/http/syncReport";
 
 import { ensurePackClient } from "./catalogueClient";
 import { cataloguePacks } from "./cataloguePacks";
@@ -33,6 +34,12 @@ describe("ADR-026 — client du jeu déclaré par le pack", () => {
     }
   });
 
+  it("tout pack à APK du store épingle son signataire", () => {
+    for (const pack of cataloguePacks().filter((p) => p.androidPackageId)) {
+      expect(pack.androidSignerSha256, pack.id).toMatch(/^[0-9a-f]{64}$/);
+    }
+  });
+
   it("APK : sonde le store du pack et rend la version", async () => {
     fetchStoreApksForPack.mockClear();
     await expect(ensurePackClient("lorcana")).resolves.toEqual({
@@ -43,6 +50,30 @@ describe("ADR-026 — client du jeu déclaré par le pack", () => {
       "lorcana",
       expect.any(Object),
     );
+  });
+
+  it("une panne n'arrête rien et paraît dans le relevé de la Sync", async () => {
+    const down = { status: "unavailable" as const, reason: "download failed" };
+    for (const fail of [
+      () => fetchStoreApksForPack.mockResolvedValueOnce(down as never),
+      () =>
+        fetchStoreApksForPack.mockRejectedValueOnce(
+          new Error("download failed"),
+        ),
+    ]) {
+      fail();
+      const { result, sources } = await runWithSyncReport(() =>
+        ensurePackClient("onepiece"),
+      );
+      expect(result).toEqual(down);
+      expect(sources).toEqual([
+        expect.objectContaining({
+          source: "client du jeu (onepiece)",
+          lastError: "download failed",
+          status: "muet",
+        }),
+      ]);
+    }
   });
 
   it("Fusion World : client CDN par la même étape", async () => {

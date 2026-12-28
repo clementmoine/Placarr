@@ -15,6 +15,8 @@ describe("selectDbsCgSteps", () => {
       "products",
       "arena",
       "faces",
+      "tutorial",
+      "tcgplus",
       "documents",
     ]);
   });
@@ -25,13 +27,20 @@ describe("selectDbsCgSteps", () => {
       "dbscards",
       "arena",
       "faces",
+      "tutorial",
+      "tcgplus",
       "documents",
     ]);
   });
 
   it("still ranges a local clone when --offline", () => {
-    // Arena dump + product HTML already on disk; the rest needs the network.
-    expect(selectDbsCgSteps(["--offline"])).toEqual(["products", "arena"]);
+    // Arena dump, product HTML and the app's APK are already on disk; the rest
+    // needs the network.
+    expect(selectDbsCgSteps(["--offline"])).toEqual([
+      "products",
+      "arena",
+      "tutorial",
+    ]);
   });
 
   it("honours --only and --skip", () => {
@@ -47,9 +56,12 @@ describe("selectDbsCgSteps", () => {
       "dbscards",
       "products",
       "arena",
+      "tutorial",
+      "tcgplus",
       "documents",
     ]);
     expect(selectDbsCgSteps(["--only", "faces", "--offline"])).toEqual([]);
+    expect(selectDbsCgSteps(["--only", "tcgplus"])).toEqual(["tcgplus"]);
   });
 });
 

@@ -15,7 +15,13 @@
  * Sequential, like every other scrape here: this host banned us for an evening
  * when a pass went parallel.
  */
-import { existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  statSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 
 import { httpGet } from "@/lib/http/httpClient";
@@ -33,7 +39,12 @@ import {
 } from "./list";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { readJsonFile } from "@/lib/fs/jsonFile";
+import { isAbortError } from "@/lib/http/abort";
+import { throwIfJobAborted } from "@/lib/http/jobAbort";
+import { createLog } from "@/lib/log";
 import { sleep } from "@/lib/async";
+
+const rawLog = createLog();
 
 /** Stop after this many consecutive pages yield nothing. */
 const EMPTY_STREAK_STOP = 2;
@@ -143,7 +154,25 @@ export type ScrapeDbscardsIndexResult = {
   /** How many carried a verso, i.e. Leaders. */
   withBack: number;
   file: string;
+  /** The site broke off: the cards already known were kept. */
+  incomplete?: boolean;
 };
+
+/** Past the last page some sites answer 404: that is an end, not an outage. */
+export function isMissingPage(error: unknown): boolean {
+  const status = (error as { response?: { status?: number } })?.response
+    ?.status;
+  return status === 404;
+}
+
+function knownEntries(file: string): DbscardsIndexEntry[] {
+  try {
+    const entries = readJsonFile<DbscardsIndexEntry[]>(file);
+    return Array.isArray(entries) ? entries : [];
+  } catch {
+    return [];
+  }
+}
 
 export async function scrapeDbscardsIndex(opts: {
   /** Where the file lands, e.g. `dragonball/cg` or `dragonball/fw`. */
@@ -192,6 +221,7 @@ export async function scrapeDbscardsIndex(opts: {
 
   const all = new Map<string, DbscardsIndexEntry>();
   let empty = 0;
+  let failed = 0;
   let lastPage = 0;
 
   for (let page = 1; page <= maxPages && empty < EMPTY_STREAK_STOP; page++) {
@@ -212,8 +242,11 @@ export async function scrapeDbscardsIndex(opts: {
       rows = parseDbscardsListPage(
         typeof res.data === "string" ? res.data : String(res.data),
       );
-    } catch {
+    } catch (error) {
+      throwIfJobAborted();
+      if (isAbortError(error)) throw error;
       // A page that fails is not the end of the list — only a run of empties is.
+      if (!isMissingPage(error)) failed += 1;
       empty += 1;
       continue;
     }
@@ -227,9 +260,28 @@ export async function scrapeDbscardsIndex(opts: {
     opts.onProgress?.(page, all.size);
   }
 
+  /*
+    An outage must not shorten the list: on 2026-12-27 two dropped connections
+    cut Masters from 7,765 French cards to 5,457 and emptied the English file.
+    What was read updates what was known, and the file stays due.
+  */
+  const incomplete = failed > 0;
+  if (incomplete) {
+    const known = knownEntries(file);
+    for (const row of known) if (!all.has(row.slug)) all.set(row.slug, row);
+    rawLog.warn(
+      `   ${site.id} ${lang} — ${failed} page(s) en panne : liste incomplète, ${known.length} cartes connues gardées, à relire`,
+    );
+  }
   const entries = [...all.values()];
-  mkdirSync(path.dirname(file), { recursive: true });
-  writeFileSync(file, `${JSON.stringify(entries, null, 1)}\n`, "utf8");
+  if (entries.length > 0 || !incomplete) {
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, `${JSON.stringify(entries, null, 1)}\n`, "utf8");
+    if (incomplete) {
+      const due = new Date(Date.now() - 2 * maxAgeMs);
+      utimesSync(file, due, due);
+    }
+  }
   return {
     lang,
     cards: entries.length,
@@ -237,5 +289,6 @@ export async function scrapeDbscardsIndex(opts: {
     priced: entries.filter((entry) => entry.price != null).length,
     withBack: entries.filter((entry) => entry.imageBack).length,
     file,
+    ...(incomplete ? { incomplete } : {}),
   };
 }

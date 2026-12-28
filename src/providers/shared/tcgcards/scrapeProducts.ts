@@ -18,13 +18,17 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
+import { isAbortError } from "@/lib/http/abort";
 import { httpGet } from "@/lib/http/httpClient";
+import { throwIfJobAborted } from "@/lib/http/jobAbort";
 import { foilPackDataDir } from "@/lib/runtimeData";
 import { dataPackPath } from "@/providers/shared/catalogCorpus";
 import { refreshPackSetLogos } from "@/providers/shared/packOwner";
 import { ingestSealedProducts } from "@/providers/shared/sealedProducts/ingest";
 import {
+  ensureTcgCardsProductsDurable,
   promoteAndPurgeTcgCardsProductsStaging,
+  tcgCardsProductsDurableDir,
   tcgCardsProductsSkipCrawl,
 } from "@/providers/shared/tcgcards/productsStagingLifecycle";
 
@@ -49,7 +53,7 @@ import {
   type DbscardsProductListingRow,
   type DbscardsProductPage,
 } from "./parseProducts";
-import { dbscardsIndexPath } from "./scrapeList";
+import { dbscardsIndexPath, isMissingPage } from "./scrapeList";
 import {
   isTcgCardsSiteId,
   tcgCardsDetailCategories,
@@ -85,7 +89,26 @@ export type ScrapeDbscardsProductsResult = {
   /** True when crawl skipped — durable products.json ledger-fresh. */
   skippedFresh?: boolean;
   stagingPurged?: boolean;
+  /** The site broke off: what was known was kept, the next Sync re-reads. */
+  incomplete?: boolean;
 };
+
+/** Rows of the last promoted graph (`logs/<folder>/<name>.json`). */
+function knownRows<T>(
+  packId: string,
+  stagingFolder: string,
+  name: "listings" | "products",
+): T[] {
+  const file = path.join(
+    tcgCardsProductsDurableDir(packId, stagingFolder),
+    `${name}.json`,
+  );
+  try {
+    return readJsonFile<{ products?: T[] }>(file).products ?? [];
+  } catch {
+    return [];
+  }
+}
 
 /** How often the detail loop reports (one line per N fiches, plus the last). */
 export const PRODUCT_DETAIL_PROGRESS_EVERY = 25;
@@ -261,6 +284,15 @@ export async function scrapeDbscardsProducts(opts: {
   let fetched = 0;
   let waited = false;
   let catalogCompleted = 0;
+  /** Categories whose listing broke off, and fiches that did not answer. */
+  const brokenListings = new Set<string>();
+  const brokenFiches = new Set<string>();
+  /** A cancelled job stops here; a 404 is an answer, not an outage. */
+  const isOutage = (error: unknown): boolean => {
+    throwIfJobAborted();
+    if (isAbortError(error)) throw error;
+    return !isMissingPage(error);
+  };
 
   const beforeFetch = async () => {
     if (delayMs <= 0) return;
@@ -289,6 +321,7 @@ export async function scrapeDbscardsProducts(opts: {
           beforeFetch,
         });
         if (!page) {
+          brokenListings.add(category);
           if (pageNum === 1) {
             opts.onProgress?.(`listing ${category} : absent (offline)`);
           }
@@ -319,7 +352,8 @@ export async function scrapeDbscardsProducts(opts: {
           continue;
         }
         empty = 0;
-      } catch {
+      } catch (error) {
+        if (isOutage(error)) brokenListings.add(category);
         opts.onProgress?.(
           `listing ${category}` +
             (pageNum > 1 ? ` p${pageNum}` : "") +
@@ -327,6 +361,23 @@ export async function scrapeDbscardsProducts(opts: {
         );
         empty += 1;
         if (empty >= LISTING_EMPTY_STREAK_STOP) break;
+      }
+    }
+  }
+
+  /*
+    An outage must not empty the shelf: on 2026-12-27 a dropped connection took
+    Masters from 321 products to none. The rest of the category stays as known.
+  */
+  if (brokenListings.size > 0) {
+    const read = new Set(listings.map((row) => row.path));
+    for (const row of knownRows<DbscardsProductListingRow>(
+      opts.packId,
+      stagingFolder,
+      "listings",
+    )) {
+      if (brokenListings.has(row.category) && !read.has(row.path)) {
+        listings.push(row);
       }
     }
   }
@@ -351,6 +402,7 @@ export async function scrapeDbscardsProducts(opts: {
         beforeFetch,
       });
       if (!page) {
+        brokenFiches.add(row.path);
         opts.onProgress?.(`${row.path} : absent (offline)`);
       } else {
         if (page.fetched) fetched += 1;
@@ -370,12 +422,24 @@ export async function scrapeDbscardsProducts(opts: {
         }
         products.push(completed);
       }
-    } catch {
+    } catch (error) {
+      if (isOutage(error)) brokenFiches.add(row.path);
       opts.onProgress?.(`${row.path} : échec, on continue`);
     }
     const line = productDetailProgressLine(done, capped.length, fetched);
     if (line) opts.onProgress?.(line);
   }
+
+  if (brokenFiches.size > 0) {
+    products.push(
+      ...knownRows<DbscardsProductPage>(
+        opts.packId,
+        stagingFolder,
+        "products",
+      ).filter((row) => brokenFiches.has(row.path)),
+    );
+  }
+  const incomplete = brokenListings.size > 0 || brokenFiches.size > 0;
 
   const printsLinked = products.reduce(
     (sum, product) => sum + product.containsPrints.length,
@@ -414,11 +478,25 @@ export async function scrapeDbscardsProducts(opts: {
   });
   if (logoNote) opts.onProgress?.(logoNote);
   await ingestSealedProducts(opts.packId);
-  const purged = promoteAndPurgeTcgCardsProductsStaging({
-    packId: opts.packId,
-    stagingFolder,
-    stagingDir: dir,
-  });
+  if (incomplete) {
+    // Kept, but not recorded as read: the pages already fetched stay in
+    // staging and the next Sync asks for the others.
+    ensureTcgCardsProductsDurable({
+      packId: opts.packId,
+      stagingFolder,
+      stagingDir: dir,
+    });
+    opts.onProgress?.(
+      `site en panne — ${brokenListings.size} liste(s) et ${brokenFiches.size} fiche(s) non lues : produits connus gardés, à relire`,
+    );
+  }
+  const purged = incomplete
+    ? { purged: false }
+    : promoteAndPurgeTcgCardsProductsStaging({
+        packId: opts.packId,
+        stagingFolder,
+        stagingDir: dir,
+      });
 
   return {
     listed: listings.length,
@@ -428,6 +506,7 @@ export async function scrapeDbscardsProducts(opts: {
     catalogCompleted,
     dir,
     stagingPurged: purged.purged,
+    ...(incomplete ? { incomplete } : {}),
   };
 }
 

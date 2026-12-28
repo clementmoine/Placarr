@@ -8,7 +8,10 @@ vi.mock("@/lib/runtimeData", async (importOriginal) => ({
 const ensurePackClient = vi.hoisted(() =>
   vi.fn(async () => ({ status: "skipped" as const })),
 );
-vi.mock("@/lib/admin/catalogueClient", () => ({ ensurePackClient }));
+vi.mock("@/lib/admin/catalogueClient", () => ({
+  ensurePackClient,
+  reportClientGap: vi.fn(),
+}));
 
 import {
   CATALOGUE_EXTRACT_FULL_TIMEOUT_MS,

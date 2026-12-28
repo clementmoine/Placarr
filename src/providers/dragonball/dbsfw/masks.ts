@@ -16,6 +16,8 @@ export type FwCardBundle = {
    * replace a mask already written from the full bundle.
    */
   partial: boolean;
+  /** Which side a split bundle holds; null when one bundle holds the card. */
+  side: "front" | "back" | null;
 };
 
 export type FwMaskTexture = {
@@ -52,16 +54,14 @@ export function fusionWorldCardBundle(fileName: string): FwCardBundle | null {
   const number = cut === -1 ? after : after.slice(0, cut);
   if (!number) return null;
   const variant = cut === -1 ? "" : after.slice(cut + 1);
-  const partial =
-    variant === "front" ||
-    variant === "back" ||
-    variant.startsWith("front_") ||
-    variant.startsWith("back_");
+  const side = /^(front|back)(?:_|$)/.exec(variant)?.[1] as
+    "front" | "back" | undefined;
   return {
     set,
     number,
     folder: folderForVariant(number, variant),
-    partial,
+    partial: side != null,
+    side: side ?? null,
   };
 }
 

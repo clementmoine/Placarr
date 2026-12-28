@@ -62,6 +62,7 @@ vi.mock("@/core/collect/jobs/catalogAutoLink", () => ({
   runCatalogAutoLink: h.runCatalogAutoLink,
 }));
 
+import { syncReportActive } from "@/lib/http/syncReport";
 import { noteHostCut, withSyncStep } from "@/lib/http/syncResume";
 import { isBackgroundWorkInterruptedError } from "./workJobOutcome";
 import { executeBackgroundWorkJob } from "./workRunner";
@@ -140,6 +141,18 @@ describe("executeBackgroundWorkJob — catalogProviderSync cancellation", () => 
       signal?: AbortSignal;
     };
     expect(opts.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it("asks for the game client inside the Sync report", async () => {
+    let reported = false;
+    h.ensurePackClient.mockImplementation(async () => {
+      reported = syncReportActive();
+      return { status: "unavailable", reason: "mirror down" };
+    });
+    h.refresh.mockResolvedValue(undefined);
+    await executeBackgroundWorkJob(job);
+    expect(reported).toBe(true);
+    expect(h.refresh).toHaveBeenCalled();
   });
 
   it("reports a worker interruption (drain deadline) as interrupted", async () => {

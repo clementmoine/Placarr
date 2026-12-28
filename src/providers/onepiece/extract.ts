@@ -4,8 +4,9 @@
  * 1. punk-records (JA original + FR + EN) → titres + printKeys
  * 2. don-cardlist.pdf extract → DON!! printKeys + art.don-cardlist.webp
  * 3. faces Bandai (img_url) → art.bandai.webp ; opecards.fr → art.opecards.webp
- * 4. opecards.fr → produits scellés
- * 5. decks conseillés Bandai (quantités) → liens entre cartes
+ * 4. BANDAI TCG+ → promos absentes de punk-records, art.tcgplus-sample.webp
+ * 5. opecards.fr → produits scellés
+ * 6. decks conseillés Bandai (quantités) → liens entre cartes
  *
  * STEPS (`--only` / `--skip` / `--offline`) : `seed` · `faces` · `products` · `decks` · `documents`.
  */
@@ -37,6 +38,7 @@ import {
 } from "./punkRecords";
 import { argvSkips } from "@/providers/shared/cliArgs";
 import { createLog } from "@/lib/log";
+import { createSourceAttempts } from "@/providers/shared/sourceAttempts";
 
 // Lignes de progression : sortie telle quelle (journal du job compris).
 const rawLog = createLog();
@@ -148,10 +150,15 @@ export async function runOnepiecePackPipeline(
             rawLog.info("── punk-records staging — purgé (indexes → logs/)");
           }
         }
+        const { refreshDonCardlist } = await import("./donCardlistPdf");
+        const read = await createSourceAttempts().attempt("DON!! (PDF)", () =>
+          refreshDonCardlist({ force }),
+        );
+        if (read != null) rawLog.info(`── DON!! (PDF) — ${read} faces lues`);
         const don = seedOnepieceDonFromCardlist(index);
         if (don.skipped) {
           rawLog.info(
-            "── don-cardlist seed — skip (pas d'extract staging/don-cardlist-extract)",
+            "── don-cardlist seed — skip (PDF absent, posé par l'étape documents)",
           );
         } else {
           rawLog.info(
@@ -207,9 +214,22 @@ export async function runOnepiecePackPipeline(
             limit: Number.isFinite(faceLimitRaw) ? faceLimitRaw : undefined,
           });
           rawLog.info(
-            `── opecards.fr faces — ${shop.written} écrites, ${shop.skipped} déjà là, ${shop.unmapped} sans clé, ${shop.unknownPrint} hors catalogue, ${shop.failed} échecs (${shop.indexCards} tuiles)`,
+            `── opecards.fr faces — ${shop.written} écrites, ${shop.skipped} déjà là, ${shop.unmapped} sans clé, ${shop.unknownPrint} hors catalogue, ${shop.absent} absentes du site, ${shop.failed} échecs (${shop.indexCards} tuiles)`,
           );
+          const { syncOnepieceTcgPlusPromos } =
+            await import("./sources/bandaiTcgPlus");
+          const promos = await syncOnepieceTcgPlusPromos(index, { force });
+          seeded = {
+            prints: seeded.prints + promos.prints,
+            titles: seeded.titles + promos.titles,
+          };
         }
+      }
+
+      if (steps.includes("faces")) {
+        const { installOnepieceTeachingFaces } =
+          await import("./sources/teachingApp");
+        await installOnepieceTeachingFaces(index);
       }
 
       return seeded;

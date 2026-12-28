@@ -56,17 +56,6 @@ let tinyPngCache: Buffer | null = null;
 
 beforeAll(async () => {
   const { default: sharp } = await import("sharp");
-  tinyPngCache = await sharp({
-    create: {
-      width: 40,
-      height: 56,
-      channels: 3,
-      background: "#808080",
-      noise: { type: "gaussian", mean: 128, sigma: 60 },
-    },
-  })
-    .png()
-    .toBuffer();
   tinyWebpCache = await sharp({
     // Big enough to clear MIN_WEBP_BYTES; noise so it does not compress to
     // nothing.
@@ -80,6 +69,8 @@ beforeAll(async () => {
   })
     .webp()
     .toBuffer();
+  // The same picture: a held face is compared with Bandai's.
+  tinyPngCache = await sharp(tinyWebpCache).png().toBuffer();
 });
 
 function tinyWebp(): Buffer {
@@ -358,7 +349,7 @@ describe("fetchDbsCgFaces", () => {
     rmSync(tmp, { recursive: true, force: true });
   });
 
-  it("records the chosen face and indexes it, asking dbscards first", async () => {
+  it("records the chosen face and indexes it, Bandai as the witness", async () => {
     mockedGet.mockResolvedValue({
       data: tinyWebp(),
       status: 200,
@@ -373,9 +364,13 @@ describe("fetchDbsCgFaces", () => {
     expect(await chosenFace()).toBe("art.dbscards.webp");
     // dbscards leads because it is the only 400x560 source; every host behind
     // it serves Bandai's 260x363.
-    expect(String(mockedGet.mock.calls[0]?.[0])).toContain(
+    // Bandai answers first: its file names the exact print, so it is what the
+    // others are checked against.
+    const hosts = mockedGet.mock.calls.map((call) => new URL(call[0]).host);
+    expect([...new Set(hosts)]).toEqual([
+      "www.dbs-cardgame.com",
       "static.dbscards.fr",
-    );
+    ]);
     expect(
       existsSync(
         path.join(tmp, "dragonball/cg/cards/fr/bt1/001/art.dbscards.webp"),

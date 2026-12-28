@@ -7,6 +7,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 
+import { BANDAI_TCG_PLUS_SOURCE } from "@/providers/shared/bandaiTcgPlus/source";
 import { probeFaceFileDimensionsSync } from "@/providers/shared/faceFileDimensions";
 import {
   createCardFaceChoice,
@@ -20,6 +21,8 @@ export const DBS_FACE_SOURCES = [
   "bandai",
   "deckplanet",
   "cardnexus",
+  "tutorial-app",
+  BANDAI_TCG_PLUS_SOURCE,
 ] as const;
 
 export type DbsFaceSource = (typeof DBS_FACE_SOURCES)[number];
@@ -27,6 +30,7 @@ export type DbsFaceSource = (typeof DBS_FACE_SOURCES)[number];
 const choice = createCardFaceChoice<DbsFaceSource>({
   sources: DBS_FACE_SOURCES,
   coverProvenance: "catalog",
+  publisherSamples: ["bandai", BANDAI_TCG_PLUS_SOURCE],
 });
 
 export type DbsFaceRole = CardFaceRole;

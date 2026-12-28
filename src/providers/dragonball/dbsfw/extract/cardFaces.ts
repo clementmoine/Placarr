@@ -45,6 +45,7 @@ import {
   deriveCostRingHoleCenters,
   fusionWorldFaceLayer,
   isolateCostRingDisc,
+  isBakedFromOtherSide,
   isClientFaceExtractCurrent,
   type CostRingGeometry,
   type FwFaceSide,
@@ -593,9 +594,15 @@ async function extractBundle(
     front: emptySide(),
     back: emptySide(),
   };
-  sides.front.material = material;
-  // Double-faced prints live in separate `_front` / `_back` bundles; each
-  // bundle's Card material describes that face.
+  /*
+    Double-faced prints live in separate `_front` / `_back` bundles; each
+    bundle's Card material describes that face. The bundle says which side it
+    is: its textures do not always (`FB01-070_Back_PARA`, and
+    `FB11-001_Back_PARA_Card` reads like any other `_Card`), and the awakened
+    side of 81 parallel Leaders was filed as their front.
+  */
+  const bundleSide = card.side;
+  sides[bundleSide ?? "front"].material = material;
 
   for (const tree of iterClassTrees(loaded, 28)) {
     const name = String(tree.m_Name ?? tree.name ?? "");
@@ -611,8 +618,7 @@ async function extractBundle(
       stats.failed += 1;
       continue;
     }
-    const faceSide: FwFaceSide = layer?.side === "back" ? "back" : "front";
-    const slot = sides[faceSide];
+    const slot = sides[bundleSide ?? layer?.side ?? "front"];
     slot.plates.set(name, plate);
     if (layer?.kind === "text") {
       slot.text[layer.lang] = plate.pixels;
@@ -630,6 +636,8 @@ async function writeCardFaceSides(
     set: string;
     number: string;
     folder: string;
+    /** Set when the card is split in one bundle per side. */
+    side?: FwFaceSide | null;
   },
   sides: Record<FwFaceSide, SideLayers>,
   force: boolean,
@@ -675,6 +683,7 @@ async function writeCardFaceSides(
         let bakeMode: string | null = null;
         let layoutId: string | null = null;
         let toneId: string | null = null;
+        let otherSide = false;
         const composePath = path.join(cardDir, DBS_FW_LAYERS_COMPOSE_META);
         if (existsSync(composePath)) {
           try {
@@ -683,7 +692,15 @@ async function writeCardFaceSides(
               bake?: string;
               layout?: string;
               tone?: string;
+              material?: { frontTex?: string | null };
             }>(composePath);
+            otherSide =
+              side === "front" &&
+              isBakedFromOtherSide(
+                card.side ?? null,
+                raw.material?.frontTex,
+                slot.material?.frontTex,
+              );
             composeOrder = Array.isArray(raw.order) ? raw.order : null;
             bakeMode = typeof raw.bake === "string" ? raw.bake : null;
             layoutId = typeof raw.layout === "string" ? raw.layout : null;
@@ -696,6 +713,7 @@ async function writeCardFaceSides(
           }
         }
         if (
+          !otherSide &&
           isClientFaceExtractCurrent(
             onDisk,
             side,

@@ -31,8 +31,17 @@ Objectif : sync auto **sans téléphone**. Frida = QA seulement, jamais une sour
 - **Dumps Unity sautés** quand les artifacts disque (UV + dos Pokémon ; shaders / textures / manifest / dos Lorcana) sont déjà plus récents que les APKs — un re-run ne rescane pas l’APK pour rien.
 - **Pokémon CDN** : AssetManifests re-téléchargés seulement si `version` / `content_dir` / `content_base` / langs ont bougé (meta `.cdn-target.json`). Dump interrompu → reprise `skipExisting` des `manifest_*.json` déjà là. JSON compact + yield entre manifests (heartbeat). `shadersbundle` → frags / textures / material sheets skippés si déjà plus récents que le bundle.
 - **Malie** : cache `malie-identities.json.gz` + fingerprint des revisions — si rien n’a bougé, pas de reparse des ~1.4k DB. Progress via `console.log` (tee admin + heartbeat). Yield pendant un reparse forcé.
+- **Adresse stable** (27 décembre 2026) : `https://d.cdnpure.com/b/XAPK/<paquet>?version=latest`
+  répond par une redirection, sans challenge. Le dernier segment de l'adresse rendue est
+  `<paquet>_<versionCode>_<empreinte>` en base64 : la sonde lit donc le numéro de version sans
+  rien télécharger. Elle passe avant les pages ci-dessous, gardées en secours. Vérifié sur neuf
+  paquets.
+- **Applications d'images** : `onepiece` (ONE PIECE Teaching, 116 Mo) et `dragonball/cg` (Masters
+  Tutorial, 101 Mo) déclarent aussi `androidPackageId`, sans `hasFoilMeta`. Leur application ne
+  donne que des faces (`shared/unityApp/cardFaces.ts`). Accord du propriétaire le 27 décembre 2026.
 - Miroirs (couverture vérifiée) : **APKPure** (Lorcana ; probe via FlareSolverr, binaire via `d.cdnpure.com` — `d.apkpure.com` 403 le TLS Node même avec cookies Flare) puis **APKCombo** (TCG Live absent d’APKPure ; URL R2 présignée sans bot wall). Uptodown : download derrière Cloudflare Turnstile, **à rechecker via Byparr** ; challenge seul ne vaut pas exclusion.
-- Garde-fous : versionCode introuvable = `unavailable` (jamais de download deviné) ; le `manifest.json` du XAPK doit nommer le bon package ; réponse non-ZIP (challenge Cloudflare) rejetée. **Analyse ouverte** : pin de la signature éditeur (apksigner) avant extract — le miroir reste un tiers.
+- Garde-fous : versionCode introuvable = `unavailable` (jamais de download deviné) ; le `manifest.json` du XAPK doit nommer le bon package ; réponse non-ZIP (challenge Cloudflare) rejetée. la signature de l'éditeur est comparée à `androidSignerSha256` avant la pose. Sans `apksigner` sur la machine, ce contrôle-là est sauté ; les applications d'images le refont avant de lire et **refusent** alors l'APK. L'image Docker (Alpine) n'a pas `apksigner` : à y ajouter avant de compter sur ces faces dans le conteneur.
+- Un client indisponible n'arrête pas la Sync : la panne paraît dans son relevé des sources (« client du jeu »).
 - Provenance inconnue (pas de `versionCode` dans le meta) → le prochain passage store établit la baseline.
 - Lorcana sans APK : phases web + cards + products (CLI skip Unity déjà).
 - Gaps admin taguent `apk-gated` quand WebGL / back / UV manquent faute d’APK.

@@ -32,6 +32,7 @@ import {
 } from "../disk/faceChoice";
 import { promoteBestFace } from "../disk/fetchFaces";
 import { DBS_CG_PACK_ID, dbsCgCardFolder } from "../indexStore";
+import { isSetAside } from "@/providers/shared/cardCatalogue/otherPrints";
 import { formatDbsCollectorNumber, parseDbsCollectorNumber } from "../identity";
 import { escapeRegExp } from "@/lib/text/regex";
 import { createLog } from "@/lib/log";
@@ -426,6 +427,14 @@ export async function installArenaFaces(
     if (!opts.force && existsSync(dest)) {
       stats.skip += 1;
       if (face.role === "art") cardDirs.add(cardDir);
+      continue;
+    }
+    // Already compared with Bandai's face: another print's picture.
+    if (
+      face.role === "art" &&
+      isSetAside(cardDir, path.basename(dest), statSync(face.absPath).size)
+    ) {
+      stats.skip += 1;
       continue;
     }
     copyCoW(face.absPath, dest);

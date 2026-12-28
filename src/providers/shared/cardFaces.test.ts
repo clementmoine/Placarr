@@ -232,4 +232,24 @@ describe("recordFaceDecision", () => {
       });
     });
   });
+
+  it("ne montre l'image SAMPLE de l'éditeur que faute d'une autre", () => {
+    const choice = createCardFaceChoice({
+      sources: ["boutique", "officielle", "grande-sample"],
+      publisherSamples: ["officielle", "grande-sample"],
+    });
+    const face = (
+      source: "boutique" | "officielle" | "grande-sample",
+      width: number,
+      height: number,
+    ) => ({ source, file: `art.${source}.webp`, width, height });
+    const samples = [
+      face("officielle", 260, 363),
+      face("grande-sample", 640, 893),
+    ];
+    expect(choice.pickBestFace(samples)).toBe("grande-sample");
+    expect(choice.pickBestFace([...samples, face("boutique", 400, 560)])).toBe(
+      "boutique",
+    );
+  });
 });

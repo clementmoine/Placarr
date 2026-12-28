@@ -70,6 +70,21 @@ crawle via Catalogue Sync (admin / worker) — pack One Piece → étape product
 Écrit `data/onepiece/staging/opecards-products/`. Faces et printKey restent
 le chantier catalogue (§5). On ne scrape pas `/cards` ici.
 
+## 4c. BANDAI TCG+ et ONE PIECE Teaching (27 décembre 2026)
+
+Deux sources officielles de plus, lues par l'étape `faces` de la Sync.
+
+- **BANDAI TCG+** (`shared/bandaiTcgPlus/`, `sources/bandaiTcgPlus.ts`) : liste publique,
+  640 × 894, SAMPLE. Elle ajoute les promos que punk-records n'a pas : 24 numéros EN, 3 JA,
+  2 FR. Le dossier de l'image dit la langue (`OP-EN`, `OP-FR`, `OP-JA`). Le catalogue
+  français montre `OP01` à `OP08`, `ST01` à `ST14` et `EB01` **en anglais** : ces séries
+  n'ont pas d'image française, et la lecture les écarte.
+- **ONE PIECE Teaching** japonaise (`sources/teachingApp.ts`) : faces nettes, sans SAMPLE, en
+  512 × 715 (Bandai : 600 × 838, SAMPLE). 62 cartes en japonais et en anglais, posées sur
+  le tirage de base et affichées d'abord. La carte est comparée **au-dessus de la mention
+  SAMPLE** : 0,965 et plus pour la bonne, 0,64 au plus pour `ST01-007` et `ST01-008`, qui
+  montrent un autre cadrage et restent dehors.
+
 ## 5. Implications Placarr
 
 1. **Catalogue** — punk-records (`cards_by_id.json` FR/EN) → `onepiece:op01-001`

@@ -526,14 +526,7 @@ async function executeCatalogProviderSyncJob(
   const { withConsoleTee } = await import("@/lib/admin/catalogueExtractRunner");
 
   const runRefresh = async (signal: AbortSignal) => {
-    // Client du jeu d'abord (APK du store, client CDN… — ADR-026) :
-    // l'extract qui suit a son binaire.
     const { ensurePackClient } = await import("@/lib/admin/catalogueClient");
-    await ensurePackClient(mdl.catalog!.dataPack, {
-      onLog: (line) => rawLog.info(line),
-      signal,
-    });
-    throwIfJobAborted(signal);
     const refreshOpts = catalogRefreshOptsFromPayload(catalogPayload);
     const { runWithSyncReport } = await import("@/lib/http/syncReport");
     const { runWithProbeAbsences } = await import("@/lib/http/probeAbsences");
@@ -549,6 +542,14 @@ async function executeCatalogProviderSyncJob(
       runWithProbeAbsences(
         packProbeAbsencesPath(mdl.catalog!.dataPack),
         async () => {
+          // Client du jeu d'abord (APK du store, client CDN… — ADR-026) :
+          // l'extract qui suit a son binaire. Dans le relevé, pour qu'un
+          // téléchargement en panne s'y voie.
+          await ensurePackClient(mdl.catalog!.dataPack, {
+            onLog: (line) => rawLog.info(line),
+            signal,
+          });
+          throwIfJobAborted(signal);
           const refreshed = await runWithCatalogSyncResumeScope(() =>
             mdl.catalog!.refresh({ ...refreshOpts, signal }),
           );

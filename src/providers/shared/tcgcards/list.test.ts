@@ -10,6 +10,7 @@ import {
   dbscardsListPageUrl,
   dbscardsPrintRef,
   dbscardsSlugToPrintRef,
+  listDbscardsEntries,
   lookupDbscardsEntry,
   parseDbscardsListPage,
   type DbscardsIndexEntry,
@@ -231,6 +232,13 @@ describe("lookupDbscardsEntry", () => {
 
   it("has no answer for a code it does not carry", () => {
     expect(lookupDbscardsEntry(index, "bt99-999", "c")).toBeNull();
+    expect(listDbscardsEntries(index, "bt99-999", "c")).toEqual([]);
+  });
+
+  it("lists every print of a code, the matching rarity first", () => {
+    expect(
+      listDbscardsEntries(index, "bt31-001", "slr").map((e) => e.image),
+    ).toEqual(["b.webp", "a.webp"]);
   });
 });
 

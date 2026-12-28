@@ -148,6 +148,11 @@ Préfixe stable : `packdata_assets_…`.
 | `shader`                                                 | 7,3 Mo                           | shaders + textures holo partagées                      |
 | `effect_3deffect`, `effect_texture`, `effect_cardeffect` | 49 / 13 / 0,5 Mo                 | VFX de carte, pas le masque de face                    |
 
+**Recto ou face éveillée** (27 décembre 2026) : pour un Leader en deux paquets, c'est le nom
+du **paquet** qui dit la face (`_front`, `_back`). Un `_Back` dans le nom d'une texture désigne
+un calque de fond, dans 973 dossiers. Prendre la texture pour guide avait donné la face
+éveillée comme recto à 81 Leaders parallèles par langue ; l'étape foil les refait.
+
 Pas de fichier `.shader` ni de dossier `textures/` à plat. Les textures
 sont des objets `Texture2D` dans les bundles.
 

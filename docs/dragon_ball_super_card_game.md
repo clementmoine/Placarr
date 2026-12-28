@@ -112,6 +112,29 @@ watermarké** + petite taille (surtout Masters).
 
 ---
 
+### 2.4 BANDAI TCG+ et l'application Tutorial (27 décembre 2026)
+
+- **BANDAI TCG+** : liste publique, 640 × 893, SAMPLE. Étape `tcgplus` de la Sync, après
+  `faces`. Elle ne sert qu'aux tirages qui n'ont que la petite image Bandai (260 × 363) et
+  aux faces éveillées absentes. L'image est comparée à celle de Bandai avant d'être posée,
+  car le suffixe du nom ne suffit pas. La fiche par carte n'apporte rien de plus que la
+  liste : ni version, ni rareté propre à la version.
+- **DB Super Card Game Tutorial** (`com.bandai.dbscgapp`) : étape `tutorial`, faces anglaises
+  sans SAMPLE en 512 × 715, posées sur le tirage de base seulement. `BT1-028B` y est en fait la carte `SD8-10` : la comparaison
+  l'écarte.
+- Une source dont le nom finit par `-sample` ne passe jamais devant une face propre
+  (`publisherSamples`, `shared/cardFaces.ts`).
+
+### 2.5 Un numéro, plusieurs illustrations (27 décembre 2026)
+
+dbscards publie plusieurs entrées par numéro, et l'ancienne lecture prenait la première :
+453 faces FR et au moins 920 EN montraient un autre tirage. L'image Bandai du tirage exact
+sert maintenant de témoin. Sous 0,6 de ressemblance, la face est mise de côté
+(`other-print.art.<source>.*`, jamais supprimée) et les autres entrées du même numéro sont
+essayées. Un tampon « Judge » ou « Collector », souvent sous l'illustration, se voit à part : la
+zone la plus différente de la carte entière s'écarte de 32 à 86 niveaux, contre 29 au plus sans
+tampon. Une telle face reste, mais elle est redemandée une fois. Les mesures sont dans `shared/cardCatalogue/cardArtLikeness.ts`.
+
 ## 3. dbscards.fr — communauté FR, faces **propres**
 
 |            | Masters                                                                 | Fusion World                              |
@@ -296,8 +319,12 @@ remplace toute la construction de slug et supprime la requête perdue par carte.
 
 ### 8.2 Ce que le JSON-LD confirme déjà
 
-> Les deux constats restent vrais, mais le verso ne se devine plus par son
-> suffixe : la tuile nomme le recto et le verso (voir 8.1).
+> **Confirmé le 27 décembre 2026.** Le suffixe fait foi, pas l'étiquette de la
+> tuile : pour un Leader, `item-image-recto` désigne la face **éveillée**
+> (`X-back.webp`) et `item-image-verso` le recto imprimé (`X.webp`). Croire
+> l'étiquette avait inversé 331 Leaders FR et 186 EN. La règle est dans
+> `shared/tcgcards/leaderSides.ts` et exige la paire exacte : dix cartes normales ont
+> un nom qui finit par « Back » (`the-prince-strikes-back.webp`).
 
 - Le suffixe de verso est bien **`-back.webp`**, y compris en français.
 - Le slug d'un Leader utilise le **nom d'éveil**, pas le nom de face — le champ

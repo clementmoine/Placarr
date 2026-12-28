@@ -440,6 +440,23 @@ export const DBS_FW_LAYERS_S3TC_META = "layers.s3tc.json";
 export const DBS_FW_LAYERS_COMPOSE_META = "layers.compose.json";
 
 /**
+ * True when a Leader's stored front was baked from its awakened side.
+ *
+ * Only a card split in `_front` / `_back` bundles can say so. Anywhere else
+ * `_Back` in a texture name means the layer behind the illustration
+ * (`E-116_Back`, 800 cards): there it is the right picture.
+ */
+export function isBakedFromOtherSide(
+  bundleSide: FwFaceSide | null,
+  bakedFrom: string | null | undefined,
+  wanted: string | null | undefined,
+): boolean {
+  const isBack = (name: string | null | undefined) =>
+    /_back(?:_|$)/i.test(name ?? "");
+  return bundleSide === "front" && isBack(bakedFrom) && !isBack(wanted);
+}
+
+/**
  * True when on-disk basenames already match the Frost-like extract layout.
  * Stale `art.client.webp` alone (pre–costRing / badge / middle split) is not
  * current — re-run extract without `--force`. Costless faces never write

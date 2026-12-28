@@ -14,6 +14,7 @@ import {
   compositeCostFill,
   COST_FILL_DRAW_SIZE,
   isolateCostRingDisc,
+  isBakedFromOtherSide,
   isClientFaceExtractCurrent,
   clientFrameArrayCandidates,
   fusionWorldFaceLayer,
@@ -291,6 +292,25 @@ describe("isClientFaceExtractCurrent", () => {
         "display-bytes-v2",
       ),
     ).toBe(true);
+  });
+});
+
+describe("isBakedFromOtherSide", () => {
+  it("catches a Leader parallel whose front came from the awakened bundle", () => {
+    for (const [baked, wanted] of [
+      ["FB01-070_Back_PARA", "FB01-070_Front_PARA"],
+      ["FB11-001_Back_PARA_Card", "FB11-001_Front_PARA_Card"],
+    ]) {
+      expect(isBakedFromOtherSide("front", baked, wanted), baked).toBe(true);
+    }
+  });
+
+  it("leaves a right front, and a background layer of an ordinary card", () => {
+    const right = "FB01-070_Front_PARA";
+    expect(isBakedFromOtherSide("front", right, right)).toBe(false);
+    expect(isBakedFromOtherSide("front", null, right)).toBe(false);
+    expect(isBakedFromOtherSide(null, "E-116_Back", "E-116_Back")).toBe(false);
+    expect(isBakedFromOtherSide(null, "E-111_PARA_Back", null)).toBe(false);
   });
 });
 

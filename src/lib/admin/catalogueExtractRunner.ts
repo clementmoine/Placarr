@@ -291,6 +291,7 @@ export async function runCatalogueExtractCommand(
     }
   };
 
+  const { reportClientGap } = await import("@/lib/admin/catalogueClient");
   const apkOutcome = await maybeFetchStoreApkForExtract(target, {
     force: options.forceApk,
     signal: options.signal,
@@ -350,7 +351,11 @@ export async function runCatalogueExtractCommand(
       // Sondes déjà répondues absentes non redemandées (même mémoire que la Sync).
       const runPipeline = async () => {
         const packId = cataloguePackForExtractTarget(target)?.id;
-        const invoke = () => invokePackPipeline(target, argv, options.signal);
+        const invoke = () => {
+          // Le client a été demandé avant : sa panne se dit dans ce relevé.
+          if (packId) reportClientGap(packId, apkOutcome);
+          return invokePackPipeline(target, argv, options.signal);
+        };
         const { sources } = await runWithSyncReport(() =>
           packId
             ? runWithProbeAbsences(packProbeAbsencesPath(packId), invoke)

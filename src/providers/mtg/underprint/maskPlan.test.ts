@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { MtgoCard } from "./cardData";
-import type { FrameCatalogue } from "./frameCatalogue";
+import type { FrameCatalogue, LayerKind } from "./frameCatalogue";
 import { frameAssetKey, type FoilFacts, planUnderprint } from "./maskPlan";
 
 const facts = (over: Partial<FoilFacts> = {}): FoilFacts => ({
@@ -18,10 +18,15 @@ const facts = (over: Partial<FoilFacts> = {}): FoilFacts => ({
   ...over,
 });
 
+const ALL: LayerKind[] = ["border", "frame", "bump", "plate"];
+
 const catalogue = (over: Partial<FrameCatalogue> = {}): FrameCatalogue => ({
-  roots: new Map([
-    [3, "M15_Standard"],
-    [4, "Borderless_Favorite"],
+  styles: new Map([
+    [3, { root: "M15_Standard", variant: 0, layers: ALL }],
+    [4, { root: "Borderless_Favorite", variant: 16448, layers: ALL }],
+    [10, { root: "Borderless_Scene", variant: 20987910, layers: ALL }],
+    [12, { root: "TMTSewerShowcase", variant: 16391, layers: ALL }],
+    [14, { root: "CanvasOutlineText", variant: 335544327, layers: ["border"] }],
   ]),
   arts: [
     {
@@ -30,11 +35,18 @@ const catalogue = (over: Partial<FrameCatalogue> = {}): FrameCatalogue => ({
       file: "_m15_standard.jpg",
       box: [57.5, 116.5, 629, 461],
     },
-    { style: 4, type: 1, file: "_borderless.jpg", box: [0, 0, 744, 1039] },
+    ...[4, 10, 14].map((style) => ({
+      style,
+      type: 1,
+      file: "_borderless.jpg",
+      box: [0, 0, 744, 1039] as const,
+    })),
+    { style: 12, type: 1, file: "_sewer.jpg", box: [0, 116.5, 744, 461] },
   ],
   underprints: new Map([
     ["438017_m15_standard.jpg", "art-hash"],
     ["438017_borderless.jpg", "full-hash"],
+    ["438017_sewer.jpg", "sewer-hash"],
   ]),
   // Tout calque demandé existe, sauf mention contraire.
   layers: { get: (_kind, _style, key) => `h${key}` },
@@ -166,6 +178,47 @@ describe("planUnderprint", () => {
       layers: [{}, {}],
       border: { path: expect.stringContaining("/PT_SCR.png") },
     });
+  });
+
+  it("suit les réglages du style : ni couronne ni texture sur une vitrine", () => {
+    const showcase = facts({
+      border: "borderless",
+      effects: ["showcase", "legendary", "inverted"],
+      type: "Legendary Artifact Creature — Turtle",
+      stamp: "oval",
+    });
+    expect(plan(showcase, [438017, 244, 1])).toMatchObject({
+      art: { box: [0, 116.5, 744, 461] },
+      layers: [
+        {
+          path: "Frame_Textures_WUP/TMTSewerShowcase/Frame/Base/General/Ordinary/Regular/Normal/Generic.png",
+        },
+        {
+          path: "Frame_Textures_WUP/TMTSewerShowcase/SCR_Bump/Base/Regular/Normal/Generic.png",
+        },
+        {
+          path: "Frame_Textures_WUP/TMTSewerShowcase/PT_Plate/Generic.png",
+        },
+      ],
+    });
+  });
+
+  it("ne garde que l'illustration quand le style ne dessine pas de cadre", () => {
+    expect(
+      plan(
+        facts({ border: "borderless", effects: ["inverted", "fullart"] }),
+        [438017, 240, 1],
+      ),
+    ).toMatchObject({ layers: [], border: {} });
+  });
+
+  it("accepte l'absence de découpe sur une carte sans bordure seulement", () => {
+    const db = catalogue({
+      layers: { get: (kind) => (kind === "border" ? null : "h") },
+    });
+    const scene = facts({ border: "borderless", effects: ["inverted"] });
+    expect(plan(scene, [438017, 239, 1], db)).toMatchObject({ border: null });
+    expect(plan(facts(), card, db)).toEqual({ refused: "layer" });
   });
 
   it("refuse ce que la source n'atteste pas", () => {

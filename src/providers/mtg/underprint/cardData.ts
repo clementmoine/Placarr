@@ -29,7 +29,8 @@ export function parseCardSet(xml: string): CardSet {
       Number(new RegExp(`<${field} value="(\\d+)"`).exec(block)?.[1] ?? 0);
     const art = read("ARTID");
     // Une version foil renvoie à sa carte et n'a pas d'illustration à elle.
-    if (id && art) {
+    // Encadré de texte déplacé : un autre calque de cadre, non pris en charge.
+    if (id && art && !block.includes("<TEXT_POSITION ")) {
       cards[id] = [art, read("FRAMESTYLE"), read("PREMIUM_EFFECT")];
     }
   }

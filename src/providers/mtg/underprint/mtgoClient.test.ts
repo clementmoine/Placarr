@@ -44,4 +44,11 @@ describe("parseCardSet", () => {
       </DigitalObject></CardSet>`;
     expect(parseCardSet(xml)).toEqual({ 129375: [438017, 31, 1] });
   });
+
+  it("écarte un encadré de texte déplacé, dont le cadre n'est pas géré", () => {
+    const xml = `<DigitalObject DigitalObjectCatalogID="DOC_1">
+      <ARTID value="2"/><FRAMESTYLE value="31"/><PREMIUM_EFFECT value="1"/>
+      <TEXT_POSITION value="1"/></DigitalObject>`;
+    expect(parseCardSet(xml)).toEqual({});
+  });
 });

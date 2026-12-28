@@ -8,9 +8,16 @@ import { DatabaseSync } from "node:sqlite";
 export type CardBox = readonly [number, number, number, number];
 export type LayerKind = "border" | "frame" | "bump" | "plate";
 
+export type FrameStyle = {
+  root: string;
+  /** Réglages du style, un par bit. */
+  variant: number;
+  /** Calques que ce style dessine. */
+  layers: readonly LayerKind[];
+};
+
 export type FrameCatalogue = {
-  /** Style de cadre → dossier. */
-  roots: Map<number, string>;
+  styles: Map<number, FrameStyle>;
   arts: { style: number; type: number; file: string; box: CardBox }[];
   /** Fichier d'illustration → empreinte de son masque. */
   underprints: Map<string, string>;
@@ -27,6 +34,14 @@ const LAYER_KINDS: Record<LayerKind, number> = {
   frame: 1,
   bump: 2,
   plate: 3,
+};
+
+/** Numéro de chaque calque dans l'ordre d'empilement (`AssetLayers`). */
+const LAYER_TYPES: Record<LayerKind, number> = {
+  border: 1,
+  frame: 2,
+  bump: 3,
+  plate: 4,
 };
 
 export const artFileName = (art: number, file: string) =>
@@ -52,11 +67,26 @@ export function readFrameCatalogue(databasePath: string): FrameCatalogue {
     )) {
       if (row.hash) layers.set(id(row.kind, row.style, row.key), row.hash);
     }
+    const drawn = all<{ style: number; type: number }>(
+      `SELECT StyleType AS style, LayerType AS type
+         FROM AssetLayers WHERE LayoutType = ${BASE_LAYOUT}`,
+    );
     return {
-      roots: new Map(
-        all<{ style: number; root: string | null }>(
-          "SELECT StyleType AS style, RootDirectory AS root FROM FrameStyles",
-        ).flatMap(({ style, root }) => (root ? [[style, root] as const] : [])),
+      styles: new Map(
+        all<{ style: number; root: string | null; variant: number }>(
+          `SELECT StyleType AS style, RootDirectory AS root, AssetVariant AS variant
+             FROM FrameStyles JOIN FrameLayouts USING (StyleType)
+            WHERE LayoutType = ${BASE_LAYOUT}`,
+        ).flatMap(({ style, root, variant }) => {
+          if (!root) return [];
+          const types = drawn
+            .filter((row) => row.style === style)
+            .map((row) => row.type);
+          const layers = (Object.keys(LAYER_TYPES) as LayerKind[]).filter(
+            (kind) => types.includes(LAYER_TYPES[kind]),
+          );
+          return [[style, { root, variant, layers }] as const];
+        }),
       ),
       arts: all<{
         style: number;

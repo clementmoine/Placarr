@@ -31,20 +31,30 @@ export type UnderprintFile = { path: string; hash: string };
 export type UnderprintPlan = {
   art: UnderprintFile & { box: CardBox };
   layers: UnderprintFile[];
-  /** Forme de la carte sans son bord : hors d'elle, rien ne brille. */
-  border: UnderprintFile;
+  /**
+   * Forme de la carte sans son bord : hors d'elle, rien ne brille. `null` quand
+   * l'illustration va jusqu'au bord.
+   */
+  border: UnderprintFile | null;
 };
 export type UnderprintRefusal = "premium" | "frame" | "art" | "layer";
 
 /** Effet premium « foil traditionnel ». */
 const TRADITIONAL_PREMIUM = 1;
-/** Codes de style du client, par famille de cadre imprimé. */
-const FRAME_FAMILIES = [
+/**
+ * Codes de style du client, par cadre imprimé, chacun contrôlé sur de vraies
+ * cartes. Un code inconnu y retombe sur le cadre ordinaire : il est refusé ici.
+ */
+const FRAME_FAMILIES: {
+  style: number;
+  border: string;
+  codes: number[];
+  effects?: string[];
+}[] = [
   {
     style: 3,
     border: "black",
     codes: [31, 37, 39, 42, 43, 46, 51, 52, 73, 80, 176, 243],
-    effects: [] as string[],
   },
   {
     style: 4,
@@ -52,7 +62,30 @@ const FRAME_FAMILIES = [
     codes: [79, 106, 124, 180, 182, 212],
     effects: ["inverted"],
   },
+  // Cadres propres à une extension : un seul code chacun.
+  ...[
+    { style: 10, code: 239 },
+    { style: 12, code: 244 },
+    { style: 13, code: 242 },
+    { style: 14, code: 240 },
+    { style: 15, code: 238 },
+    { style: 19, code: 229 },
+    { style: 20, code: 228 },
+  ].map(({ style, code }) => ({
+    style,
+    border: "borderless",
+    codes: [code],
+    effects: ["inverted", "showcase", "fullart"],
+  })),
 ];
+/** Réglages d'un style (`AssetVariant`) : ce que son cadre ignore. */
+const IGNORES = {
+  crown: 1,
+  overlay: 2,
+  texture: 4,
+  snow: 64,
+  color: 16384,
+};
 /** Effets de cadre que les calques savent rendre. */
 const KNOWN_EFFECTS = ["legendary", "enchantment", "snow", "miracle", "devoid"];
 const GENERAL_ART = 1;
@@ -152,18 +185,22 @@ export function planUnderprint(
 ): UnderprintPlan | { refused: UnderprintRefusal } {
   if (premium !== TRADITIONAL_PREMIUM) return { refused: "premium" };
   const family = FRAME_FAMILIES.find(
-    ({ border, codes, effects }) =>
+    ({ border, codes, effects = [] }) =>
       border === facts.border &&
       codes.includes(code) &&
       facts.effects.every((effect) =>
         [...KNOWN_EFFECTS, ...effects].includes(effect),
       ),
   );
-  const root = family && catalogue.roots.get(family.style);
-  if (!root || facts.frame !== "2015" || facts.layout !== "normal") {
+  const frameStyle = family && catalogue.styles.get(family.style);
+  if (!frameStyle || facts.frame !== "2015" || facts.layout !== "normal") {
     return { refused: "frame" };
   }
   const { style } = family;
+  const { root, variant } = frameStyle;
+  const draws = (kind: LayerKind) => frameStyle.layers.includes(kind);
+  const ignores = (what: keyof typeof IGNORES) =>
+    (variant & IGNORES[what]) !== 0;
 
   const { frame: color, plate } = frameColor(facts);
   const found = [COLORLESS_ART, GENERAL_ART]
@@ -196,15 +233,21 @@ export function planUnderprint(
     return null;
   };
 
-  const crown = facts.effects.includes("legendary") ? "Legendary" : "Ordinary";
-  const overlay = frameOverlay(facts.effects);
-  const texture = frameTexture(facts);
+  const legendary = facts.effects.includes("legendary") && !ignores("crown");
+  const crown = legendary ? "Legendary" : "Ordinary";
+  const printedOverlay = frameOverlay(facts.effects);
+  const overlay =
+    ignores("overlay") || (printedOverlay === "Snow" && ignores("snow"))
+      ? "Regular"
+      : printedOverlay;
+  const texture = ignores("texture") ? "Normal" : frameTexture(facts);
+  const colors = ignores("color") ? ["Generic"] : [color, "Generic"];
   const stamped = Boolean(facts.stamp);
   const frame = layer(
     "frame",
     "Frame/Base",
     ["General", crown, overlay, texture],
-    [color, "Generic"],
+    colors,
   );
   const border = layer(
     "border",
@@ -213,20 +256,29 @@ export function planUnderprint(
     [`${facts.power ? "PT" : "NO_PT"}_${stamped ? "SCR" : "NO_SCR"}`],
   );
   // Tous les cadres n'ont pas de calque pour le tampon : le client s'en passe.
-  const bump = stamped
-    ? layer("bump", "SCR_Bump/Base", [overlay, texture], [color, "Generic"])
-    : null;
-  const power = facts.power
+  const bump =
+    stamped && draws("bump")
+      ? layer("bump", "SCR_Bump/Base", [overlay, texture], colors)
+      : null;
+  const plated = facts.power && draws("plate");
+  const power = plated
     ? layer(
         "plate",
         "PT_Plate",
         [],
-        [
-          texture === "Vehicle" || texture === "Artifact" ? texture : plate,
-        ].concat("Generic"),
+        ignores("color")
+          ? colors
+          : [
+              texture === "Vehicle" || texture === "Artifact" ? texture : plate,
+              "Generic",
+            ],
       )
     : null;
-  if (!frame || !border || (facts.power && !power)) {
+  if (
+    (draws("frame") && !frame) ||
+    (!border && family.border !== "borderless") ||
+    (plated && !power)
+  ) {
     return { refused: "layer" };
   }
 
@@ -236,7 +288,9 @@ export function planUnderprint(
       hash: catalogue.underprints.get(found.name)!,
       box: found.box,
     },
-    layers: [frame, bump, power].filter((file) => file !== null),
+    layers: [draws("frame") ? frame : null, bump, power].filter(
+      (file) => file !== null,
+    ),
     border,
   };
 }

@@ -47,7 +47,7 @@ export type InstallReport = { written: number; kept: number; failed: number };
 
 const stagingDir = () => path.join(packStagingDir(MTG_PACK_ID), "mtgo");
 const stampOf = ({ art, layers, border }: UnderprintPlan) =>
-  [art, ...layers, border].map(({ hash }) => hash).join(",");
+  [art, ...layers, border].map((file) => file?.hash ?? "").join(",");
 
 function maskFile(printKey: string): string {
   const print = parsePrintKey(printKey)!;
@@ -108,7 +108,7 @@ export async function installUnderprints(input: {
         try {
           const [art, border, ...layers] = await Promise.all([
             download(plan.art.path),
-            layer(plan.border),
+            plan.border && layer(plan.border),
             ...plan.layers.map(layer),
           ]);
           const file = maskFile(key);

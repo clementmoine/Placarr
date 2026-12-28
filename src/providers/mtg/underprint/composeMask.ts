@@ -12,7 +12,7 @@ const MATTE = { r: 0, g: 0, b: 0 };
 export async function composeUnderprint(input: {
   art: { image: Buffer; box: CardBox };
   layers: readonly Buffer[];
-  border: Buffer;
+  border: Buffer | null;
 }): Promise<Buffer> {
   const { default: sharp } = await import("sharp");
   const [x, y, width, height] = input.art.box;
@@ -30,7 +30,9 @@ export async function composeUnderprint(input: {
     .composite([
       { input: art, left: Math.round(x), top: Math.round(y) },
       ...input.layers.map((layer) => ({ input: layer })),
-      { input: input.border, blend: "dest-in" as const },
+      ...(input.border
+        ? [{ input: input.border, blend: "dest-in" as const }]
+        : []),
     ])
     .png()
     .toBuffer();

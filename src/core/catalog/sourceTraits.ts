@@ -313,6 +313,11 @@ export function localImageCopyOnlySource(source?: string | null): boolean {
   return id !== null && LOCAL_IMAGE_COPY_ONLY_PROVIDER_IDS.has(id);
 }
 
+/** Ids des sources dont l'image d'origine ne doit jamais être affichée. */
+export function localImageCopyOnlySourceIds(): string[] {
+  return [...LOCAL_IMAGE_COPY_ONLY_PROVIDER_IDS];
+}
+
 export function gridStyleCoverLabelSource(source?: string | null): boolean {
   const id = canonicalProviderIdForSource(source);
   return id !== null && GRID_STYLE_COVER_LABEL_PROVIDER_IDS.has(id);

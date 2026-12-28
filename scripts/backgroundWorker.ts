@@ -44,6 +44,7 @@ import {
   isBackgroundWorkAbandonedError,
   isBackgroundWorkInterruptedError,
 } from "../src/core/collect/jobs/workJobOutcome";
+import { backgroundPoolsIdle } from "../src/core/collect/jobs/backgroundWorkQueue";
 import { withLegacyCatalogKinds } from "../src/core/collect/jobs/legacyCatalogKinds";
 import { executeBackgroundWorkJob } from "../src/core/collect/jobs/workRunner";
 import {
@@ -373,6 +374,8 @@ async function main(): Promise<void> {
   if (draining && !stopping) {
     clearInterval(recoverTimer);
     clearInterval(pruneTimer);
+    // Copies d'images lancées par les jobs finis ; le délai de drain les borne.
+    await backgroundPoolsIdle();
     await exitAfterDrain("drained");
   }
 }

@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { localImageCopyOnlySource } from "@/core/catalog/sourceTraits";
-import { selectAttachmentsForLocalization } from "@/core/enrich/media/attachmentLocalization";
+import {
+  selectAttachmentsForLocalization,
+  withoutForbiddenRemoteImages,
+} from "@/core/enrich/media/attachmentLocalization";
 
 describe("AtariAge images are only shown from their local copy", () => {
   it("declares the trait", () => {
@@ -23,5 +26,24 @@ describe("AtariAge images are only shown from their local copy", () => {
     const selected = selectAttachmentsForLocalization([...covers, end], 3);
     expect(selected.map((attachment) => attachment.url)).toContain(end.url);
     expect(selected).toHaveLength(4);
+  });
+
+  it("n'enregistre jamais le lien direct avant la copie, et garde les copies faites", () => {
+    const cover = {
+      type: "cover" as const,
+      url: "https://covers.example/1.jpg",
+      source: "launchbox",
+    };
+    const end = {
+      type: "image" as const,
+      url: "https://atariage.com/2600/carts/c_Joust_Red_end.jpg",
+      source: "atariage",
+    };
+    const copy = { ...end, url: "/uploads/joust-end.webp" };
+    const otherCopy = { ...cover, url: "/uploads/cover.webp" };
+    expect(
+      withoutForbiddenRemoteImages([cover, end], [copy, otherCopy]),
+    ).toEqual([cover, copy]);
+    expect(withoutForbiddenRemoteImages([cover, end])).toEqual([cover]);
   });
 });

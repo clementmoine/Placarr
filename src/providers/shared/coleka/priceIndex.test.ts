@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 
 import { packTcgdexMcdoPricesPath } from "@/lib/packPaths";
 
+import { colekaRowPreferredCents, readColekaPriceLedger } from "./dealsHarvest";
 import {
   catalogPriceLedgerPathsForPack,
   catalogueColekaPriceQuoteByPrintKey,
@@ -55,9 +56,18 @@ describe("coleka priceIndex", () => {
   it("loads Lamincards deals quotes by printKey after harvest", () => {
     const quotes = catalogueColekaPriceQuoteByPrintKey("dragonball/lamincards");
     expect(quotes.size).toBeGreaterThan(100);
-    expect(
-      quotes.get("dbslamincards:argento-0010")?.priceCents,
-    ).toBeGreaterThan(0);
+    // Coleka ne cote que ce qui est en vente : aucune carte n'est garantie. Ce
+    // qui l'est : chaque prix du relevé sort sous son tirage.
+    const file = colekaPriceLedgerPathsForPack("dragonball/lamincards")[0]!;
+    const rows = readColekaPriceLedger(file)!.cards.filter(
+      (row) => row.printKey && colekaRowPreferredCents(row) != null,
+    );
+    expect(rows.length).toBeGreaterThan(100);
+    for (const row of rows) {
+      expect(quotes.get(row.printKey!)?.priceCents, row.printKey!).toBe(
+        colekaRowPreferredCents(row),
+      );
+    }
   });
 
   // 2026-12-21 : la cote Cardmarket des McDo (TCGdex) était récoltée à chaque

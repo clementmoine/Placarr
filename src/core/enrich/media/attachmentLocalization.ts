@@ -32,6 +32,30 @@ export function cloneMetadataForImageLocalization(
   };
 }
 
+/**
+ * Enregistrement provisoire, avant la copie locale : une source qui interdit
+ * l'affichage distant y garde ses copies déjà faites, jamais ses liens directs.
+ * La copie qui suit les ajoute ; si elle se perd, aucun lien ne reste en base.
+ */
+export function withoutForbiddenRemoteImages(
+  attachments: MetadataAttachment[],
+  previous: readonly MetadataAttachment[] = [],
+): MetadataAttachment[] {
+  const kept = attachments.filter(
+    (attachment) =>
+      !/^https?:\/\//i.test(attachment.url) ||
+      !localImageCopyOnlySource(attachment.source),
+  );
+  const urls = new Set(kept.map((attachment) => attachment.url));
+  const copies = previous.filter(
+    (attachment) =>
+      attachment.url.startsWith("/uploads/") &&
+      localImageCopyOnlySource(attachment.source) &&
+      !urls.has(attachment.url),
+  );
+  return [...kept, ...copies];
+}
+
 export function prepareDeferredAttachments(
   attachments: MetadataAttachment[],
 ): MetadataAttachment[] {

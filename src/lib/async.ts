@@ -30,6 +30,11 @@ export class AsyncQueue {
       .catch(result.reject);
     return result.promise;
   }
+
+  /** Résolu quand plus rien n'attend ni ne tourne dans la file. */
+  async onIdle(): Promise<void> {
+    await this.queue.onIdle();
+  }
 }
 
 /** Runs async work over items with a fixed concurrency cap. */

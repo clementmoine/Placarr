@@ -8,7 +8,11 @@
  * Par petits lots, et seulement quand aucun rafraîchissement n'attend : les
  * demandes de l'utilisateur passent toujours devant, et les sources distantes
  * ne sont pas submergées.
+ *
+ * Reprend aussi une fiche restée avec le lien direct d'une image que sa source
+ * n'autorise qu'en copie locale : la copie a été coupée en route.
  */
+import { localImageCopyOnlySourceIds } from "@/core/catalog/sourceTraits";
 import { resolveItemMetadataLookupQuery } from "@/core/collect/metadataLookupQuery";
 import { startItemMetadataRefresh } from "@/core/collect/jobs/scheduleMetadataRefresh";
 import {
@@ -45,6 +49,14 @@ export async function enqueueStaleEnrichmentRefreshes(
         OR: [
           { enrichmentRevision: null },
           { enrichmentRevision: { lt: ENRICHMENT_REVISION } },
+          {
+            attachments: {
+              some: {
+                source: { in: localImageCopyOnlySourceIds() },
+                url: { startsWith: "http" },
+              },
+            },
+          },
         ],
       },
     },

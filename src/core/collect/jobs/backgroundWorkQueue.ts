@@ -48,3 +48,11 @@ export function runBackgroundWork<T>(fn: () => Promise<T>): Promise<T> {
 export function runCpuBackgroundWork<T>(fn: () => Promise<T>): Promise<T> {
   return cpuQueue.run(() => runYielding(fn));
 }
+
+/**
+ * Attend le travail lancé à côté des jobs (copie locale des images). Le worker
+ * l'attend avant de sortir : une copie coupée laissait ses liens distants.
+ */
+export async function backgroundPoolsIdle(): Promise<void> {
+  await Promise.all([ioQueue.onIdle(), cpuQueue.onIdle()]);
+}

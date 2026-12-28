@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { AsyncQueue } from "@/lib/async";
 import {
   runBackgroundWork,
+  backgroundPoolsIdle,
   runCpuBackgroundWork,
 } from "@/core/collect/jobs/backgroundWorkQueue";
 
@@ -111,5 +112,20 @@ describe("runCpuBackgroundWork (pool CPU)", () => {
     expect(maxActive).toBeLessThanOrEqual(
       Number.isFinite(configured) && configured > 0 ? configured : 2,
     );
+  });
+});
+
+describe("backgroundPoolsIdle", () => {
+  it("attend le travail lancé sans être attendu, celui en file compris", async () => {
+    let finished = 0;
+    for (let i = 0; i < 6; i++) {
+      void runCpuBackgroundWork(async () => {
+        await new Promise((resolve) => setImmediate(resolve));
+        finished++;
+      });
+    }
+    expect(finished).toBe(0);
+    await backgroundPoolsIdle();
+    expect(finished).toBe(6);
   });
 });

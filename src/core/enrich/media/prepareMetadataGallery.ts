@@ -52,6 +52,7 @@ import {
 import {
   prepareDeferredAttachments,
   selectAttachmentsForLocalization,
+  withoutForbiddenRemoteImages,
 } from "@/core/enrich/media/attachmentLocalization";
 import type {
   MetadataAttachment,
@@ -199,8 +200,25 @@ export async function prepareMetadataGalleryForStore(input: {
     ),
   );
 
+  const previousLocalAttachments = (item?.metadata?.attachments ?? [])
+    .filter((attachment) => attachment.url.startsWith("/uploads/"))
+    .map((attachment) => ({
+      type: attachment.type,
+      url: attachment.url,
+      role: attachment.role ?? undefined,
+      source: attachment.source ?? undefined,
+      title: attachment.title ?? undefined,
+      coverProvenance: attachment.coverProvenance ?? undefined,
+      platformKey: attachment.platformKey ?? undefined,
+    }));
+
   let attachmentsForRanking = deferImageLocalization
-    ? prepareDeferredAttachments(uniqueAttachments)
+    ? prepareDeferredAttachments(
+        withoutForbiddenRemoteImages(
+          uniqueAttachments,
+          previousLocalAttachments,
+        ),
+      )
     : (
         await Promise.all(
           uniqueAttachments.map(async (attachment) => {
@@ -266,17 +284,7 @@ export async function prepareMetadataGalleryForStore(input: {
     attachmentsForRanking.length === 0 &&
     item?.metadata?.attachments?.length
   ) {
-    attachmentsForRanking = item.metadata.attachments
-      .filter((attachment) => attachment.url.startsWith("/uploads/"))
-      .map((attachment) => ({
-        type: attachment.type,
-        url: attachment.url,
-        role: attachment.role ?? undefined,
-        source: attachment.source ?? undefined,
-        title: attachment.title ?? undefined,
-        coverProvenance: attachment.coverProvenance ?? undefined,
-        platformKey: attachment.platformKey ?? undefined,
-      }));
+    attachmentsForRanking = previousLocalAttachments;
   }
 
   const previousLocalCoverRaw = item?.metadata?.imageUrl?.startsWith(

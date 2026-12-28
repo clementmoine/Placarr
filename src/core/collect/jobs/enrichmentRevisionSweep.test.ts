@@ -17,6 +17,7 @@ vi.mock("@/core/collect/jobs/scheduleMetadataRefresh", () => ({
   startItemMetadataRefresh: h.start,
 }));
 
+import { localImageCopyOnlySourceIds } from "@/core/catalog/sourceTraits";
 import { ENRICHMENT_REVISION } from "@/core/enrich/enrichmentRevision";
 import { enqueueStaleEnrichmentRefreshes } from "./enrichmentRevisionSweep";
 
@@ -54,6 +55,15 @@ describe("enqueueStaleEnrichmentRefreshes", () => {
     expect(query.where.metadata.OR).toEqual([
       { enrichmentRevision: null },
       { enrichmentRevision: { lt: ENRICHMENT_REVISION } },
+      // Copie locale coupée en route : le lien direct interdit est repris.
+      {
+        attachments: {
+          some: {
+            source: { in: localImageCopyOnlySourceIds() },
+            url: { startsWith: "http" },
+          },
+        },
+      },
     ]);
     expect(h.start).toHaveBeenCalledWith(
       expect.objectContaining({

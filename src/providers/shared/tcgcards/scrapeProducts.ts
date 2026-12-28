@@ -287,6 +287,8 @@ export async function scrapeDbscardsProducts(opts: {
   /** Categories whose listing broke off, and fiches that did not answer. */
   const brokenListings = new Set<string>();
   const brokenFiches = new Set<string>();
+  /** Listed, but the site says the page is gone: nothing left to re-read. */
+  const goneFiches = new Set<string>();
   /** A cancelled job stops here; a 404 is an answer, not an outage. */
   const isOutage = (error: unknown): boolean => {
     throwIfJobAborted();
@@ -423,7 +425,7 @@ export async function scrapeDbscardsProducts(opts: {
         products.push(completed);
       }
     } catch (error) {
-      if (isOutage(error)) brokenFiches.add(row.path);
+      (isOutage(error) ? brokenFiches : goneFiches).add(row.path);
       opts.onProgress?.(`${row.path} : échec, on continue`);
     }
     const line = productDetailProgressLine(done, capped.length, fetched);
@@ -454,6 +456,7 @@ export async function scrapeDbscardsProducts(opts: {
     printsLinked,
     httpFetchesThisRun: fetched,
     catalogCompleted,
+    ...(goneFiches.size > 0 ? { goneFiches: [...goneFiches] } : {}),
     note:
       "Graphe produit→cartes (famille TCG Cards). Grille fiche = aperçu " +
       "15 tuiles. Boosters = fiche + aperçu ; displays = fiche (prix). " +

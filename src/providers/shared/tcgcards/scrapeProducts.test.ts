@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -44,6 +44,7 @@ import {
 } from "@/providers/shared/catalogIngestLedger";
 
 import {
+  promoteAndPurgeTcgCardsProductsStaging,
   tcgCardsProductsDurableDir,
   tcgCardsProductsSkipCrawl,
 } from "./productsStagingLifecycle";
@@ -143,6 +144,36 @@ describe("scrapeDbscardsProducts — site qui tombe", () => {
     expect(done).toMatchObject({ listed: 2, detail: 2 });
     expect(done.incomplete).toBeUndefined();
     expect(kept("products")).toEqual(["b1", "d1"]);
+    expect(nextSync()).toBe(true);
+  });
+
+  it("relit une liste notée fraîche dont les fiches manquent", async () => {
+    await firstCrawl();
+    expect((await crawl()).incomplete).toBeUndefined();
+    expect(nextSync()).toBe(true);
+    // 2026-12-28 : une panne prise pour une lecture complète a laissé 1 fiche
+    // sur 420, avec un registre à jour.
+    const file = path.join(
+      tcgCardsProductsDurableDir(PACK, FOLDER),
+      "products.json",
+    );
+    const graph = JSON.parse(readFileSync(file, "utf8")) as {
+      products: unknown[];
+    };
+    graph.products = graph.products.slice(0, 1);
+    writeFileSync(file, JSON.stringify(graph));
+    promoteAndPurgeTcgCardsProductsStaging({
+      packId: PACK,
+      stagingFolder: FOLDER,
+    });
+    expect(nextSync()).toBe(false);
+    expect(await crawl()).toMatchObject({ detail: 3 });
+    expect(nextSync()).toBe(true);
+  });
+
+  it("ne relit pas sans fin une fiche que le site a retirée", async () => {
+    site = (url) => (url.endsWith("/b2") ? 404 : full(url));
+    expect(await crawl()).toMatchObject({ listed: 3, detail: 2 });
     expect(nextSync()).toBe(true);
   });
 

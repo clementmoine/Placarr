@@ -151,7 +151,33 @@ export function tcgCardsProductsLedgerFresh(
 }
 
 /**
- * Skip crawl when durable products.json is ledger-fresh (staging may be empty).
+ * Fiches listed, meant to be opened, and neither kept nor answered « 404 ».
+ * The ledger only says that our copy is the one we promoted: on 2026-12-28 an
+ * outage read as a full pass left Pokémon 1 fiche out of 420, marked fresh.
+ */
+function tcgCardsProductsMissingFiches(dir: string): number {
+  type Row = { path?: string; detailArchived?: boolean };
+  type Graph = { meta?: { goneFiches?: string[] }; products?: Row[] };
+  const listingsPath = path.join(dir, "listings.json");
+  if (!existsSync(listingsPath)) return 0;
+  try {
+    const listings = readJsonFile<Graph>(listingsPath);
+    const graph = readJsonFile<Graph>(path.join(dir, "products.json"));
+    const settled = new Set([
+      ...(graph.products ?? []).map((row) => row.path),
+      ...(graph.meta?.goneFiches ?? []),
+    ]);
+    return (listings.products ?? []).filter(
+      (row) => row.detailArchived && !settled.has(row.path),
+    ).length;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * Skip crawl when durable products.json is ledger-fresh (staging may be empty)
+ * and holds every fiche its listings announce.
  */
 export function tcgCardsProductsSkipCrawl(opts: {
   packId: string;
@@ -188,6 +214,9 @@ export function tcgCardsProductsSkipCrawl(opts: {
       opts.now,
     )
   ) {
+    return { skip: false, dir, meta: null };
+  }
+  if (tcgCardsProductsMissingFiches(dir) > 0) {
     return { skip: false, dir, meta: null };
   }
   let meta: {

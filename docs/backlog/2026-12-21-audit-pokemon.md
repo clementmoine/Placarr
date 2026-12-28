@@ -281,3 +281,53 @@ l'étagère (`printed = 0`).
 - **Cote McDo TCGdex** : lue par le catalogue depuis le 21 décembre
   (`catalogPriceLedgers`, addendum à l'ADR-056). Vu dans l'API du
   catalogue : campagne `2011bw` cotée (Vipélierre 1,13 €).
+
+## Reprise du 28 décembre
+
+Points de la liste du §3 relus contre le code et les données du jour.
+
+- **1 à 4** : faits. pkmcards.fr relu le 28/12 (Règne Delta coté), cote McDo
+  lue par le catalogue, docs corrigées, sondes 404 déclarées comme telles.
+- **5, `tcgdex-live-set-map.json`** : sans objet. Seul l'outil de
+  développement `live/extract/audit_tcgdex_map.ts` l'écrit ; rien dans le
+  produit ne le lit.
+- **6, variantes hors Live** : fait par `595a9772`. `base1-4` rend `holo`,
+  `ex1-1` et `dp1-1` rendent `holo` et `reverse`.
+- **9, promos FR « incomplètes »** : rien à ajouter. Les cartes qui manquent à
+  `basep` (27), `np` (19), `dpp` (14), `swshp` (6) et `svp` (6) ont une fiche
+  EN et aucune fiche FR chez TCGdex, qui recopie le compte anglais. PokéCardex
+  les liste sous `/FR/`, mais ce dossier sert la carte anglaise quand la
+  française n'existe pas (README Pokémon) : ce n'est pas une preuve.
+- **McDonald's 2026** (`m26`, 15 cartes) : entré seul depuis (ADR-059).
+
+### Scellés vidés le 28 décembre à 05 h 20
+
+Une coupure de pkmcards.fr a été prise pour une lecture complète :
+420 produits listés, **1 seule fiche gardée**, donc 419 scellés sans nom, prix
+ni contenu dans `catalog.sqlite`. `876f3400` (09 h 00) garde les fiches connues
+pendant une panne, mais la liste déjà vidée restait notée fraîche.
+
+Correctif : `tcgCardsProductsSkipCrawl` ne passe plus son tour quand une fiche
+annoncée n'est ni gardée ni retirée par le site (404, noté `goneFiches`). Cela
+vaut pour toute la famille TCG Cards. Lorcana, Magic, One Piece et Yu-Gi-Oh!
+n'ont aucune fiche manquante.
+
+### Sources trouvées pour les points 7 et 8 (rien n'est branché)
+
+- **Sets japonais vides chez TCGdex** : toujours 80, dont 15 doublons `CS*` ;
+  restent 65 vrais sets. [Limitless](https://limitlesstcg.com/cards/jp) les
+  publie avec numéro et nom japonais, secrètes comprises. Mesuré :
+  [BW1w](https://limitlesstcg.com/cards/jp/BW1w) 54 cartes (TCGdex en annonce
+  53), [BW9](https://limitlesstcg.com/cards/jp/BW9) 76 (76),
+  [XY2](https://limitlesstcg.com/cards/jp/XY2) 87 (80),
+  [CP6](https://limitlesstcg.com/cards/jp/CP6) 103 (87),
+  [S1H](https://limitlesstcg.com/cards/jp/S1H) 68 (60),
+  [S4a](https://limitlesstcg.com/cards/jp/S4a) 326 (190). Codes différents :
+  `BW1w` / `BW1b` contre `BW1b` / `BW1a`, `XY1x` / `XY1y` contre `XY1a` /
+  `XY1b`. Limitless commence à BW : `ADV2` à `ADV5`, `PCG10` et l'ère `L`
+  demandent une autre source (la recherche officielle pokemon-card.com
+  connaît l'ère `L`).
+- **Codes-barres des scellés** : pkmcards.fr n'en donne pas. Des boutiques les
+  publient, par exemple le display Nuit Noire, `0196214142909`, dans l'adresse
+  de [sa fiche Investcollect](https://investcollect.com/pokemon/39076--17-07-2026-display-pokemon-nuit-noire-me05-scelle-francais-0196214142909.html).
+  À confirmer sur une seconde boutique avant de s'en servir.

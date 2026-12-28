@@ -20,8 +20,8 @@ import {
   type PixelBox,
 } from "./foilMask";
 import {
+  CUT_VERSION,
   openSubjectCutter,
-  SUBJECT_MODEL,
   type SubjectCutter,
 } from "./subjectModel";
 
@@ -68,7 +68,7 @@ export function cardSubjects(
   const dir = path.join(
     packStagingDir(opts.packId),
     "foil-subjects",
-    SUBJECT_MODEL.version,
+    CUT_VERSION,
   );
 
   async function subjectOf(

@@ -1,7 +1,8 @@
 /**
  * Détourage du sujet d'une illustration par le modèle de `subjectModel.json` :
- * on lui demande un mot (personnage ou objet), il montre ce qui y répond. Une dizaine de secondes par
- * carte sur la puce graphique : l'appelant garde ses résultats.
+ * on lui demande un mot (personnage ou objet), il montre ce qui y répond. Pour un
+ * personnage, `cardReader.ts` donne un second avis. Une dizaine de secondes par carte sur
+ * la puce graphique : l'appelant garde ses résultats.
  */
 import { createHash } from "node:crypto";
 import {
@@ -24,11 +25,15 @@ import { httpGet } from "@/lib/http/httpClient";
 import { modelsDir } from "@/lib/runtimeData";
 import { runServerOrtExclusive } from "@/lib/server/ortExclusive";
 
+import { agree, readCard } from "./cardReader";
 import type { MaskLayout } from "./foilMask";
 import SUBJECT_MODEL from "./subjectModel.json";
 import { subjectShape, SURE_SCORE, type WordMask } from "./subjectShape";
 
 export { SUBJECT_MODEL };
+
+/** Change avec l'un des deux modèles ou leur accord : la Sync refait ses détourages. */
+export const CUT_VERSION = `${SUBJECT_MODEL.version}.${SUBJECT_MODEL.cards.version}`;
 
 /** Côté de l'image que le modèle regarde, et des masques qu'il rend. */
 const SIDE = 1008;
@@ -135,16 +140,23 @@ async function wordMask(
 export async function openSubjectCutter(
   opts: { dir?: string; signal?: AbortSignal } = {},
 ): Promise<SubjectCutter> {
-  const dir = opts.dir ?? path.join(modelsDir(), SUBJECT_MODEL.version);
-  const visionFile = await ensureFile(dir, SUBJECT_MODEL.vision, opts.signal);
-  const detectorFile = await ensureFile(
-    dir,
-    SUBJECT_MODEL.detector,
-    opts.signal,
+  const fileOf = (version: string, model: ModelFile) =>
+    ensureFile(opts.dir ?? path.join(modelsDir(), version), model, opts.signal);
+  const {
+    version,
+    vision: visionModel,
+    detector: detectorModel,
+  } = SUBJECT_MODEL;
+  const visionFile = await fileOf(version, visionModel);
+  const detectorFile = await fileOf(version, detectorModel);
+  const cardsFile = await fileOf(
+    SUBJECT_MODEL.cards.version,
+    SUBJECT_MODEL.cards,
   );
   const { Tensor } = await import("onnxruntime-node");
   const vision = await runServerOrtExclusive(() => openSession(visionFile));
   const detector = await runServerOrtExclusive(() => openSession(detectorFile));
+  const cards = await runServerOrtExclusive(() => openSession(cardsFile));
 
   const wordInput = ({ features }: { features: string }) => {
     const bytes = Uint8Array.from(Buffer.from(features, "base64"));
@@ -193,17 +205,22 @@ export async function openSubjectCutter(
           width,
           height,
         );
-      return subjectShape(
+      const asked = await subjectShape(
         await ask(depicts ?? "subject"),
         depicts ? null : await ask("held"),
         width,
         height,
       );
+      // Le second modèle n'a appris que des personnages.
+      if (depicts) return asked;
+      const mask = agree(await readCard(cards, rgb, width, height), asked);
+      return subjectShape({ score: 1, mask }, null, width, height);
     },
     close: () =>
       runServerOrtExclusive(async () => {
         await vision.release();
         await detector.release();
+        await cards.release();
       }),
   };
 }

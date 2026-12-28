@@ -7,7 +7,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { cardSubjects, writeFoilMask } from "./cardSubjects";
 import { MASK_FRAME } from "./foilMask";
-import { SUBJECT_MODEL } from "./subjectModel";
+import { CUT_VERSION } from "./subjectModel";
 
 const WINDOW = [100, 100, 200, 200] as const;
 let root: string;
@@ -26,13 +26,7 @@ afterEach(() => {
 
 /** Un détourage déjà calculé : les `lit` premières lignes sont le sujet. */
 async function keep(cardId: string, lit: number) {
-  const dir = path.join(
-    root,
-    "pack",
-    "staging",
-    "foil-subjects",
-    SUBJECT_MODEL.version,
-  );
+  const dir = path.join(root, "pack", "staging", "foil-subjects", CUT_VERSION);
   fs.mkdirSync(dir, { recursive: true });
   await sharp(
     Buffer.from(

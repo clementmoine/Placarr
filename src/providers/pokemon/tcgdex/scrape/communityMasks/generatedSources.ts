@@ -12,7 +12,7 @@ import {
   type PixelBox,
   SUBJECT_CHECK,
 } from "@/providers/shared/cardFoilMask/foilMask";
-import { SUBJECT_MODEL } from "@/providers/shared/cardFoilMask/subjectModel";
+import { CUT_VERSION } from "@/providers/shared/cardFoilMask/subjectModel";
 
 import type { TcgdexCardFact } from "../../cardFacts";
 import generatedFoils from "../../curated/generated-foils.json";
@@ -64,7 +64,7 @@ const REVIEWED = new Set<string>(generatedFoils.reviewed);
 
 /** Le détourage d'une carte : modèle, contrôle, et relecture à l'œil. */
 export const subjectMethod = (cardId: string): string =>
-  JSON.stringify([SUBJECT_MODEL.version, SUBJECT_CHECK, REVIEWED.has(cardId)]);
+  JSON.stringify([CUT_VERSION, SUBJECT_CHECK, REVIEWED.has(cardId)]);
 
 /** Change avec le détourage ou la mise en page : la Sync refait le masque. */
 export const generatedMethod = (

@@ -15,6 +15,17 @@
     "bytes": 54124388,
     "sha256": "89991506cc7e54e828227ca12a4ae015f4107b67a4216b9c2906ce7f7e349d17"
   },
+  "cards": {
+    "note": "Second avis, pour un personnage : BiRefNet_lite réentraîné sur les silhouettes officielles de Pokémon, Lorcana et Dragon Ball Fusion World.",
+    "version": "card-silhouettes-1",
+    "name": "Silhouettes de cartes",
+    "url": "https://github.com/clementmoine/Placarr/releases/tag/card-silhouettes-1",
+    "license": "MIT (BiRefNet_lite)",
+    "licenseUrl": "https://github.com/clementmoine/Placarr/releases/download/card-silhouettes-1/LICENSE-BiRefNet.txt",
+    "file": "https://github.com/clementmoine/Placarr/releases/download/card-silhouettes-1/card-silhouettes-1.onnx",
+    "bytes": 95418403,
+    "sha256": "cca398056fbaf95c645f4d3bd72abc6e839d4e79f222efb57cacb0456e1aee0e"
+  },
   "wordsNote": "Mots demandés au modèle, déjà passés par son encodeur de texte (text_q8f16.onnx, 411 Mo, inutile ensuite) : début, mot, fin, 256 flottants 32 bits chacun, en base64.",
   "words": {
     "subject": {

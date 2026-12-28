@@ -273,7 +273,29 @@ cartes Pokémon dont le masque officiel est connu (part commune entre les deux m
   de décor au bord de `me03-070`, `sv04.5-090` et `sv04-159` ; retirer les morceaux du bord
   améliore trois masques officiels et en abîme quatre, la règle n'est pas retenue.
 
-PyTorch et BiRefNet_lite ne sont pas téléchargés : ils attendent l'accord du propriétaire.
+### Modèle réentraîné (2026-12-27)
+
+BiRefNet_lite réentraîné sur les masques officiels : 3 763 cartes Pokémon, 451 Lorcana et
+112 Fusion World, à 640 px, deux passes de 1 600 puis 1 200 étapes. Accord moyen
+avec l'officiel sur des cartes exclues de l'entraînement, deuxième passe :
+
+| Cartes                          | SAM 3 seul | Les deux ensemble |
+| ------------------------------- | ---------- | ----------------- |
+| Pokémon, tirage neuf (40)       | 81,6 %     | 87,7 %            |
+| Fusion World (24)               | 86,8 %     | 91,8 %            |
+| Pokémon, témoins (42)           | 81,0 %     | 88,7 %            |
+| Pokémon, flammes et queues (40) | 78,4 %     | 84,2 %            |
+| Lorcana (22)                    | 58,6 %     | 83,3 %            |
+
+Les deux premières lignes sont mesurées avec le code de la Sync ; les trois autres, avec le
+même vote mais sans le nettoyage final, et Lorcana avec son propre réglage, qui n'est pas livré.
+
+- **Plafond** : deux masques officiels d'une même illustration Pokémon s'accordent à 95,1 % en
+  moyenne quand ils ont été refaits (104 paires).
+- **Défauts restants** : décor de premier plan gardé (`me5-5_en_065`, `smalt_en_020`),
+  traits noirs (`ja-sb01-025`).
+- **Suite** : trier les masques officiels ratés, entraîner plus longtemps, ajouter des
+  cartes des jeux sans masque officiel où les deux modèles sont d'accord.
 
 ## À faire
 

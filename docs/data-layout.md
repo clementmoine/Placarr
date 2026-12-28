@@ -212,8 +212,8 @@ Generated TS JSON (gitignored) is written by Catalogue Extract when missing
 `installFullFoilMask` during pack extract if absent.
 
 `data/models/` : modèles communs à tous les packs, téléchargés à la première
-utilisation et relus à leur empreinte (SAM 3 Compact, 531 Mo, pour détourer les
-masques, ADR-063). Les détourages d'un pack vont dans `data/<pack>/staging/foil-subjects/`.
+utilisation et relus à leur empreinte (SAM 3 Compact, 531 Mo, et notre modèle
+de silhouettes, 95 Mo, pour détourer les masques, ADR-063). Les détourages d'un pack vont dans `data/<pack>/staging/foil-subjects/`.
 
 ## Admin
 

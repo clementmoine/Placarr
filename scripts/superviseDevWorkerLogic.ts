@@ -44,6 +44,24 @@ export function shouldIgnoreWatchPath(filePath: string): boolean {
 }
 
 /**
+ * Un évènement ne dit pas que le contenu a changé : macOS en envoie aussi pour
+ * un attribut, posé à la simple lecture d'un fichier. `stateOf` rend l'état d'un
+ * fichier (`null` : absent) ; `known` liste ceux qui existent au départ.
+ */
+export function createChangeFilter(
+  stateOf: (filePath: string) => string | null,
+  known: readonly string[],
+): (filePath: string) => boolean {
+  const states = new Map(known.map((file) => [file, stateOf(file)]));
+  return (filePath) => {
+    const state = stateOf(filePath);
+    if (state === (states.get(filePath) ?? null)) return false;
+    states.set(filePath, state);
+    return true;
+  };
+}
+
+/**
  * Asks the worker to finish its in-flight jobs, claim nothing new, then exit
  * so the supervisor can respawn it on fresh code. SIGTERM stays the hard stop
  * (releases running jobs back to pending — a Sync then restarts from zero).

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  createChangeFilter,
   nextBackoffMs,
   shouldIgnoreWatchPath,
   shouldResetFailureStreak,
@@ -64,4 +65,23 @@ it("ignore les tables générées qu'une Sync écrit elle-même", () => {
     shouldIgnoreWatchPath("/repo/src/effects/dbsfw/s3tcSidecars.generated.ts"),
   ).toBe(true);
   expect(shouldIgnoreWatchPath("/repo/src/effects/dbsfw/index.ts")).toBe(false);
+});
+
+// 2026-12-27 : lire un fichier en change les attributs, pas le contenu ; la
+// Sync Pokémon redémarrait à chaque lecture par une autre session.
+it("ne voit un changement que si le fichier a vraiment changé", () => {
+  const disk = new Map([["/repo/src/a.ts", "10:1"]]);
+  const changed = createChangeFilter(
+    (file) => disk.get(file) ?? null,
+    ["/repo/src/a.ts"],
+  );
+  expect(changed("/repo/src/a.ts")).toBe(false);
+  disk.set("/repo/src/a.ts", "12:2");
+  expect(changed("/repo/src/a.ts")).toBe(true);
+  expect(changed("/repo/src/a.ts")).toBe(false);
+  disk.set("/repo/src/b.ts", "5:3");
+  expect(changed("/repo/src/b.ts")).toBe(true);
+  disk.delete("/repo/src/a.ts");
+  expect(changed("/repo/src/a.ts")).toBe(true);
+  expect(changed("/repo/src/a.ts")).toBe(false);
 });

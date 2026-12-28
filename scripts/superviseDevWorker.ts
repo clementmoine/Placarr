@@ -10,7 +10,8 @@
  *
  * - Spawn `tsx scripts/backgroundWorker.ts` with inherited stdio / env.
  * - Restart on unexpected exit (backoff, reset after a healthy run).
- * - On source changes under `scripts/` + `src/` (tests excluded), ask the
+ * - On source changes under `scripts/` + `src/` (tests and mere attribute
+ *   changes excluded), ask the
  *   child to drain ({@link WORKER_DRAIN_SIGNAL}): it finishes its in-flight
  *   jobs, claims nothing new, exits, and is respawned on fresh code. A
  *   SIGTERM here used to release a multi-hour Sync back to pending — every
@@ -28,6 +29,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
+  createChangeFilter,
   nextBackoffMs,
   shouldIgnoreWatchPath,
   shouldResetFailureStreak,
@@ -154,15 +156,28 @@ function requestReload(reason: string): void {
   }, RELOAD_DEBOUNCE_MS);
 }
 
+/** Date et taille : elles ne bougent pas quand seuls les attributs changent. */
+function fileState(file: string): string | null {
+  const stat = fs.statSync(file, { throwIfNoEntry: false });
+  return stat ? `${stat.mtimeMs}:${stat.size}` : null;
+}
+
 function startWatchers(): void {
   for (const rel of WATCH_ROOTS) {
     const abs = path.join(ROOT, rel);
     if (!fs.existsSync(abs)) continue;
     try {
+      const changed = createChangeFilter(
+        fileState,
+        fs
+          .readdirSync(abs, { recursive: true, encoding: "utf8" })
+          .map((name) => path.join(abs, name))
+          .filter((file) => !shouldIgnoreWatchPath(file)),
+      );
       const watcher = fs.watch(abs, { recursive: true }, (_event, filename) => {
         if (!filename) return;
         const full = path.join(abs, filename);
-        if (shouldIgnoreWatchPath(full)) return;
+        if (shouldIgnoreWatchPath(full) || !changed(full)) return;
         requestReload(path.relative(ROOT, full));
       });
       watcher.on("error", (error) => {

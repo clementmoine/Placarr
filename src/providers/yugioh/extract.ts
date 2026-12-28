@@ -398,6 +398,20 @@ export async function runYugiohPackPipeline(
       `── ScanFlip artUrl — ${arts.patched} injecté${arts.patched === 1 ? "" : "s"}`,
     );
   }
+  // Une fois le catalogue installé : les codes que rien n'atteste encore.
+  if (steps.includes("seed") && !offline && !skipToken(argv, "yugipedia")) {
+    try {
+      const { syncYugiohPrintCodes } = await import("./cardRelations");
+      const codes = await syncYugiohPrintCodes();
+      rawLog.info(
+        `── Yugipedia codes imprimés — ${codes?.asked ?? 0} demandés, ${codes?.found ?? 0} reliés`,
+      );
+    } catch (err) {
+      rawLog.warn(
+        `── Yugipedia codes imprimés — échec : ${err instanceof Error ? err.message : err}`,
+      );
+    }
+  }
   if (steps.includes("seed") && !skipToken(argv, "ccgtrader")) {
     const { syncYugiohCcgtraderSets } = await import("./sources/ccgtrader");
     const sets = await syncYugiohCcgtraderSets({ offline });

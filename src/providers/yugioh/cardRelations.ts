@@ -1,14 +1,16 @@
 /**
  * Liens entre cartes de Yu-Gi-Oh! (ADR-060). La carte est son passcode. Un
  * tirage la rejoint par son code imprimé, lu chez YGOPRODeck puis Yugipedia ;
- * à défaut par son nom exact, et c'est dit « déduit ». Aucune source ne nomme
- * les personnages : la série (« Blue-Eyes ») en tient lieu, comme facette.
+ * à défaut par son nom exact, et c'est dit « déduit ». Seules les cartes
+ * Compétence nomment leur duelliste ; ailleurs la série (« Blue-Eyes ») tient
+ * lieu de personnage, comme facette.
  */
 import { textMatchKey } from "@/lib/text/fold";
 import { getLocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 import { createRelationGroups } from "@/providers/shared/cardCatalogue/relationGroups";
 import {
   CARD_GROUP,
+  CHARACTER_GROUP,
   type CardRelations,
   type LocalizedText,
   type RelationDeck,
@@ -18,10 +20,16 @@ import {
 } from "@/types/cardRelations";
 
 import { YUGIOH_PACK_ID } from "./pack";
-import { parseYugiohPrintedCode, yugiohPrintKey } from "./printKey";
+import {
+  formatYugiohReference,
+  parseYugiohPrintedCode,
+  yugiohPrintKey,
+} from "./printKey";
 import {
   readYugipedia,
+  syncYugipediaCodes,
   yugipediaUrl,
+  type YugipediaCard,
   type YugipediaSource,
 } from "./sources/yugipedia";
 import {
@@ -122,39 +130,27 @@ const RITUAL = {
 
 const slug = (text: string) => textMatchKey(text).replace(/ /g, "-");
 
-type CataloguePrint = { printKey: string; lang: string; fullName: string };
+type CataloguePrint = {
+  printKey: string;
+  setCode: string;
+  number: string;
+  /** Vide quand aucune source ne nomme ce tirage. */
+  fullName: string;
+};
 
-export function buildYugiohRelations(input: {
+type RelationInput = {
   ledger: YgoprodeckLedger;
   wiki: YugipediaSource | null;
   catalogue: readonly CataloguePrint[];
-}): CardRelations {
-  const { ledger, wiki, catalogue } = input;
-  const observedAt = new Date(ledger.observed).toISOString();
-  const facts = ledger.cards ?? {};
-  const listUrl = (filter: string) =>
-    `${YGOPRODECK_CARDINFO}?format=tcg&num=100&offset=0${filter}`;
-  const fromYgoprodeck = (url: string): RelationProof => ({
-    provider: "ygoprodeck",
-    basis: "source",
-    observedAt,
-    confidence: 1,
-    url,
-  });
-  const fromWiki = (title: string, observed: string): RelationProof => ({
-    provider: "yugipedia",
-    basis: "source",
-    observedAt: observed,
-    confidence: 0.95,
-    url: yugipediaUrl(title),
-  });
-  const cardUrl = (passcode: string) =>
-    facts[passcode]?.url ?? `${YGOPRODECK_CARDINFO}?id=${passcode}`;
-  const keyOfCode = (code: string) => {
-    const parsed = parseYugiohPrintedCode(code);
-    return parsed && yugiohPrintKey(parsed.set, parsed.number);
-  };
+};
 
+const keyOfCode = (code: string) => {
+  const parsed = parseYugiohPrintedCode(code);
+  return parsed && yugiohPrintKey(parsed.set, parsed.number);
+};
+
+/** Carte de chaque tirage, et ce qui l'a dit. */
+function linkPrints({ ledger, wiki, catalogue }: RelationInput) {
   // Un tirage, une carte : le premier témoin qui lit le code l'emporte.
   const inCatalogue = new Set(catalogue.map((row) => row.printKey));
   const cardOf = new Map<string, string>();
@@ -181,11 +177,37 @@ export function buildYugiohRelations(input: {
       String(row.passcode),
     );
   }
-  const wikiCards = Object.entries(wiki?.cards ?? {});
-  for (const [passcode, card] of wikiCards) {
-    for (const code of card.codes ?? []) {
-      join("yugipedia", keyOfCode(code), passcode);
+  const pages = new Map<string, YugipediaCard & { title: string }>();
+  const cardOfPage = new Map<string, string>();
+  const unlisted: [string, YugipediaCard & { title: string }][] = [];
+  for (const [id, page] of Object.entries(wiki?.cards ?? {})) {
+    if (!page.title) continue;
+    const titled = { ...page, title: page.title };
+    if (!ledger.cards?.[id]) {
+      unlisted.push([id, titled]);
+      continue;
     }
+    pages.set(id, titled);
+    cardOfPage.set(id, id);
+  }
+  // Une page dont YGOPRODeck ignore le passcode (Compétence : il lui invente un
+  // numéro) est la carte sans page qui porte déjà l'un de ses codes imprimés.
+  for (const [id, page] of unlisted) {
+    const holder = page.codes
+      ?.map((code) => cardOf.get(keyOfCode(code) ?? ""))
+      .find((card) => card && !pages.has(card));
+    const card = holder ?? id;
+    pages.set(card, page);
+    cardOfPage.set(id, card);
+  }
+  for (const [card, page] of pages) {
+    for (const code of page.codes ?? []) {
+      join("yugipedia", keyOfCode(code), card);
+    }
+  }
+  for (const [code, { card }] of Object.entries(wiki?.codes ?? {})) {
+    const known = card && cardOfPage.get(card);
+    if (known) join("yugipedia", keyOfCode(code), known);
   }
   const byName = new Map<string, string | null>();
   for (const names of [ledger.enNames, ledger.frNames]) {
@@ -199,26 +221,77 @@ export function buildYugiohRelations(input: {
       );
     }
   }
+  // Le wiki ignore ce code : c'est une carte conseil, qui porte parfois le nom
+  // de la carte dont elle parle.
+  const notACard = new Set(
+    Object.entries(wiki?.codes ?? {}).flatMap(([code, { card }]) =>
+      card ? [] : [keyOfCode(code)],
+    ),
+  );
   for (const row of catalogue) {
-    const passcode = byName.get(textMatchKey(row.fullName));
-    if (passcode) join("name", row.printKey, passcode);
+    const name = textMatchKey(row.fullName);
+    const passcode = name && byName.get(name);
+    if (passcode && !notACard.has(row.printKey)) {
+      join("name", row.printKey, passcode);
+    }
   }
+  return { cardOf, members, pages };
+}
+
+/** Codes imprimés qu'aucune source ne relie encore à une carte. */
+export function unattestedYugiohCodes(input: RelationInput): string[] {
+  const { cardOf, members } = linkPrints(input);
+  const byName = new Set([...members.name.values()].flat());
+  return [
+    ...new Set(
+      input.catalogue
+        .filter(({ printKey }) => !cardOf.has(printKey) || byName.has(printKey))
+        .map(({ setCode, number }) => formatYugiohReference(setCode, number)),
+    ),
+  ];
+}
+
+export function buildYugiohRelations(input: RelationInput): CardRelations {
+  const { ledger, wiki } = input;
+  const observedAt = new Date(ledger.observed).toISOString();
+  const facts = ledger.cards ?? {};
+  const listUrl = (filter: string) =>
+    `${YGOPRODECK_CARDINFO}?format=tcg&num=100&offset=0${filter}`;
+  const fromYgoprodeck = (url: string): RelationProof => ({
+    provider: "ygoprodeck",
+    basis: "source",
+    observedAt,
+    confidence: 1,
+    url,
+  });
+  const fromWiki = (title: string, observed: string): RelationProof => ({
+    provider: "yugipedia",
+    basis: "source",
+    observedAt: observed,
+    confidence: 0.95,
+    url: yugipediaUrl(title),
+  });
+  const cardUrl = (passcode: string) =>
+    facts[passcode]?.url ?? `${YGOPRODECK_CARDINFO}?id=${passcode}`;
+
+  const { cardOf, members, pages } = linkPrints(input);
 
   const groups: RelationGroup[] = [];
   const printsOf = new Map<string, string[]>();
   for (const [how, byCard] of Object.entries(members)) {
     for (const [passcode, prints] of byCard) {
-      const card = wiki?.cards[passcode];
+      const page = pages.get(passcode);
+      const frName = ledger.frNames[passcode] ?? page?.frName;
       const proof =
         how === "yugipedia"
-          ? fromWiki(card!.title!, card!.observed)
+          ? fromWiki(page!.title, page!.observed)
           : fromYgoprodeck(cardUrl(passcode));
       groups.push({
         kind: CARD_GROUP,
         key: passcode,
         label: {
-          en: ledger.enNames[passcode] ?? passcode,
-          ...(ledger.frNames[passcode] ? { fr: ledger.frNames[passcode] } : {}),
+          en: ledger.enNames[passcode] ?? page?.title ?? passcode,
+          ...(frName ? { fr: frName } : {}),
         },
         prints,
         proof:
@@ -240,29 +313,35 @@ export function buildYugiohRelations(input: {
     prints: readonly string[],
   ) => facets.join({ kind, key, label }, prints, proof);
   for (const [passcode, prints] of printsOf) {
-    const card = facts[passcode];
+    const page = pages.get(passcode);
+    const known = facts[passcode];
+    const card = known ?? page;
+    // Une carte absente de YGOPRODeck prend ses faits sur sa page du wiki.
+    const listed = (filter: string) =>
+      known || !page
+        ? fromYgoprodeck(listUrl(filter))
+        : fromWiki(page.title, page.observed);
     const frames = card?.frame?.split("_") ?? [];
     for (const frame of frames) {
       const label = FRAMES[frame];
       if (!label) continue;
-      facet("frame", frame, label, fromYgoprodeck(listUrl("")), prints);
+      facet("frame", frame, label, listed(""), prints);
     }
     const attribute = card?.attribute?.toLowerCase() ?? "";
     if (ATTRIBUTES[attribute]) {
-      const url = listUrl(`&attribute=${attribute}`);
       facet(
         "attribute",
         attribute,
         ATTRIBUTES[attribute],
-        fromYgoprodeck(url),
+        listed(`&attribute=${attribute}`),
         prints,
       );
     }
     // Une carte Compétence y range le nom de son duelliste.
     if (card?.race && RACES[card.race]) {
-      const url = listUrl(`&race=${encodeURIComponent(card.race)}`);
+      const proof = listed(`&race=${encodeURIComponent(card.race)}`);
       const label = { en: card.race, fr: RACES[card.race]! };
-      facet("race", slug(card.race), label, fromYgoprodeck(url), prints);
+      facet("race", slug(card.race), label, proof, prints);
     }
     if (card?.level) {
       const kind = frames.includes("link")
@@ -271,19 +350,22 @@ export function buildYugiohRelations(input: {
           ? "rank"
           : "level";
       const param = kind === "link-rating" ? "link" : "level";
-      const url = listUrl(`&${param}=${card.level}`);
+      const proof = listed(`&${param}=${card.level}`);
       const value = String(card.level);
-      facet(kind, value, { en: value }, fromYgoprodeck(url), prints);
+      facet(kind, value, { en: value }, proof, prints);
     }
-    const page = wiki?.cards[passcode];
-    if (page?.title && page.series?.length) {
+    for (const name of page?.characters ?? []) {
+      const proof = fromWiki(page!.title, page!.observed);
+      facet(CHARACTER_GROUP, slug(name), { en: name }, proof, prints);
+    }
+    if (page?.series?.length) {
       for (const name of page.series) {
         const proof = fromWiki(name, page.observed);
         facet("archetype", slug(name), { en: name }, proof, prints);
       }
-    } else if (card?.archetype) {
-      const url = listUrl(`&archetype=${encodeURIComponent(card.archetype)}`);
-      const label = { en: card.archetype };
+    } else if (known?.archetype) {
+      const url = listUrl(`&archetype=${encodeURIComponent(known.archetype)}`);
+      const label = { en: known.archetype };
       facet("archetype", slug(label.en), label, fromYgoprodeck(url), prints);
     }
   }
@@ -291,8 +373,8 @@ export function buildYugiohRelations(input: {
 
   // Liens : Yugipedia nomme des pages, une page est une carte.
   const byTitle = new Map<string, string>();
-  for (const [passcode, card] of wikiCards) {
-    if (card.title && printsOf.has(passcode)) byTitle.set(card.title, passcode);
+  for (const [passcode, page] of pages) {
+    if (printsOf.has(passcode)) byTitle.set(page.title, passcode);
   }
   const links = new Map<string, RelationLink>();
   const linkedPairs = new Set<string>();
@@ -315,12 +397,12 @@ export function buildYugiohRelations(input: {
       proof,
     });
   };
-  const pages = wikiCards.flatMap(([passcode, card]) =>
-    card.title && printsOf.has(passcode)
+  const read = [...pages].flatMap(([passcode, card]) =>
+    printsOf.has(passcode)
       ? [{ passcode, card, proof: fromWiki(card.title, card.observed) }]
       : [],
   );
-  for (const { passcode, card, proof } of pages) {
+  for (const { passcode, card, proof } of read) {
     for (const title of card.materials ?? []) {
       link(MATERIAL.kind, passcode, byTitle.get(title), proof);
     }
@@ -330,12 +412,12 @@ export function buildYugiohRelations(input: {
     for (const title of card.ritual ?? []) {
       // Le champ est rempli des deux côtés : le monstre rituel est invoqué.
       const other = byTitle.get(title);
-      const isSpell = facts[passcode]?.frame === "spell";
+      const isSpell = (facts[passcode] ?? card).frame === "spell";
       const [monster, spell] = isSpell ? [other, passcode] : [passcode, other];
       link(RITUAL.kind, monster, spell, proof);
     }
   }
-  for (const { passcode, card, proof } of pages) {
+  for (const { passcode, card, proof } of read) {
     for (const title of card.mentions ?? []) {
       link(CITES.kind, passcode, byTitle.get(title), proof);
     }
@@ -374,16 +456,32 @@ export function buildYugiohRelations(input: {
   };
 }
 
-export function loadYugiohRelations(): CardRelations | null {
+function loadInput(): RelationInput | null {
   const ledger = loadYgoprodeckLedger();
   const db = getLocalPrintsIndex(YUGIOH_PACK_ID).ensure();
   if (!ledger?.cards || !db) return null;
   const catalogue = db
     .prepare(
-      "SELECT print_key AS printKey, lang, full_name AS fullName FROM print_titles ORDER BY print_key, lang",
+      `SELECT p.print_key AS printKey, p.set_code AS setCode, p.number,
+              COALESCE(t.full_name, '') AS fullName
+         FROM prints p LEFT JOIN print_titles t ON t.print_key = p.print_key
+        ORDER BY p.print_key, t.lang`,
     )
     .all() as CataloguePrint[];
   return catalogue.length
-    ? buildYugiohRelations({ ledger, wiki: readYugipedia(), catalogue })
+    ? { ledger, wiki: readYugipedia() ?? null, catalogue }
+    : null;
+}
+
+export function loadYugiohRelations(): CardRelations | null {
+  const input = loadInput();
+  return input && buildYugiohRelations(input);
+}
+
+/** Demande à Yugipedia les codes du catalogue que rien n'atteste. */
+export async function syncYugiohPrintCodes(signal?: AbortSignal) {
+  const input = loadInput();
+  return input
+    ? syncYugipediaCodes({ codes: unattestedYugiohCodes(input), signal })
     : null;
 }

@@ -40,6 +40,17 @@ export type YugipediaCard = {
   materials?: string[];
   materialFor?: string[];
   ritual?: string[];
+  /** Code de carte imprimé ; absent d'un Jeton ou d'une Compétence. */
+  passcode?: string;
+  frName?: string;
+  /** Duellistes d'une carte Compétence. */
+  characters?: string[];
+  /** `spell`, `token`, `skill`, `effect`, `fusion`… */
+  frame?: string;
+  attribute?: string;
+  /** Type du monstre, ou sorte de Magie / Piège. */
+  race?: string;
+  level?: number;
 };
 export type YugipediaDeck = {
   title: string;
@@ -51,6 +62,8 @@ export type YugipediaSource = {
   /** Par code de carte (passcode). */
   cards: Record<string, YugipediaCard>;
   decks: YugipediaDeck[];
+  /** Carte de chaque code imprimé demandé ; `null` si le wiki l'ignore. */
+  codes?: Record<string, { card: string | null; observed: string }>;
 };
 
 const sourcePath = () => packSyncedSourcePath(YUGIOH_PACK_ID, "yugipedia.json");
@@ -93,6 +106,35 @@ const values = (raw: string | undefined) => [
   ),
 ];
 
+const FRAME_TYPES = ["Skill", "Fusion", "Synchro", "Xyz", "Link", "Ritual"];
+
+/** Sorte, attribut, type et niveau, dans les mots de YGOPRODeck. */
+function parseFacts(
+  fields: Map<string, string>,
+): Pick<YugipediaCard, "frame" | "attribute" | "race" | "level"> {
+  const one = (name: string) => plain(fields.get(name) ?? "") || undefined;
+  const cardType = one("card_type")?.toLowerCase();
+  const types = (one("types") ?? "").split("/").map((type) => type.trim());
+  if (cardType === "spell" || cardType === "trap") {
+    return { frame: cardType, race: one("property") };
+  }
+  if (types.includes("Skill")) return { frame: "skill" };
+  const frame =
+    cardType === "token"
+      ? cardType
+      : (FRAME_TYPES.find((type) => types.includes(type)) ??
+        ["Effect", "Normal"].find((type) => types.includes(type)));
+  const level = Number.parseInt(one("level") ?? one("rank") ?? "", 10);
+  return {
+    frame:
+      frame &&
+      `${frame.toLowerCase()}${types.includes("Pendulum") ? "_pendulum" : ""}`,
+    attribute: one("attribute"),
+    race: types[0] || undefined,
+    level: level > 0 ? level : undefined,
+  };
+}
+
 export function parseYugipediaCard(
   title: string,
   wikitext: string,
@@ -119,11 +161,21 @@ export function parseYugipediaCard(
       values(fields.get(name)),
     ),
     ritual: values(fields.get("ritualcard")),
+    characters: values(fields.get("character")).map((name) =>
+      name.replace(/\s*\(character\)$/i, ""),
+    ),
   };
+  const passcode = Number.parseInt(fields.get("password") ?? "", 10);
+  const frName = values(fields.get("fr_name"))[0];
   return {
     title,
     observed,
     ...(konamiId > 0 ? { konamiId } : {}),
+    ...(passcode > 0 ? { passcode: String(passcode) } : {}),
+    ...(frName ? { frName } : {}),
+    ...Object.fromEntries(
+      Object.entries(parseFacts(fields)).filter(([, value]) => value),
+    ),
     ...Object.fromEntries(
       Object.entries(lists).filter(([, list]) => list.length > 0),
     ),
@@ -346,4 +398,39 @@ export async function syncYugipedia(input: {
     cards: Object.values(source.cards).filter((card) => card.title).length,
     decks: source.decks.length,
   };
+}
+
+/**
+ * Carte de chaque code imprimé que nos autres relevés ne relient à rien : le
+ * wiki redirige `DUAD-FR056` vers la page de sa carte. Une page sans passcode
+ * (Jeton, Compétence) est rangée sous son titre.
+ */
+export async function syncYugipediaCodes(input: {
+  codes: readonly string[];
+  signal?: AbortSignal;
+}): Promise<{ asked: number; found: number }> {
+  const source = readYugipedia() ?? { cards: {}, decks: [] };
+  const codes = (source.codes ??= {});
+  const due = input.codes.filter((code) => {
+    const known = codes[code]?.observed;
+    return !known || Date.now() - Date.parse(known) > MAX_AGE_MS;
+  });
+  let found = 0;
+  for (const batch of chunks(due, TITLES_PER_CALL)) {
+    const observed = new Date().toISOString();
+    const pages = await readYugipediaPages(batch, input.signal);
+    for (const code of batch) {
+      const page = pages.get(code);
+      const parsed =
+        page && parseYugipediaCard(page.title, page.text, observed);
+      const card = parsed ? (parsed.passcode ?? parsed.title) : null;
+      if (parsed && card) {
+        source.cards[card] = parsed;
+        found += 1;
+      }
+      codes[code] = { card, observed };
+    }
+  }
+  if (due.length) writeJsonFile(sourcePath(), source);
+  return { asked: due.length, found };
 }

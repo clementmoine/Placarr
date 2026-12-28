@@ -21,6 +21,12 @@ Registry id unchanged.
 `cardRelations.ts` relie les tirages par passcode : code imprimé lu chez
 YGOPRODeck, puis chez Yugipedia (toutes les langues), puis nom exact (« déduit »).
 
+YGOPRODeck ignore des tirages entiers (Magies et Pièges de DUAD, Jetons,
+Compétences françaises). Une fois le catalogue installé, la Sync demande donc à
+Yugipedia chaque code imprimé que rien n'atteste : le wiki redirige `DUAD-FR056`
+vers la page de sa carte, qui donne aussi attribut, type, niveau et duelliste.
+Les cartes conseils (`DR1`, `DP03`…) n'y ont pas de page et restent sans carte.
+
 - `ygoprodeck.ts` garde aussi attribut, type, niveau, sorte et archétype.
 - `sources/yugipedia.ts` relève séries, cartes citées, Matériels et decks vendus
   dans `data/yugioh/sources/yugipedia.json`. Règles du site (`Yugipedia:API`) :

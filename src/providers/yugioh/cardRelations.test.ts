@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { assertCardRelations } from "@/providers/shared/cardCatalogue/relationsStore";
 
-import { buildYugiohRelations } from "./cardRelations";
+import { buildYugiohRelations, unattestedYugiohCodes } from "./cardRelations";
 import { parseYugipediaCard, parseYugipediaDecks } from "./sources/yugipedia";
 import { ygoprodeckCardFacts } from "./ygoprodeck";
 
@@ -33,6 +33,8 @@ describe("parseYugipediaCard", () => {
       title: "Dark Paladin",
       observed: OBSERVED,
       konamiId: 5908,
+      frame: "fusion",
+      race: "Spellcaster",
       codes: ["MFC-105", "MDM-F105"],
       series: ["Paladin"],
       materials: ["Dark Magician", "Buster Blader"],
@@ -134,12 +136,42 @@ describe("buildYugiohRelations", () => {
       decks: [],
     },
     catalogue: [
-      { printKey: "yugioh:lob-en005", lang: "en", fullName: "Dark Magician" },
-      { printKey: "yugioh:lob-en059", lang: "en", fullName: "Polymerization" },
-      { printKey: "yugioh:ldd-f005", lang: "fr", fullName: "Magicien Sombre" },
-      { printKey: "yugioh:zzz-f001", lang: "fr", fullName: "Magicien sombre" },
-      { printKey: "yugioh:mdm-f105", lang: "fr", fullName: "Paladin" },
-      { printKey: "yugioh:zzz-f002", lang: "fr", fullName: "Inconnue" },
+      {
+        printKey: "yugioh:lob-en005",
+        setCode: "lob",
+        number: "en005",
+        fullName: "Dark Magician",
+      },
+      {
+        printKey: "yugioh:lob-en059",
+        setCode: "lob",
+        number: "en059",
+        fullName: "Polymerization",
+      },
+      {
+        printKey: "yugioh:ldd-f005",
+        setCode: "ldd",
+        number: "f005",
+        fullName: "Magicien Sombre",
+      },
+      {
+        printKey: "yugioh:zzz-f001",
+        setCode: "zzz",
+        number: "f001",
+        fullName: "Magicien sombre",
+      },
+      {
+        printKey: "yugioh:mdm-f105",
+        setCode: "mdm",
+        number: "f105",
+        fullName: "Paladin",
+      },
+      {
+        printKey: "yugioh:zzz-f002",
+        setCode: "zzz",
+        number: "f002",
+        fullName: "Inconnue",
+      },
     ],
   });
 
@@ -179,5 +211,149 @@ describe("buildYugiohRelations", () => {
     expect(series.find((g) => g.key === "dark-magician")!.prints).not.toContain(
       "yugioh:mdm-f105",
     );
+  });
+});
+
+describe("tirages retrouvés par leur code imprimé", () => {
+  const row = (setCode: string, number: string, fullName = "") => ({
+    printKey: `yugioh:${setCode}-${number}`,
+    setCode,
+    number,
+    fullName,
+  });
+  const skill = parseYugipediaCard(
+    "Ancient Fusion",
+    `{{CardTable2
+| fr_name             = Fusion Ancienne
+| character           = Yubel (character)
+| types               = Dr. Crowler / Skill
+| en_sets             =
+SGX1-ENS04; Speed Duel GX; Common
+| fr_sets             =
+SGX1-FRS04; Speed Duel GX; Commune
+}}`,
+    OBSERVED,
+  )!;
+  const token = parseYugipediaCard(
+    "Slime Token",
+    `{{CardTable2
+| card_type       = Token
+| attribute       = WATER
+| types           = Aqua / Normal
+| level           = 1
+| password        =
+}}`,
+    OBSERVED,
+  )!;
+  const input = {
+    ledger: {
+      source: "x",
+      observed: "2026-12-26",
+      format: "tcg",
+      enCount: 1,
+      frCount: 0,
+      enNames: { 300101001: "Ancient Fusion" },
+      frNames: {},
+      images: {},
+      cards: {
+        300101001: ygoprodeckCardFacts({
+          id: 300101001,
+          name: "",
+          frameType: "skill",
+        }),
+      },
+      prints: [
+        {
+          passcode: 300101001,
+          setCode: "sgx1",
+          number: "ens04",
+          printed: "",
+          rarity: null,
+        },
+      ],
+    },
+    wiki: {
+      cards: { "Ancient Fusion": skill, "Slime Token": token },
+      decks: [],
+      codes: {
+        "SGX1-FRS04": { card: "Ancient Fusion", observed: OBSERVED },
+        "OP19-FR029": { card: "Slime Token", observed: OBSERVED },
+        "DR1-FR36": { card: null, observed: OBSERVED },
+      },
+    },
+    catalogue: [
+      row("sgx1", "ens04", "Ancient Fusion"),
+      row("sgx1", "frs04"),
+      row("op19", "fr029"),
+      row("dr1", "fr36", "Magies Archdémon"),
+    ],
+  };
+  const relations = buildYugiohRelations(input);
+  const prints = (kind: string, key: string) =>
+    relations.groups
+      .filter((g) => g.kind === kind && g.key === key)
+      .flatMap((g) => g.prints);
+
+  it("réunit une Compétence par ses codes, malgré le numéro de YGOPRODeck", () => {
+    expect(() => assertCardRelations(relations)).not.toThrow();
+    expect(prints("card", "300101001")).toEqual([
+      "yugioh:sgx1-ens04",
+      "yugioh:sgx1-frs04",
+    ]);
+    expect(prints("character", "yubel")).toHaveLength(2);
+  });
+
+  it("prend sur le wiki les faits d'une carte absente de YGOPRODeck", () => {
+    expect(prints("card", "Slime Token")).toEqual(["yugioh:op19-fr029"]);
+    expect(
+      ["frame", "attribute", "level"].map(
+        (kind) =>
+          relations.groups.find(
+            (g) => g.kind === kind && g.prints.includes("yugioh:op19-fr029"),
+          )?.key,
+      ),
+    ).toEqual(["token", "water", "1"]);
+  });
+
+  it("ne prend pas une carte conseil pour la carte dont elle porte le nom", () => {
+    const tip = { ...row("dr1", "fr36", "Ancient Fusion") };
+    const linked = (wiki: typeof input.wiki | null) =>
+      buildYugiohRelations({ ...input, wiki, catalogue: [tip] }).groups.length;
+    expect(linked(null)).toBeGreaterThan(0);
+    expect(linked(input.wiki)).toBe(0);
+  });
+
+  it("laisse à une carte sa propre page, même si une autre partage un code", () => {
+    const { cards } = input.wiki;
+    const wiki = {
+      ...input.wiki,
+      cards: { 300101001: { ...skill, title: "La vraie" }, ...cards },
+    };
+    expect(
+      buildYugiohRelations({ ...input, wiki })
+        .groups.filter((g) => g.kind === "character")
+        .map((g) => g.proof.url),
+    ).toEqual(["https://yugipedia.com/wiki/La_vraie"]);
+  });
+
+  it("ne relie pas un tirage sans nom à une carte nommée « ??? »", () => {
+    const enNames = { 300101001: "???" };
+    const { groups } = buildYugiohRelations({
+      ledger: { ...input.ledger, enNames },
+      wiki: null,
+      catalogue: [row("dl1", "c002")],
+    });
+    expect(groups).toEqual([]);
+  });
+
+  it("laisse sans carte une carte conseil, et ne redemande que les inconnus", () => {
+    expect(relations.groups.flatMap((g) => g.prints)).not.toContain(
+      "yugioh:dr1-fr36",
+    );
+    expect(unattestedYugiohCodes({ ...input, wiki: null })).toEqual([
+      "SGX1-FRS04",
+      "OP19-FR029",
+      "DR1-FR36",
+    ]);
   });
 });

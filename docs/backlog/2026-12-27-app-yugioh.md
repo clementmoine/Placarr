@@ -189,6 +189,19 @@ Téléchargement complet dans l'émulateur, puis lecture du chemin écrit dans c
 - Les autres masques servent au décor : classeurs, fonds d'écran, protège-cartes, animations.
 - Les détourages officiels sont donc ceux des cartes débordantes, dans leur transparence.
 
+### Vu le 28 décembre : le monstre seul, en pièces
+
+Les découpes des cartes débordantes gardent les auras et les éclairs. Le jeu n'a pas de silhouette
+toute faite sans eux, mais ses animations d'invocation contiennent le monstre en morceaux transparents,
+sans décor, avec un squelette Spine : `duel/timeline/duel/monstercutin/tcg/p<numéro Konami>/`.
+
+- **533 monstres**, 334 Mo. 486 ont un numéro présent dans notre catalogue. **14 des 18** cartes
+  débordantes en ont une (sans : 22770, 22812, 22822, 22823).
+- **Effets souvent à part et nommés** (`BodyThunderA`, `EF_HeadEffect`, `EffectSword`), mais sans règle
+  unique, et 22809 n'en nomme aucun.
+- **Pas prouvé** : que les pièces assemblées se calent sur l'illustration. À essayer d'abord sur les 14
+  cartes. Rien n'est branché.
+
 ### Non vu : Master Duel
 
 - La transparence des autres illustrations téléchargées, non mesurée une par une. Les 203 du
@@ -248,7 +261,7 @@ Ni les deux paquets, ni la base officielle ne les remplacent.
 
 ## Si on prend les détourages : branchement dans le provider
 
-**Codé le 27 décembre, pas encore commité.** Essai au brouillon sur le CDN : 18 images,
+**Commité (`15eb0025`).** Essai au brouillon sur le CDN : 18 images,
 18 cartes reliées. La première vraie Sync a fini à 21 h 50 : 18 images écrites, 18 reliées,
 0 manquante ; ygocards a 8 178 faces en place, 38 absentes du site, 0 échec. Les faces ygocards sont
 actives par défaut. Celles d'ygoresources restent sur demande : ses images font 200 × 290 et
@@ -392,26 +405,25 @@ sans cookie ni solveur de défi :
 | Pokémon TCG Pocket  | 1.8.1           | 815 Mo | 2026-10-29 |
 | Lorcana (compagnon) | 2026.5          | 137 Mo | 2026-09-26 |
 
-- **Pokémon TCG Live est là**, alors que `docs/foil_apk_sources.md` le dit absent
-  d'APKPure depuis le 2026-10-29.
+- **Pokémon TCG Live est là** : `docs/foil_apk_sources.md` est corrigé.
 - **Numéro de version** : l'adresse d'arrivée porte `<paquet>_<versionCode>_<empreinte>`
   en base64. Master Duel 94, Neuron 119, TCG Live 1340455. La Sync peut donc comparer
   les versions sans ouvrir la page protégée.
-- **Miroir tiers** : la signature se contrôle à l'arrivée. `APK_SIGNER_CERT_SHA256`
-  connaît Pokémon et Lorcana, pas Konami (empreintes relevées ci-dessus). Aucun certificat
+- **Miroir tiers** : la signature se contrôle à l'arrivée. Chaque pack
+  déclare la sienne (`androidSignerSha256`), Konami compris. Aucun certificat
   publié trouvé sur les sites Konami essayés pour les recouper.
 - **Écartés** : Aptoide ne connaît aucun des sept paquets. APKMirror refuse les lectures
   automatiques. La page web d'APKPure affiche un défi Cloudflare.
 - **Trawl** : solveur de défis, en marche en local (1.13.0). Pas utilisé : l'hôte de
   fichiers répond sans défi.
 
-Branchement proposé dans `apkStoreFetch.ts`, non fait : interroger d'abord cette adresse
-en `HEAD`, lire le `versionCode` dans la redirection, et ne passer à la page web qu'en
-secours. Aucun pack à nommer, donc valable pour tout `androidPackageId`.
+**Branché** : `apkStoreFetch.ts` interroge d'abord cette adresse et compare les versions. Vu dans la
+Sync du 28 décembre (« latest apkpure versionCode=94 »).
 
 ## À reprendre
 
-- `2026-12-27-masques-yugioh.md`, partie « Client officiel examiné : pas de masque par
-  carte » : titre à corriger (18 cartes débordantes ont un détourage officiel), ainsi que les neuf masques de MDPro3.
-- `docs/foil_apk_sources.md` dit TCG Live absent d'APKPure : à corriger.
+- Essayer les pièces de monstres animés sur les 14 cartes débordantes (voir plus haut).
+- Relier les 12 cartes débordantes restantes, dès qu'une face au bon dessin existe.
+- Face anglaise de ces tirages : YGOPRODeck sert l'illustration normale.
+- Région `ocg` : un passage du jeu en japonais.
 - Duel Links : pas ouvert.

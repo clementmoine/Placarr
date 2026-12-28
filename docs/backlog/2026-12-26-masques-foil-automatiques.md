@@ -60,9 +60,25 @@ Rejoué par la Sync (`syncReprintFoils`), sans modèle de détourage ni retouche
   scan trop sombre ; 2021 n° 1, 2, 4, 10, 12, 20, 25, aucun scan où le foil se voit.
   Un scan de la version brillante suffit pour 2018 et 2021 : la Sync refait la
   carte dès qu'il arrive. Pour 2011, il manque l'image nette.
-- À confirmer sur une vraie carte : Rugit-Lune 2024 (n° 11). Le masque officiel
-  fait aussi briller le décor « Temps passé » du bas de carte ; aucun scan de
-  l'exemplaire McDonald's ne le montre.
+- Rugit-Lune 2024 (n° 11), **confirmé le 2026-12-28** : la
+  [photo TCGplayer de l'exemplaire McDonald's](https://product-images.tcgplayer.com/fit-in/1000x1000/614380.jpg)
+  montre les carrés dans la fenêtre, sur le bord et dans le décor « Temps passé »
+  du bas de carte, comme le masque officiel. Rien à changer.
+
+### Scans plus nets, recherche du 2026-12-28
+
+- **2018 n° 9, trouvé** : [Pokéllector](https://den-cards.pokellector.com/265/Dratini.MCD8.9.24574.png),
+  570 × 790. Essai sur une copie des données : carte reconstituée, masque mesuré
+  sur ce scan. Défaut vu : une tache du corail blanc reste mate.
+- **2021 n° 1, 2, 4, 10, 12, 20, 25, introuvables** : TCGplayer, Scrydex,
+  Pokéllector et Face to Face Games ne montrent que la version mate, même sous
+  l'étiquette « Holo ». La mesure se trompe sur quatre de ces images (Bulbizarre,
+  Germignon deux fois, Ouisticram) : son seuil ne protège pas d'un scan mat.
+- **2011 n° 1, 3, 4, 6 à 11, pas d'image sans foil** : TCGplayer sert le scan que
+  nous avons déjà (corrélation de 0,98 à 0,995). Pokéllector a un autre
+  exemplaire, aux carrés placés autrement, avec son logo en bas de carte. Piste
+  non essayée : croiser les exemplaires pour effacer les carrés.
+- Non lus : CardTrader (403) et Bulbapedia (refus connu).
 
 ## Fait : kits du dresseur et Battle Academy (2026-12-26)
 
@@ -75,6 +91,8 @@ Rejoué par la Sync (`syncReprintFoils`), sans modèle de détourage ni retouche
 - 20 holos de kits (EX, DP, HGSS, NB, XY, SL) gardent leur scan : aucune source
   trouvée ne nomme leur motif, et le défaut `SquareConfetti` serait une
   invention. L'index note `no-attested-foil`.
+  **Depuis**, 7 d'entre elles (4 EX, Manaphy DP, 2 HGSS) ont reçu `Cosmos` par
+  les jeux de la communauté ; il en reste 13.
 - La Sync lit leur finition vendue (465 cartes, `finishes` de
   `curated/set-foils.json`) : Scalproie et Grodoudou n° 30 passent de « normal »
   à « holo ».

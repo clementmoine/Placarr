@@ -116,7 +116,7 @@ Recherche seulement, aucun code modifié. Contrat visé : `src/types/cardRelatio
 | Bulbapedia                                                                                              | —                                                          | 403 (constat transmis, non refait)                                           | —                                                                           | —                                        | —                   | recheck           |
 
 1. **Rééditions** : **aucune source ne donne d'identifiant commun.** Rapprochement possible sur nom + PV + attaques + texte. Essai sur base1, base4 et base6 (342 cartes) : 92 groupes. Il rate Alakazam et Dracaufeu, dont le texte a changé entre ces sets. Le rapprochement reste donc `deduced`, et l'illustrateur identique ne suffit pas à le valider.
-2. **Personnages** : `dexId` pour le Pokémon nommé. Pour ceux de l'illustration, le fil Elite Fourum.
+2. **Personnages** : `dexId` pour le Pokémon nommé. Pour ceux de l'illustration, le fil Elite Fourum. **Branché le 2026-12-28** : premier message seul, 866 cartes, 1 417 liens « Montre aussi ». Les réponses du fil ne sont pas lues : l'auteur reporte lui-même les ajouts.
 3. **Autres liens** : `evolveFrom`, à résoudre par nom dans la même langue.
 4. **Decks** : listes officielles sur GitHub, tournois sur Limitless. Les codes de set Limitless (`TEF`) passent par `ptcgoCode`, déjà dans `data/pokemon/sources/pokemontcg-card-index.en.json`.
 
@@ -295,8 +295,36 @@ Dragon Ball (Masters, Fusion World, JCC, Lamincards, Heroes), One Piece, Naruto 
 
 Reste ouvert :
 
-- **Masters** : traits et sagas manquent sur environ 2 000 tirages, jusqu'à la prochaine Sync complète, qui moissonne aussi la cardlist officielle (`dbscg/harvest/cardlistSeries.ts`).
+- **Masters** : la Sync `dbscg` en cours le 2026-12-28 a moissonné la cardlist officielle. Calculés à blanc avec elle, les traits passent de 6 700 à 7 235 tirages : tous les Battle et Leaders. Aucun code à écrire. Les 1 463 restants n'ont pas de trait chez Bandai : 1 050 Extra et 398 Unison sans valeur, 15 jetons absents de la cardlist. L'index sera réécrit à la fin de cette Sync.
 - **Decks sans quantités** : les 10 de Fusion World, 9 des 10 de Masters, les 15 du JCC, « La tempête approche » et les 2 starters de la série 5 de Naruto. Les cartes sont listées, la quantité reste vide.
 - **Decks de tournoi** Limitless (One Piece, Masters) : non moissonnés.
-- **Naruto Carddass série 24** : sous un même numéro, le titre français et le titre anglais nomment parfois deux personnages (`s24-n1373` : « Sasuke Uchiwa » / « Kidomaru »). Ces cartes ne sont pas reliées à un personnage ; le catalogue est à vérifier.
+- **Naruto Carddass séries 16 à 28 : numéros de narutocards.ca faux** : voir la section du 2026-12-28 ci-dessous.
 - **Rééditions** Heroes, Kayou, Data Carddass, Lamincards, Ninja Ranks, Ultra Challenge, Leclerc : aucune source ne relie deux numéros.
+
+## Naruto Carddass : numéros faux de narutocards.ca (2026-12-28)
+
+À corriger. L'écart de titres vu sur la série 24 n'est pas un défaut du français : `s24-n1373` est la même carte dans les deux langues, et les scans impriment « Sasuke Uchiwa » et « Sasuke Uchiha », 忍 1373. C'est notre titre anglais (« Kidomaru ») qui est faux.
+
+**Cause** : à partir des missions de la série 16, narutocards.ca numérote ses cartes à la suite au lieu de reprendre le numéro imprimé. Le relevé `vintage` porte les mêmes numéros.
+
+| Série (ninjas) | narutocards.ca | Collector's Comet et Goat | Numéro imprimé, lu sur un scan |
+| -------------- | -------------- | ------------------------- | ------------------------------ |
+| s18            | 880-945        | 883-948                   | 883                            |
+| s20            | 1004-1068      | 1037-1101                 | 1037                           |
+| s22            | 1137-1200      | 1206-1269                 | 1206                           |
+| s24            | 1266-1330      | 1358-1422                 | 1373, 1380                     |
+| s25            | 1331-1395      | 1423-1487                 | 1423                           |
+| s27            | 1461-1528      | 1553-1620                 | 1553                           |
+| s28            | 1529-1593      | 1621-1685 (Comet seul)    | 1621                           |
+
+Pour les missions, 585 (s16) et 624 (s17) sont aussi lus sur scan.
+
+**Effet mesuré** sur le catalogue de 12 189 tirages :
+
+- environ 1 100 tirages fantômes, anglais seulement, que ni Comet ni Goat ne connaissent dans la série ;
+- environ 900 vrais tirages dont le titre anglais diffère de celui de Comet et de Goat ;
+- des liens de personnage absents ou faux sur ces tirages.
+
+Aucune des 227 cartes possédées dans ces séries n'est un fantôme.
+
+**Correctif proposé** (`parse/narutocardsCa.ts`, `pipeline/ledgers.ts`) : pour ces séries, narutocards.ca ne crée plus de tirage et ne donne plus de titre par numéro. Il faut aussi trouver pourquoi son titre l'emporte alors que Goat est fusionné avant lui, puis vérifier les faces `vintage` rangées sous ces numéros. Une Sync `narutocarddass` complète refait ensuite le catalogue et les liens. À faire quand aucune Sync ne tourne, car modifier `src/` relance le worker de dev.

@@ -39,7 +39,7 @@ Objectif : sync auto **sans téléphone**. Frida = QA seulement, jamais une sour
 - **Applications d'images** : `onepiece` (ONE PIECE Teaching, 116 Mo) et `dragonball/cg` (Masters
   Tutorial, 101 Mo) déclarent aussi `androidPackageId`, sans `hasFoilMeta`. Leur application ne
   donne que des faces (`shared/unityApp/cardFaces.ts`). Accord du propriétaire le 27 décembre 2026.
-- Miroirs (couverture vérifiée) : **APKPure** (Lorcana ; probe via FlareSolverr, binaire via `d.cdnpure.com` — `d.apkpure.com` 403 le TLS Node même avec cookies Flare) puis **APKCombo** (TCG Live absent d’APKPure ; URL R2 présignée sans bot wall). Uptodown : download derrière Cloudflare Turnstile, **à rechecker via Byparr** ; challenge seul ne vaut pas exclusion.
+- Miroirs (couverture vérifiée) : **APKPure** (Lorcana ; probe via FlareSolverr, binaire via `d.cdnpure.com` — `d.apkpure.com` 403 le TLS Node même avec cookies Flare) puis **APKCombo** (mort depuis, voir le statut plus bas). Uptodown : download derrière Cloudflare Turnstile, **à rechecker via Byparr** ; challenge seul ne vaut pas exclusion.
 - Garde-fous : versionCode introuvable = `unavailable` (jamais de download deviné) ; le `manifest.json` du XAPK doit nommer le bon package ; réponse non-ZIP (challenge Cloudflare) rejetée. la signature de l'éditeur est comparée à `androidSignerSha256` avant la pose. Sans `apksigner` sur la machine, ce contrôle-là est sauté ; les applications d'images le refont avant de lire et **refusent** alors l'APK. L'image Docker (Alpine) n'a pas `apksigner` : à y ajouter avant de compter sur ces faces dans le conteneur.
 - Un client indisponible n'arrête pas la Sync : la panne paraît dans son relevé des sources (« client du jeu »).
 - Provenance inconnue (pas de `versionCode` dans le meta) → le prochain passage store établit la baseline.
@@ -47,6 +47,12 @@ Objectif : sync auto **sans téléphone**. Frida = QA seulement, jamais une sour
 - Gaps admin taguent `apk-gated` quand WebGL / back / UV manquent faute d’APK.
 
 ## Statut mirrors (validé 2026-10-29 via Byparr + code réel)
+
+> **Mis à jour le 2026-12-27** : le CDN d'APKPure (`d.cdnpure.com/b/XAPK/<paquet>?version=latest`)
+> sert bien Pokémon TCG Live, version 1.45.1, 137 Mo, déposée le 2026-12-15. Seule sa page web
+> manque. Vu par lecture des en-têtes, sans télécharger ; relevé complet dans
+> [la note Yu-Gi-Oh!](backlog/2026-12-27-app-yugioh.md). Les lignes « non hébergé » et « plus
+> aucune source store » ci-dessous datent d'octobre.
 
 - **APKPure** : Lorcana `vc=14571530` = notre meta — sain. Pokémon TCG Live (`com.pokemon.pokemontcgl`) **non hébergé** (page Error).
 - **APKCombo** : **NXDOMAIN** (domaine mort, confirmé depuis la machine et depuis le conteneur Byparr). Plus aucune source store pour Pokémon.

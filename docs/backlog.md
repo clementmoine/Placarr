@@ -1,6 +1,108 @@
 # Backlog
 
-## Ordre de priorité (10 décembre)
+## Ordre de priorité (28 décembre)
+
+Décidé par le propriétaire : **d'abord finir la récolte des données officielles** (masques, foils,
+faces) de tous les jeux et la mettre dans la Sync ; elles servent ensuite à entraîner le modèle de
+masques. Le détail de chaque ligne est dans les bilans du 28 décembre
+([dossier](archive/2026-12-28-bilans/)), nommés entre parenthèses.
+
+### P0 — Commiter ce qui est écrit
+
+Validé le 28 décembre (audit-data) : suite complète, 12 466 tests passés et un échec attendu (cinq
+fiches Atari), puis 3 379 tests relancés après les trois derniers correctifs ; `tsc` et ESLint propres.
+
+- [ ] Douze commits, un par sujet, avec l'accord du propriétaire.
+- [ ] Heroes, Yu-Gi-Oh! (codes imprimés), vitrines Magic et Minidraco : jamais vus dans une vraie Sync.
+
+### P1 — Finir la récolte officielle, jeu par jeu
+
+| Jeu                                                    | Masques officiels                                       | Foils officiels                                        | Faces                                  | Reste à faire                                                                                                                                       |
+| ------------------------------------------------------ | ------------------------------------------------------- | ------------------------------------------------------ | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pokémon                                                | branchés (TCG Live, FR et EN)                           | branchés                                               | FR, EN, JA                             | aucun masque officiel avant 2011 ni en japonais : 3 786 tirages au moins à calculer ; 3 textures absentes (`smbsp` 2, `bw5` 1)                      |
+| Lorcana                                                | branchés, FR 3 351 et EN 3 433 cartes                   | branchés                                               | complètes au catalogue                 | lire l'allemand et l'italien, que LorcanaJSON publie ; 19 promos de l'éditeur (accord)                                                              |
+| Fusion World                                           | branchés, 1 055 cartes par langue                       | branchés                                               | EN, JA                                 | une Sync : 1 852 parallèles et des Leaders corrigés dans le code, pas dans `data/`                                                                  |
+| Magic                                                  | prêts, 3 984 tirages, **Sync jamais lancée**            | reflet maison                                          | complètes                              | Sync complète (accord, environ 1,3 Go) ; 1 289 tirages au masque connu mais au cadre non géré, dont 414 arts étendus                                |
+| Yu-Gi-Oh!                                              | n'existent pas chez Konami ; zones par rareté calculées | Shine et Royal                                         | EN complètes, **FR : 12 418 absentes** | trouver pourquoi une face ScanFlip est notée sans être écrite ; garder toutes les raretés d'un code (6 259 perdues) ; essai des 533 monstres animés |
+| Dragon Ball Masters                                    | aucun dans les applications ouvertes                    | aucun                                                  | FR, EN                                 | fin de la Sync : liste FR 5 457 sur environ 7 765, contenus 2 495 sur 4 013                                                                         |
+| Dragon Ball Heroes                                     | aucun trouvé                                            | aucun trouvé                                           | JA                                     | Sync : +6 682 cartes officielles                                                                                                                    |
+| One Piece                                              | aucun dans les applications ouvertes                    | aucun                                                  | FR, EN, JA                             | une Sync pour Teaching et TCG+                                                                                                                      |
+| Naruto Kayou                                           | aucun dans la partie lisible                            | lenticulaire maison                                    | 1 159 officielles                      | rien : le reste est protégé                                                                                                                         |
+| Naruto Mythos                                          | aucun trouvé                                            | paires normale / holo du guide officiel, pas branchées | FR 395, EN 251                         | brancher le guide                                                                                                                                   |
+| Naruto Carddass, CCG, Bleach, Leclerc, Lamincards, JCC | aucun connu, **recherche pas faite partout**            | —                                                      | branchées                              | chercher une fois, noter, puis laisser au modèle                                                                                                    |
+
+Ordre des Syncs, une à la fois : Dragon Ball Masters, Yu-Gi-Oh!, Pokémon, Fusion World, One Piece,
+Magic, Heroes, Lorcana. Contrôle après chacune, chiffres attendus dans le bilan du jeu.
+
+Autres points de récolte :
+
+- [ ] Pokémon, 38 holos au motif prouvé mais pas posées et reverses `ex11` à `ex16` (motifs-foil) ;
+      397 cartes sans face française ; 65 séries japonaises vides chez TCGdex.
+- [ ] Yu-Gi-Oh! : 290 faces françaises prises au scan d'un autre tirage ; cinq raretés sans zone.
+- [ ] Image Docker : ajouter `apksigner`, sinon le NAS ne lira pas les applications.
+- [ ] `docs/one_piece_tcg.md` (tableau de la partie 2) et `docs/backlog/2026-12-27-masques-yugioh.md`
+      (compte des faces absentes, `dl13`) à corriger.
+
+### P1 — Le modèle de masques, tous jeux et toutes langues
+
+Plan : [backlog/2026-12-28-modele-masques-tous-jeux.md](backlog/2026-12-28-modele-masques-tous-jeux.md).
+
+- [ ] **Test commun à tous les jeux : un masque officiel n'est jamais remplacé.**
+- [ ] Finir l'entraînement en cours et le comparer à la version publiée.
+- [ ] Modèle à plusieurs couches, noté sur un jeu entier qu'il n'a jamais vu.
+- [ ] Mettre les scripts d'entraînement à l'abri.
+
+### P2 — Erreurs visibles dans le catalogue
+
+- [ ] Naruto Carddass, séries 16 à 28 : environ 1 100 faux tirages et 900 titres anglais faux
+      (liens-sources, entrée détaillée plus bas).
+- [ ] Prix faux : 112 objets, dont 110 promos CardNexus ; 11 promos Lorcana cotées à la carte de même
+      numéro (decks-liens, audit-lorcana). Scellés CardNexus au prix du plus bas annonceur.
+- [ ] Scar `10-21-p3` et Jasmine `10-26-p3` à « Réinitialiser » ; image de `26/P2` EN.
+- [ ] Vérifier le retour des 420 scellés Pokémon.
+- [ ] Lorcana : double arbre de faces, 5 scellés curés absents, `set_code` à unifier.
+- [ ] 2 481 tirages Pokémon absents de l'index de liens, cause inconnue (liens-base).
+
+### P3 — Ensuite
+
+- [ ] Liens : aucun lien entre cartes pour One Piece, Heroes, JCC, Lamincards, Naruto, Bleach, Leclerc ;
+      decks sans quantités ; copier les 83 decks de `pokemon-tcg-data` avant le 1er mars 2027 (copie
+      déjà dans `data/pokemon/sources/`, à vérifier) ;
+      [note Lorcana et decks](backlog/2026-12-26-liens-lorcana-decks.md).
+- [ ] Prix et scellés absents : FB11, FB12, FS13, FS14, BT32, EX25 ; Heroes sans source de prix.
+- [ ] Codes-barres des scellés Pokémon : aucun en base.
+- [ ] 3D : dessus des NES (NesCartDB refuse l'app), Mega Drive, SNES américaine ; étiquette de la SNES
+      européenne étirée d'environ 15 % (modeles-3d).
+- [ ] Listes que la Sync ne sait pas refaire : voir la question 6.
+- [ ] Applications étudiées sans rien à récolter :
+      [Magic Arena](backlog/2026-12-27-app-magic-arena.md) (36 vitraux en suspens),
+      [Kayou et Bandai](backlog/2026-12-27-app-kayou-bandai.md),
+      [Master Duel et Neuron](backlog/2026-12-27-app-yugioh.md).
+
+### Décisions qui attendent le propriétaire
+
+1. **Commiter** les lots de P0 une fois verts. Conseillé : oui.
+2. **Sync Magic complète**, environ 1,3 Go et 50 minutes. Conseillé : oui, après les autres.
+3. **Corriger Naruto Carddass 16 à 28**, ce qui retire environ 1 100 faux tirages. Conseillé : oui.
+4. **Mickey `p2-36`** : il a maintenant son masque officiel sous `1-36-p2` ; retirer l'attestation et le
+   masque Figma, devenus inutiles. Conseillé : oui.
+5. **Ménage** : environ 1,65 Go (Magic Arena), 5,6 Go (Kayou et Bandai, sauf masques et shaders de Ninja
+   Cards), 1,7 Go (Master Duel et Neuron), 3,7 Go (ancien rangement Lorcana), la copie de Master Duel
+   (5,5 Go, après l'essai des monstres), et deux captures réseau. Conseillé : oui.
+6. **Remettre dans git** le minimum de neuf listes faites à la main (une vingtaine de Ko) et trois
+   articles nao-yoshi (32 Ko). Conseillé : oui.
+7. **Promos Lorcana de l'éditeur** (19 cartes, ADR-064 proposée). Conseillé : oui.
+8. **Yu-Gi-Oh!** : proposer toutes les raretés d'un code, et garder le scan d'un autre tirage en le
+   signalant. Conseillé : oui aux deux.
+9. **Dragon Ball Super Divers** : nouvelle ligne. Conseillé : après Heroes.
+10. **Séries japonaises Pokémon** depuis Limitless. Conseillé : seulement si elles t'intéressent.
+11. **Photos utiles, si tu as les cartes** : une holo `hgss2` et `hgss4`, une reverse Aquapolis ou
+    Skyridge, une McDonald's 2021 brillante (n° 1, 2, 4, 10, 12, 20, 25), une holo de kit NB, XY ou SL,
+    un vitrail Magic SLD 501 à 536 en foil.
+
+## Ordre de priorité précédent (10 décembre)
+
+_Reprend après la récolte officielle ci-dessus._
 
 Décidé avec le propriétaire : **la fiabilité et la simplification d'abord**,
 les nouvelles fonctions ensuite.
@@ -331,7 +433,7 @@ Un objet loose par étagère ouvert dans l'app (tuile + fiche). Loose présents 
 | NES loose (Blades of Steel, Captain Skyhawk) | la photo de la cartouche entière tient dans l'autocollant : `detectCartridgeLabelCrop` renvoie `null` (étiquette décentrée en haut à droite, ≈ 45 % de la largeur, grip strié à gauche ; le détecteur suppose une étiquette centrée ≥ 50 %) → cadre type 0,82 × 0,84                                                                                                                                                                                | détection 2D (plus grande région non-coque) ou cadre de l'étiquette rapporté à la silhouette de la coque lue dans la photo ; fixtures : les deux photos ci-dessus |
 | PSP « Buzz Master Quizz » (loose)            | aucune image                                                                                                                                                                                                                                                                                                                                                                                                                                        | données                                                                                                                                                           |
 | ~~Atari 2600 « Hero », « Volleyball »~~      | **Réglé, vu dans l'app le 2026-12-20** : la fiche montre la photo de cartouche AtariAge (Hero : HES ; Volleyball : Quelle) devant les grilles SteamGridDB. Volleyball prenait aussi la description et l'alias de la « Console Atari 2600+ » (ChocoBonPlan, requête « Volleyball Atari 2600 ») : un titre admis par le nom qualifié par l'étagère doit maintenant porter un mot distinctif de la demande (révision d'enrichissement 13, cache v109). | —                                                                                                                                                                 |
-| Mega Drive, SNES américaine — dessus         | la bande de titre repliée sur le dessus manque : aucune source ne la montre (NES : fait le 2026-12-24, provider `nescartdb`)                                                                                                                                                                                                                                                                                                                        | une source de photos du dessus ; Sega Retro à revoir (challenge) — `docs/catalogue_sources_underexploited.md`                                                     |
+| NES, Mega Drive, SNES américaine — dessus    | la bande de titre repliée sur le dessus manque. NES : le modèle sait l'afficher (2026-12-24), mais NesCartDB refuse l'app par un challenge (2026-12-28), aucune fiche n'a donc de photo. Mega Drive, SNES américaine : aucune source ne la montre                                                                                                                                                                                                   | accord de NesCartDB ou autre source de photos du dessus ; Sega Retro à revoir (challenge) — `docs/catalogue_sources_underexploited.md`                            |
 | Livres — quatrième et dos                    | aucun livre de la collection n'a de scan de quatrième ni de tranche : `Book3D` les prend (via `resolveBoxFaces`) mais ce chemin n'est pas encore vu dans l'app                                                                                                                                                                                                                                                                                      | une source livres qui donne la quatrième (ou un import manuel `backImageUrl`)                                                                                     |
 
 GameCube (disque 8 cm), Dreamcast, Wii, Wii U, PS1–PS3, Xbox : disques corrects (l'art porte son propre trou central).
@@ -607,11 +709,30 @@ qualité 92, avec perte. Depuis, les octets sont écrits tels qu'ils arrivent
   novembre et décembre, après le correctif, et sa récolte écrit les octets
   tels que Bandai les sert (du WebP), sans réencodage.
 
-### P2 — Faces Pokémon anglaises rangées en français (2026-12-26) — codé, Sync à lancer
+### P3 — Liens et foils Pokémon : ce qui reste (2026-12-28)
+
+- **Kits du dresseur** : 13 holos sur 20 gardent leur scan (Lucario DP, NB, XY,
+  SL), aucune source ne nomme leur motif. Il faut une photo inclinée d'une vraie
+  carte :
+  [2026-12-26-masques-foil-automatiques.md](backlog/2026-12-26-masques-foil-automatiques.md).
+- **Pokémon visibles sans être nommés** : la liste s'arrête à Crown Zenith
+  (janvier 2023). Le tableur cité dans
+  [2026-12-26-sources-liens-cartes.md](backlog/2026-12-26-sources-liens-cartes.md)
+  irait peut-être plus loin ; ses onglets n'ont pas été lus.
+
+### P2 — Faces Pokémon anglaises rangées en français (2026-12-26) — fait
 
 444 faces, dont `ex7`, `ecard3` et `base4` en entier. TCGdex sert ces scans sous
-`/fr/`. La prochaine Sync Pokémon les écarte. Cause, compte par série et
+`/fr/`. La Sync du 27 décembre les a écartées ; la suivante rend DP55 au
+français et retire 92 faces McDonald's françaises du dossier anglais. Cause, compte par série et
 contrôles : [2026-12-26-faces-fr-anglaises.md](backlog/2026-12-26-faces-fr-anglaises.md).
+
+### P1 — Naruto Carddass séries 16 à 28 : tirages fantômes et titres anglais faux (2026-12-28)
+
+narutocards.ca ne donne pas les numéros imprimés de ces séries : environ
+1 100 tirages qui n'existent pas et 900 titres anglais faux au catalogue.
+Preuves, mesures et correctif proposé :
+[sources-liens-cartes](backlog/2026-12-26-sources-liens-cartes.md).
 
 ### P2 — Sync Naruto Carddass relancée six fois pour dix PDF d'un domaine mort (2026-12-26) — livré
 

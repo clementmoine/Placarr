@@ -61,8 +61,9 @@ Aucun des 61 714 chemins du manifeste ne contient le mot « foil ».
 - Le shader de carte `Shader_CardAdvanced` déclare une texture
   « Secondary (**R: Foil**, G: Distortion) », nommée `_DepthFoilDistTex`. Les 77 paquets de
   shaders ont été ouverts : seuls celui-ci et sa variante `Stencil` parlent de foil.
-- **Il ne lit pas le rouge** dans ses 1 200 variantes GLSL qui utilisent cette texture : elles
-  ne prennent que le vert. Les variantes Direct3D n'ont pas été décompilées.
+- **Le jeu ne lit jamais le rouge**, sur aucune version lue. Tous les programmes qui chargent
+  cette texture n'emploient que le vert : 1 200 en Direct3D et 1 200 en GLSL sur PC, 240 sur
+  Android. Arena n'affiche donc pas ces masques aujourd'hui.
 - **Le rouge ne dessine presque jamais rien** :
 
 | Rouge du calque `_util`                    | Illustrations |
@@ -245,7 +246,6 @@ donnent le même résultat.
 
 - **Dans les familles ouvertes** : 46 montages de cadre sur 58 et 3 bases de textes (crédits,
   textes d'ambiance).
-- **Shaders Direct3D**, non décompilés : on ne sait pas s'ils lisent le rouge.
 - **Installeur PC (152 Mo) et APK** : la configuration du client, donc ses adresses exactes, n'a
   pas été lue. Les adresses de cette note viennent d'outils publics et ont été testées.
 - **Liste audio** : son nom (`Manifest_Audio_…`) est connu par

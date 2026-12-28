@@ -360,11 +360,17 @@ Deux listes en sortent : Bleach `press-packshots` (seul un test la lisait) et,
 en partie, `nao-yoshi-seesaa` (2 articles sur 5 dans les archives ; les 3 autres
 répondent 403 et n'ont pas de copie lisible).
 
-Il en reste dix, qui ne sont pas dans git : `mcdn-gallery`,
+Il en reste dix, absentes du projet actuel : `mcdn-gallery`,
 `bandai-welcome-gallery`, `european-ns-checklist`, `french-titles`,
 `language-specific-cards`, `laststicker-checklist`, JCC `press-packshots`,
 Data Carddass `ebay`, `mercari` et `fril`. Leur absence appauvrit le catalogue
 sans arrêter la Sync.
+
+**Vérifié le 28 décembre** : les dix sont dans l'historique git, à l'octet près,
+sous `git show ab86fb92^:src/providers/<provider>/curated/sources/<liste>.json`.
+Elles ne peuvent donc pas être perdues ; seule la Sync ne sait pas les remettre.
+Le même endroit garde les cinq articles nao-yoshi, dont les trois que le site
+refuse : 541 lignes, 520 avec le contenu du code-barres, 32 Ko.
 
 Coleka (noms Ultra et NS1 à NS6) : page refusée sans navigateur, et Internet
 Archive était hors ligne le 27 décembre. **Non tranché**, à réessayer.

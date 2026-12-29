@@ -25,6 +25,8 @@ export type FoilFacts = {
   colors: string;
   power: boolean;
   stamp: string | null;
+  /** Fracture foil : le bord brille aussi. */
+  fracture?: boolean;
 };
 
 export type UnderprintFile = { path: string; hash: string };
@@ -41,6 +43,18 @@ export type UnderprintRefusal = "premium" | "frame" | "art" | "layer";
 
 /** Effet premium « foil traditionnel ». */
 const TRADITIONAL_PREMIUM = 1;
+/**
+ * Vitrines japonaises : l'illustration couvre la carte, et son masque aussi. Le
+ * client n'a pour elles ni cadre ni bord ; le bord noir ordinaire reste mat,
+ * sauf en fracture.
+ */
+const JAPAN_SHOWCASE = {
+  code: 193,
+  premium: 17,
+  file: "_minimalist.jpg",
+  box: [0, 0, 744, 1039],
+  borderStyle: 3,
+} as const;
 /**
  * Codes de style du client, par cadre imprimé, chacun contrôlé sur de vraies
  * cartes. Un code inconnu y retombe sur le cadre ordinaire : il est refusé ici.
@@ -178,11 +192,40 @@ function frameTexture({ type, effects }: FoilFacts): string {
   return effects.includes("devoid") ? "Devoid" : "Normal";
 }
 
+function planJapanShowcase(
+  facts: FoilFacts,
+  art: number,
+  catalogue: FrameCatalogue,
+): UnderprintPlan | { refused: UnderprintRefusal } {
+  const { file, box, borderStyle } = JAPAN_SHOWCASE;
+  const name = artFileName(art, file);
+  const hash = catalogue.underprints.get(name);
+  if (!hash) return { refused: "art" };
+  // Sans l'encoche de la case force/endurance : le masque est blanc dessous.
+  const parts = ["General", "Ordinary", "NO_PT_NO_SCR"];
+  const edge = catalogue.layers.get("border", borderStyle, keyOf(parts));
+  const root = catalogue.styles.get(borderStyle)?.root;
+  if (!facts.fracture && (!edge || !root)) return { refused: "layer" };
+  return {
+    art: { path: `Card_Art_WUP/${name}`, hash, box },
+    layers: [],
+    border: facts.fracture
+      ? null
+      : {
+          path: `Frame_Textures/${root}/Border_Mask/Base/${parts.join("/")}.png`,
+          hash: edge!,
+        },
+  };
+}
+
 export function planUnderprint(
   facts: FoilFacts,
   [art, code, premium]: MtgoCard,
   catalogue: FrameCatalogue,
 ): UnderprintPlan | { refused: UnderprintRefusal } {
+  if (code === JAPAN_SHOWCASE.code && premium === JAPAN_SHOWCASE.premium) {
+    return planJapanShowcase(facts, art, catalogue);
+  }
   if (premium !== TRADITIONAL_PREMIUM) return { refused: "premium" };
   const family = FRAME_FAMILIES.find(
     ({ border, codes, effects = [] }) =>

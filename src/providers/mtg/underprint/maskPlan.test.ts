@@ -238,4 +238,30 @@ describe("planUnderprint", () => {
       plan(facts(), card, catalogue({ layers: { get: () => null } })),
     ).toEqual({ refused: "layer" });
   });
+
+  it("prend le masque pleine carte des vitrines japonaises", () => {
+    const showcase: MtgoCard = [449247, 193, 17];
+    const db = catalogue({
+      underprints: new Map([["449247_minimalist.jpg", "whole"]]),
+    });
+    const printed = facts({ effects: ["showcase"], stamp: "oval" });
+    expect(plan(printed, showcase, db)).toMatchObject({
+      art: {
+        path: "Card_Art_WUP/449247_minimalist.jpg",
+        hash: "whole",
+        box: [0, 0, 744, 1039],
+      },
+      layers: [],
+      border: {
+        path: "Frame_Textures/M15_Standard/Border_Mask/Base/General/Ordinary/NO_PT_NO_SCR.png",
+      },
+    });
+    // En fracture, le bord brille avec le reste.
+    expect(plan({ ...printed, fracture: true }, showcase, db)).toMatchObject({
+      art: { hash: "whole" },
+      border: null,
+    });
+    expect(plan(printed, showcase)).toEqual({ refused: "art" });
+    expect(plan(printed, [449247, 31, 17], db)).toEqual({ refused: "premium" });
+  });
 });

@@ -17,6 +17,7 @@ import { syncMtgoCards } from "./cardData";
 import { composeUnderprint } from "./composeMask";
 import { readFrameCatalogue } from "./frameCatalogue";
 import { type FoilFactsSource, readFoilFacts } from "./foilFacts";
+import { type FractureReport, measureFractureZones } from "./fractureZones";
 import {
   readUnderprintLedger,
   type UnderprintLedger,
@@ -192,7 +193,13 @@ export async function syncMtgUnderprints(
     only?: ReadonlySet<string>;
     onProgress?: (done: number, total: number) => void;
   } = {},
-): Promise<InstallReport & { refused: Record<string, number>; surge: number }> {
+): Promise<
+  InstallReport & {
+    refused: Record<string, number>;
+    surge: number;
+    fracture: FractureReport | null;
+  }
+> {
   const facts = opts.facts ?? readFoilFacts();
   if (!facts) throw new Error("relevé Scryfall des foils absent");
   const { client, plans, refused } = await planUnderprints(facts);
@@ -209,8 +216,17 @@ export async function syncMtgUnderprints(
     prune: !only,
     onProgress: opts.onProgress,
   });
+  const fracture = only
+    ? null
+    : await measureFractureZones({
+        twins: facts.fracture ?? {},
+        ledger,
+        root: underprintDir(),
+      });
+  if (fracture) writeUnderprintLedger(ledger);
   return {
     ...report,
+    fracture,
     surge: facts.surge.length,
     refused: Object.fromEntries(
       Object.entries(refused).map(([reason, keys]) => [reason, keys.length]),

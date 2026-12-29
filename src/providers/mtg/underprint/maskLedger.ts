@@ -26,6 +26,8 @@ export type UnderprintLedger = {
   /** Surge foil : la carte entière brille. */
   surge: string[];
   masks: Record<string, UnderprintEntry>;
+  /** Zones mesurées, faute de masque chez Magic Online. */
+  measured?: Record<string, UnderprintEntry>;
 };
 
 const ASSETS = `/assets/${MTG_PACK_ID}`;
@@ -50,12 +52,13 @@ let cache: { mtimeMs: number; urls: Map<string, string> } | null = null;
 export function mtgFoilMaskUrl(printKey: string): string | null {
   const mtimeMs = fileMtimeMs(ledgerPath());
   if (cache?.mtimeMs !== mtimeMs) {
-    const { surge, masks } = readUnderprintLedger();
+    const { surge, masks, measured } = readUnderprintLedger();
     cache = {
       mtimeMs,
       urls: new Map([
         ...surge.map((key) => [key, `${ASSETS}/full_foil_mask.webp`] as const),
-        ...Object.entries(masks).map(
+        // L'officiel en dernier : il remplace une mesure du même tirage.
+        ...[...Object.entries(measured ?? {}), ...Object.entries(masks)].map(
           ([key, { file }]) =>
             [key, `${ASSETS}/textures/underprint/${file}`] as const,
         ),

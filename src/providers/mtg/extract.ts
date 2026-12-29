@@ -444,6 +444,12 @@ export async function runMtgPackPipeline(
       rawLog.info(
         `── Masques de foil — ${masks.written} posés, ${masks.kept} déjà là, ${masks.failed} échecs, ${masks.surge} surge (carte entière) ; sans masque : ${refused}`,
       );
+      const { fracture } = masks;
+      if (fracture) {
+        rawLog.info(
+          `── Fracture foil sans masque officiel — ${fracture.written} zones mesurées, ${fracture.kept} déjà là, extensions illisibles : ${fracture.refused.join(", ") || "aucune"}`,
+        );
+      }
     } catch (err) {
       throwIfJobAborted();
       rawLog.warn(

@@ -139,6 +139,7 @@ async function installLangFaces(
         fullName:
           card.nameFr?.trim() ||
           formatBleachScbReference(parsed.set, parsed.number),
+        rarity: card.finish ?? null,
       });
     } else if (card.nameJa?.trim()) {
       titles.push({ lang: "ja", fullName: card.nameJa.trim() });

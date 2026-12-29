@@ -27,7 +27,7 @@ describe("parseBleachCarddassFrListe", () => {
       <tr><td>A-009</td><td>pas une cellule titre</td></tr>
     </table>`;
     expect(parseBleachCarddassFrListe(html)).toEqual([
-      { code: "A001", nameFr: "Ichigo Kurosaki", linked: true },
+      { code: "A001", nameFr: "Ichigo Kurosaki", finish: "N", linked: true },
       { code: "P001", nameFr: "Rukia Kuchiki", linked: false },
     ]);
   });
@@ -58,6 +58,10 @@ describe("bleachscb parseCarddassFr", () => {
     const a001 = cards.find((c) => c.printed === "A001");
     expect(a001?.faceUrlFr).toMatch(/web\.archive\.org/);
     expect(a001?.nameFr).toMatch(/Ichigo/i);
+    // Liste officielle de 2008 : 36 normales, 19 estampées, 25 holo.
+    const count = (finish: string) =>
+      cards.filter((card) => card.finish === finish).length;
+    expect([count("N"), count("Stamp"), count("Holo")]).toEqual([36, 19, 25]);
     expect(a001?.set).toBe("a");
 
     const p015 = cards.find((c) => c.printed === "P015");

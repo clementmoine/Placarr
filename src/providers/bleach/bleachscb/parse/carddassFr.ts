@@ -22,6 +22,9 @@ function filesIdentical(a: string, b: string): boolean {
   return readFileSync(a).equals(readFileSync(b));
 }
 
+const FINISHES = ["N", "Stamp", "Holo"] as const;
+export type BleachFinish = (typeof FINISHES)[number];
+
 export type BleachScbCard = {
   printed: string;
   set: string;
@@ -29,6 +32,8 @@ export type BleachScbCard = {
   nameFr?: string;
   nameJa?: string;
   type?: string;
+  /** Finition imprimée dans la liste officielle : `N`, `Stamp` ou `Holo`. */
+  finish?: BleachFinish;
   faceUrlFr?: string;
   faceUrlJa?: string;
   note?: string;
@@ -312,6 +317,8 @@ export type BleachCarddassFrListeRow = {
   /** `A001`, `P001`. */
   code: string;
   nameFr: string;
+  /** Troisième colonne ; absente si la ligne ne la donne pas. */
+  finish?: BleachFinish;
   /** Code en lien vers la face (séries) ; en texte pour les promos. */
   linked: boolean;
 };
@@ -320,7 +327,7 @@ const LISTE_CODE = /^([ACEZP])-(\d{3})$/i;
 
 /**
  * Lignes de `liste-cartes` : le code dans la première cellule, le nom dans
- * la cellule `titre` qui suit.
+ * la cellule `titre` qui suit, puis la finition.
  */
 export function parseBleachCarddassFrListe(
   html: string,
@@ -333,7 +340,10 @@ export function parseBleachCarddassFrListe(
     const nameCell = cells.eq(1);
     const m = LISTE_CODE.exec(codeCell.text().trim());
     if (!m || !nameCell.hasClass("titre")) return;
+    const printed = elementLine(cells.eq(2));
+    const finish = FINISHES.find((known) => known === printed);
     rows.push({
+      ...(finish ? { finish } : {}),
       code: `${m[1]!.toUpperCase()}${m[2]!}`,
       nameFr: elementLine(nameCell) ?? "",
       linked: codeCell.find("a").length > 0,
@@ -408,9 +418,12 @@ export function buildBleachFrLedger(): {
     }
   }
 
+  const finishes = new Map<string, BleachFinish>();
   if (existsSync(LISTE_HTML)) {
     const html = readFileSync(LISTE_HTML, "latin1");
     const liste = parseBleachCarddassFrListe(html);
+    for (const { code, finish } of liste)
+      if (finish) finishes.set(code, finish);
     // Séries d'abord (code en lien), puis promos (code en texte).
     for (const row of liste.filter((r) => r.linked)) {
       const parsed = parseBleachScbPrinted(row.code);
@@ -460,9 +473,12 @@ export function buildBleachFrLedger(): {
     }
   }
 
-  const cards = [...byPrinted.values()].sort((a, b) =>
-    a.printed.localeCompare(b.printed),
-  );
+  const cards = [...byPrinted.values()]
+    .map((card) => {
+      const finish = finishes.get(card.printed);
+      return finish ? { ...card, finish } : card;
+    })
+    .sort((a, b) => a.printed.localeCompare(b.printed));
   writeJsonFile(outPath, {
     source: "carddass.fr/bleach Wayback",
     lang: "fr",

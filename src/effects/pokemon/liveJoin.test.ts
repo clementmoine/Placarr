@@ -6,6 +6,7 @@ import {
   reprintMetaForTcgdexSet,
   SM115_SHINY_VAULT_LIVE_OFFSET,
 } from "./liveJoin";
+import { liveSetCandidatesFromTcgdexSet } from "./liveSetId";
 
 describe("faceQuarterTurnsForPokemonPrint", () => {
   it.each([
@@ -68,6 +69,24 @@ describe("remapCollectorNumberForLive", () => {
   it("strips sm prefix on Black Star SM promos", () => {
     expect(remapCollectorNumberForLive("smp", "SM01")).toBe("1");
     expect(remapCollectorNumberForLive("smp", "sm205")).toBe("205");
+  });
+
+  it("strips XY / BW prefixes on those eras' Black Star promos", () => {
+    expect(remapCollectorNumberForLive("xyp", "XY94")).toBe("94");
+    expect(remapCollectorNumberForLive("xyp", "xy178")).toBe("178");
+    expect(remapCollectorNumberForLive("bwp", "BW04")).toBe("4");
+    expect(remapCollectorNumberForLive("xy1", "94")).toBe("94");
+  });
+
+  it("maps XY alternate reprints onto their Live xyalt numbers", () => {
+    expect(liveSetCandidatesFromTcgdexSet("xya")).toContain("xyalt");
+    expect(remapCollectorNumberForLive("xya", "24a")).toBe("89");
+    expect(remapCollectorNumberForLive("xya", "28A")).toBe("147");
+    expect(remapCollectorNumberForLive("xya", "54a")).toBe("170");
+    expect(remapCollectorNumberForLive("xya", "55a")).toBe("72");
+    // Deux versions dans TCG Live : celle sans foil, la seule attestée ici.
+    expect(remapCollectorNumberForLive("xya", "92a")).toBe("115");
+    expect(remapCollectorNumberForLive("xya", "107a")).toBe("162");
   });
 
   it("remaps 30ᵉ Classic Collection TCGdex order onto Live me5-5c", () => {

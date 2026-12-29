@@ -10,7 +10,11 @@ import {
   clearPokemonCatalogueBrowseCache,
   listPokemonCatalogueBrowsePage,
 } from "@/providers/pokemon/tcgdex/catalogueBrowse";
-import { tcgdexDbPath } from "@/providers/pokemon/tcgdex/indexStore";
+import { localPokemonCatalogueArtUrl } from "@/providers/pokemon/tcgdex/disk/paperCardDisk";
+import {
+  listTcgdexRowsForLanguage,
+  tcgdexDbPath,
+} from "@/providers/pokemon/tcgdex/indexStore";
 
 vi.mock("@/lib/admin/catalogueCardPrices", () => ({
   catalogueCardPriceQuoteByPrintKey: async () => new Map(),
@@ -206,28 +210,29 @@ describe.skipIf(!hasDb)("pokemon catalogue SQL browse page", () => {
   });
 
   it("missingArtOnly total is not capped by the first page fill", async () => {
-    const small = listPokemonCatalogueBrowsePage({
-      langs: ["fr"],
-      missingArtOnly: true,
-      offset: 0,
-      limit: 24,
-    });
     const large = listPokemonCatalogueBrowsePage({
       langs: ["fr"],
       missingArtOnly: true,
       offset: 0,
       limit: 1_000,
     });
+    // Une page plus courte que la liste, quel que soit le nombre de trous.
+    const limit = Math.min(24, Math.max(1, Math.floor(large.total / 2)));
+    const small = listPokemonCatalogueBrowsePage({
+      langs: ["fr"],
+      missingArtOnly: true,
+      offset: 0,
+      limit,
+    });
     expect(small.total).toBe(large.total);
-    expect(small.total).toBeGreaterThan(24);
-    expect(small.rows).toHaveLength(24);
+    expect(small.rows).toHaveLength(Math.min(limit, large.total));
     expect(small.rows.every((row) => row.missingArt && !row.artUrl)).toBe(true);
 
     const viaRouter = await listCatalogueCards({
       pack: "pokemon",
       preferLang: "fr",
       missingArtOnly: true,
-      limit: 24,
+      limit,
     });
     expect(viaRouter.total).toBe(small.total);
     // Three honest totals = three full disk scans of the FR candidates (~7k).
@@ -238,11 +243,21 @@ describe.skipIf(!hasDb)("pokemon catalogue SQL browse page", () => {
       langs: ["fr"],
       missingArtOnly: true,
       offset: 0,
-      limit: 48,
+      limit: 50_000,
     });
-    // Previously AND-ed empty image_base_url → ~tens of rows. CDN-only debt
-    // without local a.art must surface for Sync paper-faces.
-    expect(missing.total).toBeGreaterThan(100);
+    // Previously AND-ed empty image_base_url. CDN-only debt without local
+    // a.art must surface for Sync paper-faces: every such print, by name.
+    const owed = listTcgdexRowsForLanguage("fr", { includeUnprinted: true })
+      .filter(
+        (row) =>
+          !row.art &&
+          !localPokemonCatalogueArtUrl(row.printKey, "fr", undefined, {
+            languages: ["fr"],
+          }),
+      )
+      .map((row) => row.printKey);
+    expect(missing.total).toBe(owed.length);
+    expect(missing.rows.map((row) => row.printKey).sort()).toEqual(owed.sort());
     expect(missing.rows.every((row) => row.missingArt && !row.artUrl)).toBe(
       true,
     );

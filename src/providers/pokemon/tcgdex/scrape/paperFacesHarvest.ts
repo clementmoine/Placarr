@@ -29,6 +29,7 @@ import {
   POKEMONTCG_MCDO_STEMS,
 } from "./faces";
 import { fillAlamedyangJaFaces } from "./alamedyang/fillJaFaces";
+import { fillCheckedScans } from "./checkedScans";
 import { fillPokemonCardnexusFaces } from "./cardnexus/fillFaces";
 import { syncForeignFaces } from "./faceLanguage";
 import { fillDittobaseJaFaces } from "./dittobase/fillJaFaces";
@@ -84,6 +85,7 @@ export type PokemonPaperFacesReport = {
   cardnexus: Awaited<ReturnType<typeof fillPokemonCardnexusFaces>> | null;
   pokecardexGaps: Awaited<ReturnType<typeof fillPokecardexGapFaces>>[] | null;
   tcgplayerGaps: Awaited<ReturnType<typeof fillTcgplayerGapFaces>> | null;
+  checkedScans: Awaited<ReturnType<typeof fillCheckedScans>> | null;
   indexCards: number;
 };
 
@@ -481,6 +483,22 @@ export async function runPokemonPaperFacesHarvest(
     return tcgplayerGaps;
   });
 
+  // En dernier : ne comble que ce qu'aucune autre source n'a.
+  const checkedScans = await attempt("Images relevées une à une", async () => {
+    rawLog.info("── Pokémon paper faces — images relevées une à une (gaps)");
+    const checkedScans = await fillCheckedScans({
+      cardsRoot: opts.cardsRoot,
+      onProgress: (message) => rawLog.info(`   ${message}`),
+    });
+    rawLog.info(
+      `   images relevées : ${checkedScans.written} écrites / ${checkedScans.failed} fail` +
+        (checkedScans.waiting > 0
+          ? ` / ${checkedScans.waiting} en attente d'accord (${checkedScans.waitingSources.join(", ")})`
+          : ""),
+    );
+    return checkedScans;
+  });
+
   await attempt("Pokéllector, scans où le foil se voit", async () => {
     const scans = await fillPokellectorFoilScans({ cardsRoot: opts.cardsRoot });
     rawLog.info(
@@ -557,6 +575,7 @@ export async function runPokemonPaperFacesHarvest(
     cardnexus,
     pokecardexGaps,
     tcgplayerGaps,
+    checkedScans,
     indexCards: index.cards,
   };
 }

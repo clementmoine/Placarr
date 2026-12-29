@@ -1,0 +1,323 @@
+{
+  "notes": "Images relevées carte par carte pour des tirages qu'aucune autre étape de la Sync ne comble (scrape/checkedScans.ts). Ne sert que si le tirage n'a aucune face dans sa langue. {n} = valeur de la carte, {n3} = la même sur trois chiffres, {file} = nom du fichier, {wiki} = chemin MediaWiki du fichier. approved = date de l'accord du propriétaire pour télécharger chez cette source ; null = rien n'est demandé au site.",
+  "sources": {
+    "pokecardex": {
+      "site": "https://www.pokecardex.com",
+      "approved": "2026-12-29",
+      "terms": "Déjà lue par la Sync ; scans avec filigrane."
+    },
+    "tcgplayer": {
+      "site": "https://www.tcgplayer.com",
+      "approved": "2026-12-29",
+      "terms": "Déjà lue par la Sync pour les trous anglais."
+    },
+    "pkmncards": {
+      "site": "https://pkmncards.com",
+      "approved": "2026-12-29",
+      "terms": "Images tirées du JCC Online d'après sa page « About » ; robots.txt n'interdit que la recherche."
+    },
+    "pokepedia": {
+      "site": "https://www.pokepedia.fr",
+      "approved": "2026-12-29",
+      "terms": "Contenu sous CC BY-NC-SA 3.0, images de cartes marquées « Marque déposée » ; citer la page du fichier."
+    }
+  },
+  "scans": [
+    {
+      "source": "pokecardex",
+      "lang": "en",
+      "setId": "tk-sm-r",
+      "image": "https://pokecardex-scans.b-cdn.net/sets/TK10-R/US/{n}.jpg?class=hd",
+      "page": "https://www.pokecardex.com/series/TK10-R",
+      "cards": [
+        "1",
+        "3",
+        "5",
+        "7",
+        "8",
+        "9",
+        "10",
+        "12",
+        "24",
+        "27",
+        "28"
+      ],
+      "checked": "2026-12-29"
+    },
+    {
+      "source": "pokecardex",
+      "lang": "en",
+      "setId": "mfb",
+      "image": "https://pokecardex-scans.b-cdn.net/sets/MFB23/US/{n}.jpg?class=hd",
+      "page": "https://www.pokecardex.com/series/MFB23",
+      "cards": [
+        "33",
+        "34"
+      ],
+      "note": "Exemplaires du deck Salamèche (vignette en bas à droite).",
+      "checked": "2026-12-29"
+    },
+    {
+      "source": "pokecardex",
+      "lang": "ja",
+      "setId": "neo2",
+      "image": "https://pokecardex-scans.b-cdn.net/sets_jp/NEO2/{n}.jpg?class=hd",
+      "page": "https://www.pokecardex.com/series/jp/NEO2",
+      "cards": {
+        "057": "55"
+      },
+      "note": "« Mur en ruines », second des deux tirages ; le premier (54 chez PokéCardex) est notre 054.",
+      "checked": "2026-12-29"
+    },
+    {
+      "source": "pokecardex",
+      "lang": "ja",
+      "setId": "neo4",
+      "image": "https://pokecardex-scans.b-cdn.net/sets_jp/NEO4/{n}.jpg?class=hd",
+      "page": "https://www.pokecardex.com/series/jp/NEO4",
+      "cards": {
+        "229": "24"
+      },
+      "note": "わるいヘルガー : 229 est son numéro de Pokédex, imprimé en bas de la carte ; sa place dans la série est la 24e, seule absente de notre liste.",
+      "checked": "2026-12-29"
+    },
+    {
+      "source": "tcgplayer",
+      "lang": "ja",
+      "setId": "bw8a",
+      "image": "https://product-images.tcgplayer.com/fit-in/1000x1000/{n}.jpg",
+      "page": "https://www.tcgplayer.com/product/{n}",
+      "cards": {
+        "052": "602240",
+        "053": "602238",
+        "054": "602241",
+        "055": "602239",
+        "056": "602242",
+        "057": "602243",
+        "058": "602244"
+      },
+      "note": "Identifiants donnés par la fiche japonaise de TCGdex ; 052/051 et 055/051 lus sur l'image.",
+      "checked": "2026-12-29"
+    },
+    {
+      "source": "pkmncards",
+      "lang": "en",
+      "setId": "tk-xy-n",
+      "image": "https://pkmncards.com/wp-content/uploads/en_US-TK6A-{n}.jpg",
+      "page": "https://pkmncards.com/set/xy-trainer-kit-noivern/",
+      "cards": {
+        "23": "023-noibat",
+        "29": "029-switch"
+      },
+      "checked": "2026-12-29"
+    },
+    {
+      "source": "pkmncards",
+      "lang": "en",
+      "setId": "tk-xy-w",
+      "image": "https://pkmncards.com/wp-content/uploads/en_US-TK7B-{n}.jpg",
+      "page": "https://pkmncards.com/set/xy-trainer-kit-wigglytuff/",
+      "cards": {
+        "11": "011-pidgey",
+        "13": "013-clefairy",
+        "15": "015-potion",
+        "16": "016-clefable",
+        "28": "028-clefable"
+      },
+      "checked": "2026-12-29"
+    },
+    {
+      "source": "pokepedia",
+      "lang": "fr",
+      "setId": "a3b",
+      "image": "https://www.pokepedia.fr/images/{wiki}",
+      "file": "Carte_La_Clairière_d'Évoli_{n3}.png",
+      "page": "https://www.pokepedia.fr/Fichier:{file}",
+      "cards": "all",
+      "checked": "2026-12-29"
+    },
+    {
+      "source": "pokepedia",
+      "lang": "fr",
+      "setId": "a4a",
+      "image": "https://www.pokepedia.fr/images/{wiki}",
+      "file": "Carte_Source_Secrète_{n3}.png",
+      "page": "https://www.pokepedia.fr/Fichier:{file}",
+      "cards": "all",
+      "checked": "2026-12-29"
+    },
+    {
+      "source": "pokepedia",
+      "lang": "fr",
+      "setId": "b1",
+      "image": "https://www.pokepedia.fr/images/{wiki}",
+      "file": "Carte_Méga-Ascension_{n3}.png",
+      "page": "https://www.pokepedia.fr/Fichier:{file}",
+      "cards": "all",
+      "checked": "2026-12-29"
+    },
+    {
+      "source": "pokepedia",
+      "lang": "fr",
+      "setId": "b2a",
+      "image": "https://www.pokepedia.fr/images/{wiki}",
+      "file": "Carte_Merveilles_de_Paldea_{n3}.png",
+      "page": "https://www.pokepedia.fr/Fichier:{file}",
+      "cards": "all",
+      "checked": "2026-12-29"
+    },
+    {
+      "source": "pokepedia",
+      "lang": "fr",
+      "setId": "hgssp",
+      "image": "https://www.pokepedia.fr/images/{wiki}",
+      "file": "Carte_Promo_HGSS_{n}.png",
+      "page": "https://www.pokepedia.fr/Fichier:{file}",
+      "cards": [
+        "HGSS06",
+        "HGSS12",
+        "HGSS13",
+        "HGSS16",
+        "HGSS17"
+      ],
+      "note": "Cartes françaises du seul JCC Online, jamais imprimées en français d'après Poképédia.",
+      "checked": "2026-12-29"
+    },
+    {
+      "source": "pokepedia",
+      "lang": "fr",
+      "setId": "2019sm-fr",
+      "image": "https://www.pokepedia.fr/images/{wiki}",
+      "file": "Carte_Collection_McDonald's_2019_(France)_{n}.png",
+      "page": "https://www.pokepedia.fr/Fichier:{file}",
+      "cards": {
+        "33b": "33"
+      },
+      "note": "Dessin de Naoyo Kimura : c'est le 33b de TCGdex, pas le 33 (Megumi Mizutani).",
+      "checked": "2026-12-29"
+    },
+    {
+      "source": "pokepedia",
+      "lang": "fr",
+      "setId": "tk-hs-r",
+      "image": "https://www.pokepedia.fr/images/{wiki}",
+      "file": "Carte_HS_Kit_du_Dresseur_Raichu_{n}.png",
+      "page": "https://www.pokepedia.fr/Fichier:{file}",
+      "cards": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "22",
+        "23",
+        "24",
+        "25",
+        "26",
+        "27",
+        "28",
+        "29",
+        "30"
+      ],
+      "checked": "2026-12-29"
+    },
+    {
+      "source": "pokepedia",
+      "lang": "fr",
+      "setId": "tk-xy-w",
+      "image": "https://www.pokepedia.fr/images/{wiki}",
+      "file": "Carte_XY_Kit_du_Dresseur_Grodoudou_{n}.png",
+      "page": "https://www.pokepedia.fr/Fichier:{file}",
+      "cards": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "22",
+        "23",
+        "24",
+        "25",
+        "26",
+        "27",
+        "28",
+        "29",
+        "30"
+      ],
+      "checked": "2026-12-29"
+    },
+    {
+      "source": "pokepedia",
+      "lang": "fr",
+      "setId": "tk-xy-b",
+      "image": "https://www.pokepedia.fr/images/{wiki}",
+      "file": "Carte_XY_Kit_du_Dresseur_Scalproie_{n}.png",
+      "page": "https://www.pokepedia.fr/Fichier:{file}",
+      "cards": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "22",
+        "23",
+        "24",
+        "25",
+        "26",
+        "27",
+        "28",
+        "29",
+        "30"
+      ],
+      "checked": "2026-12-29"
+    }
+  ]
+}

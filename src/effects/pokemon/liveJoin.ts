@@ -148,6 +148,28 @@ export const ME05_5C_TCGDEX_TO_LIVE: Readonly<Record<string, string>> = {
   "30": "30",
 };
 
+/**
+ * Réimpressions alternatives XY (`24a`, `107a`…) → table Live `xyalt`. Relevé
+ * sur les noms de texture du client (`xy4_fr_024a_yaa`…). `92a` et `107a` y
+ * sont deux fois, avec et sans foil : seule la version sans foil est retenue.
+ */
+const XYA_TCGDEX_TO_LIVE: Readonly<Record<string, string>> = {
+  "24a": "89",
+  "28a": "147",
+  "54a": "170",
+  "55a": "72",
+  "92a": "115",
+  "107a": "162",
+};
+
+/** Promos Black Star : TCGdex garde le préfixe imprimé, Live le numéro seul. */
+const BLACK_STAR_PREFIX: Readonly<Record<string, RegExp>> = {
+  bwp: /^bw0*(\d+)$/i,
+  xyp: /^xy0*(\d+)$/i,
+  smp: /^sm0*(\d+)$/i,
+  swshp: /^swsh0*(\d+)$/i,
+};
+
 const ME05_5C_SET_IDS = new Set(["me05.5c", "30th-c"]);
 
 /**
@@ -197,17 +219,10 @@ export function remapCollectorNumberForLive(
     if (n >= 1) return String(n);
   }
 
-  // Black Star SWSH promos: TCGdex `swsh251` → Live `swshbsp/251`.
-  if (set === "swshp") {
-    const promo = /^swsh0*(\d+)$/i.exec(raw);
-    if (promo) return String(Number.parseInt(promo[1]!, 10));
-  }
+  const promo = BLACK_STAR_PREFIX[set]?.exec(raw);
+  if (promo) return String(Number.parseInt(promo[1]!, 10));
 
-  // SM Black Star promos: TCGdex `SM01` → Live `smbsp/1`.
-  if (set === "smp") {
-    const promo = /^sm0*(\d+)$/i.exec(raw);
-    if (promo) return String(Number.parseInt(promo[1]!, 10));
-  }
+  if (set === "xya") return XYA_TCGDEX_TO_LIVE[raw.toLowerCase()] ?? raw;
 
   return raw;
 }

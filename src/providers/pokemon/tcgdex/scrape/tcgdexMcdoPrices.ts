@@ -7,7 +7,9 @@
  */
 import { packTcgdexMcdoPricesPath } from "@/lib/packPaths";
 import {
+  keepKnownColekaPrices,
   mergeColekaPriceRows,
+  readColekaPriceLedger,
   writeColekaPriceLedger,
   type ColekaPriceLedger,
   type ColekaPriceRow,
@@ -172,7 +174,7 @@ export async function harvestTcgdexMcdoPrices(
   }
 
   const cards = mergeColekaPriceRows(rows);
-  const ledger: ColekaPriceLedger = {
+  const harvested: ColekaPriceLedger = {
     source: "api.tcgdex.net cardmarket (McDo)",
     sourceId: "tcgdex-cardmarket",
     packId: "pokemon",
@@ -184,9 +186,11 @@ export async function harvestTcgdexMcdoPrices(
     withPrintKey: cards.filter((c) => Boolean(c.printKey)).length,
     cards,
   };
-  const outPath = writeColekaPriceLedger(
-    opts.outPath ?? tcgdexMcdoPriceLedgerPath(),
-    ledger,
+  const outPath = opts.outPath ?? tcgdexMcdoPriceLedgerPath();
+  // Une fiche qui ne répond pas, ou une récolte interrompue, n'efface pas la cote connue.
+  const { ledger } = keepKnownColekaPrices(
+    harvested,
+    readColekaPriceLedger(outPath),
   );
-  return { ledger, outPath };
+  return { ledger, outPath: writeColekaPriceLedger(outPath, ledger) };
 }

@@ -1,0 +1,73 @@
+{
+  "notes": "Titres que TCGdex publie dans une langue où la carte n'a jamais existé. La Sync les retire de cette langue seulement : la carte reste au catalogue dans les autres. Une carte existant en numérique (JCC Online, TCG Live) n'entre pas ici.",
+  "entries": [
+    {
+      "lang": "fr",
+      "setId": "pop7",
+      "localIds": [
+        "1",
+        "2",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17"
+      ],
+      "reason": "Jamais traduite en français : seules Latias (3) et Latios (4) l'ont été.",
+      "source": "https://www.pokepedia.fr/Catégorie:Pas_de_traduction_française",
+      "checked": "2026-12-29"
+    },
+    {
+      "lang": "fr",
+      "setId": "pop9",
+      "localIds": [
+        "1",
+        "6",
+        "8",
+        "12",
+        "14"
+      ],
+      "reason": "Jamais traduite en français.",
+      "source": "https://www.pokepedia.fr/Catégorie:Pas_de_traduction_française",
+      "checked": "2026-12-29"
+    },
+    {
+      "lang": "en",
+      "setId": "dpp",
+      "localIds": [
+        "DP54"
+      ],
+      "reason": "Sortie seulement au Japon et en France (tripack PL03).",
+      "source": "https://www.pokepedia.fr/Porte_de_départ_(Promo_DP_54)",
+      "checked": "2026-12-29"
+    },
+    {
+      "lang": "en",
+      "setId": "dpp",
+      "localIds": [
+        "DP55"
+      ],
+      "reason": "Exclusivité française, offerte avec le magazine Cour de Récré n° 7 (avril-mai 2010).",
+      "source": "https://www.pokepedia.fr/Zone_ultime_(Promo_DP_55)",
+      "checked": "2026-12-29"
+    },
+    {
+      "lang": "en",
+      "setId": "det1",
+      "localIds": [
+        "25"
+      ],
+      "reason": "« Lt. Yoshida » : fiche retirée par TCGdex (404), qui compte 18 cartes dans la série.",
+      "source": "https://api.tcgdex.net/v2/en/cards/det1-25",
+      "checked": "2026-12-29"
+    }
+  ]
+}

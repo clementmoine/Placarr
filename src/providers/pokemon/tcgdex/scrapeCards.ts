@@ -29,9 +29,11 @@ import {
   tcgdexSetIdsNeedingFrImageRefresh,
   tcgdexSetIdsNeedingJaImageRefresh,
   writeTcgdexSet,
+  removeUnpublishedTitles,
   type TcgdexPrintRow,
   type TcgdexTitleRow,
 } from "./indexStore";
+import { unpublishedTitleCount } from "./unpublishedTitles";
 import { digitalOnlySetIds } from "./digitalOnly";
 import { printKeyFromTcgdexIds, tcgdexCardDisplayName } from "./fetch";
 import { adoptPublishedTcgdexSet, discoveredLocalId } from "./discoveredSets";
@@ -193,10 +195,13 @@ export async function harvestTcgdexCatalogue(
       }
 
       const announced = brief.cardCount?.total ?? 0;
-      const already =
+      const kept =
         held.get(`${setId}|${language}`) ??
         held.get(`${remoteSetId}|${language}`) ??
         0;
+      // Les titres écartés à dessein ne sont pas un manque.
+      const already =
+        kept > 0 ? kept + unpublishedTitleCount(setId, language) : 0;
       const refreshFrImages =
         language === "fr" && needFrImages.has(setId.toLowerCase());
       const refreshJaImages =
@@ -316,6 +321,11 @@ export async function harvestTcgdexCatalogue(
       titles += written.titles;
       if (sets % 20 === 0) report(`   ${sets} sets moissonnés…`);
     }
+  }
+
+  const removed = removeUnpublishedTitles();
+  if (removed > 0) {
+    report(`${removed} titres retirés : carte jamais publiée dans la langue`);
   }
 
   /*

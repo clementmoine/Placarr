@@ -2,11 +2,21 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { writeJsonFile } from "@/lib/fs/jsonFile";
 
-import { mcdoSetLanguage, tcgdexMcdoPriceTargets } from "./tcgdexMcdoPrices";
+import { fetchTcgdexCardByPrintKey } from "../fetch";
+import {
+  harvestTcgdexMcdoPrices,
+  mcdoSetLanguage,
+  tcgdexMcdoPriceTargets,
+} from "./tcgdexMcdoPrices";
+
+vi.mock("../fetch", async (original) => ({
+  ...(await original<typeof import("../fetch")>()),
+  fetchTcgdexCardByPrintKey: vi.fn(),
+}));
 
 describe("tcgdexMcdoPriceTargets", () => {
   it("covers PokéCardex McDo years including 2011bw / 2012bw", () => {
@@ -55,5 +65,30 @@ describe("mcdoSetLanguage", () => {
   });
   it("garde la langue demandée quand le catalogue est vide", () => {
     expect(mcdoSetLanguage("2018sm", "fr", {})).toBe("fr");
+  });
+});
+
+describe("harvestTcgdexMcdoPrices", () => {
+  it("garde les cotes connues quand la source ne répond plus", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "mcdo-harvest-"));
+    const opts = {
+      ledgerPath: path.join(dir, "absent.json"),
+      outPath: path.join(dir, "prices.json"),
+    };
+    const answer = vi.mocked(fetchTcgdexCardByPrintKey);
+    answer.mockResolvedValue({
+      name: "Pikachu",
+      cardmarketProductId: 42,
+      cmPriceCents: 150,
+      cmFoilPriceCents: null,
+    } as Awaited<ReturnType<typeof fetchTcgdexCardByPrintKey>>);
+    const first = await harvestTcgdexMcdoPrices(opts);
+    expect(first.ledger.withQuotation).toBeGreaterThan(0);
+
+    answer.mockResolvedValue(null);
+    const second = await harvestTcgdexMcdoPrices(opts);
+    rmSync(dir, { recursive: true, force: true });
+    expect(second.ledger.withQuotation).toBe(first.ledger.withQuotation);
+    expect(second.ledger.withPrintKey).toBe(first.ledger.withPrintKey);
   });
 });

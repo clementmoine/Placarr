@@ -35,6 +35,7 @@ import {
   pokemonPaperCardDir,
 } from "../../disk/paperCardDisk";
 import { printKeyFromTcgdexIds } from "../../fetch";
+import { hasOfficialFoilEntry } from "../../officialFoilEntry";
 import { writeHouseTextures } from "../houseTextures";
 import { warpFace } from "../reprints/faceAlign";
 import { scanPose } from "../reprints/reprintSearch";
@@ -186,7 +187,7 @@ async function drawMask(opts: {
 const cardDir = (setId: string, lang: string, localId: string) =>
   pokemonPaperCardDir({ setId, lang, localId });
 
-/** Masque recalé sur chaque face affichée. */
+/** Masque recalé sur chaque face affichée, jamais sur une carte de l'éditeur. */
 export async function writeMasks(
   setId: string,
   localId: string,
@@ -194,6 +195,8 @@ export async function writeMasks(
   frame: FrameDepth | null,
   fileName = MASK_FILE,
 ): Promise<Pick<CommunityFoilPrint, "maskUrls" | "faces"> | null> {
+  const printKey = printKeyFromTcgdexIds(setId, localId);
+  if (printKey && hasOfficialFoilEntry(printKey, REFERENCE_LANG)) return null;
   const reference = displayedFace(setId, REFERENCE_LANG, localId);
   if (!reference) return null;
   const maskUrls: Record<string, string> = {};

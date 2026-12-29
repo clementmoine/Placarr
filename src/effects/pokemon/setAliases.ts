@@ -37,6 +37,7 @@ export const TCGDEX_TO_LIVE_SETS: Readonly<Record<string, readonly string[]>> =
     svp: ["svbsp"],
     swshp: ["swshbsp"],
     xyp: ["xybsp"],
+    xya: ["xyalt"],
     bwp: ["bwbsp"],
     smp: ["smbsp"],
     // Trainer Gallery / Character Rare Western sets ↔ Live `*a` JP CHR tables.

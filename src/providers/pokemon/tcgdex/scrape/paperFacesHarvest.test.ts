@@ -49,6 +49,9 @@ vi.mock("./alamedyang/fillJaFaces", () => ({
 vi.mock("./cardnexus/fillFaces", () => ({
   fillPokemonCardnexusFaces: ok("cardnexus", tally),
 }));
+vi.mock("./checkedScans", () => ({
+  fillCheckedScans: ok("checkedScans", { ...tally, waitingSources: [] }),
+}));
 vi.mock("./dittobase/fillJaFaces", () => ({
   fillDittobaseJaFaces: ok("dittobase", tally),
 }));
@@ -110,6 +113,7 @@ describe("runPokemonPaperFacesHarvest", () => {
         "pkmcards",
         "trainers",
         "tcgplayerGaps",
+        "checkedScans",
       ]),
     );
     expect(calls.at(-1)).toBe("index");

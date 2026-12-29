@@ -40,6 +40,7 @@ import { remapCollectorNumberForLive } from "@/effects/pokemon/liveJoin";
 import { resolvePokemonCatalogueArtFilename } from "./disk/paperCardDisk";
 import { POKEMON_GAME } from "./fetch";
 import { tcgdexEraKey } from "./localSetIds";
+import { isUnpublishedTitle, listUnpublishedTitles } from "./unpublishedTitles";
 export { tcgdexEraKey } from "./localSetIds";
 import { foldMarks } from "@/lib/text/fold";
 import { escapeRegExp } from "@/lib/text/regex";
@@ -383,10 +384,22 @@ export function writeTcgdexSet(input: {
     const imageByPrint = new Map(
       input.prints.map((row) => [row.printKey, row.imageBaseUrl] as const),
     );
+    const localIdByPrint = new Map(
+      input.prints.map((row) => [row.printKey, row.localId] as const),
+    );
     const printedByPrint = new Map(
       input.prints.map(
         (row) => [row.printKey, row.printed === false ? 0 : 1] as const,
       ),
+    );
+
+    const titles = input.titles.filter(
+      (row) =>
+        !isUnpublishedTitle({
+          lang: row.lang,
+          setId: input.set.setId,
+          localId: localIdByPrint.get(row.printKey) ?? "",
+        }),
     );
 
     db.exec("BEGIN IMMEDIATE");
@@ -401,7 +414,7 @@ export function writeTcgdexSet(input: {
           row.printed === false ? 0 : 1,
         );
       }
-      for (const row of input.titles) {
+      for (const row of titles) {
         insertTitle.run(
           row.printKey,
           row.lang,
@@ -447,9 +460,32 @@ export function writeTcgdexSet(input: {
     });
     return {
       prints: input.prints.length,
-      titles: input.titles.length,
+      titles: titles.length,
       assetsFromDisk: diskSynced,
     };
+  } finally {
+    db.close();
+    resetTcgdexIndexCache();
+  }
+}
+
+/** Retire les titres écrits avant d'entrer au relevé `unpublished-titles.json`. */
+export function removeUnpublishedTitles(): number {
+  const dbPath = tcgdexDbPath();
+  if (!existsSync(dbPath)) return 0;
+  const db = openTcgdexSqliteWrite(dbPath);
+  try {
+    const where = `WHERE lang = ? AND print_key IN (
+      SELECT print_key FROM prints
+       WHERE LOWER(set_id) = LOWER(?) AND LOWER(local_id) = LOWER(?))`;
+    const dropAsset = db.prepare(`DELETE FROM print_assets ${where}`);
+    const dropTitle = db.prepare(`DELETE FROM print_titles ${where}`);
+    let removed = 0;
+    for (const { lang, setId, localId } of listUnpublishedTitles()) {
+      dropAsset.run(lang, setId, localId);
+      removed += Number(dropTitle.run(lang, setId, localId).changes);
+    }
+    return removed;
   } finally {
     db.close();
     resetTcgdexIndexCache();

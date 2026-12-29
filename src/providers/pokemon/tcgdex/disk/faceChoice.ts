@@ -33,6 +33,9 @@ export const POKEMON_FACE_SOURCES = [
   "tcgplayer",
   "pokemontcg",
   "pkmcards",
+  // Images relevées une à une (`scrape/checkedScans.ts`).
+  "pkmncards",
+  "pokepedia",
   // Écrite par la Sync pour une réimpression (`scrape/reprints/`).
   "reconstructed",
 ] as const;

@@ -36,6 +36,16 @@ export function countFilesRecursive(dir: string): number {
   return count;
 }
 
+/**
+ * Date de la dernière écriture d'une base SQLite, journal compris : en mode
+ * WAL, une Sync écrit dans `-wal` et le fichier principal garde sa date
+ * jusqu'au report. À préférer à {@link fileMtimeMs} pour dater un cache.
+ */
+export function sqliteMtimeMs(filePath: string): number {
+  const main = fileMtimeMs(filePath);
+  return main && Math.max(main, fileMtimeMs(`${filePath}-wal`));
+}
+
 /** Date de modification d'un fichier en ms, 0 s'il n'existe pas. */
 export function fileMtimeMs(filePath: string): number {
   try {

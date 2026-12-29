@@ -3,10 +3,9 @@
  *
  * Same corpus as checklist / searchPrints — anti-désync contrat catalogue.
  */
-import { existsSync, statSync } from "node:fs";
-
 import { parsePrintKey } from "@/core/identify/printKey";
 import type { CatalogueCardRow } from "@/lib/admin/catalogueCards";
+import { sqliteMtimeMs } from "@/lib/fs/dirs";
 import { overscanFilterPage } from "@/lib/admin/catalogueOverscan";
 import "@/effects/pokemon/cardFoilIndex";
 import { isPokemonPlainPrintLeaf } from "@/effects/pokemon/foilNames";
@@ -28,16 +27,6 @@ export const POKEMON_CATALOGUE_BROWSE_LOCALES = ["ja", "fr", "en"] as const;
 
 type Cache = { mtimeMs: number; rows: CatalogueCardRow[] };
 let cache: Cache | null = null;
-
-function printsMtimeMs(): number {
-  const file = tcgdexDbPath();
-  try {
-    if (!existsSync(file)) return 0;
-    return statSync(file).mtimeMs;
-  } catch {
-    return 0;
-  }
-}
 
 /** Live foil gate is SQLite-heavy — memoize for foilOnly overscan count-through. */
 const hasFoilCache = new Map<string, boolean>();
@@ -164,7 +153,7 @@ export function hydratePokemonCatalogueBrowseRow(
  * Inclut `printed: false` (Pocket / misc) — filtre UI admin.
  */
 export function buildPokemonCatalogueBrowseRows(): CatalogueCardRow[] {
-  const mtimeMs = printsMtimeMs();
+  const mtimeMs = sqliteMtimeMs(tcgdexDbPath());
   if (cache && cache.mtimeMs === mtimeMs) return cache.rows;
 
   const byKeyLang = new Map<string, CatalogueCardRow>();

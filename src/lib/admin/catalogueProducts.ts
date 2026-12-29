@@ -1,8 +1,8 @@
 /**
  * Paginated browse of `data/<pack>/products-index.json` for Catalogue → Scellés.
  */
-import { statSync } from "node:fs";
 
+import { fileMtimeMs, sqliteMtimeMs } from "@/lib/fs/dirs";
 import { packCatalogDb, packProductsIndexPath } from "@/lib/packPaths";
 import {
   catalogueCorpusPack,
@@ -139,14 +139,6 @@ export function resetCatalogueProductsCache(): void {
   cache.clear();
 }
 
-function fileMtimeMs(file: string): number {
-  try {
-    return statSync(file).mtimeMs;
-  } catch {
-    return 0;
-  }
-}
-
 /**
  * Index + ledger curated — un changement de graine invalide le cache Catalogue.
  * `catalog.sqlite` is the SSOT for TCG Cards packs (Masters / Fusion / …);
@@ -156,7 +148,7 @@ function fileMtimeMs(file: string): number {
 function indexMtimeMs(pack: string): number {
   const corpus = catalogueCorpusPack(pack);
   return (
-    fileMtimeMs(packCatalogDb(corpus)) +
+    sqliteMtimeMs(packCatalogDb(corpus)) +
     fileMtimeMs(packProductsIndexPath(corpus)) +
     fileMtimeMs(curatedProductsContentsPath(corpus))
   );

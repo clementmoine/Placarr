@@ -7,8 +7,6 @@
  *
  * @see docs/catalogue_contract.md
  */
-import { existsSync, statSync } from "node:fs";
-
 import {
   allCataloguePackServerHooks,
   cataloguePackServerHooks,
@@ -22,6 +20,7 @@ import {
   isLocaleSpecificFace,
   loadLocaleSpecificFaces,
 } from "@/lib/admin/localeSpecificFaces";
+import { sqliteMtimeMs } from "@/lib/fs/dirs";
 import { assetsCardUrl } from "@/lib/packAssetUrls";
 import { packCatalogDb } from "@/lib/packPaths";
 import {
@@ -32,15 +31,6 @@ import { printCardFolder } from "@/core/identify/printKey";
 
 type Cache = { mtimeMs: number; rows: CatalogueCardRow[] };
 const localCache = new Map<string, Cache>();
-
-function sqliteMtimeMs(file: string): number {
-  try {
-    if (!existsSync(file)) return 0;
-    return statSync(file).mtimeMs;
-  } catch {
-    return 0;
-  }
-}
 
 /**
  * Ligne de face du navigateur de catalogue, une fois l'image résolue (langue

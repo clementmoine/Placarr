@@ -323,6 +323,10 @@ export function CatalogueBrowser({
   });
 
   const cards = data?.pages.flatMap((page) => page.cards) ?? [];
+  // Les dos de carte s'affichent en tête, mais ne sont pas des cartes.
+  const shownCount = cards.filter(
+    (card) => card.kind !== "pack-back" && card.kind !== "set-back",
+  ).length;
   const total = data?.pages[0]?.total ?? 0;
   const availableLocales = data?.pages[0]?.availableLocales ?? [];
   const localeOptions =
@@ -365,26 +369,26 @@ export function CatalogueBrowser({
           {auditActive
             ? missingPriceOnly && !missingArtOnly && !missingNameOnly
               ? fr
-                ? `${cards.length.toLocaleString("fr-FR")} / ${total.toLocaleString("fr-FR")} sans prix`
-                : `${cards.length.toLocaleString("en-GB")} / ${total.toLocaleString("en-GB")} missing price`
+                ? `${shownCount.toLocaleString("fr-FR")} / ${total.toLocaleString("fr-FR")} sans prix`
+                : `${shownCount.toLocaleString("en-GB")} / ${total.toLocaleString("en-GB")} missing price`
               : missingArtOnly && missingNameOnly
                 ? fr
-                  ? `${cards.length.toLocaleString("fr-FR")} / ${total.toLocaleString("fr-FR")} incomplets`
-                  : `${cards.length.toLocaleString("en-GB")} / ${total.toLocaleString("en-GB")} incomplete`
+                  ? `${shownCount.toLocaleString("fr-FR")} / ${total.toLocaleString("fr-FR")} incomplets`
+                  : `${shownCount.toLocaleString("en-GB")} / ${total.toLocaleString("en-GB")} incomplete`
                 : missingArtOnly
                   ? fr
-                    ? `${cards.length.toLocaleString("fr-FR")} / ${total.toLocaleString("fr-FR")} sans image`
-                    : `${cards.length.toLocaleString("en-GB")} / ${total.toLocaleString("en-GB")} missing art`
+                    ? `${shownCount.toLocaleString("fr-FR")} / ${total.toLocaleString("fr-FR")} sans image`
+                    : `${shownCount.toLocaleString("en-GB")} / ${total.toLocaleString("en-GB")} missing art`
                   : missingNameOnly
                     ? fr
-                      ? `${cards.length.toLocaleString("fr-FR")} / ${total.toLocaleString("fr-FR")} sans nom`
-                      : `${cards.length.toLocaleString("en-GB")} / ${total.toLocaleString("en-GB")} missing name`
+                      ? `${shownCount.toLocaleString("fr-FR")} / ${total.toLocaleString("fr-FR")} sans nom`
+                      : `${shownCount.toLocaleString("en-GB")} / ${total.toLocaleString("en-GB")} missing name`
                     : fr
-                      ? `${cards.length.toLocaleString("fr-FR")} / ${total.toLocaleString("fr-FR")} filtrés`
-                      : `${cards.length.toLocaleString("en-GB")} / ${total.toLocaleString("en-GB")} filtered`
+                      ? `${shownCount.toLocaleString("fr-FR")} / ${total.toLocaleString("fr-FR")} filtrés`
+                      : `${shownCount.toLocaleString("en-GB")} / ${total.toLocaleString("en-GB")} filtered`
             : fr
-              ? `${cards.length.toLocaleString("fr-FR")} / ${total.toLocaleString("fr-FR")} cartes`
-              : `${cards.length.toLocaleString("en-GB")} / ${total.toLocaleString("en-GB")} cards`}
+              ? `${shownCount.toLocaleString("fr-FR")} / ${total.toLocaleString("fr-FR")} cartes`
+              : `${shownCount.toLocaleString("en-GB")} / ${total.toLocaleString("en-GB")} cards`}
         </p>
         {localeOptions.length > 0 ? (
           <Select value={langFilter} onValueChange={setLangFilter}>

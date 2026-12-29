@@ -7,10 +7,11 @@
  * première carte pour que le catalogue « ait l'air peuplé » serait un faux
  * positif.
  */
-import { existsSync, mkdirSync, statSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 
+import { sqliteMtimeMs } from "@/lib/fs/dirs";
 import { sanitizePublicCitationUrl } from "@/core/enrich/citations/publicCitationUrl";
 import { resolveFaceArtMetaForDig } from "@/core/enrich/media/faceArtMeta";
 import type { CardsIndexEntry, CardsIndexV1 } from "@/effects/cardsIndex";
@@ -179,6 +180,13 @@ export type LocalPrintsIndex = {
    */
   clearBacks: (
     rows: readonly { printKey: string; lang: string; back: string }[],
+  ) => { cleared: number };
+  /**
+   * Retire un recto de l'index avec sa provenance, seulement s'il pointe
+   * encore sur `art`.
+   */
+  clearArts: (
+    rows: readonly { printKey: string; lang: string; art: string }[],
   ) => { cleared: number };
   exportIndex: () => {
     path: string;
@@ -699,7 +707,7 @@ export function createLocalPrintsIndex(packId: string): LocalPrintsIndex {
     try {
       let total: number;
       const file = dbPath();
-      const mtime = existsSync(file) ? statSync(file).mtimeMs : 0;
+      const mtime = sqliteMtimeMs(file);
       const totalKey = `${mtime}\0${whereSql}\0${JSON.stringify(params)}`;
       const browseTotalCache = browseTotalCacheFor(packId);
       const cachedTotal = browseTotalCache.get(totalKey);
@@ -963,17 +971,16 @@ export function createLocalPrintsIndex(packId: string): LocalPrintsIndex {
     return { assets };
   };
 
-  const clearBacks = (
-    rows: readonly { printKey: string; lang: string; back: string }[],
+  /** Même geste pour les deux côtés : `sql` attend tirage, langue, fichier. */
+  const clearFaceFiles = (
+    sql: string,
+    rows: readonly { printKey: string; lang: string; file: string }[],
   ): { cleared: number } => {
     if (!rows.length) return { cleared: 0 };
     const db = openForWrite();
     let cleared = 0;
     try {
-      const clear = db.prepare(
-        `UPDATE print_assets SET back = NULL
-          WHERE print_key = ? AND lang = ? AND back = ?`,
-      );
+      const clear = db.prepare(sql);
       db.exec("BEGIN IMMEDIATE");
       try {
         for (const row of rows) {
@@ -981,7 +988,7 @@ export function createLocalPrintsIndex(packId: string): LocalPrintsIndex {
             clear.run(
               row.printKey.trim().toLowerCase(),
               row.lang.trim().toLowerCase(),
-              row.back,
+              row.file,
             ).changes,
           );
         }
@@ -996,6 +1003,21 @@ export function createLocalPrintsIndex(packId: string): LocalPrintsIndex {
     }
     return { cleared };
   };
+
+  const clearBacks: LocalPrintsIndex["clearBacks"] = (rows) =>
+    clearFaceFiles(
+      `UPDATE print_assets SET back = NULL
+        WHERE print_key = ? AND lang = ? AND back = ?`,
+      rows.map((row) => ({ ...row, file: row.back })),
+    );
+
+  const clearArts: LocalPrintsIndex["clearArts"] = (rows) =>
+    clearFaceFiles(
+      `UPDATE print_assets
+          SET art = NULL, source_url = NULL, art_kind = NULL, watermarked = NULL
+        WHERE print_key = ? AND lang = ? AND art = ?`,
+      rows.map((row) => ({ ...row, file: row.art })),
+    );
 
   const exportIndex = (): {
     path: string;
@@ -1101,6 +1123,7 @@ export function createLocalPrintsIndex(packId: string): LocalPrintsIndex {
     fillMissingTitlesFromEnglish,
     writeAssets,
     clearBacks,
+    clearArts,
     exportIndex,
     bootstrapEmpty,
   };

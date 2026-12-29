@@ -4,9 +4,8 @@
  * Disk folders stay Latin (`gaku/ja/gaku0038/`); tiles show printed types
  * (`忍伝-学007`, not `gaku · gaku0007`).
  */
-import { existsSync, statSync } from "node:fs";
-
 import type { CatalogueCardRow } from "@/lib/admin/catalogueCards";
+import { sqliteMtimeMs } from "@/lib/fs/dirs";
 import {
   createLocalPrintsIndex,
   type LocalPrintSearchRow,
@@ -23,16 +22,6 @@ import { printCardFolder } from "@/core/identify/printKey";
 
 type Cache = { mtimeMs: number; rows: CatalogueCardRow[] };
 let cache: Cache | null = null;
-
-function sqliteMtimeMs(): number {
-  const file = narutoShippudenDbPath();
-  try {
-    if (!existsSync(file)) return 0;
-    return statSync(file).mtimeMs;
-  } catch {
-    return 0;
-  }
-}
 
 function rowToCatalogueCard(row: LocalPrintSearchRow): CatalogueCardRow {
   const family = row.cardType.trim().toLowerCase() || "—";
@@ -81,7 +70,7 @@ function rowToCatalogueCard(row: LocalPrintSearchRow): CatalogueCardRow {
 }
 
 export function buildShippudenCatalogueBrowseRows(): CatalogueCardRow[] | null {
-  const mtimeMs = sqliteMtimeMs();
+  const mtimeMs = sqliteMtimeMs(narutoShippudenDbPath());
   if (cache && cache.mtimeMs === mtimeMs) return cache.rows;
 
   const index = createLocalPrintsIndex(NARUTO_SHIPPUDEN_PACK_ID);

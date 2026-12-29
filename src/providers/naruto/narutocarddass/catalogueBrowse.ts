@@ -6,7 +6,6 @@
  * presentation rules as materialize (`resolveNarutoPrintFace`, preferred-lang
  * axis, audit filters) — never mint ghost `/cards/…` URLs from sqlite alone.
  */
-import { existsSync, statSync } from "node:fs";
 import type { SQLInputValue } from "node:sqlite";
 
 import {
@@ -16,6 +15,7 @@ import {
 } from "@/lib/admin/catalogueCards";
 import { buildCatalogueCardRows } from "@/providers/naruto/narutocarddass/catalogueRows";
 import { overscanFilterPage } from "@/lib/admin/catalogueOverscan";
+import { sqliteMtimeMs } from "@/lib/fs/dirs";
 import { assetsPrintFaceUrl } from "@/lib/packAssetUrls";
 import {
   PRINT_BROWSE_FROM,
@@ -54,22 +54,13 @@ let enumCache: {
   rows: CatalogueCardRow[];
 } | null = null;
 
-function mtimeMs(file: string): number {
-  try {
-    if (!existsSync(file)) return 0;
-    return statSync(file).mtimeMs;
-  } catch {
-    return 0;
-  }
-}
-
 /**
  * Browse cache stamp = sqlite mtime only.
  * Walking `cards/` on every request was a multi-second tax; faces Sync updates
  * sqlite assets, which bumps mtime.
  */
 function browseStamp(): string {
-  return String(mtimeMs(narutoPackDbPath(NARUTO_PACK_ID)));
+  return String(sqliteMtimeMs(narutoPackDbPath(NARUTO_PACK_ID)));
 }
 
 function cardFromPrintKey(printKey: string): string {

@@ -4,10 +4,11 @@
  * Same corpus as checklist / searchPrints — anti-désync contrat catalogue.
  * Tiles serve **local** `/assets/…` only (no Ravensburger CDN in the grid).
  */
-import { existsSync, statSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 
 import type { CatalogueCardRow } from "@/lib/admin/catalogueCards";
+import { sqliteMtimeMs } from "@/lib/fs/dirs";
 import { assetsCardUrl, cardDiskIdFromPrintKey } from "@/lib/packAssetUrls";
 import { packCardDir } from "@/lib/packPaths";
 import { listCatalogueArtBasenames } from "@/providers/shared/cardCatalogue/catalogueDiskFaceAttachments";
@@ -24,16 +25,6 @@ export const LORCANA_CATALOGUE_BROWSE_LOCALES = ["en", "fr"] as const;
 
 type Cache = { mtimeMs: number; rows: CatalogueCardRow[] };
 let cache: Cache | null = null;
-
-function catalogMtimeMs(): number {
-  const file = lorcanaTcgDbPath();
-  try {
-    if (!existsSync(file)) return 0;
-    return statSync(file).mtimeMs;
-  } catch {
-    return 0;
-  }
-}
 
 /**
  * Local `/assets/…` face only — never CDN in the admin catalogue grid.
@@ -92,7 +83,7 @@ function rowToCatalogueCard(row: LorcanaTcgSearchRow): CatalogueCardRow {
  * Une tuile par (printKey, lang) présent dans `print_titles` pour en/fr.
  */
 export function buildLorcanaCatalogueBrowseRows(): CatalogueCardRow[] {
-  const mtimeMs = catalogMtimeMs();
+  const mtimeMs = sqliteMtimeMs(lorcanaTcgDbPath());
   if (cache && cache.mtimeMs === mtimeMs) return cache.rows;
 
   const byKeyLang = new Map<string, CatalogueCardRow>();

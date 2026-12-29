@@ -8,9 +8,8 @@
  * usable before Sync densifies Scryfall → disk. Overscan + readdir on ~100k
  * rows hung the admin grid — missingArtOnly is SQL empty `print_assets.art`.
  */
-import { existsSync, statSync } from "node:fs";
-
 import type { CatalogueCardRow } from "@/lib/admin/catalogueCards";
+import { sqliteMtimeMs } from "@/lib/fs/dirs";
 import { assetsCardUrl } from "@/lib/packAssetUrls";
 import { packCatalogDb } from "@/lib/packPaths";
 import { catalogUrlMayStayRemote } from "@/providers/shared/catalogDurableCdn";
@@ -34,18 +33,8 @@ import { hubPack } from "./cataloguePack";
 type Cache = { stamp: string; rows: CatalogueCardRow[] };
 let cache: Cache | null = null;
 
-function sqliteMtimeMs(): number {
-  const file = packCatalogDb(MTG_PACK_ID);
-  try {
-    if (!existsSync(file)) return 0;
-    return statSync(file).mtimeMs;
-  } catch {
-    return 0;
-  }
-}
-
 function cacheStamp(): string {
-  return `${sqliteMtimeMs()}:${artUrlsMtimeMs()}`;
+  return `${sqliteMtimeMs(packCatalogDb(MTG_PACK_ID))}:${artUrlsMtimeMs()}`;
 }
 
 function remoteArtUrl(

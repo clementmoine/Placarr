@@ -11,8 +11,16 @@ export type PrintFaceRole = "face" | "thumb" | "face-b";
 const PRINT_ROLE = /^(face|thumb|face-b)$/;
 export const LANG_SEGMENT = /^[a-z]{2}([a-z]{2})?$/i;
 
+/**
+ * Un morceau fait seulement de points (`..`) remonterait d'un dossier. Des
+ * points au milieu d'un numéro sont légitimes : `nr.slr..001`.
+ */
 function safeSegment(value: string): boolean {
-  return Boolean(value) && !value.includes("..") && !value.includes("/");
+  return (
+    Boolean(value) &&
+    !/[\\/]/.test(value) &&
+    !value.split("-").some((part) => /^\.+$/.test(part))
+  );
 }
 
 /** Options d'un jeu pour lire `prints/…` (déclarées par son module). */

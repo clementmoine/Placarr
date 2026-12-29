@@ -165,6 +165,13 @@ Plan : [backlog/2026-12-28-modele-masques-tous-jeux.md](backlog/2026-12-28-model
 - [ ] 3D : dessus des NES (NesCartDB refuse l'app), Mega Drive, SNES américaine ; étiquette de la SNES
       européenne étirée d'environ 15 % (modeles-3d).
 - [ ] Listes que la Sync ne sait pas refaire : voir la question 6.
+- [x] **Faces Kayou en 404** (29 décembre). L'adresse `/prints/<tirage>/face` passait par le slug d'un
+      objet, qui efface les points du numéro (`nrss.hr.005`). Elle garde maintenant la clé telle quelle
+      (`printKeyReference`), et `nr.slr..001` (« NR-SLR--001 » imprimé) n'est plus pris pour une remontée
+      de dossier. 4 424 faces sur 4 424 répondent 200, contre 0 avant ; aucune adresse sans point n'a changé.
+- [ ] Pokémon, même adresse (vu le 29 décembre) : 1 620 faces sur 6 243 clés à point ne se résolvent
+      toujours pas, car le disque range `p.a` dans `p-a`. Pas visible dans les fiches, qui utilisent
+      l'adresse directe `cards/…` ; seul le repli du scan sans `artRel` peut la demander.
 - [ ] Kayou et Konami : [ce que les éditeurs donnent](backlog/2026-12-29-kayou-neuron-master-duel.md). Aucun
       masque de foil. Sync Kayou faite le 29 décembre : 3 958 cartes, toutes avec image. **Reste** : relancer
       la Sync pour 466 cartes de narutocards.ca (dont 186 de T4W9), lecture réparée ; raretés et

@@ -3,8 +3,12 @@
  * Disk joins stay in {@link ./packPaths}.
  */
 
-import { parsePrintKey, printCardFolder } from "@/core/identify/printKey";
-import { printKeyItemSlug } from "@/lib/routing/slugs";
+import {
+  parsePrintKey,
+  printCardFolder,
+  printKeyReference,
+} from "@/core/identify/printKey";
+import { slugify } from "@/lib/routing/slugs";
 
 export const ASSETS_URL_PREFIX = "/assets";
 
@@ -105,16 +109,18 @@ export function assetsCardUrl(
 export type AssetsPrintRole = "face" | "thumb" | "face-b";
 
 /**
- * Asset stem = shelf item slug without finish (`s1-cl0001-fr-normal` →
- * `s1-cl0001-fr`). Same builder as {@link printKeyItemSlug}.
+ * Asset stem = shelf item reference + language, without finish
+ * (`s1-cl0001-fr`). Unlike the item slug, it keeps every character of the key
+ * (`badge-nr.br.002-en`): the resolver reads the print key back from it.
  */
 export function printKeyAssetStem(
   printKey: string,
   lang: string,
 ): string | null {
   const code = lang.trim().toLowerCase() || "fr";
-  const stem = printKeyItemSlug(printKey, null, code);
-  return stem || null;
+  const identity = parsePrintKey(printKey);
+  if (!identity) return null;
+  return [printKeyReference(identity), slugify(code)].filter(Boolean).join("-");
 }
 
 /**

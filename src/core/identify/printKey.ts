@@ -58,6 +58,21 @@ export function isStemLeadingGrouping(
   return /^p\d+$/.test(g);
 }
 
+/**
+ * Référence d'un tirage dans une URL, sans la langue : `s1-cl0001`,
+ * `ks1promo-0104-v`, ou `p4-16` quand le groupement passe devant.
+ * Garde les caractères de la clé (`nrss.hr.005`) ; le slug d'un objet les
+ * efface ensuite, l'adresse d'une face doit les garder.
+ */
+export function printKeyReference(identity: PrintIdentity): string {
+  const { set, number } = identity;
+  const grouping = identity.grouping?.trim();
+  if (!grouping) return `${set}-${number}`;
+  return isStemLeadingGrouping(grouping)
+    ? `${grouping}-${number}`
+    : `${set}-${number}-${grouping}`;
+}
+
 export type PrintIdentity = {
   /** Game slug, e.g. the Lorcana slug. Not a provider id. */
   game: string;

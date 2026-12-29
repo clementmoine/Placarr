@@ -59,6 +59,19 @@ describe("assetsPrintFaceUrl", () => {
     ).toBe("/assets/naruto/carddass/prints/prerelease-ni0019-fr/face");
   });
 
+  it("keeps the characters a print key may carry (`.`, `!`, `?`)", () => {
+    // Les effacer comme dans l'URL d'un objet rendait la clé introuvable : 404.
+    expect(
+      assetsPrintFaceUrl("naruto/kayou", "kayou:badge-nr.br.002", "en"),
+    ).toBe("/assets/naruto/kayou/prints/badge-nr.br.002-en/face");
+    expect(assetsPrintFaceUrl("pokemon", "pokemon:swsh10.5-004", "fr")).toBe(
+      "/assets/pokemon/prints/swsh10.5-004-fr/face",
+    );
+    expect(assetsPrintFaceUrl("pokemon", "pokemon:exu-?", "en")).toBe(
+      "/assets/pokemon/prints/exu-%3F-en/face",
+    );
+  });
+
   it("keeps the set on Mythos parallel stems (v / vv2)", () => {
     // Grouping-first `v-0104-fr` 404s — art lives under cards/fr/ks1promo/0104-v/.
     expect(

@@ -50,7 +50,8 @@ const MAX_BATCH_KEYS = 120;
 /** Bumped when OPTCG Leader/Event/Stage category sleeve backs stamp. */
 /** Bumped when sealed bag collapses to a single double-pinch style. */
 /** Bumped when Naruto print faces use shelf-stem `/prints/s1-cl0001-fr/…`. */
-const PRINT_VARIANT_CACHE_VERSION = 60;
+/** Bumped when print faces keep the key's dots (`/prints/badge-nr.br.002-en/…`). */
+const PRINT_VARIANT_CACHE_VERSION = 61;
 
 /** `type` is part of the key: it decides which providers are even asked. */
 function cacheKey(printKey: string, type: string): string {

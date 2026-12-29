@@ -1,4 +1,4 @@
-import { isStemLeadingGrouping, parsePrintKey } from "@/core/identify/printKey";
+import { parsePrintKey, printKeyReference } from "@/core/identify/printKey";
 import {
   normalizeVolumeNumber,
   unpaddedVolumeNumbersInTitle,
@@ -160,11 +160,7 @@ export function printKeyItemSlug(
     Every other grouping (Mythos `v` / `vv2`, foil `h`, …) keeps the set —
     otherwise the asset stem loses the home folder and the face 404s.
   */
-  const reference = grouping
-    ? isStemLeadingGrouping(grouping)
-      ? slugify(`${grouping}-${identity.number}`)
-      : slugify(`${identity.set}-${identity.number}-${grouping}`)
-    : slugify(`${identity.set}-${identity.number}`);
+  const reference = slugify(printKeyReference(identity));
   if (!reference) return "";
   /*
     Legacy family-as-set still accepts an Item.setCode prefix. Never prefix a

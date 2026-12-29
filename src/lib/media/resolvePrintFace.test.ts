@@ -9,6 +9,7 @@ import {
   resolvePrintFace,
 } from "./resolvePrintFace";
 import { writeJsonFile } from "@/lib/fs/jsonFile";
+import { assetsPrintFaceUrl } from "@/lib/packAssetUrls";
 
 const roots: string[] = [];
 afterEach(() => {
@@ -70,6 +71,44 @@ describe("matchPrintsAssetRest", () => {
       lang: "fr",
       role: "thumb",
     });
+  });
+});
+
+describe("adresse de face → clé de tirage", () => {
+  it.each([
+    ["naruto/kayou", "kayou:smritiheavenscrolls1-nrss.hr.005", "en"],
+    ["naruto/kayou", "kayou:badge-nr.br.002", "en"],
+    ["naruto/kayou", "kayou:t4w1-nr.slr..001", "en"],
+    ["pokemon", "pokemon:swsh10.5-004", "fr"],
+    ["pokemon", "pokemon:2018sm.fr-1", "fr"],
+    ["pokemon", "pokemon:exu-?", "en"],
+    ["pokemon", "pokemon:exu-!", "en"],
+    ["pokemon", "pokemon:sv1-001", "fr"],
+    ["naruto/ninja-ranks", "naruto:nr-0026", "fr"],
+    ["naruto/carddass", "naruto:s1-cl0001", "ja"],
+    ["naruto/mythos", "mythos:ks1promo-0104-v", "fr"],
+  ])("%s relit %s (%s)", (pack, printKey, lang) => {
+    const url = assetsPrintFaceUrl(pack, printKey, lang, "thumb");
+    const rest = url.slice(`/assets/${pack}/`.length).split("/");
+    expect(matchPrintsAssetRest(pack, rest)).toEqual({
+      printKey,
+      lang,
+      role: "thumb",
+    });
+  });
+});
+
+describe("adresse de face : remontée de dossier", () => {
+  it.each([
+    [["prints", "..-001-en", "face"]],
+    [["prints", "t4w1-..-en", "face"]],
+    [["prints", "%2e%2e-001-en", "face"]],
+    [["prints", "..%2Ft4w1-001-en", "face"]],
+    [["prints", "en", "..", "001", "face"]],
+    [["prints", "en", "t4w1", "%2e%2e", "face"]],
+    [["prints", "en", "..-001", "face"]],
+  ])("refuse %j", (rest) => {
+    expect(matchPrintsAssetRest("naruto/kayou", rest)).toBeNull();
   });
 });
 

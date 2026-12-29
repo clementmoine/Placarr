@@ -1,4 +1,8 @@
-import { isCardsIndexV1, type CardsIndexV1 } from "@/effects/cardsIndex";
+import {
+  isCardsIndexV1,
+  type CardsIndexEntry,
+  type CardsIndexV1,
+} from "@/effects/cardsIndex";
 import {
   artSlotIsLandscape,
   printIsLandscapeCard,
@@ -29,6 +33,15 @@ function loadPackIndex(packId: string): CardsIndexV1 | null {
   }
   cache.set(packId, raw);
   return raw;
+}
+
+/** Fiche d'un tirage dans l'index gardé en mémoire : relire la base à chaque carte prendrait des minutes. */
+export function packCardsIndexEntry(
+  packId: string,
+  printKey: string,
+): CardsIndexEntry | null {
+  const key = printKey.trim().toLowerCase();
+  return loadPackIndex(packId)?.cards[key] ?? null;
 }
 
 export function artOrientationForPackPrint(

@@ -33,6 +33,19 @@ describe("kayouRowHasFoil", () => {
 });
 
 describe.skipIf(!hasDb)("kayou catalogue SQL browse foil", () => {
+  it("annonce la grille et le cadre en largeur d'une planche lenticulaire", () => {
+    const { rows } = listKayouCatalogueBrowsePage({
+      langs: ["en"],
+      q: "nrss.hr.005",
+      offset: 0,
+      limit: 5,
+    });
+    expect(rows[0]).toMatchObject({
+      landscapeFace: true,
+      lenticularGrid: { cols: 2, rows: 3 },
+    });
+  });
+
   it("sets hasFoil from rarity and filters foilOnly without materialize", async () => {
     const page = listKayouCatalogueBrowsePage({
       langs: ["en"],
@@ -41,8 +54,19 @@ describe.skipIf(!hasDb)("kayou catalogue SQL browse foil", () => {
     });
     expect(page.total).toBeGreaterThan(50);
     expect(page.rows.some((row) => row.hasFoil)).toBe(true);
-    // Commons exist in the corpus; first SQL pages may be shiny-heavy.
-    expect(page.rows.some((row) => !row.hasFoil)).toBe(true);
+    // Les premières extensions peuvent n'avoir que des brillantes : les
+    // communes se cherchent dans tout le catalogue, pas sur la première page.
+    const all = [];
+    while (all.length < page.total) {
+      const { rows } = listKayouCatalogueBrowsePage({
+        langs: ["en"],
+        offset: all.length,
+        limit: 200,
+      });
+      expect(rows.length).toBeGreaterThan(0);
+      all.push(...rows);
+    }
+    expect(all.some((row) => !row.hasFoil)).toBe(true);
 
     const foil = listKayouCatalogueBrowsePage({
       langs: ["en"],

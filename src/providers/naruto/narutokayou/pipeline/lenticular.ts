@@ -29,7 +29,10 @@ import {
   loadCardsIndexDoc,
   persistCardsIndexDoc,
 } from "@/providers/shared/cardCatalogue/cardsIndexDoc";
-import { resetCardsIndexOrientationCache } from "@/providers/shared/cardCatalogue/cardsIndexOrientation";
+import {
+  packCardsIndexEntry,
+  resetCardsIndexOrientationCache,
+} from "@/providers/shared/cardCatalogue/cardsIndexOrientation";
 
 import { NARUTO_KAYOU_PACK_ID } from "../pack";
 
@@ -497,7 +500,7 @@ const HEAVEN_SCROLL_HR_GRID: Readonly<Record<string, LenticularGrid>> = {
   "nrss.hr.006": { cols: 1, rows: 3 },
   "nrss.hr.007": { cols: 1, rows: 3 },
   "nrss.hr.008": { cols: 1, rows: 2 },
-  "nrss.hr.009": { cols: 2, rows: 2 },
+  "nrss.hr.009": { cols: 1, rows: 2 },
   "nrss.hr.010": { cols: 1, rows: 3 },
 };
 
@@ -687,11 +690,8 @@ export function kayouLenticularGridForPrintKey(
   printKey: string,
   packId: string = NARUTO_KAYOU_PACK_ID,
 ): LenticularGrid | null {
-  const key = printKey.trim().toLowerCase();
   try {
-    const raw = loadCardsIndexDoc(packId);
-    if (!raw || !isCardsIndexV1(raw)) return null;
-    const entry = raw.cards[key];
+    const entry = packCardsIndexEntry(packId, printKey);
     if (!entry) return null;
     if (entry.lenticularGrid) return entry.lenticularGrid;
     return inferKayouLenticularGrid(entry);
@@ -704,11 +704,8 @@ export function kayouScanCropForPrintKey(
   printKey: string,
   packId: string = NARUTO_KAYOU_PACK_ID,
 ): LenticularPanelCrop | null {
-  const key = printKey.trim().toLowerCase();
   try {
-    const raw = loadCardsIndexDoc(packId);
-    if (!raw || !isCardsIndexV1(raw)) return null;
-    const entry = raw.cards[key];
+    const entry = packCardsIndexEntry(packId, printKey);
     if (!entry) return null;
     return inferKayouScanCrop(entry);
   } catch {
@@ -720,11 +717,8 @@ export function kayouLenticularCropProfileForPrintKey(
   printKey: string,
   packId: string = NARUTO_KAYOU_PACK_ID,
 ): string | null {
-  const key = printKey.trim().toLowerCase();
   try {
-    const raw = loadCardsIndexDoc(packId);
-    if (!raw || !isCardsIndexV1(raw)) return null;
-    const entry = raw.cards[key];
+    const entry = packCardsIndexEntry(packId, printKey);
     if (!entry) return null;
     if (entry.lenticularCropProfile) return entry.lenticularCropProfile;
     const grid = entry.lenticularGrid ?? inferKayouLenticularGrid(entry);

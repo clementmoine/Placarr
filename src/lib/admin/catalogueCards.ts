@@ -102,6 +102,8 @@ export type CatalogueCardRow = {
   landscapePrint?: boolean;
   /** Kayou HR/BP sprite sheet — cols×rows. */
   lenticularGrid?: { cols: number; rows: number };
+  /** Marges attestées de cette planche, au lieu de la mesure. */
+  lenticularCropProfile?: string;
   /** Cardmarket / *cards.fr EUR cents when a reference pricer knows this print. */
   priceCents?: number | null;
   /**

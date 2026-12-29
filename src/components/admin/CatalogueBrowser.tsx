@@ -132,6 +132,7 @@ function CatalogueCardArt({
             <LenticularStripArt
               imageUrl={artUrl}
               grid={card.lenticularGrid}
+              lenticularCropProfile={card.lenticularCropProfile}
               alt={card.label}
               className="h-full w-full"
             />

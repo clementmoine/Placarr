@@ -14,6 +14,7 @@ import {
 } from "react";
 
 import { HOLO_FACE_ATTR, HoloCardImage } from "@/components/HoloCardImage";
+import { LenticularStripArt } from "@/components/LenticularStripArt";
 import { SealedBagOverlay } from "@/components/SealedBagOverlay";
 import {
   foilLookSuppressed,
@@ -44,6 +45,10 @@ import {
   resolveFoilCardMaterial,
 } from "@/core/render/foil/resolveCardMaterial";
 import { tiltPhaseLawOf } from "@/core/render/foil/scene";
+import {
+  lenticularNormFromIdleLean,
+  lenticularNormFromLean,
+} from "@/core/render/kayouLenticularArt";
 import {
   leanForFaceQuarterTurns,
   leanFromPointer,
@@ -161,6 +166,8 @@ type WebglHandle = {
   setLeanDegrees: (x: number, y: number) => void;
   setScrollMode: (mode: "time" | "tilt") => void;
   setDeviceGravity: (gravity: { x: number; z: number }) => void;
+  /** Carte lenticulaire : quelle image la vue montre. */
+  setView?: (view: { x: number; y: number }) => void;
   destroy: () => void;
 };
 
@@ -453,6 +460,21 @@ export function FoilCardImage({
             : {}),
         };
 
+  /**
+   * Plusieurs images sous des lentilles : la planche a son propre rendu WebGL,
+   * quel que soit le pack. Un matériau de foil y dessinerait la planche entière.
+   */
+  const lenticularCols = cssRecipe.lenticularGrid?.cols ?? 1;
+  const lenticularRows = cssRecipe.lenticularGrid?.rows ?? 1;
+  const lenticularCropProfile = cssRecipe.lenticularCropProfile ?? null;
+  const lenticular = useMemo(
+    () =>
+      lenticularCols * lenticularRows > 1
+        ? { cols: lenticularCols, rows: lenticularRows }
+        : null,
+    [lenticularCols, lenticularRows],
+  );
+
   const frameRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rendererRef = useRef<WebglHandle | null>(null);
@@ -477,11 +499,13 @@ export function FoilCardImage({
   const [isActive, setIsActive] = useState(false);
 
   const caps = useFoilCapabilities();
-  const surfacesReady = foilSurfacesReady({
-    hasMaterial: Boolean(material),
-    needsFoilMask: material ? materialNeedsRole(material, "foilMask") : false,
-    foilMaskUrl: effectiveMaskUrl,
-  });
+  const surfacesReady =
+    lenticular !== null ||
+    foilSurfacesReady({
+      hasMaterial: Boolean(material),
+      needsFoilMask: material ? materialNeedsRole(material, "foilMask") : false,
+      foilMaskUrl: effectiveMaskUrl,
+    });
 
   /**
    * WebGL is *desired* for this card (material + caps + preference). Visibility
@@ -492,9 +516,10 @@ export function FoilCardImage({
    * CSS fallback). `material.webgl === false` (Live NonFoil) stays CSS.
    */
   const webglMaterial =
-    Boolean(material) &&
-    material?.webgl !== false &&
-    !(effectiveMaskUrl && pack?.isCssOnlyFoilMask?.(effectiveMaskUrl));
+    lenticular !== null ||
+    (Boolean(material) &&
+      material?.webgl !== false &&
+      !(effectiveMaskUrl && pack?.isCssOnlyFoilMask?.(effectiveMaskUrl)));
   const eligible =
     !failed &&
     surfacesReady &&
@@ -536,6 +561,8 @@ export function FoilCardImage({
         glare?: number;
         /** Rotation réelle de l'appareil, quand c'est lui qui mène. */
         turn?: DeviceTilt["turn"];
+        /** Balancement au repos : sa course réduite couvre toutes les images. */
+        idle?: boolean;
       },
     ) => {
       // Screen lean → card-local when OrientedMediaRotator spun the face.
@@ -551,6 +578,13 @@ export function FoilCardImage({
           renderer.setScrollMode("tilt");
         }
         renderer.setTilt(xy[0], xy[1]);
+        if (lenticular) {
+          renderer.setView?.(
+            opts?.idle
+              ? lenticularNormFromIdleLean(lenticular, local)
+              : lenticularNormFromLean(lenticular, local.lightX, local.lightY),
+          );
+        }
       }
       // The same lean as an angle, for the shaders that rotate rather than
       // scroll. `tiltX`/`tiltY` are rotations *about* X and Y, so they land on
@@ -576,7 +610,7 @@ export function FoilCardImage({
         }
       }
     },
-    [followsTilt, bagged, packagingOnly, faceQuarterTurns],
+    [followsTilt, bagged, packagingOnly, faceQuarterTurns, lenticular],
   );
 
   // Physical lean follows the same `cos(t)` Time mode uses for the foil, with
@@ -588,12 +622,12 @@ export function FoilCardImage({
   const { noteLean } = useFoilIdleLean(
     isDriven || !tilt || !idle || (!useWebgl && !bagged),
     FOIL_MAX_TILT_DEG,
-    (lean, glare) => applyLean(lean, { glare }),
+    (lean, glare) => applyLean(lean, { glare, idle: true }),
     frameRef,
   );
 
   useEffect(() => {
-    if (!useWebgl || !material || !pack) return;
+    if (!useWebgl || (!lenticular && (!material || !pack))) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
 
@@ -605,6 +639,26 @@ export function FoilCardImage({
 
     void (async () => {
       try {
+        if (lenticular) {
+          const [{ loadLenticularSheet }, { createLenticularRenderer }] =
+            await Promise.all([
+              import("@/lib/client/lenticularSheet"),
+              import("@/core/render/lenticular/webglRenderer"),
+            ]);
+          const { image, sheet } = await loadLenticularSheet(
+            imageUrl,
+            lenticular,
+            lenticularCropProfile,
+          );
+          if (cancelled) return;
+          rendererRef.current = createLenticularRenderer(canvas, image, sheet, {
+            reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)")
+              .matches,
+          });
+          setRendererReady(true);
+          return;
+        }
+        if (!material || !pack) return;
         const { createWebglFoilRenderer } =
           await import("@/core/render/foil/webgl");
         if (cancelled) return;
@@ -673,6 +727,8 @@ export function FoilCardImage({
     secondVarnishMaskUrl,
     varnishColor,
     secondVarnishColor,
+    lenticular,
+    lenticularCropProfile,
   ]);
 
   useEffect(() => {
@@ -685,7 +741,12 @@ export function FoilCardImage({
       // Scaled to what the card is actually worth reading at — see
       // `foilRenderScale`. A grid thumbnail at x2 paid four times the fill for
       // rules text four pixels tall.
-      const scale = foilRenderScale(width, window.devicePixelRatio || 1);
+      // Une trame de lentilles agrandie par le navigateur ferait du moiré :
+      // elle se dessine toujours en pixels réels.
+      const ratio = window.devicePixelRatio || 1;
+      const scale = lenticular
+        ? Math.min(ratio, 3)
+        : foilRenderScale(width, ratio);
       const nextWidth = Math.round(width * scale);
       const nextHeight = Math.round(height * scale);
       if (canvas.width === nextWidth && canvas.height === nextHeight) return;
@@ -698,7 +759,7 @@ export function FoilCardImage({
     });
     observer.observe(canvas);
     return () => observer.disconnect();
-  }, [useWebgl]);
+  }, [useWebgl, lenticular]);
 
   useEffect(() => {
     if (!deviceLean || isActive) return;
@@ -866,9 +927,21 @@ export function FoilCardImage({
           onLoad={onLoad}
           className={cn(
             "pointer-events-none h-full w-full object-fill",
-            rendererReady && "opacity-0",
+            // Une planche entière n'est pas la carte : jamais montrée telle quelle.
+            (rendererReady || lenticular) && "opacity-0",
           )}
         />
+        {lenticular && !rendererReady ? (
+          <LenticularStripArt
+            imageUrl={imageUrl}
+            grid={lenticular}
+            alt=""
+            lenticularCropProfile={lenticularCropProfile}
+            listenPointer={false}
+            tilt={0}
+            className="absolute inset-0 overflow-hidden rounded-[inherit]"
+          />
+        ) : null}
         <canvas
           ref={canvasRef}
           aria-hidden

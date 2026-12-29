@@ -45,6 +45,12 @@ import {
           entry({ set: "smritiheavenscrolls1", card: "nrss.hr.002" }),
         ),
       ).toEqual({ cols: 2, rows: 2 });
+      // Deux vignettes en largeur, l'une sous l'autre : vu sur la planche.
+      expect(
+        inferKayouLenticularGrid(
+          entry({ set: "smritiheavenscrolls1", card: "nrss.hr.009" }),
+        ),
+      ).toEqual({ cols: 1, rows: 2 });
       expect(
         inferKayouLenticularGrid(
           entry({ set: "smritiheavenscrolls1", card: "nrss.hr.005" }),

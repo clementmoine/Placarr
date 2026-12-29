@@ -29,6 +29,12 @@ const FoilCardImage = dynamic(
   { ssr: false },
 );
 
+const LenticularStripArt = dynamic(
+  () =>
+    import("@/components/LenticularStripArt").then((m) => m.LenticularStripArt),
+  { ssr: false },
+);
+
 export type CardFaceImageOptions = {
   sizes?: string;
   width?: number;
@@ -111,6 +117,9 @@ export function CardFace({
   const maskUrl = foil?.maskUrl ?? view.foilMaskUrl;
   const useFoil = foilEnabled && Boolean(maskUrl);
 
+  const grid = view.lenticularGrid;
+  const lenticular = grid && grid.cols * grid.rows > 1 ? grid : null;
+
   // Fade the plain face in over the back; reset when the artwork changes.
   const [readyFor, setReadyFor] = useState<string | null>(null);
   const hidden = Boolean(cardBackUrl) && readyFor !== imageUrl;
@@ -181,6 +190,23 @@ export function CardFace({
         tilt={foil?.tilt}
         className={foil?.className}
       />
+    );
+  } else if (lenticular) {
+    // À plat, la carte montre sa première image, jamais la planche entière.
+    const still = (
+      <LenticularStripArt
+        imageUrl={imageUrl}
+        grid={lenticular}
+        alt={alt}
+        lenticularCropProfile={view.lenticularCropProfile}
+        listenPointer={false}
+        tilt={0}
+      />
+    );
+    face = sealed ? (
+      <SealedBagOverlay side="front">{still}</SealedBagOverlay>
+    ) : (
+      still
     );
   } else {
     const img = (

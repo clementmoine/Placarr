@@ -73,6 +73,12 @@ describe("orientationFromLenticularGrid", () => {
     });
   });
 
+  it("cadre en largeur les vignettes d'une planche 2×3", () => {
+    expect(
+      orientationFromLenticularGrid(320, 450, { cols: 2, rows: 3 }),
+    ).toEqual({ landscapeFace: true });
+  });
+
   it("uses attested per-panel crops when provided", () => {
     expect(
       orientationFromLenticularGrid(320, 450, { cols: 2, rows: 2 }, [

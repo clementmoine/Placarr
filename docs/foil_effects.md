@@ -111,13 +111,52 @@ plug-and-play comme les providers.
 (`EffectPackModule`). Elle dépend du rendu : pour un même foil, le WebGL vient
 de l'app du jeu et le CSS d'un site. `foilSourceOf`
 (`core/render/foil/foilSource.ts`) répond « Placarr », sans URL, pour
-tout rendu CSS écrit ici (balayage par défaut, lenticulaire Kayou) ; un pack
+tout rendu écrit ici (balayage par défaut, lenticulaire en CSS et en WebGL) ; un pack
 sans extraction n'a rien à écrire. Le catalogue de foils l'affiche sous la carte.
 
 **Autres noms d'un foil (2026-12-27) :** `foilAliases(nom)`, facultatif, rend les
 noms des collectionneurs, chacun avec la page qui l'emploie. Le nom du client reste
 le nom du foil ; l'alias s'affiche sous la carte et se cherche dans la liste de
 l'onglet Rendu. On n'en pose un qu'après comparaison des images.
+
+### Lenticulaire (2026-12-29)
+
+Une planche = plusieurs images de la même carte, rangées en colonnes et en rangées.
+Rendu maison, déclenché par `lenticularGrid` seul : aucun jeu n'est nommé, et une
+autre ligne qui déclare une grille l'obtient telle quelle.
+
+| Fichier (`src/core/render/lenticular/`) | Rôle                                                                  |
+| --------------------------------------- | --------------------------------------------------------------------- |
+| `optics.ts`                             | l'optique commune : fondu, pas des lentilles, anticrénelage           |
+| `motion.ts`                             | la vue suit le geste puis se pose sur l'image la plus proche          |
+| `registration.ts`, `sheet.ts`           | calage des images entre elles, puis place de chacune dans la carte    |
+| `shader.ts`, `webglRenderer.ts`         | WebGL : fiche, plein écran, banc                                      |
+| `components/LenticularStripArt.tsx`     | CSS : tuiles, attente du WebGL, repli, et image fixe à plat (tactile) |
+
+- **Fondu, pas de tranches.** L'ancien rendu découpait 40 bandes nettes quelle que
+  soit la taille. Ici l'image suivante se fond sur la première, et le passage
+  traverse la carte : l'œil voit chaque bord sous un angle un peu différent.
+- **Calage mesuré.** Les images d'une planche sont décalées entre elles (jusqu'à
+  2,7 px sur 320, soit environ 2,5 mm sur la carte). `registerPanels` aligne leurs
+  contours ; sans lui, le cadre se dédouble pendant le passage.
+- **Repos pile sur une image** (`lenticularIdleNorm`), jamais entre deux.
+- **Trame** de 75 lentilles par pouce, en pixels entiers, effacée sous 3 px : pas de
+  moiré sur une tuile. Le canvas se dessine donc à la densité réelle de l'écran.
+- **Lumière (WebGL).** Lampe et œil fixes, carte qui pivote ; reflet étiré de petits
+  cylindres. Les images se mélangent en lumière linéaire, comme dans l'œil.
+- **Limite connue** : les planches font 320 × 450 px, donc environ 135 px de large par
+  image. Le plein écran est doux parce que le scan l'est, pas à cause du rendu.
+
+Références : [lentilles](https://en.wikipedia.org/wiki/Lenticular_lens) et
+[impression lenticulaire](https://en.wikipedia.org/wiki/Lenticular_printing) (angle de
+vue, fantômes dus au calage), [US6405464](https://patents.google.com/patent/US6405464)
+(dédoublement et zone de transition),
+[GPU Gems, ch. 25](https://developer.nvidia.com/gpugems/gpugems/part-iv-image-processing/chapter-25-fast-filter-width-estimates-texture-maps)
+(anticrénelage par moyenne). Projets comparés, sans code repris :
+[Native-Cook](https://github.com/Native-Cook/native-cook),
+[lenticular-sticker](https://github.com/artbit/lenticular-sticker),
+[lenticular](https://github.com/subhadeeproy3902/lenticular) (origine des anciennes
+tranches). Aucune des applications déjà extraites dans `data/` n'a de lenticulaire.
 
 ## 3. Forme d’un pack (`src/effects/<id>/`)
 

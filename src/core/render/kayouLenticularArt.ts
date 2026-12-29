@@ -4,7 +4,6 @@
  * Pointer / idle lean picks which panel fills the card frame; the foil layer
  * stays separate (house flare on top when present).
  */
-import { lenticularTravelOffset } from "./lenticularStripPaths";
 import {
   IDLE_LIGHT_FACTOR,
   IDLE_POINTER_CENTER,
@@ -25,6 +24,8 @@ export type LenticularPanelCrop = {
   bottom: number;
   /** Sprite-space nudge on img `top` (positive = art moves down in the frame). */
   shiftY?: number;
+  /** Même chose en largeur (positif : l'image va vers la droite). */
+  shiftX?: number;
 };
 
 /** Attested narutocards.ca gutters per cols×rows family (exemplar scans). */
@@ -34,7 +35,7 @@ export const KAYOU_LENTICULAR_PANEL_CROPS: Readonly<
   "1x2": { left: 20, top: 20, right: 20, bottom: 12 },
   "2x2": { left: 10, top: 62, right: 8, bottom: 62 },
   "1x3": { left: 70, top: 16, right: 70, bottom: 14 },
-  "2x3": { left: 10, top: 0, right: 10, bottom: 0 },
+  "2x3": { left: 10, top: 28, right: 10, bottom: 27 },
 };
 
 /** t4w* `nr.hr.*` dual-face strips (320×450) — fixed per panel, auto-crop off. */
@@ -968,7 +969,7 @@ export type LenticularStripQuad = {
   blendY: number;
 };
 
-/** Default pointer position at rest — 1×N starts on the first stacked face. */
+/** Vue au repos : pile sur la première image, jamais entre deux. */
 export function lenticularIdleNorm(grid: LenticularGrid): {
   x: number;
   y: number;
@@ -977,8 +978,18 @@ export function lenticularIdleNorm(grid: LenticularGrid): {
   const rows = Math.max(1, grid.rows);
   if (cols === 1 && rows > 1) return { x: 0.5, y: 0 };
   if (rows === 1 && cols > 1) return { x: 0, y: 0.5 };
-  if (cols > 1 && rows > 1) return { x: 0.25, y: 0.25 };
+  if (cols > 1 && rows > 1) return { x: 0, y: 0 };
   return { x: 0.5, y: 0.5 };
+}
+
+/** Position du pointeur (0–1) ramenée à la part utile de la carte. */
+export function lenticularTravelOffset(
+  position: number,
+  travel = 0.64,
+): number {
+  const span = Math.min(1, Math.max(0.2, travel));
+  const pad = (1 - span) / 2;
+  return Math.min(1, Math.max(0, (position - pad) / span));
 }
 
 /** Map pointer position to the scrub axes for this grid family. */
@@ -1089,8 +1100,13 @@ export function lenticularPanelImgLayout(
   const viewportTop = (boxH - viewport.h * scale) / 2;
   const padX = (viewport.w - contentW) / 2;
   const padY = (viewport.h - contentH) / 2;
+  const shiftX = crop.shiftX ?? 0;
   const shiftY = crop.shiftY ?? 0;
-  const left = viewportLeft - (col * panelW + crop.left) * scale + padX * scale;
+  const left =
+    viewportLeft -
+    (col * panelW + crop.left) * scale +
+    padX * scale +
+    shiftX * scale;
   const top =
     viewportTop - (y0 + crop.top) * scale + padY * scale + shiftY * scale;
   return { width: imgW, height: imgH, left, top };
@@ -1143,74 +1159,6 @@ export function lenticularPairImgLayouts(
   return { scale, a, b };
 }
 
-/** One scale for all four bilinear corners. */
-export function lenticularQuadImgLayouts(
-  natural: { w: number; h: number },
-  grid: LenticularGrid,
-  quad: Pick<LenticularStripQuad, "tl" | "tr" | "bl" | "br">,
-  boxW: number,
-  boxH: number,
-  panelCrops?: ReadonlyArray<LenticularPanelCrop> | null,
-  rowBounds?: StackedStripRowBounds | null,
-): {
-  scale: number;
-  tl: { width: number; height: number; left: number; top: number };
-  tr: { width: number; height: number; left: number; top: number };
-  bl: { width: number; height: number; left: number; top: number };
-  br: { width: number; height: number; left: number; top: number };
-} | null {
-  const scale = lenticularGridImgScale(
-    natural,
-    grid,
-    boxW,
-    boxH,
-    panelCrops,
-    rowBounds,
-  );
-  const tl = lenticularPanelImgLayout(
-    natural,
-    grid,
-    quad.tl,
-    boxW,
-    boxH,
-    panelCrops,
-    scale,
-    rowBounds,
-  );
-  const tr = lenticularPanelImgLayout(
-    natural,
-    grid,
-    quad.tr,
-    boxW,
-    boxH,
-    panelCrops,
-    scale,
-    rowBounds,
-  );
-  const bl = lenticularPanelImgLayout(
-    natural,
-    grid,
-    quad.bl,
-    boxW,
-    boxH,
-    panelCrops,
-    scale,
-    rowBounds,
-  );
-  const br = lenticularPanelImgLayout(
-    natural,
-    grid,
-    quad.br,
-    boxW,
-    boxH,
-    panelCrops,
-    scale,
-    rowBounds,
-  );
-  if (!tl || !tr || !bl || !br) return null;
-  return { scale, tl, tr, bl, br };
-}
-
 /** One cover scale for every panel — avoids jumps when the active pair changes. */
 export function lenticularGridImgScale(
   natural: { w: number; h: number },
@@ -1230,39 +1178,9 @@ export function lenticularGridImgScale(
   return Math.max(boxW / viewport.w, boxH / viewport.h);
 }
 
-/** Normalized scrub axis used for perspective tilt (continuous, not per-pair blend). */
-export function lenticularScrubNorm(
-  grid: LenticularGrid,
-  normX: number,
-  normY: number,
-  scrubAxis?: "x" | "y",
-): number {
-  const cols = Math.max(1, grid.cols);
-  const rows = Math.max(1, grid.rows);
-  const x = Math.max(0, Math.min(1, normX));
-  const y = Math.max(0, Math.min(1, normY));
-  if (cols === 1 && rows > 1) return y;
-  if (rows === 1 && cols > 1) return x;
-  return scrubAxis === "y" ? y : x;
-}
-
-/** Strip rib orientation follows the active scrub axis. */
-export type LenticularStripAxis = "vertical" | "horizontal";
-
-export function lenticularStripAxis(
-  grid: LenticularGrid,
-  scrubAxis?: "x" | "y",
-): LenticularStripAxis {
-  const cols = Math.max(1, grid.cols);
-  const rows = Math.max(1, grid.rows);
-  if (cols === 1 && rows > 1) return "horizontal";
-  if (rows === 1 && cols > 1) return "vertical";
-  return scrubAxis === "y" ? "horizontal" : "vertical";
-}
-
 /**
  * Bilinear cell for N×M grids — both axes scrub independently so diagonals
- * mix all four corners (nested vertical × horizontal strip clips).
+ * mix all four corners.
  */
 export function resolveLenticularStripQuad(
   grid: LenticularGrid,

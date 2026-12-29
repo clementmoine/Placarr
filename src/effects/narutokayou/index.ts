@@ -73,7 +73,8 @@ function resolveKayouCss(finish: string): FoilCssRecipe {
 export const narutoKayouEffectPack = defineCatalogueOnlyPack({
   id: NARUTO_KAYOU_EFFECT_PACK_ID,
   label: "Naruto Kayou",
-  blurb: "Catalogue local Kayou — lenticular sprite CSS, sans dump Unity",
+  blurb:
+    "Catalogue local Kayou — lenticulaire maison (CSS et WebGL), sans dump Unity",
   assetBase: ASSET_BASE,
   cardBackUrl: `${ASSET_BASE}/backs/en`,
   finishShader: FINISH_SHADER,

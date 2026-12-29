@@ -22,7 +22,7 @@ import {
   lenticularPairImgLayouts,
   lenticularPanelImgLayout,
   lenticularPointerNorm,
-  lenticularStripAxis,
+  lenticularTravelOffset,
   lenticularViewportContentSize,
   resolveLenticularStripPair,
   resolveLenticularStripQuad,
@@ -129,6 +129,19 @@ describe("kayouLenticularArt", () => {
     expect(lenticularArtAspectRatio(320, 450, grid1x3)).toBe("180 / 120");
   });
 
+  it("se repose pile sur une image, quelle que soit la grille", () => {
+    for (const grid of [
+      { cols: 2, rows: 2 },
+      { cols: 2, rows: 3 },
+      { cols: 1, rows: 3 },
+      { cols: 1, rows: 2 },
+    ]) {
+      const rest = lenticularIdleNorm(grid);
+      const quad = resolveLenticularStripQuad(grid, rest.x, rest.y);
+      expect([quad.tl, quad.blendX, quad.blendY]).toEqual([0, 0, 0]);
+    }
+  });
+
   it("lists attested crop patterns for each Heaven Scroll grid", () => {
     expect(Object.keys(KAYOU_LENTICULAR_PANEL_CROPS).sort()).toEqual([
       "1x2",
@@ -184,8 +197,6 @@ describe("kayouLenticularArt", () => {
       blend: 0.9,
       scrubAxis: "y",
     });
-    expect(lenticularStripAxis(grid2x2, "y")).toBe("horizontal");
-    expect(lenticularStripAxis(grid2x2, "x")).toBe("vertical");
   });
 
   it("keeps one vertical pair while scrubbing Y on 2×2 (no row snap)", () => {
@@ -276,6 +287,12 @@ describe("kayouLenticularArt", () => {
     expect(lenticularNormFromLean(grid1x2, 50, 28).y).toBeLessThan(0.3);
   });
 
+  it("maps travel window for pointer scrub", () => {
+    expect(lenticularTravelOffset(0, 0.64)).toBe(0);
+    expect(lenticularTravelOffset(1, 0.64)).toBe(1);
+    expect(lenticularTravelOffset(0.5, 0.64)).toBeCloseTo(0.5, 2);
+  });
+
   it("maps foil light coordinates to scrub axes", () => {
     const grid1x2 = { cols: 1, rows: 2 };
     const low = lenticularNormFromLean(grid1x2, 50, 28);
@@ -287,7 +304,6 @@ describe("kayouLenticularArt", () => {
 
   it("flips stacked rows on a 1×2 strip with vertical pointer (hr-2x1)", () => {
     const grid1x2 = { cols: 1, rows: 2 };
-    expect(lenticularStripAxis(grid1x2)).toBe("horizontal");
     expect(lenticularPointerNorm(grid1x2, 0, 0.25)).toEqual({
       x: 0.5,
       y: expect.any(Number),

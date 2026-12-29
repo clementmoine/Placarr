@@ -9,8 +9,14 @@ import {
   type LocalPrintSearchRow,
 } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 
+import { artOrientationForPackPrint } from "@/providers/shared/cardCatalogue/cardsIndexOrientation";
+
 import { kayouShinyFinish } from "./finishes";
 import { NARUTO_KAYOU_PACK_ID } from "./pack";
+import {
+  kayouLenticularCropProfileForPrintKey,
+  kayouLenticularGridForPrintKey,
+} from "./pipeline/lenticular";
 import { printCardFolder } from "@/core/identify/printKey";
 
 export function kayouRowHasFoil(row: { rarity?: string | null }): boolean {
@@ -34,6 +40,15 @@ function rowToCatalogueCard(row: LocalPrintSearchRow): CatalogueCardRow {
   const label = name
     ? `${set} · ${diskCard} — ${name}`
     : `${set} · ${diskCard}`;
+  const lenticularGrid = kayouLenticularGridForPrintKey(row.printKey);
+  const lenticularCropProfile = kayouLenticularCropProfileForPrintKey(
+    row.printKey,
+  );
+  const orient = artOrientationForPackPrint(
+    NARUTO_KAYOU_PACK_ID,
+    row.printKey,
+    row.lang,
+  );
   return {
     printKey: row.printKey,
     set,
@@ -54,6 +69,9 @@ function rowToCatalogueCard(row: LocalPrintSearchRow): CatalogueCardRow {
     ...(name ? { name } : {}),
     ...(row.rarity?.trim() ? { rarity: row.rarity.trim() } : {}),
     ...(row.printed === 0 || row.printed === false ? { printed: false } : {}),
+    ...(orient?.landscapeFace ? { landscapeFace: true } : {}),
+    ...(lenticularGrid ? { lenticularGrid } : {}),
+    ...(lenticularCropProfile ? { lenticularCropProfile } : {}),
     missingArt: !artUrl,
     languageSpecific: true,
     kind: "face",

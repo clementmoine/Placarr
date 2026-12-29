@@ -7,8 +7,10 @@
  * encore qu’une poignée.
  *
  * Contrat :
- * - pas d’invention de printKey : on ne pose une face que si le tirage existe
- *   déjà (LorcanaJSON / Lorcast) ;
+ * - un tirage que LorcanaJSON ignore n'est créé que pour une **promo** dont
+ *   l'éditeur imprime lui-même la référence (`11/C2 EN 9`) : c'est une
+ *   attestation, pas une invention (ADR-064). Une carte de set reste à
+ *   LorcanaJSON ; un `coconut_cards`, sans référence imprimée, n'ancre rien ;
  * - on ne remplace jamais un titre déjà tenu par LorcanaJSON ;
  * - images = même CDN Ravensburger que LorcanaJSON → stems plain (`art.jpg`).
  */
@@ -21,6 +23,8 @@ import {
   type LorcanaLanguage,
 } from "@/providers/lorcana/lorcanajson/fetch";
 import { trimmedString as text } from "@/lib/shared/coerce";
+
+import { lorcanaGapKey } from "./lorcastFill";
 
 export const OFFICIAL_CATALOG_UA = "Placarr-lorcana-catalog/1.0";
 
@@ -485,7 +489,33 @@ export function selectOfficialCatalogFill(
   return fill;
 }
 
+/**
+ * Promos publiées par l'éditeur et absentes de LorcanaJSON (langue × tirage).
+ *
+ * Le trou se juge sur la référence imprimée (`C2|11`), pas sur la clé : une
+ * promo déjà tenue sous une autre extension ne fait pas un doublon.
+ */
+export function selectOfficialMissingPromos(
+  cards: readonly OfficialCatalogCard[],
+  language: LorcanaLanguage,
+  covered: ReadonlySet<string>,
+  setNames: ReadonlyMap<string, string> = new Map(),
+): OfficialCatalogFillPrint[] {
+  const out = new Map<string, OfficialCatalogFillPrint>();
+  for (const card of cards) {
+    const mapped = toOfficialCatalogFillPrint(card, language, setNames);
+    if (!mapped?.promoGrouping || out.has(mapped.printKey)) continue;
+    const gap = lorcanaGapKey(mapped);
+    if (!gap || covered.has(gap)) continue;
+    out.set(mapped.printKey, mapped);
+  }
+  return [...out.values()];
+}
+
 export type OfficialCatalogFillResult = {
+  /** Promos que seul l'éditeur publie : tirages à créer. */
+  promos: OfficialCatalogFillPrint[];
+  /** Titres manquants de tirages déjà ancrés. */
   fills: OfficialCatalogFillPrint[];
   notes: string[];
 };
@@ -511,6 +541,8 @@ async function fetchOfficialCatalog(
 export async function loadOfficialCatalogFill(
   coveredTitles: ReadonlySet<string>,
   existingPrintKeys: ReadonlySet<string>,
+  /** Références imprimées déjà tenues ({@link lorcanaGapKey}). */
+  coveredGaps: ReadonlySet<string>,
   options: {
     languages?: readonly LorcanaLanguage[];
     signal?: AbortSignal;
@@ -518,6 +550,7 @@ export async function loadOfficialCatalogFill(
 ): Promise<OfficialCatalogFillResult> {
   const languages = options.languages ?? LORCANA_LANGUAGES;
   const fills: OfficialCatalogFillPrint[] = [];
+  const promos: OfficialCatalogFillPrint[] = [];
   const notes: string[] = [];
 
   for (const language of languages) {
@@ -533,8 +566,15 @@ export async function loadOfficialCatalogFill(
         setNames,
       );
       fills.push(...selected);
+      const created = selectOfficialMissingPromos(
+        cards,
+        language,
+        coveredGaps,
+        setNames,
+      );
+      promos.push(...created);
       notes.push(
-        `${language}: ${cards.length} cartes lues, ${selected.length} titres manquants`,
+        `${language}: ${cards.length} cartes lues, ${selected.length} titres manquants, ${created.length} promos ajoutées`,
       );
     } catch (error) {
       notes.push(
@@ -545,5 +585,5 @@ export async function loadOfficialCatalogFill(
     }
   }
 
-  return { fills, notes };
+  return { promos, fills, notes };
 }

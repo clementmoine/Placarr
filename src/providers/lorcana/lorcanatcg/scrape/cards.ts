@@ -2,8 +2,8 @@
 /**
  * Scrape Lorcana catalogue media (masks + art) as published bytes into
  * data/lorcana/cards/{lang}/{set}/{card}/ — LorcanaJSON languages (fr, en),
- * trous Lorcast, puis titres/faces manquants via le catalogue Companion
- * (`api.lorcana.ravensburger.com/v3/catalog/{lang}`).
+ * puis titres, faces et promos manquants via le catalogue Companion
+ * (`api.lorcana.ravensburger.com/v3/catalog/{lang}`), puis trous Lorcast.
  *
  *   Catalogue Sync Lorcana (admin / auto — faces déjà là = skip)
  */
@@ -349,6 +349,54 @@ export function mergeSamePrintCards(
   return [...byKey.values()];
 }
 
+function officialPrintRow(print: OfficialCatalogFillPrint): LorcanaTcgPrintRow {
+  return {
+    printKey: print.printKey,
+    setCode: print.setCode,
+    number: print.number,
+    variant: print.variant,
+    promoGrouping: print.promoGrouping,
+    providerId: print.providerId,
+    cost: print.cost,
+    artists: print.artists.length ? print.artists : null,
+    foilTypes: print.foilTypes.length ? print.foilTypes : null,
+    varnishType: print.varnishType,
+    cardmarketUrl: null,
+    lore: print.lore,
+    strength: print.strength,
+    willpower: print.willpower,
+    inkwell: print.inkwell,
+    setCardCount: print.setCardCount,
+    foilEffectColors: print.foilEffectColors.length
+      ? print.foilEffectColors
+      : null,
+  };
+}
+
+function officialTitleRow(print: OfficialCatalogFillPrint): LorcanaTcgTitleRow {
+  return {
+    printKey: print.printKey,
+    lang: print.language,
+    fullName: print.fullName,
+    name: print.name,
+    version: print.version,
+    setName: print.setName,
+    rarity: print.rarity,
+    cardType: print.cardType,
+    color: print.color,
+    story: null,
+    flavorText: print.flavorText,
+    subtypes: print.subtypes.length ? print.subtypes : null,
+    searchName: print.searchName,
+    imageUrl: print.imageUrl,
+    thumbnailUrl: print.thumbnailUrl,
+    fullFoilUrl: null,
+    foilMaskUrl: print.foilMaskUrl,
+    varnishMaskUrl: print.varnishMaskUrl,
+    secondVarnishMaskUrl: null,
+  };
+}
+
 export async function scrapeLorcanaCards(
   opts: ScrapeLorcanaCardsOptions = {},
 ): Promise<{
@@ -449,6 +497,68 @@ export async function scrapeLorcanaCards(
     }
   }
 
+  /*
+    Catalogue Companion (cards.disneylorcana.com), avant Lorcast : ses promos
+    portent la même clé que chez LorcanaJSON (`9-11-c2`), avec finition et
+    masque. Passé après, un tirage changerait de clé le jour où une source
+    le rejoint (`p2-36` → `1-36-p2`).
+  */
+  const coveredTitles = new Set(titles.map((t) => `${t.printKey}\0${t.lang}`));
+  const officialFill = await loadOfficialCatalogFill(
+    coveredTitles,
+    new Set(prints.keys()),
+    covered,
+    { languages: SCRAPE_LANGUAGES },
+  );
+  for (const note of officialFill.notes) rawLog.info(`  official: ${note}`);
+  for (const print of officialFill.fills) {
+    const existing = prints.get(print.printKey);
+    if (!existing) continue;
+    // Complète les faits print seulement s’ils sont vides — ne contredit pas
+    // LorcanaJSON (coût / foil déjà tenus).
+    prints.set(print.printKey, {
+      ...existing,
+      providerId: existing.providerId ?? print.providerId,
+      cost: existing.cost ?? print.cost,
+      artists:
+        existing.artists && existing.artists.length
+          ? existing.artists
+          : print.artists.length
+            ? print.artists
+            : null,
+      foilTypes:
+        existing.foilTypes && existing.foilTypes.length
+          ? existing.foilTypes
+          : print.foilTypes.length
+            ? print.foilTypes
+            : null,
+      varnishType: existing.varnishType ?? print.varnishType,
+      lore: existing.lore ?? print.lore,
+      strength: existing.strength ?? print.strength,
+      willpower: existing.willpower ?? print.willpower,
+      inkwell: existing.inkwell ?? print.inkwell,
+      setCardCount: existing.setCardCount ?? print.setCardCount,
+      foilEffectColors:
+        existing.foilEffectColors && existing.foilEffectColors.length
+          ? existing.foilEffectColors
+          : print.foilEffectColors.length
+            ? print.foilEffectColors
+            : null,
+    });
+    titles.push(officialTitleRow(print));
+    jobs.push(...collectJobsForOfficialCatalogPrint(print, cardsDir));
+  }
+  for (const print of officialFill.promos) {
+    // Même tirage dans deux langues : les faits de la première suffisent.
+    if (!prints.has(print.printKey)) {
+      prints.set(print.printKey, officialPrintRow(print));
+    }
+    titles.push(officialTitleRow(print));
+    jobs.push(...collectJobsForOfficialCatalogPrint(print, cardsDir));
+    const gap = lorcanaGapKey(print);
+    if (gap) covered.add(gap);
+  }
+
   const fill = await loadLorcastFill(covered);
   for (const note of fill.notes) rawLog.info(`  lorcast: ${note}`);
   for (const print of fill.prints) {
@@ -496,72 +606,6 @@ export async function scrapeLorcanaCards(
       secondVarnishMaskUrl: null,
     });
     jobs.push(...collectJobsForLorcastPrint(print, cardsDir));
-  }
-
-  // Catalogue Companion (cards.disneylorcana.com) — langues manquantes seulement.
-  const coveredTitles = new Set(titles.map((t) => `${t.printKey}\0${t.lang}`));
-  const officialFill = await loadOfficialCatalogFill(
-    coveredTitles,
-    new Set(prints.keys()),
-    { languages: SCRAPE_LANGUAGES },
-  );
-  for (const note of officialFill.notes) rawLog.info(`  official: ${note}`);
-  for (const print of officialFill.fills) {
-    const existing = prints.get(print.printKey);
-    if (!existing) continue;
-    // Complète les faits print seulement s’ils sont vides — ne contredit pas
-    // LorcanaJSON (coût / foil déjà tenus).
-    prints.set(print.printKey, {
-      ...existing,
-      providerId: existing.providerId ?? print.providerId,
-      cost: existing.cost ?? print.cost,
-      artists:
-        existing.artists && existing.artists.length
-          ? existing.artists
-          : print.artists.length
-            ? print.artists
-            : null,
-      foilTypes:
-        existing.foilTypes && existing.foilTypes.length
-          ? existing.foilTypes
-          : print.foilTypes.length
-            ? print.foilTypes
-            : null,
-      varnishType: existing.varnishType ?? print.varnishType,
-      lore: existing.lore ?? print.lore,
-      strength: existing.strength ?? print.strength,
-      willpower: existing.willpower ?? print.willpower,
-      inkwell: existing.inkwell ?? print.inkwell,
-      setCardCount: existing.setCardCount ?? print.setCardCount,
-      foilEffectColors:
-        existing.foilEffectColors && existing.foilEffectColors.length
-          ? existing.foilEffectColors
-          : print.foilEffectColors.length
-            ? print.foilEffectColors
-            : null,
-    });
-    titles.push({
-      printKey: print.printKey,
-      lang: print.language,
-      fullName: print.fullName,
-      name: print.name,
-      version: print.version,
-      setName: print.setName,
-      rarity: print.rarity,
-      cardType: print.cardType,
-      color: print.color,
-      story: null,
-      flavorText: print.flavorText,
-      subtypes: print.subtypes.length ? print.subtypes : null,
-      searchName: print.searchName,
-      imageUrl: print.imageUrl,
-      thumbnailUrl: print.thumbnailUrl,
-      fullFoilUrl: null,
-      foilMaskUrl: print.foilMaskUrl,
-      varnishMaskUrl: print.varnishMaskUrl,
-      secondVarnishMaskUrl: null,
-    });
-    jobs.push(...collectJobsForOfficialCatalogPrint(print, cardsDir));
   }
 
   // Ce que ni LorcanaJSON ni Lorcast ne disent, un exemplaire en main peut le
@@ -612,7 +656,9 @@ export async function scrapeLorcanaCards(
     languages: [...SCRAPE_LANGUAGES],
     prints: [...prints.values()],
     titles,
-    assets: [...assetsByKey.values()],
+    // Une source peut changer la clé d'un tirage (`c2-15` → `9-15-c2`) : les
+    // images reprises de l'index d'avant n'ont alors plus de tirage.
+    assets: [...assetsByKey.values()].filter((row) => prints.has(row.printKey)),
   });
   if (!exportLorcanaCardsIndexJson(dbPath)) {
     throw new Error("Failed to read Lorcana catalogue from sqlite after write");

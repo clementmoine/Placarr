@@ -7,6 +7,7 @@ import {
   ravensburgerMediaConflictsLang,
   resolveOfficialSetCode,
   selectOfficialCatalogFill,
+  selectOfficialMissingPromos,
   toOfficialCatalogFillPrint,
   type OfficialCatalogCard,
 } from "./officialCatalogFill";
@@ -301,6 +302,37 @@ describe("selectOfficialCatalogFill", () => {
       new Set(["lorcana:14-23"]),
     );
     expect(selected).toEqual([]);
+  });
+});
+
+describe("selectOfficialMissingPromos", () => {
+  const promo = (cardIdentifier: string, name: string, cardSets = ["set9"]) =>
+    card({ cardIdentifier, name, cardSets, variants: [] });
+
+  it("crée une promo que LorcanaJSON ignore, sous la clé de LorcanaJSON", () => {
+    const created = selectOfficialMissingPromos(
+      [promo("11/C2 EN 9", "Stand Out"), promo("1/CC2 EN 9", "Be Our Guest")],
+      "en",
+      new Set(["C2|10"]),
+    );
+    expect(created.map((c) => c.printKey)).toEqual([
+      "lorcana:9-11-c2",
+      "lorcana:9-1-cc2",
+    ]);
+  });
+
+  it("laisse une référence déjà tenue, une carte de set et une autre langue", () => {
+    expect(
+      selectOfficialMissingPromos(
+        [
+          promo("10/C2 EN 1", "Let It Go"),
+          promo("250/204 EN 9", "Carte de set"),
+          promo("12/C2 FR 8", "Autre langue"),
+        ],
+        "en",
+        new Set(["C2|10"]),
+      ),
+    ).toEqual([]);
   });
 });
 

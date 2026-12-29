@@ -3,12 +3,13 @@ import { describe, expect, it } from "vitest";
 import { selectYugiohSteps } from "./extract";
 
 describe("selectYugiohSteps", () => {
-  it("defaults to seed + faces + products + documents", () => {
+  it("defaults to seed + faces + products + documents + neuron", () => {
     expect(selectYugiohSteps([])).toEqual([
       "seed",
       "faces",
       "products",
       "documents",
+      "neuron",
     ]);
   });
 
@@ -18,6 +19,7 @@ describe("selectYugiohSteps", () => {
       "seed",
       "products",
       "documents",
+      "neuron",
     ]);
   });
 
@@ -26,6 +28,7 @@ describe("selectYugiohSteps", () => {
       "seed",
       "products",
       "documents",
+      "neuron",
     ]);
   });
 

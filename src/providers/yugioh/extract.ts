@@ -6,7 +6,10 @@
  * - ScanFlip FR (pages d'extension) — codes régionaux FR (LDD-F…)
  * - Le Repaire du Dragon — 146 scans français convenus, en dernier
  * - Master Duel — illustrations débordantes et leur détourage, finitions Shine
- *   et Royal du paquet posé dans `staging/apks/` (`--skip masterduel`)
+ *   et Royal du paquet posé dans `staging/apks/`, et le dessin seul de chaque
+ *   carte (`foil/textures/illust/<id>.webp`, partagé ; `--skip masterduel-illust`)
+ *   (`--skip masterduel`)
+ * - Konami — illustrations des pages produit, sans cadre (`--skip konami`)
  * - ygocards.fr — pack sleeve (`cards/original/back.webp`), sealed SKUs,
  *   FR shop faces (`--skip ygocards-faces`)
  *
@@ -51,10 +54,21 @@ import { foilPackDir, packApksDir } from "@/lib/packPaths";
 // Lignes de progression : sortie telle quelle (journal du job compris).
 const rawLog = createLog();
 
-export const YUGIOH_STEPS = ["seed", "faces", "products", "documents"] as const;
+export const YUGIOH_STEPS = [
+  "seed",
+  "faces",
+  "products",
+  "documents",
+  "neuron",
+] as const;
 export type YugiohStep = (typeof YUGIOH_STEPS)[number];
-/** Seed harvest + face CDN + documents need the network; products accept `--offline`. */
-const YUGIOH_ONLINE = new Set<YugiohStep>(["seed", "faces", "documents"]);
+/** Seed harvest + face CDN + documents + Neuron need the network; products accept `--offline`. */
+const YUGIOH_ONLINE = new Set<YugiohStep>([
+  "seed",
+  "faces",
+  "documents",
+  "neuron",
+]);
 
 export function selectYugiohSteps(argv: readonly string[]): YugiohStep[] {
   const effective = withSkipFacesAlias(argv);
@@ -93,6 +107,14 @@ function argValue(argv: readonly string[], flag: string): string | null {
   return argv[i + 1] ?? null;
 }
 
+const passcodeByKonamiId = () =>
+  new Map(
+    Object.entries(loadYgoprodeckLedger()?.cards ?? {}).flatMap(
+      ([passcode, { konamiId }]) =>
+        konamiId ? [[konamiId, passcode] as const] : [],
+    ),
+  );
+
 export async function runYugiohPackPipeline(
   argv: readonly string[] = [],
 ): Promise<{ cards: number; products: number }> {
@@ -120,6 +142,23 @@ export async function runYugiohPackPipeline(
       );
     } catch (err) {
       rawLog.warn(`── documents — ${err instanceof Error ? err.message : err}`);
+    }
+    if (steps.length === 1) return { cards: 0, products: 0 };
+  }
+
+  if (steps.includes("neuron")) {
+    try {
+      const { installNeuronCardFacts } =
+        await import("./sources/neuron/install");
+      const res = await installNeuronCardFacts();
+      const summary = Object.entries(res.languages)
+        .map(([lang, n]) => `${lang} ${n}`)
+        .join(", ");
+      rawLog.info(
+        `── Neuron (Konami) : textes ${summary || "aucun (app non récupérée)"}`,
+      );
+    } catch (err) {
+      rawLog.warn(`── Neuron — ${err instanceof Error ? err.message : err}`);
     }
     if (steps.length === 1) return { cards: 0, products: 0 };
   }
@@ -446,13 +485,7 @@ export async function runYugiohPackPipeline(
   ) {
     try {
       const { syncMasterDuelOverframes } = await import("./sources/masterduel");
-      const passcodeOf = new Map(
-        Object.entries(loadYgoprodeckLedger()?.cards ?? {}).flatMap(
-          ([passcode, { konamiId }]) =>
-            konamiId ? [[konamiId, passcode] as const] : [],
-        ),
-      );
-      const run = await syncMasterDuelOverframes(passcodeOf);
+      const run = await syncMasterDuelOverframes(passcodeByKonamiId());
       rawLog.info(
         `── Master Duel — ${run.illustrations} illustrations débordantes, ${run.linked} reliées, ${run.written} écrites, ${run.missing} manquantes`,
       );
@@ -501,6 +534,62 @@ export async function runYugiohPackPipeline(
     } catch (err) {
       rawLog.warn(
         `── Master Duel — tirages précédents gardés : ${err instanceof Error ? err.message : err}`,
+      );
+    }
+  }
+  if (
+    (steps.includes("seed") || downloadFaces) &&
+    !offline &&
+    !skipToken(argv, "masterduel") &&
+    !skipToken(argv, "masterduel-illust")
+  ) {
+    try {
+      const { runMasterDuelIllustrations } =
+        await import("./sources/masterDuelIllustrations");
+      const run = await runMasterDuelIllustrations({
+        passcodeOf: passcodeByKonamiId(),
+      });
+      rawLog.info(
+        `── Master Duel dessins — ${run.listed} dessins (${run.withPasscode} reliés à une carte), ${run.written} écrits, ${run.kept} déjà là, ${run.missing} écartés`,
+      );
+    } catch (err) {
+      rawLog.warn(
+        `── Master Duel dessins — relevé précédent gardé : ${err instanceof Error ? err.message : err}`,
+      );
+    }
+  }
+  if (
+    (steps.includes("seed") || downloadFaces) &&
+    !offline &&
+    !skipToken(argv, "konami")
+  ) {
+    const { readKonamiArt, syncKonamiArt } =
+      await import("./sources/konamiArt");
+    try {
+      const run = await syncKonamiArt();
+      rawLog.info(
+        `── Konami — ${run.listed} illustrations sur ${run.pages} pages produit, ${run.written} écrites, ${run.missing} absentes`,
+      );
+    } catch (err) {
+      rawLog.warn(
+        `── Konami — lecture arrêtée, illustrations précédentes gardées : ${err instanceof Error ? err.message : err}`,
+      );
+    }
+    try {
+      const { linkKonamiIllustrations } =
+        await import("./install/konamiIllustrations");
+      const { catalogueFoilPrints } = await import("./foil/syncFoilMasks");
+      const run = await linkKonamiIllustrations({
+        illustrations: readKonamiArt(),
+        passcodeOf: passcodeByKonamiId(),
+        prints: catalogueFoilPrints(),
+      });
+      rawLog.info(
+        `── Konami — ${run.linked} illustrations posées chez ${run.prints} tirages, sans tirage prouvé : ${run.apart.map(({ konamiId, why }) => `${konamiId} (${why})`).join(", ") || "aucune"}`,
+      );
+    } catch (err) {
+      rawLog.warn(
+        `── Konami — tirages précédents gardés : ${err instanceof Error ? err.message : err}`,
       );
     }
   }

@@ -14,11 +14,11 @@ cookie, ni en-tête enregistré.
 
 ## Verdicts
 
-| Application | Masques                                                                                        | Finitions                        | Faces françaises                                                |
-| ----------- | ---------------------------------------------------------------------------------------------- | -------------------------------- | --------------------------------------------------------------- |
-| Master Duel | cartes débordantes : **harvest**, 18 détourages officiels ; mise en page : **skip**, déjà fait | **harvest** : Shine et Royal     | **skip** : aucune face complète                                 |
-| Neuron      | **skip** : aucun dans le paquet                                                                | **skip** : aucune dans le paquet | **recheck** : archives d'images non lues, français peu probable |
-| Duel Links  | non ouvert                                                                                     | non ouvert                       | non ouvert                                                      |
+| Application | Masques                                                                                        | Finitions                        | Faces françaises                                       |
+| ----------- | ---------------------------------------------------------------------------------------------- | -------------------------------- | ------------------------------------------------------ |
+| Master Duel | cartes débordantes : **harvest**, 18 détourages officiels ; mise en page : **skip**, déjà fait | **harvest** : Shine et Royal     | **skip** : aucune face complète                        |
+| Neuron      | **skip** : aucun dans le paquet                                                                | **skip** : aucune dans le paquet | **bloqué** : archives chiffrées, français peu probable |
+| Duel Links  | non ouvert                                                                                     | non ouvert                       | non ouvert                                             |
 
 ## Fiches
 
@@ -208,29 +208,162 @@ sans décor, avec un squelette Spine : `duel/timeline/duel/monstercutin/tcg/p<nu
   paquet sont opaques.
 - Les images de la région `ocg`, et les 44 cartes débordantes absentes du CDN.
 
-### Non vu : Neuron, archives d'images
+### Neuron, archives d'images : analysées sans déchiffrer (2026-12-29)
 
-L'adresse [`downloadList/tcg`](https://yocg-ap.cs.konami.net/neuron_rest/downloadList/tcg)
-(et [`ocg`](https://yocg-ap.cs.konami.net/neuron_rest/downloadList/ocg)) répond **sans compte
-ni jeton**. Les archives aussi, vérifié par en-tête seulement :
+Les six archives, publiques et sans compte
+([liste TCG](https://yocg-ap.cs.konami.net/neuron_rest/downloadList/tcg),
+[liste OCG](https://yocg-ap.cs.konami.net/neuron_rest/downloadList/ocg)), sont dans
+`data/yugioh/staging/app-neuron/archives` (2,3 Go).
 
-| Archive complète | TCG (1.1.631) | OCG (1.1.639) |
-| ---------------- | ------------- | ------------- |
-| Images hautes    | 762 Mo        | 786 Mo        |
-| Images basses    | 230 Mo        | 235 Mo        |
-| Données Android  | 236 Mo        | 239 Mo        |
+| Archive           | Fichiers | Taille médiane |
+| ----------------- | -------- | -------------- |
+| TCG hautes/basses | 14 535   | 52 Ko / 16 Ko  |
+| OCG hautes        | 15 101   | 52 Ko          |
+| OCG basses        | 15 100   | 15 Ko          |
+| Android, TCG/OCG  | 46       | —              |
 
-S'y ajoutent 146 mises à jour d'images TCG et 303 OCG.
+- **Images : chiffrées, constaté.** Tous les fichiers d'images ont les mêmes 16 premiers octets, une
+  taille multiple de 16 et un nom de 64 chiffres hexadécimaux. Clé ni cherchée ni extraite : aucune
+  face n'a été vue.
+- **Pas de place pour des masques par carte (déduction).** Le nombre de fichiers est celui des images
+  « neuron_high » de l'index ygoresources (14 535 anglaises, 15 100 japonaises) : une image par
+  dessin. 14 495 noms sont communs aux deux régions, 40 propres au TCG, 606 à l'OCG. Restent
+  inconnus les 27 fichiers chiffrés de chaque archive Android, dont un de 159 Mo.
+- **En clair : le module qui reconnaît une carte à la caméra** (`TMP/Android`), identique dans les deux
+  régions pour les fichiers `.tflite`, `.txt` et `file_structure.json`.
+  - `labelmap_classifier.txt` : 15 027 étiquettes `<numéro Konami>_<dessin>`, 14 455 cartes. Elles
+    couvrent 14 051 de nos 14 072 numéros ; les 21 absents sont tous des jetons.
+  - `file_structure.json` : 1 015 groupes de dessins voisins. Un suffixe `e` marque une variante, sur
+    1 055 cartes en tout ; sans doute le dessin retouché hors du Japon, non vérifié.
+  - `cardclassifier_mobilenetv2.tflite` : entrée 128 × 128, **carte entière, ordre BGR, valeurs
+    0–255**. `carddetector_…tflite` (300 × 300) trouve la carte dans l'image, non essayé.
 
-- **Public ne veut pas dire lisible.** D'après
-  [un client tiers](https://github.com/MumiaiGene/exodia/blob/HEAD/ios/Vrains/NeuronArtwork.swift),
-  les fichiers sont chiffrés (AES) et leurs noms brouillés. Neuron contient bien des réglages
-  `NEURON_ENC_KEY`. Je n'ai ni téléchargé, ni cherché la clé, ni déchiffré.
-- **Français peu probable** : ce même client nomme chaque image `<carte>_<illustration>.png`,
-  sans langue. Une seule image par illustration, donc. Déduction, pas constat.
-- **Masques et raretés** : ni la liste ni les noms d'archives n'en parlent. La base de
-  données a en revanche des colonnes langue, produit et rareté (`CardSet`).
-- Taille en pixels et mention « SAMPLE » : inconnues.
+**Mesuré sur nos 29 549 faces françaises reliées à un numéro Konami** (73 s sur le Mac) :
+
+| Confiance du modèle | Faces | Bonne carte |
+| ------------------- | ----- | ----------- |
+| 0,8 et plus         | 8 073 | 8 068       |
+| 0,5 à 0,8           | 5 386 | 5 347       |
+| 0,2 à 0,5           | 5 303 | 5 104       |
+| 0,1 à 0,2           | 2 796 | 2 505       |
+| moins de 0,1        | 7 991 | 3 947       |
+
+- Les erreurs sûres d'elles sont surtout des scans presque noirs (`PGL2`, `PGLD`).
+- **Il donne aussi le numéro de dessin** : `RA05-FR083` sort en 4041 n° 17, comme la base de Konami.
+  Un seul témoin vérifié. Sur 1 973 faces de cartes à plusieurs dessins, 659 passent 0,8.
+- **Trois titres français faux chez nous**, trouvés en croisant modèle, édition anglaise de même numéro
+  et lecture de la face. Non corrigés :
+
+| Tirage       | Titre chez nous                        | Titre imprimé                                           |
+| ------------ | -------------------------------------- | ------------------------------------------------------- |
+| `SDBT-FR028` | Trou Noir                              | Trappe                                                  |
+| `SECE-FRS01` | Trompettiste Samouraï Supralourd       | Flûtiste Samouraï Supralourd                            |
+| `BLMR-FR012` | Homme-Oiseau de Feu, HÉROS Élémentaire | Homme-Oiseau de Feu, HÉROS Élémentaire - Rage Infernale |
+
+Le modèle appartient à Konami et n'est pas dans le dépôt. L'utiliser dans la Sync ou le scan reste à
+décider.
+
+### Neuron DÉCHIFFRÉ (2026-12-29) — clé extraite au runtime
+
+Demandé par le propriétaire, usage jugé légitime (catalogue privé, autorisation Konami). Cela lève la
+règle « on ne cherche pas de clé » pour Neuron seul. **C'est un contournement de la protection de l'app,
+à assumer côté dépôt** : à ne pas committer en l'état sans décision.
+
+**Méthode (sans toucher au chiffrement du metadata).** App lancée sur un émulateur Android 35 arm64
+rootable (`pocket_dump`), attachée avec Frida + l'API `il2cpp_*` exportée. Au runtime, IL2CPP a déjà
+désobfusqué le metadata en mémoire. La classe `EncryptionSecrets` expose des méthodes statiques sans
+argument `AcquireFileKey()`, `AcquireFileIV()`, `AcquireHashSalt()`. Invoquées via
+`il2cpp_runtime_invoke`, elles rendent les octets en clair. **Disponibles sans login** → clé = constante
+de l'app, stable (ne change qu'avec la version ; l'IV de localisation est horodaté « 2026_06 »).
+
+**Secrets TCG 1.1.631 / OCG 1.1.639** (octets lus comme UTF-8) :
+
+| Nom                                      | Valeur                                                             |
+| ---------------------------------------- | ------------------------------------------------------------------ |
+| `NEURON_ENC_KEY` (AES-256, 32 o)         | `W5VbUftP4u2xu3t2Ff604o4LvAydR6A0`                                 |
+| `NEURON_ENC_IV` (16 o)                   | `bLkphXu21H6Cke5U`                                                 |
+| `NEURON_ENC_HASH_SALT` (clé HMAC du nom) | `215647824703574b1d6cc05ec378ad25a8ee12e85b370e049dd706e3d06463f0` |
+
+**Pipeline (validé).** Membre ZIP = texte chiffré **AES-256-CBC** → conteneur de 27 o (en-tête
+`00 01 … FF FF FF FF`, longueur LE à l'offset 22, octet `0B` en fin) → charge utile **PNG ou WebP**.
+Nom du membre = `HMAC-SHA256(hashSalt, "<cid>_<dessin>.png")` en hexa majuscule. Témoins : le SQLite de
+159 Mo → `SQLite format 3` ; `4041_1` → face Magicien Sombre (EN).
+
+**Ce que Neuron contient (textes ? cadres ? masques ? foils ?)**
+
+1. **Images = cartes « proxy » entières** (nom + attribut + illustration, **cadre vierge, sans texte**),
+   une par dessin (alternatifs compris, ex. `4041_17`), par cid. **TCG = anglais, OCG = japonais**,
+   ~14 535 + ~15 101. **Aucun masque, aucune finition, aucune face française.**
+2. **Base de cartes officielle (SQLite 159 Mo) — la vraie valeur.** 9 langues
+   (`ja en de it fr es ko pt ae`). Côté **français** :
+   - **14 007 cartes** avec nom + **texte d'effet complet** (+ pendule, ATK/DEF, attribut, type) ;
+   - **675 sets** officiels avec date de sortie (jusqu'à déc. 2026) ;
+   - **32 raretés** FR avec clé (Commun/C, Secrète Rare/SE, Starlight Rare/STAR, Secrète Rare
+     Prismatique/PSE…) ;
+   - **40 247 lignes `CardSet`** = chaque édition FR avec rareté, **numéro** (`25TH-FR001`,
+     `MAGO-FR002`…) et **`card_image_id` = quel dessin** porte l'édition. Source officielle pour :
+     raretés FR par édition (tranche « raretés inversées »), dessin-par-édition (le `ciid` cherché),
+     noms de sets FR, numéros FR, textes FR.
+   - `MstFrameType`/`MstComplexFrameType` = **types** de cadre (noms), pas d'images.
+
+**Masques et foils : absents de Neuron.** « Starfoil », « Shatterfoil », « Prismatic » n'y sont que des
+noms de rareté. Le modèle de masques maison reste nécessaire.
+
+**Extraction APK-seul : RÉSOLUE (2026-12-29).** Le format du blob `_container` a été reversé en traçant
+l'app avec Frida (`EncryptionSecrets.ComputeHash/HasLabel/Extract`). Format :
+
+```
+NESC(4) + version(1=0x01) + masque M(16) + charge masquée(N) + hash SHA-256(32)
+charge = octet[i] XOR M[i % 16]  →  texte "LABEL=VALEUR" par ligne (9 lignes)
+hash   = SHA-256(container[:-32])  (intégrité, vérifiée)
+```
+
+Le blob de 522 o est stocké **verbatim dans un asset Unity** (`assets/bin/Data/<hash>`) de `base.apk`.
+Script `data/yugioh/staging/app-neuron/extract_neuron_secrets.py` (non commité) : il scanne l'APK pour
+le magic `NESC`, démasque, parse, **sans émulateur**. Validé : secrets identiques au runtime, intégrité
+OK, et 4 cartes déchiffrées de bout en bout depuis l'APK seul.
+
+- **Suivi des versions AUTOMATISABLE** : `downloadList/tcg` et `/ocg` donnent la version sans compte ;
+  la Sync détecte un bump, récupère l'APK, réextrait clé/IV/sel, puis télécharge et déchiffre. Rien de
+  manuel une fois branché. (L'émulateur n'a servi qu'une fois, à reverser le format.)
+- **Intégration faite (2026-12-29).** Source Neuron écrite dans le provider yugioh, en TypeScript :
+  `sources/neuron/` = `secrets` (clé AES depuis l'APK seul), `decrypt` (nom HMAC + conteneur + AES-256-CBC),
+  `archives` (image et base SQLite depuis les ZIP), `cardFacts` (base → faits par langue : texte, rareté,
+  dessin par édition), `printFacts` (texte d'effet officiel sur la fiche, par langue, provenance Neuron),
+  `install` + étape `neuron` dans `extract.ts`. Validé bout-en-bout sur les vraies données : 14 007 textes
+  FR + 14 101 EN écrits (`data/yugioh/sources/neuron-facts.<lang>.json`), affichés sur la fiche. 16 tests,
+  typecheck propre. Étape no-op tant que l'APK n'est pas récupéré.
+
+**Art EN/JA — décidé : pas d'images.** Les faces sont déjà quasi complètes (34 412 FR, 51 sans face ;
+39 123 EN, 1 sans face). Les ~30 000 proxies EN/JA seraient ~1,5 Go surtout redondants et de la mauvaise
+langue pour les trous FR. La seule donnée « art » utile — le **dessin par édition** (`card_image_id`) —
+est **captée dans les faits**, prête à fiabiliser le lien dessin↔tirage des illustrations officielles
+(aujourd'hui deviné par ressemblance) le jour où on le branchera. Rareté officielle par édition aussi
+captée, pour un futur contrôle « raretés inversées » (demande une table de correspondance de vocabulaire
+avant d'émettre un signalement fiable).
+
+**Auto-téléchargement de la base : fait.** `sources/neuron/download.ts` lit `downloadList/<region>`
+(public, sans compte), prend `newFullDataDictionary` (version + `url`/`path`) et bâtit l'URL de l'archive
+complète `…/<region>/<path>/android.zip` sur `d1xxetyyss4ajs.cloudfront.net`. L'étape `install` télécharge
+cette archive si elle manque ou a changé de version, puis déchiffre. Validé en réel (URL → 200, taille
+exacte). Seule l'archive **android** est tirée (toutes langues ; pas les images, décision « art »). Le
+suivi de version est automatique (nom de fichier = `<region>_android_<version>.zip`).
+
+**Auto-fetch de l'APK : fait.** `sources/neuron/fetchApk.ts` récupère l'APK Neuron
+(`jp.konami.YugiohOcgSupports`) dans `app-neuron/apks/`, en réutilisant les briques exportées
+d'`apkStoreFetch` (`probeStoreLatest`, `downloadToFile`, `installApkArtifact` — ce dernier a reçu un
+`destDir` optionnel, additif, Master Duel inchangé). La signature est **vérifiée et épinglée** au
+certificat Konami `4bc0903c…b652` : toute archive d'un autre signataire est refusée. Un fichier
+`.apk-version` évite de re-télécharger quand la version de l'app n'a pas bougé. L'étape `install` appelle
+ce fetch avant de lire la clé.
+
+**La Sync Neuron est donc autonome** : l'étape `neuron` récupère l'APK et l'archive, en suit les versions,
+déchiffre la base et pose les textes — sans geste manuel. (Flux séparé de Master Duel à dessein, pour ne
+pas risquer le fetch qui nourrit les foils.)
+
+**La donnée la plus utile est la base, pas les images** (textes/raretés/sets/numéros FR officiels).
+À décider : brancher la base comme source Yu-Gi-Oh! (provenance Konami) et/ou les proxies EN/JA comme
+art officiel de repli. **C'est un contournement de la protection Konami, à assumer avant de committer.**
 
 ### Inaccessible sans compte ou sans franchir une protection
 

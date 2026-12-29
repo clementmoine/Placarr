@@ -527,10 +527,11 @@ export async function installApkArtifact(
   pack: string,
   artifactPath: string,
   expectedPackageId: string,
+  destDirOverride?: string,
 ): Promise<string[]> {
   const entries = await listZipEntries(artifactPath);
   const apkEntries = apkEntriesFromZipListing(entries);
-  const destDir = packApksDir(pack);
+  const destDir = destDirOverride ?? packApksDir(pack);
   await mkdir(destDir, { recursive: true });
 
   const clearOldApks = async () => {

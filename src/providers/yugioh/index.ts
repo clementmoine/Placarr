@@ -20,6 +20,7 @@ import { loadYugiohRelations } from "./cardRelations";
 import { decorateYugiohCandidate } from "./foil/foilIndex";
 import { hubPack } from "./cataloguePack";
 import { hubHooks } from "./catalogueHubHooks";
+import { yugiohNeuronPrintFacts } from "./sources/neuron/printFacts";
 
 const built = createEmptyLocalTcgProvider({
   hub: hubPack,
@@ -48,6 +49,8 @@ const built = createEmptyLocalTcgProvider({
     cardRelations: { build: loadYugiohRelations },
     decorateCandidate: (candidate, row) =>
       decorateYugiohCandidate(candidate, row),
+    // Texte d'effet officiel de Konami (Neuron), par langue, sur la fiche.
+    printFacts: (row) => yugiohNeuronPrintFacts(row),
     syncHint: "Catalogue Sync (admin)",
     websiteUrl: "https://www.db.yugioh-card.com/yugiohdb/",
     notes:

@@ -75,3 +75,17 @@ export async function extractZipToDir(
   await fs.mkdir(destDir, { recursive: true });
   await runUnzip(["-o", zipFile, "-d", destDir], label);
 }
+
+/** Noms des membres de l'archive, un par ligne (`unzip -Z1`). */
+export async function zipEntryNames(
+  zipFile: string,
+  label: string,
+): Promise<string[]> {
+  const chunks: Buffer[] = [];
+  await runUnzip(["-Z1", zipFile], label, (chunk) => chunks.push(chunk));
+  return Buffer.concat(chunks)
+    .toString("utf8")
+    .split("\n")
+    .map((name) => name.trim())
+    .filter(Boolean);
+}

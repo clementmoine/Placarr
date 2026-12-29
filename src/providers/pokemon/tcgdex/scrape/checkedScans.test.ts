@@ -72,6 +72,19 @@ describe("checkedScanFor", () => {
     );
   });
 
+  it("prend chez Coleka l'image de la seule carte relevée", () => {
+    // Adresse rendue par les offres ouvertes de Coleka, regardée le 2026-12-29.
+    expect(checkedScanFor(print("2021swsh", "12"), real)).toEqual({
+      source: "coleka",
+      image:
+        "https://thumbs.coleka.com/media/item/202104/15/promo-2021-ouisticram-12-25-001.webp",
+      page: "https://www.coleka.com/fr/cartes-de-collection/cartes-pokemon/cartes-mc-donald-s/promo-2021_r19130",
+    });
+    // Coleka montre l'anglais pour ces deux-là.
+    expect(checkedScanFor(print("pop2", "1"), real)).toBeNull();
+    expect(checkedScanFor(print("pop3", "8"), real)).toBeNull();
+  });
+
   it("ne répond ni pour une carte non relevée, ni pour une autre langue", () => {
     expect(checkedScanFor(print("hgssp", "HGSS01"), real)).toBeNull();
     expect(checkedScanFor(print("hgssp", "HGSS06", "en"), real)).toBeNull();
@@ -113,6 +126,36 @@ describe("fillCheckedScans", () => {
     expect(
       existsSync(
         path.join(cardsRoot, "fr", "hgssp", "HGSS06", "art.pokepedia.png"),
+      ),
+    ).toBe(true);
+  });
+
+  it("garde le format de l'image servie", async () => {
+    const cardsRoot = mkdtempSync(path.join(os.tmpdir(), "checked-scans-"));
+    roots.push(cardsRoot);
+    await fillCheckedScans({
+      cardsRoot,
+      prints: [print("2021swsh", "12")],
+      ledger: {
+        sources: { coleka: { site: "https://x.test", approved: "2026-12-29" } },
+        scans: [
+          {
+            source: "coleka",
+            lang: "fr",
+            setId: "2021swsh",
+            image: "https://x.test/a.webp",
+            page: "https://x.test/",
+            checked: "2026-12-29",
+            cards: ["12"],
+          },
+        ],
+      },
+      delayMs: 0,
+      downloadImage: async () => image,
+    });
+    expect(
+      existsSync(
+        path.join(cardsRoot, "fr", "2021swsh", "012", "art.coleka.webp"),
       ),
     ).toBe(true);
   });

@@ -40,6 +40,7 @@ import { remapCollectorNumberForLive } from "@/effects/pokemon/liveJoin";
 import { resolvePokemonCatalogueArtFilename } from "./disk/paperCardDisk";
 import { POKEMON_GAME } from "./fetch";
 import { tcgdexEraKey } from "./localSetIds";
+import { correctedTitle, listTitleCorrections } from "./titleCorrections";
 import { isUnpublishedTitle, listUnpublishedTitles } from "./unpublishedTitles";
 export { tcgdexEraKey } from "./localSetIds";
 import { foldMarks } from "@/lib/text/fold";
@@ -418,7 +419,7 @@ export function writeTcgdexSet(input: {
         insertTitle.run(
           row.printKey,
           row.lang,
-          row.name,
+          correctedTitle(row.printKey, row.lang, row.name),
           row.setName,
           row.serieName,
           row.rarity ?? null,
@@ -463,6 +464,107 @@ export function writeTcgdexSet(input: {
       titles: titles.length,
       assetsFromDisk: diskSynced,
     };
+  } finally {
+    db.close();
+    resetTcgdexIndexCache();
+  }
+}
+
+/** Date de sortie de chaque série d'une langue. */
+export function tcgdexReleaseDates(lang: string): Map<string, string> {
+  const db = ensureTcgdexIndex();
+  if (!db) return new Map();
+  const rows = db
+    .prepare(
+      `SELECT LOWER(set_id) AS setId, released_at AS releasedAt FROM sets
+        WHERE lang = ? AND released_at IS NOT NULL`,
+    )
+    .all(lang) as { setId: string; releasedAt: string }[];
+  return new Map(rows.map((row) => [row.setId, row.releasedAt]));
+}
+
+/**
+ * Ajoute à une série déjà moissonnée les cartes que sa source a oubliées. Rien
+ * d'existant n'est réécrit : ni le nom de la série, ni une carte, ni son titre.
+ */
+export function completeTcgdexSet(input: {
+  setId: string;
+  lang: string;
+  cards: readonly {
+    printKey: string;
+    localId: string;
+    name: string;
+    providerId: string;
+  }[];
+}): number {
+  const db = openTcgdexSqliteWrite(tcgdexDbPath());
+  try {
+    const set = db
+      .prepare(
+        "SELECT set_id AS setId, name, serie_name AS serieName FROM sets WHERE LOWER(set_id) = LOWER(?) AND lang = ?",
+      )
+      .get(input.setId, input.lang) as
+      { setId: string; name: string; serieName: string | null } | undefined;
+    if (!set) return 0;
+    const insertPrint = db.prepare(
+      `INSERT INTO prints (print_key, set_id, local_id, provider_id, image_base_url, printed)
+       VALUES (?, ?, ?, ?, NULL, 1) ON CONFLICT(print_key) DO NOTHING`,
+    );
+    const insertTitle = db.prepare(
+      `INSERT INTO print_titles (print_key, lang, name, set_name, serie_name)
+       VALUES (?, ?, ?, ?, ?) ON CONFLICT(print_key, lang) DO NOTHING`,
+    );
+    const insertAsset = db.prepare(
+      `INSERT INTO print_assets (print_key, lang, printed)
+       VALUES (?, ?, 1) ON CONFLICT(print_key, lang) DO NOTHING`,
+    );
+    let added = 0;
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      for (const card of input.cards) {
+        insertPrint.run(
+          card.printKey,
+          set.setId,
+          card.localId,
+          card.providerId,
+        );
+        added += Number(
+          insertTitle.run(
+            card.printKey,
+            input.lang,
+            card.name,
+            set.name,
+            set.serieName,
+          ).changes,
+        );
+        insertAsset.run(card.printKey, input.lang);
+      }
+      db.exec("COMMIT");
+    } catch (error) {
+      db.exec("ROLLBACK");
+      throw error;
+    }
+    return added;
+  } finally {
+    db.close();
+    resetTcgdexIndexCache();
+  }
+}
+
+/** Corrige les titres écrits avant d'entrer au relevé `title-corrections.json`. */
+export function correctStoredTitles(): number {
+  const dbPath = tcgdexDbPath();
+  if (!existsSync(dbPath)) return 0;
+  const db = openTcgdexSqliteWrite(dbPath);
+  try {
+    const update = db.prepare(
+      "UPDATE print_titles SET name = ? WHERE print_key = ? AND lang = ? AND name = ?",
+    );
+    let corrected = 0;
+    for (const { name, printKey, lang, wrong } of listTitleCorrections()) {
+      corrected += Number(update.run(name, printKey, lang, wrong).changes);
+    }
+    return corrected;
   } finally {
     db.close();
     resetTcgdexIndexCache();
@@ -1008,7 +1110,9 @@ export function listTcgdexTitlesMissingRarity(
       `SELECT t.print_key AS printKey, t.lang, p.provider_id AS providerId
          FROM print_titles t
          JOIN prints p ON p.print_key = t.print_key
-        WHERE t.rarity IS NULL OR TRIM(t.rarity) = ''
+        WHERE (t.rarity IS NULL OR TRIM(t.rarity) = '')
+          -- Séries japonaises ajoutées : TCGdex n'a pas leurs fiches.
+          AND p.set_id NOT LIKE '%-ja'
         ORDER BY (t.lang = 'fr') DESC,
                  (t.lang = 'en') DESC,
                  LOWER(p.set_id),

@@ -14,6 +14,7 @@ const enrich = vi.fn();
 const logos = vi.fn();
 const fullset = vi.fn();
 const discover = vi.fn();
+const japanese = vi.fn();
 const facts = vi.fn();
 const officialDecks = vi.fn();
 const tournamentDecks = vi.fn();
@@ -23,6 +24,9 @@ vi.mock("./scrapeCards", () => ({
 }));
 vi.mock("./discoveredSets", () => ({
   syncDiscoveredPokemonSets: () => discover(),
+}));
+vi.mock("./japaneseSets", () => ({
+  syncJapaneseSets: () => japanese(),
 }));
 vi.mock("./cardFacts", () => ({
   syncTcgdexCardFacts: () => facts(),
@@ -83,6 +87,12 @@ beforeEach(() => {
   );
   logos.mockResolvedValue(null);
   fullset.mockResolvedValue({});
+  japanese.mockResolvedValue({
+    sets: 169,
+    cards: 9473,
+    completed: ["m-p +28"],
+    unattested: ["ZZ"],
+  });
   facts.mockResolvedValue(undefined);
   officialDecks.mockResolvedValue(188);
   tournamentDecks.mockResolvedValue(240);
@@ -106,6 +116,9 @@ describe("refreshTcgdexCatalog logs", () => {
     const log = lines.join("\n");
     expect(log).toMatch(/── tcgdex : sets/);
     expect(log).toContain("fr : 180 sets annoncés");
+    expect(log).toContain("169 séries, 9473 cartes");
+    expect(log).toContain("complétées : m-p +28");
+    expect(log).toContain("une seule source, laissées : ZZ");
     expect(log).toMatch(/── tcgdex : logos/);
     expect(log).toMatch(/── tcgdex : détails/);
     expect(log).toContain("12 titres sans rareté");
@@ -120,6 +133,7 @@ describe("refreshTcgdexCatalog logs", () => {
     logos.mockRejectedValue(new Error("CDN down"));
     fullset.mockRejectedValue(new Error("fullset 503"));
     discover.mockRejectedValue(new Error("TCGplayer 503"));
+    japanese.mockRejectedValue(new Error("Limitless 503"));
     facts.mockRejectedValue(new Error("GraphQL 500"));
     officialDecks.mockRejectedValue(new Error("GitHub 503"));
     tournamentDecks.mockRejectedValue(new Error("Limitless 429"));
@@ -130,6 +144,7 @@ describe("refreshTcgdexCatalog logs", () => {
     expect(log).toContain("CDN down");
     expect(log).toContain("fullset 503");
     expect(log).toContain("TCGplayer 503");
+    expect(log).toContain("Limitless 503");
     expect(log).toContain("GraphQL 500");
     expect(log).toContain("GitHub 503");
     expect(log).toContain("Limitless 429");

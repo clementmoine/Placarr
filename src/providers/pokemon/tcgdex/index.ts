@@ -5,7 +5,11 @@ import {
   simeyStyleForBundle,
   simeyStyleForPattern,
 } from "@/effects/pokemon/simeyStyle";
-import { type TcgdexSearchRow } from "./indexStore";
+import {
+  discoveredCardUrl,
+  isUnpublishedDiscoveredSet,
+} from "./discoveredSets";
+import { lookupTcgdexSearchRow, type TcgdexSearchRow } from "./indexStore";
 import {
   communityFoilFinishes,
   communityFoilFor,
@@ -16,7 +20,7 @@ import {
   reverseFoilFor,
   withReverseFinishes,
 } from "./reverseFoils";
-import { reprintFoilFor } from "./reprintFoils";
+import { reprintFoilFor, type ReprintFoilPrint } from "./reprintFoils";
 import { addSoldFoils, soldFoilsFor } from "./soldFoils";
 import { tcgdexCatalog } from "./catalog";
 import { createMetadataHealthCheck, pingUrl } from "@/core/catalog/healthUtils";
@@ -55,6 +59,7 @@ import {
   paperCard,
   paperMaskUrl,
   paperPlateUrl,
+  resolveEffectForPaperCard,
   resolveLiveBundleForPrintKey,
 } from "@/effects/pokemon/resolveEffect";
 import { appendUnreachableLiveFinishes } from "@/effects/pokemon/liveFinishVariants";
@@ -299,12 +304,26 @@ function buildFacts(card: TcgdexCard): MetadataFact[] {
     });
   }
 
-  const finishes = reprintFoilFor(card.printKey)?.finishes ?? card.finishes;
+  const reprint = reprintFoilFor(card.printKey, card.language);
+  const finishes = reprint?.finishes ?? card.finishes;
   if (finishes.length > 0) {
     facts.push({
       kind: "tag",
       label: "Finitions existantes",
       value: finishes.join(" • "),
+      source: PROVIDER_ID,
+      confidence: 0.85,
+      priority: 24,
+    });
+  }
+
+  // Le foil d'un tirage international n'est pas celui de cette carte : le dire.
+  const borrowed = reprint?.foil && borrowedFoilLabel(card, reprint.foil);
+  if (borrowed) {
+    facts.push({
+      kind: "tag",
+      label: "Foil repris de",
+      value: borrowed,
       source: PROVIDER_ID,
       confidence: 0.85,
       priority: 24,
@@ -337,6 +356,18 @@ function buildFacts(card: TcgdexCard): MetadataFact[] {
   return facts;
 }
 
+/** Tirage TCG Live dont une carte japonaise reprend le foil, en clair. */
+function borrowedFoilLabel(
+  card: TcgdexCard,
+  foil: NonNullable<ReprintFoilPrint["foil"]>,
+): string | null {
+  if (card.language !== "ja") return null;
+  const live = lookupByBundle(foil.reprintOf);
+  if (!live) return foil.reprintOf;
+  const number = live.collectorNum ?? String(live.num);
+  return `${live.nameEn ?? foil.reprintOf} (${live.setCode ?? live.liveSet} ${number})`;
+}
+
 export function toPrintCandidate(card: TcgdexCard): PrintCandidate {
   const finishShaders: Record<string, string> = {};
   const finishFoilMaskUrls: Record<string, string> = {};
@@ -355,7 +386,9 @@ export function toPrintCandidate(card: TcgdexCard): PrintCandidate {
   // dumps when the catalogue only lists holo or only reverse).
   // Une finition vendue vaut mieux que celle de TCGdex, qui dit « holo » toute
   // une série McDonald's dont six cartes seulement brillent.
-  const reprint = liveEntry ? null : reprintFoilFor(card.printKey);
+  const reprint = liveEntry
+    ? null
+    : reprintFoilFor(card.printKey, card.language);
   const community =
     liveEntry || reprint
       ? null
@@ -415,6 +448,30 @@ export function toPrintCandidate(card: TcgdexCard): PrintCandidate {
       }
       if (!housePrint || !houseFinishes.includes(finish)) continue;
       finishShaders[finish] = housePrint.material;
+      // Même illustration, même foil : relief et feuille du tirage repris.
+      const borrowed =
+        card.language === "ja" && reprint?.foil
+          ? resolveEffectForPaperCard({
+              bundleId: reprint.foil.reprintOf,
+              preferParallel: false,
+            })
+          : null;
+      if (borrowed) {
+        const sheet = simeyStyleForBundle({
+          bundleId: borrowed.bundle,
+          variant: borrowed.variant,
+          effect: borrowed.shader,
+          maskTex: borrowed.maskTex,
+          etchTex: borrowed.etchTex,
+          category: card.category,
+        });
+        if (sheet) finishSheets[finish] = sheet;
+        varnishMaskUrl ??= paperMaskUrl(borrowed.bundle, borrowed.etchTex);
+        secondVarnishMaskUrl ??= paperPlateUrl(
+          borrowed.bundle,
+          borrowed.coldFoilTex,
+        );
+      }
       // Un foil maison a son propre CSS ; un motif du client prend sa feuille.
       const patternSheet =
         community &&
@@ -647,7 +704,10 @@ export function mapTcgdexMetadata(
       sourceDocumentRole: "reference_record",
       // Public card pages need set+name slugs we don't always have — omit
       // rather than stamp the API docs homepage (not a verifiable citation).
-      sourceUrl: tcgdexPublicCardUrl(card),
+      sourceUrl:
+        card.sourceUrl ??
+        tcgdexPublicCardUrl(card) ??
+        discoveredCardUrl(card.setId, card.localId),
       sourceId: card.providerId,
       evidenceSignals: ["structured_data", "title_match"],
       titleRole: "catalog_title",
@@ -660,11 +720,34 @@ export function mapTcgdexMetadata(
   };
 }
 
+/** Carte japonaise ajoutée à une série de TCGdex : son identifiant vient
+ *  d'une autre source. */
+function isAddedCard(row: TcgdexSearchRow): boolean {
+  return (
+    row.lang === "ja" &&
+    row.providerId.toLowerCase() !== `${row.setId}-${row.localId}`.toLowerCase()
+  );
+}
+
+/** `MP-135` : code de la série chez Limitless, puis numéro. */
+function limitlessJaCardUrl(providerId: string): string {
+  const [code, number] = providerId.split(/-(?=[^-]+$)/);
+  return `https://limitlesstcg.com/cards/jp/${encodeURIComponent(code!)}/${encodeURIComponent(number ?? "")}`;
+}
+
 async function resolveTcgdexCard(
   ctx: MetadataAdapterContext,
 ): Promise<TcgdexCard | null> {
   const language = resolveLanguage(ctx);
   const options = { language, signal: ctx.signal };
+
+  // Une série que nous avons ajoutée ne se lit qu'au catalogue local.
+  const local = ctx.printKey
+    ? lookupTcgdexSearchRow(ctx.printKey, { language })
+    : null;
+  if (local && isUnpublishedDiscoveredSet(local.setId)) {
+    return cardFromLocalRow(local);
+  }
 
   const pinnedId = ctx.externalIds?.[PROVIDER_ID]?.trim();
   if (pinnedId) {
@@ -695,7 +778,15 @@ async function resolveTcgdexCard(
   if (identity && identity.game !== POKEMON_GAME) return null;
 
   if (printKey && identity?.game === POKEMON_GAME) {
-    return fetchTcgdexCardByPrintKey(printKey, { ...options, name: ctx.name });
+    const card = await fetchTcgdexCardByPrintKey(printKey, {
+      ...options,
+      name: ctx.name,
+    });
+    if (card || !local || !isAddedCard(local)) return card;
+    return {
+      ...cardFromLocalRow(local),
+      sourceUrl: limitlessJaCardUrl(local.providerId),
+    };
   }
 
   const queries =

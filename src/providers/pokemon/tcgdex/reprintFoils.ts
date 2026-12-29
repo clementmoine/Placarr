@@ -12,12 +12,19 @@ import {
 import { POKEMON_PACK_ID } from "../paths";
 
 const FILE = "reprint-foils.json";
+/** Rangé à part : le japonais partage des clés avec d'autres cartes (ADR-062). */
+const JAPANESE_FILE = "reprint-foils.ja.json";
+
+const fileOf = (lang?: string | null) =>
+  lang?.trim().toLowerCase() === "ja" ? JAPANESE_FILE : FILE;
 
 export type ReprintFoilPrint = {
   /** Finitions attestées, au vocabulaire du catalogue (`normal`, `holo`…). */
   finishes: string[];
   /** Fiche qui atteste ces finitions. */
   sourceUrl: string;
+  /** Date du dernier rapprochement avec TCG Live (cartes japonaises). */
+  checkedAt?: string;
   /** Rendu du foil, quand la face et le masque ont été reconstitués. */
   foil?: {
     finish: string;
@@ -65,33 +72,43 @@ export type ReprintFoilIndex = {
 
 const cache = createTtlCache<ReprintFoilIndex | "none">({
   ttlMs: 60_000,
-  max: 1,
+  max: 2,
 });
 
 export function reprintFoilsPath(): string {
   return packSyncedSourcePath(POKEMON_PACK_ID, FILE);
 }
 
+export function japaneseFoilsPath(): string {
+  return packSyncedSourcePath(POKEMON_PACK_ID, JAPANESE_FILE);
+}
+
 export function clearReprintFoilsCache(): void {
   cache.clear();
 }
 
-export function readReprintFoils(): ReprintFoilIndex | null {
-  const hit = cache.get(FILE);
+export function readReprintFoils(
+  lang?: string | null,
+): ReprintFoilIndex | null {
+  const file = fileOf(lang);
+  const hit = cache.get(file);
   if (hit) return hit === "none" ? null : hit;
   let index: ReprintFoilIndex | null = null;
   try {
     const raw = readJsonFile<ReprintFoilIndex>(
-      resolvePackSyncedSourcePath(POKEMON_PACK_ID, FILE),
+      resolvePackSyncedSourcePath(POKEMON_PACK_ID, file),
     );
     if (raw?.version === 1 && raw.prints) index = raw;
   } catch {
     // Pas encore de Sync : aucune finition à ajouter.
   }
-  cache.set(FILE, index ?? "none");
+  cache.set(file, index ?? "none");
   return index;
 }
 
-export function reprintFoilFor(printKey: string): ReprintFoilPrint | null {
-  return readReprintFoils()?.prints[printKey] ?? null;
+export function reprintFoilFor(
+  printKey: string,
+  lang?: string | null,
+): ReprintFoilPrint | null {
+  return readReprintFoils(lang)?.prints[printKey] ?? null;
 }

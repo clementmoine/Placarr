@@ -133,6 +133,25 @@ export async function refreshTcgdexCatalog(
   }
   checkpoint();
 
+  log("── tcgdex : séries japonaises absentes de TCGdex");
+  try {
+    const { syncJapaneseSets } = await import("./japaneseSets");
+    const report = await syncJapaneseSets({
+      signal: opts?.signal,
+      onProgress: progress,
+    });
+    progress(`${report.sets} séries, ${report.cards} cartes`);
+    if (report.completed.length > 0) {
+      progress(`complétées : ${report.completed.join(", ")}`);
+    }
+    if (report.unattested.length > 0) {
+      progress(`une seule source, laissées : ${report.unattested.join(", ")}`);
+    }
+  } catch (error) {
+    progress(`séries japonaises ignorées : ${reason(error)}`);
+  }
+  checkpoint();
+
   log("── tcgdex : logos de set");
   try {
     await ensureTcgdexSetLogoIndex({ force: !opts?.auto });

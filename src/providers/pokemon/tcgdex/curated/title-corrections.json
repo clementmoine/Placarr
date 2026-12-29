@@ -1,0 +1,14 @@
+{
+  "notes": "Titres que TCGdex publie faux dans une langue. Appliqués seulement tant que la source porte le titre « wrong » : dès qu'elle est corrigée, elle fait foi.",
+  "entries": [
+    {
+      "lang": "fr",
+      "printKey": "pokemon:2021swsh-12",
+      "wrong": "Chimpenfeu",
+      "name": "Ouisticram",
+      "reason": "Chimchar s'appelle Ouisticram ; Chimpenfeu est Monferno. « Ouisticram » est imprimé sur la carte française.",
+      "source": "https://www.coleka.com/fr/cartes-de-collection/cartes-pokemon/cartes-mc-donald-s/promo-2021_r19130",
+      "checked": "2026-12-29"
+    }
+  ]
+}

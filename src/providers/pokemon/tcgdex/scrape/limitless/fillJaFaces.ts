@@ -68,7 +68,7 @@ export function limitlessSetCodeCandidates(
  * Basic-energy local ids on TCGdex (`DAR`, `FIR`, …) → Limitless one-letter
  * stems (`D`, `R`, …) used in `{SET}_{L}_R_JP_LG.png` (MC, M6a, …).
  */
-const LIMITLESS_ENERGY_LETTER: Readonly<Record<string, string>> = {
+export const LIMITLESS_ENERGY_LETTER: Readonly<Record<string, string>> = {
   dar: "D",
   fig: "F",
   fir: "R",

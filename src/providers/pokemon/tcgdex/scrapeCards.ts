@@ -29,6 +29,7 @@ import {
   tcgdexSetIdsNeedingFrImageRefresh,
   tcgdexSetIdsNeedingJaImageRefresh,
   writeTcgdexSet,
+  correctStoredTitles,
   removeUnpublishedTitles,
   type TcgdexPrintRow,
   type TcgdexTitleRow,
@@ -323,6 +324,8 @@ export async function harvestTcgdexCatalogue(
     }
   }
 
+  const corrected = correctStoredTitles();
+  if (corrected > 0) report(`${corrected} titres corrigés`);
   const removed = removeUnpublishedTitles();
   if (removed > 0) {
     report(`${removed} titres retirés : carte jamais publiée dans la langue`);

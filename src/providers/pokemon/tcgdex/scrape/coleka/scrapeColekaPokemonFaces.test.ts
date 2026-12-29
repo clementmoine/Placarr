@@ -26,8 +26,11 @@ let root = "";
 
 beforeEach(() => {
   root = mkdtempSync(path.join(tmpdir(), "coleka-mcdo-"));
+  // Le journal d'ingestion s'écrit dans le dossier de données : jamais le vrai.
+  vi.stubEnv("PLACARR_DATA_DIR", root);
 });
 afterEach(() => {
+  vi.unstubAllEnvs();
   rmSync(root, { recursive: true, force: true });
 });
 
@@ -76,6 +79,11 @@ describe("coleka McDo staging purge", () => {
       }),
     ).toBe(true);
     expect(existsSync(staging)).toBe(false);
+    expect(
+      existsSync(
+        path.join(root, "pokemon", "logs", "catalog-ingest-ledger.json"),
+      ),
+    ).toBe(true);
   });
 
   it("keeps_staging_when_faces_incomplete", () => {
@@ -102,17 +110,12 @@ describe("coleka McDo staging purge", () => {
   });
 
   it("purge le staging des feuilles complètes déclarées par la liste", () => {
-    vi.stubEnv("PLACARR_DATA_DIR", root);
-    try {
-      // Liste absente : rien à purger, rien ne lève.
-      expect(promoteAndPurgeAllColekaMcdoStaging()).toEqual({ purged: [] });
-      writeJsonFile(
-        path.join(root, "pokemon", "sources", "coleka-mcdo-fr.json"),
-        { source: "test", observed: "2026-09-04", branches: [branch] },
-      );
-      expect(promoteAndPurgeAllColekaMcdoStaging()).toEqual({ purged: [] });
-    } finally {
-      vi.unstubAllEnvs();
-    }
+    // Liste absente : rien à purger, rien ne lève.
+    expect(promoteAndPurgeAllColekaMcdoStaging()).toEqual({ purged: [] });
+    writeJsonFile(
+      path.join(root, "pokemon", "sources", "coleka-mcdo-fr.json"),
+      { source: "test", observed: "2026-09-04", branches: [branch] },
+    );
+    expect(promoteAndPurgeAllColekaMcdoStaging()).toEqual({ purged: [] });
   });
 });

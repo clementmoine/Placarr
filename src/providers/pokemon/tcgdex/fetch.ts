@@ -29,6 +29,7 @@ export {
   tcgdexImageCandidates,
   tcgdexImageUrl,
 } from "@/core/enrich/media/tcgdexAssetUrls";
+import { correctedTitle } from "./titleCorrections";
 
 /** TCGdex REST root (former api.ts stub absorbed here). */
 const API_BASE = "https://api.tcgdex.net/v2";
@@ -80,6 +81,8 @@ export function resolveTcgdexLanguage(
 }
 
 export type TcgdexCard = {
+  /** Page de la carte, quand elle vient d'une autre source que TCGdex. */
+  sourceUrl?: string;
   /** TCGdex id, e.g. `sv03.5-006`. */
   providerId: string;
   printKey: string;
@@ -419,7 +422,11 @@ export function mapTcgdexCard(
     setTotalCount: positiveInt(raw.set?.cardCount?.total),
     localId,
     language,
-    name: tcgdexCardDisplayName(name, localId),
+    name: correctedTitle(
+      printKey,
+      language,
+      tcgdexCardDisplayName(name, localId),
+    ),
     rarity: text(raw.rarity),
     stage: text(raw.stage),
     category: text(raw.category),
@@ -468,7 +475,11 @@ export function mapTcgdexBrief(
     setTotalCount: null,
     localId,
     language,
-    name: tcgdexCardDisplayName(name, localId),
+    name: correctedTitle(
+      printKey,
+      language,
+      tcgdexCardDisplayName(name, localId),
+    ),
     rarity: null,
     stage: null,
     category: null,
@@ -552,13 +563,16 @@ export function tcgdexCardDisplayName(name: string, localId: string): string {
  */
 export function tcgdexCollectorNumberLabel(card: TcgdexCard): string {
   const id = normalizeTcgdexLocalId(card.localId);
+  // Limitless range ainsi une carte japonaise sans numéro imprimé.
+  if (/^nan\d+$/i.test(id)) return "sans numéro";
   const total = card.setOfficialCount;
   const shown = /^\d+$/.test(id)
     ? id
     : /^[a-z]$/i.test(id)
       ? id.toUpperCase()
       : id;
-  if (total == null) {
+  // TCGdex donne 0 pour une série de promos : aucun total n'est imprimé.
+  if (!total) {
     return /^\d+$/.test(id) ? id.padStart(3, "0") : shown;
   }
   const totalStr = String(total);

@@ -6,6 +6,8 @@
  * L'identifiant du set est le code imprimé sur les cartes. Si TCGdex publie la
  * série plus tard, `adoptPublishedTcgdexSet` garde cet identifiant : les cartes
  * déjà rangées ne changent pas de clé et rien n'est en double.
+ *
+ * Les séries japonaises (`japaneseSets.ts`) sont rangées dans le même fichier.
  */
 import { createTtlCache } from "@/lib/cache";
 import {
@@ -37,14 +39,47 @@ export const TCGPLAYER_CATEGORY_ID = 3;
 const LIST_LANG = "fr";
 const WITNESS_LANG = "en";
 
-const cache = createTtlCache<StoredDiscoveredSet[]>({ ttlMs: 60_000, max: 1 });
+/** Fin d'identifiant d'une série japonaise ajoutée par la Sync. */
+export const JAPANESE_SET_SUFFIX = "-ja";
 
-export function discoveredPokemonSets(): StoredDiscoveredSet[] {
+const isJapanese = (set: StoredDiscoveredSet) =>
+  set.setId.endsWith(JAPANESE_SET_SUFFIX);
+
+type SetIndex = {
+  sets: StoredDiscoveredSet[];
+  bySetId: Map<string, StoredDiscoveredSet>;
+  byPrimaryId: Map<string, StoredDiscoveredSet>;
+  /** Numéro rangé, par série puis par numéro normalisé ; rempli à la demande. */
+  numbers: Map<string, Map<string, string>>;
+};
+
+const cache = createTtlCache<SetIndex>({ ttlMs: 60_000, max: 1 });
+
+/** Consulté pour chaque clé de tirage : lu par index, jamais par balayage. */
+function setIndex(): SetIndex {
   const hit = cache.get(POKEMON_PACK_ID);
   if (hit) return hit;
   const sets = readDiscoveredSets(POKEMON_PACK_ID);
-  cache.set(POKEMON_PACK_ID, sets);
-  return sets;
+  const index: SetIndex = {
+    sets,
+    bySetId: new Map(sets.map((set) => [set.setId, set])),
+    byPrimaryId: new Map(
+      sets.flatMap((set) => (set.primaryId ? [[set.primaryId, set]] : [])),
+    ),
+    numbers: new Map(),
+  };
+  cache.set(POKEMON_PACK_ID, index);
+  return index;
+}
+
+export function discoveredPokemonSets(): StoredDiscoveredSet[] {
+  return setIndex().sets;
+}
+
+/** Série du catalogue que TCGdex ne publie pas : inutile de l'y chercher. */
+export function isUnpublishedDiscoveredSet(setId: string): boolean {
+  const set = setIndex().bySetId.get(setId.trim().toLowerCase());
+  return set != null && !set.primaryId;
 }
 
 function store(sets: readonly StoredDiscoveredSet[]): void {
@@ -54,18 +89,12 @@ function store(sets: readonly StoredDiscoveredSet[]): void {
 
 /** Identifiant local d'un set que TCGdex a publié après sa découverte. */
 export function discoveredLocalSetId(remoteId: string): string | null {
-  return (
-    discoveredPokemonSets().find((set) => set.primaryId === remoteId)?.setId ??
-    null
-  );
+  return setIndex().byPrimaryId.get(remoteId)?.setId ?? null;
 }
 
 /** Identifiant TCGdex d'un set découvert avant d'être publié. */
 export function discoveredRemoteSetId(setId: string): string | null {
-  return (
-    discoveredPokemonSets().find((set) => set.setId === setId)?.primaryId ??
-    null
-  );
+  return setIndex().bySetId.get(setId)?.primaryId ?? null;
 }
 
 /**
@@ -73,13 +102,17 @@ export function discoveredRemoteSetId(setId: string): string | null {
  * carte porte `001`, et la clé d'un tirage ne doit pas changer.
  */
 export function discoveredLocalId(setId: string, localId: string): string {
-  const set = discoveredPokemonSets().find((row) => row.setId === setId);
+  const { bySetId, numbers } = setIndex();
+  const set = bySetId.get(setId);
   if (!set) return localId;
-  const key = crosswalkNumberKey(localId);
-  return (
-    set.cards.find((card) => crosswalkNumberKey(card.number) === key)?.number ??
-    localId
-  );
+  let known = numbers.get(setId);
+  if (!known) {
+    known = new Map(
+      set.cards.map(({ number }) => [crosswalkNumberKey(number), number]),
+    );
+    numbers.set(setId, known);
+  }
+  return known.get(crosswalkNumberKey(localId)) ?? localId;
 }
 
 /**
@@ -152,6 +185,93 @@ export function findDiscoveredPokemonSets(opts: {
   );
 }
 
+/** Page qui atteste une carte ajoutée par nous, sinon celle de sa série. */
+export function discoveredCardUrl(
+  setId: string,
+  localId: string,
+): string | null {
+  const set = setIndex().bySetId.get(setId.trim().toLowerCase());
+  const proof = set?.evidence[0];
+  if (!set || !proof) return null;
+  const key = crosswalkNumberKey(localId);
+  const number = set.cards.find(
+    (card) => crosswalkNumberKey(card.number) === key,
+  )?.keys[proof.sourceId];
+  // Limitless : la page d'une carte est celle de sa série, puis son numéro.
+  return isJapanese(set) && number
+    ? `${proof.url}/${encodeURIComponent(number)}`
+    : proof.url;
+}
+
+/** Remplace les séries japonaises ajoutées ; un lien vers TCGdex est gardé. */
+export function storeJapaneseSets(
+  found: readonly StoredDiscoveredSet[],
+): StoredDiscoveredSet[] {
+  const { sets, bySetId } = setIndex();
+  const foundIds = new Set(found.map((set) => set.setId));
+  const japanese = [
+    // Une source muette ne retire pas une série déjà au catalogue.
+    ...sets.filter((set) => isJapanese(set) && !foundIds.has(set.setId)),
+    ...found.map((set) => {
+      const primaryId = bySetId.get(set.setId)?.primaryId;
+      return primaryId ? { ...set, primaryId } : set;
+    }),
+  ];
+  store([...sets.filter((set) => !isJapanese(set)), ...japanese]);
+  return japanese;
+}
+
+/**
+ * Écrit au catalogue une série découverte, dans chacune de ses langues.
+ * `sourceCode` : début de l'identifiant de carte chez la source des images.
+ * `printedTotal` : total imprimé sur les cartes, `null` quand il est inconnu.
+ */
+export async function writeDiscoveredSetPrints(
+  set: StoredDiscoveredSet,
+  sourceCode = set.setId,
+  printedTotal: number | null = set.cards.length,
+): Promise<number> {
+  const { writeTcgdexSet } = await import("./indexStore");
+  const { normalizeTcgdexLocalId } = await import("./localSetIds");
+  const { printKeyFromTcgdexIds } = await import("./fetch");
+  let prints = 0;
+  for (const lang of Object.keys(set.names)) {
+    const cards = set.cards.flatMap((card) => {
+      const localId = normalizeTcgdexLocalId(card.number);
+      const printKey = printKeyFromTcgdexIds(set.setId, localId);
+      const name = card.titles[lang];
+      return printKey && name ? [{ printKey, localId, name }] : [];
+    });
+    writeTcgdexSet({
+      set: {
+        setId: set.setId,
+        lang,
+        name: set.names[lang]!,
+        serieName: null,
+        releasedAt: set.releasedAt,
+        totalCount: cards.length,
+        officialCount: printedTotal,
+      },
+      prints: cards.map((card) => ({
+        printKey: card.printKey,
+        setId: set.setId,
+        localId: card.localId,
+        providerId: `${sourceCode}-${card.localId}`,
+        imageBaseUrl: null,
+      })),
+      titles: cards.map((card) => ({
+        printKey: card.printKey,
+        lang,
+        name: card.name,
+        setName: set.names[lang]!,
+        serieName: null,
+      })),
+    });
+    prints += cards.length;
+  }
+  return prints;
+}
+
 export type PokemonSetDiscoveryReport = {
   sets: string[];
   /** Séries absentes de la passe précédente. */
@@ -167,9 +287,6 @@ export async function syncDiscoveredPokemonSets(
     await import("./scrape/pokecardex/seriesIndex");
   const { loadPokemonCatalogueSets, POKECARDEX_CROSSWALK_SOURCE } =
     await import("./scrape/setCrosswalks");
-  const { writeTcgdexSet } = await import("./indexStore");
-  const { normalizeTcgdexLocalId } = await import("./localSetIds");
-  const { printKeyFromTcgdexIds } = await import("./fetch");
 
   const series = await refreshPokecardexSeriesIndex({
     onProgress: opts.onProgress,
@@ -203,50 +320,18 @@ export async function syncDiscoveredPokemonSets(
     : before;
   store(sets);
 
+  const ours = sets.filter((set) => !isJapanese(set));
   let prints = 0;
   // Un set adopté par TCGdex est écrit par sa moisson, plus riche.
-  for (const set of sets.filter((row) => !row.primaryId)) {
-    for (const lang of Object.keys(set.names)) {
-      const cards = set.cards.flatMap((card) => {
-        const localId = normalizeTcgdexLocalId(card.number);
-        const printKey = printKeyFromTcgdexIds(set.setId, localId);
-        const name = card.titles[lang];
-        return printKey && name ? [{ printKey, localId, name }] : [];
-      });
-      writeTcgdexSet({
-        set: {
-          setId: set.setId,
-          lang,
-          name: set.names[lang]!,
-          serieName: null,
-          releasedAt: set.releasedAt,
-          totalCount: cards.length,
-          officialCount: cards.length,
-        },
-        prints: cards.map((card) => ({
-          printKey: card.printKey,
-          setId: set.setId,
-          localId: card.localId,
-          providerId: `${set.setId}-${card.localId}`,
-          imageBaseUrl: null,
-        })),
-        titles: cards.map((card) => ({
-          printKey: card.printKey,
-          lang,
-          name: card.name,
-          setName: set.names[lang]!,
-          serieName: null,
-        })),
-      });
-      prints += cards.length;
-    }
+  for (const set of ours.filter((row) => !row.primaryId)) {
+    prints += await writeDiscoveredSetPrints(set);
   }
   const known = new Set(before.map((set) => set.setId));
   const label = (set: StoredDiscoveredSet) =>
     `${set.names[LIST_LANG] ?? set.code} (${set.cards.length} cartes)`;
   return {
-    sets: sets.map(label),
-    added: sets.filter((set) => !known.has(set.setId)).map(label),
+    sets: ours.map(label),
+    added: ours.filter((set) => !known.has(set.setId)).map(label),
     prints,
   };
 }
@@ -256,8 +341,8 @@ export function discoveredTcgplayerId(
   setId: string,
   localId: string,
 ): number | null {
-  const card = discoveredPokemonSets()
-    .find((set) => set.setId === setId.trim().toLowerCase())
+  const card = setIndex()
+    .bySetId.get(setId.trim().toLowerCase())
     ?.cards.find((row) => row.number === localId);
   const id = Number(card?.keys[TCGPLAYER_SOURCE_ID]);
   return Number.isInteger(id) && id > 0 ? id : null;

@@ -20,6 +20,11 @@
       "site": "https://www.pokepedia.fr",
       "approved": "2026-12-29",
       "terms": "Contenu sous CC BY-NC-SA 3.0, images de cartes marquées « Marque déposée » ; citer la page du fichier."
+    },
+    "coleka": {
+      "site": "https://www.coleka.com",
+      "approved": "2026-12-29",
+      "terms": "Accord du site d'après le propriétaire (2026-12-29). Images lues sur thumbs.coleka.com, adresses rendues par les offres ouvertes du site ; ses pages sont derrière un CAPTCHA et ne sont pas demandées ici."
     }
   },
   "scans": [
@@ -317,6 +322,54 @@
         "29",
         "30"
       ],
+      "checked": "2026-12-29"
+    },
+    {
+      "source": "coleka",
+      "lang": "fr",
+      "setId": "2021swsh",
+      "image": "https://thumbs.coleka.com/media/item/202104/15/promo-2021-ouisticram-12-25-001.webp",
+      "page": "https://www.coleka.com/fr/cartes-de-collection/cartes-pokemon/cartes-mc-donald-s/promo-2021_r19130",
+      "cards": [
+        "12"
+      ],
+      "note": "Version non holographique, 861×1250.",
+      "checked": "2026-12-29"
+    },
+    {
+      "source": "coleka",
+      "lang": "fr",
+      "setId": "tk-xy-latia",
+      "image": "https://thumbs.coleka.com/media/item/201703/26/xy-trainer-kit-latias-latias-14-30.webp",
+      "page": "https://www.coleka.com/fr/cartes-de-collection/cartes-pokemon/cartes-trainer-kits/xy-trainer-kit-latias/latias_i18226",
+      "cards": [
+        "14"
+      ],
+      "note": "Scan de 677×1001, bord gauche rogné.",
+      "checked": "2026-12-29"
+    },
+    {
+      "source": "coleka",
+      "lang": "fr",
+      "setId": "pop1",
+      "image": "https://thumbs.coleka.com/media/item/20160624/pop-1-jungko-4-17.webp",
+      "page": "https://www.coleka.com/fr/cartes-de-collection/cartes-pokemon/cartes-promo/pop-1_r207",
+      "cards": [
+        "4"
+      ],
+      "note": "Petite image, 159×225.",
+      "checked": "2026-12-29"
+    },
+    {
+      "source": "coleka",
+      "lang": "fr",
+      "setId": "pop2",
+      "image": "https://thumbs.coleka.com/media/item/20160624/pop-2-roucarnage-2-17.webp",
+      "page": "https://www.coleka.com/fr/cartes-de-collection/cartes-pokemon/cartes-promo/pop-2_r208",
+      "cards": [
+        "2"
+      ],
+      "note": "Petite image, 161×225.",
       "checked": "2026-12-29"
     }
   ]

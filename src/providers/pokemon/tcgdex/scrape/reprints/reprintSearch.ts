@@ -8,6 +8,8 @@ import type { DatabaseSync } from "node:sqlite";
 
 import sharp from "sharp";
 
+import { createTtlCache } from "@/lib/cache";
+
 import {
   listPokemonArtFiles,
   pokemonFaceSourceOf,
@@ -44,6 +46,12 @@ const ALIGN_LEVELS = [
   { width: 183, height: 256, step: 0.005 },
   { width: 366, height: 512, step: 0.0015 },
 ];
+
+/** Une face TCG Live revient pour chaque carte du même Pokémon. */
+const liveLooks = createTtlCache<{
+  signature: ArrayLike<number>;
+  tint: [number, number];
+}>({ ttlMs: 3_600_000, max: 4_000 });
 
 export type LiveArt = { bundle: string; file: string };
 
@@ -108,6 +116,17 @@ async function bodyTint(file: string): Promise<[number, number]> {
   return [r! - g!, b! - (r! + g!) / 2];
 }
 
+async function liveLook(file: string) {
+  const hit = liveLooks.get(file);
+  if (hit) return hit;
+  const look = {
+    signature: await artSignature(file),
+    tint: await bodyTint(file),
+  };
+  liveLooks.set(file, look);
+  return look;
+}
+
 /** Une même illustration sert parfois à deux types : ce sont deux cartes. */
 export function isSameType(
   a: readonly [number, number],
@@ -165,8 +184,8 @@ export async function findReprint(
     similarity: number;
   })[] = [];
   for (const candidate of candidates) {
-    if (!isSameType(tint, await bodyTint(candidate.file))) continue;
-    const signature = await artSignature(candidate.file);
+    const { signature, tint: liveTint } = await liveLook(candidate.file);
+    if (!isSameType(tint, liveTint)) continue;
     const similarity = correlation(wanted, signature);
     ranked.push({ ...candidate, signature, similarity });
   }

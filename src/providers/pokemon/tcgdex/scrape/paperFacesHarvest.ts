@@ -45,6 +45,7 @@ import { fillPokellectorFoilScans } from "./pokellector/fillFoilScans";
 import { fillPokellectorJaFaces } from "./pokellector/fillJaFaces";
 import { syncCommunityFoils } from "./communityMasks/syncCommunityFoils";
 import { syncReverseFoils } from "./reverses/syncReverseFoils";
+import { syncJapaneseFoils } from "./reprints/syncJapaneseFoils";
 import { syncReprintFoils } from "./reprints/syncReprintFoils";
 import { syncSoldFoils } from "./soldFoils/syncSoldFoils";
 import { fillTcgplayerGapFaces } from "./tcgplayer/fillGapFaces";
@@ -521,6 +522,7 @@ export async function runPokemonPaperFacesHarvest(
     });
     const foils = [
       ["foils absents de TCG Live", syncReprintFoils],
+      ["finitions et foils des cartes japonaises", syncJapaneseFoils],
       ["foils d'avant 2011", syncCommunityFoils],
       ["reverses d'avant 2011", syncReverseFoils],
       ["foils vendus sous le même numéro", syncSoldFoils],

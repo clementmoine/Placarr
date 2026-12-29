@@ -165,7 +165,8 @@ export async function fillCheckedScans(
       ...print,
       cardsRoot: opts.cardsRoot,
     });
-    const ext = new URL(scan.image).pathname.endsWith(".png") ? "png" : "jpg";
+    const ext =
+      /\.(png|webp)$/.exec(new URL(scan.image).pathname)?.[1] ?? "jpg";
     mkdirSync(cardDir, { recursive: true });
     writeFileSync(
       path.join(cardDir, pokemonFaceFilename(scan.source, "art", ext)),

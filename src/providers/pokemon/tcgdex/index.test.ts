@@ -22,11 +22,27 @@ vi.mock("@/effects/pokemon/simeyStyle", async (original) => ({
   })),
 }));
 vi.mock("./reprintFoils", () => ({ reprintFoilFor: vi.fn(() => null) }));
+// Le vrai catalogue est une donnée de la Sync : chaque test donne le sien.
+vi.mock("./indexStore", async (original) => ({
+  ...(await original<typeof import("./indexStore")>()),
+  lookupTcgdexSearchRow: vi.fn(() => null),
+}));
+vi.mock("./discoveredSets", async (original) => ({
+  ...(await original<typeof import("./discoveredSets")>()),
+  isUnpublishedDiscoveredSet: vi.fn((id: string) => id.endsWith("-ja")),
+  discoveredCardUrl: vi.fn(() => null),
+}));
 vi.mock("./communityFoils", async (original) => ({
   ...(await original<typeof import("./communityFoils")>()),
   communityFoilFor: vi.fn(() => null),
 }));
 
+vi.mock("@/effects/pokemon/resolveEffect", async (original) => ({
+  ...(await original<typeof import("@/effects/pokemon/resolveEffect")>()),
+  resolveEffectForPaperCard: vi.fn(() => null),
+}));
+
+import { resolveEffectForPaperCard } from "@/effects/pokemon/resolveEffect";
 import { httpGet } from "@/lib/http/httpClient";
 import { localPokemonCatalogueArtUrl } from "./disk/paperCardDisk";
 import {
@@ -37,6 +53,7 @@ import {
 } from "./index";
 import { mapTcgdexCard } from "./fetch";
 import { communityFoilFor } from "./communityFoils";
+import { lookupTcgdexSearchRow } from "./indexStore";
 import { reprintFoilFor } from "./reprintFoils";
 import { pickTcgdexPlayroomSamples } from "./playroomSamples";
 
@@ -368,6 +385,74 @@ describe("série absente de TCGdex", () => {
   });
 });
 
+describe("carte japonaise au foil repris d'un tirage international", () => {
+  const card = {
+    ...mapTcgdexCard(
+      {
+        id: "sv10-128",
+        localId: "128",
+        name: "ロケット団のアテナ",
+        set: { id: "sv10", name: "ロケット団の栄光" },
+      },
+      "ja",
+    )!,
+    finishes: [],
+  };
+  const print = {
+    finishes: ["holo"],
+    sourceUrl: "https://www.tcgplayer.com/product/1",
+    foil: {
+      finish: "holo",
+      material: "SvUltra",
+      reprintOf: "carte_inconnue",
+      similarity: 0.98,
+      maskFrom: { kind: "official" as const, card: "carte_inconnue" },
+      maskUrls: { ja: "/assets/pokemon/cards/ja/sv10/128/mask.webp" },
+    },
+  };
+
+  it("demande le foil japonais, pas celui d'une carte de même numéro", () => {
+    vi.mocked(reprintFoilFor).mockClear();
+    toPrintCandidate(card);
+    expect(vi.mocked(reprintFoilFor).mock.calls).toEqual([
+      [card.printKey, "ja"],
+    ]);
+  });
+
+  it("reprend le relief du tirage d'origine", () => {
+    vi.mocked(reprintFoilFor).mockReturnValueOnce(print);
+    vi.mocked(resolveEffectForPaperCard).mockReturnValueOnce({
+      bundle: "carte_inconnue",
+      variant: "std",
+      shader: "SvUltra",
+      maskTex: "m",
+      etchTex: "e",
+      coldFoilTex: null,
+    } as never);
+    const candidate = toPrintCandidate(card);
+    expect(candidate.finishShaders).toEqual({ holo: "SvUltra" });
+    expect(candidate.finishFoilMaskUrls).toEqual({
+      holo: "/assets/pokemon/cards/ja/sv10/128/mask.webp",
+    });
+    expect(vi.mocked(resolveEffectForPaperCard)).toHaveBeenLastCalledWith({
+      bundleId: "carte_inconnue",
+      preferParallel: false,
+    });
+  });
+
+  it("nomme la carte d'origine sur la fiche", () => {
+    vi.mocked(reprintFoilFor).mockReturnValue(print);
+    const facts = mapTcgdexMetadata(card)?.facts ?? [];
+    vi.mocked(reprintFoilFor).mockReturnValue(null);
+    expect(facts).toContainEqual(
+      expect.objectContaining({
+        label: "Foil repris de",
+        value: "carte_inconnue",
+      }),
+    );
+  });
+});
+
 describe("holo d'avant 2011, absente de TCG Live", () => {
   const card = mapTcgdexCard(
     {
@@ -454,6 +539,79 @@ describe("tcgdexModule metadata d'un tirage affirmé", () => {
   // et parfois l'image d'un homonyme d'une autre extension.
   it("se tait quand TCGdex ne connaît pas ce tirage", async () => {
     expect(await resolve("pokemon:m26-002")).toBeNull();
+  });
+
+  const row = {
+    printKey: "pokemon:s4a.ja-010",
+    setId: "s4a-ja",
+    localId: "010",
+    providerId: "S4a-010",
+    lang: "ja",
+    name: "ゴリランダーVMAX",
+    setName: "シャイニースターV",
+    setOfficialCount: 190,
+  };
+
+  it("lit au catalogue une carte d'une série que nous avons ajoutée", async () => {
+    vi.mocked(lookupTcgdexSearchRow).mockReturnValueOnce(row as never);
+    vi.mocked(reprintFoilFor).mockReturnValueOnce({
+      finishes: ["holo"],
+      sourceUrl: "https://www.tcgplayer.com/product/1",
+      foil: {
+        finish: "holo",
+        material: "SunPillar",
+        reprintOf: "carte_inconnue",
+        similarity: 0.98,
+        maskUrls: { ja: "/m.webp" },
+      },
+    });
+    const metadata = await resolve(row.printKey);
+    expect(metadata?.title).toBe("ゴリランダーVMAX");
+    expect(metadata?.facts).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ value: "010/190" }),
+        expect.objectContaining({
+          label: "Foil repris de",
+          value: "carte_inconnue",
+        }),
+      ]),
+    );
+    expect(httpGet).not.toHaveBeenCalled();
+  });
+
+  it("lit au catalogue une carte ajoutée à une série de TCGdex", async () => {
+    const added = {
+      ...row,
+      printKey: "pokemon:m.p-189",
+      setId: "m-p",
+      localId: "189",
+      providerId: "MP-189",
+      serieName: "ポケモンカードゲーム MEGA",
+      setOfficialCount: 0,
+      name: "ラプラスex",
+    };
+    vi.mocked(lookupTcgdexSearchRow).mockReturnValueOnce(added as never);
+    const metadata = await resolve(added.printKey);
+    expect(metadata?.title).toBe("ラプラスex");
+    // TCGdex donne 0 comme total d'une promo : rien d'imprimé à montrer.
+    expect(metadata?.facts).toContainEqual(
+      expect.objectContaining({ value: "189" }),
+    );
+    // Sa page est chez la source qui l'a listée, pas chez TCGdex.
+    expect(JSON.stringify(metadata?.observations)).toContain(
+      "https://limitlesstcg.com/cards/jp/MP/189",
+    );
+  });
+
+  it("se tait quand TCGdex ne répond pas pour une de ses cartes", async () => {
+    vi.mocked(lookupTcgdexSearchRow).mockReturnValueOnce({
+      ...row,
+      printKey: "pokemon:m.p-001",
+      setId: "m-p",
+      localId: "001",
+      providerId: "M-P-001",
+    } as never);
+    expect(await resolve("pokemon:m.p-001")).toBeNull();
   });
 
   it("cherche encore par nom quand aucun tirage n'est affirmé", async () => {

@@ -43,7 +43,7 @@ export function pokemonCatalogueHasFoil(
 ): boolean {
   // Foils écrits par la Sync : leurs index ont déjà leur propre cache.
   if (
-    reprintFoilFor(printKey)?.foil ||
+    reprintFoilFor(printKey, lang)?.foil ||
     communityFoilFor(printKey, lang) ||
     reverseFoilFor(printKey, lang)
   )

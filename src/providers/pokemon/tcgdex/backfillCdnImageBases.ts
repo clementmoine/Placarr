@@ -6,6 +6,7 @@
  */
 import { synthesizeTcgdexImageBase } from "@/core/enrich/media/tcgdexAssetUrls";
 import { httpGet } from "@/lib/http/httpClient";
+import { isUnpublishedDiscoveredSet } from "./discoveredSets";
 import { tcgdexImageCandidates } from "./fetch";
 import {
   listTcgdexJaPrintsMissingImageBase,
@@ -96,6 +97,7 @@ export async function backfillTcgdexMissingImageBasesFromCdn(
   const bySet = new Map<string, typeof missing>();
   for (const row of missing) {
     const key = row.setId.trim().toLowerCase();
+    if (isUnpublishedDiscoveredSet(key)) continue;
     const bucket = bySet.get(key);
     if (bucket) bucket.push(row);
     else bySet.set(key, [row]);

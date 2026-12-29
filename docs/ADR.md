@@ -2343,3 +2343,27 @@ symbole du client>" }`. L'extraction n'écrit jamais une valeur sans
   pour le catalogue. Tests : `scrapeLayout.test.ts`, `lastGoodRead.test.ts`, `cards.test.ts`.
 - **Alternatives écartées** : lire l'éditeur en premier (il n'a pas les finitions de vernis ni les liens de
   prix) ; fusionner les copies avec la dernière lecture (une carte retirée ne partirait jamais).
+
+## ADR-066 : Les séries japonaises entrent sur deux témoins, et leur foil est emprunté
+
+- **Date** : 2026-12-29
+- **Statut** : Accepté
+- **Contexte** : TCGdex laisse vides 61 séries japonaises et n'en connaît pas d'autres. TCG Live n'a pas de
+  japonais, mais il a presque toutes les illustrations. Le Japon et l'Occident ont utilisé les mêmes codes
+  (`XY2`, `BW4`) pour d'autres cartes.
+- **Décision** :
+  1. Une série japonaise entre quand Limitless la liste et que TCGplayer Japon la connaît (même règle que
+     l'ADR-059). Les séries se rapprochent par leurs numéros, leur date et leurs titres ; le code seul ne
+     suffit que si la date est la même.
+  2. Son identifiant est le code imprimé suivi de `-ja`. Une série déjà au catalogue reçoit seulement ses
+     numéros manquants, sans rien réécrire.
+  3. La finition vient de la vente. Le foil et le masque sont repris du tirage international de même
+     illustration, avec le mécanisme des rééditions, et la fiche nomme la carte d'origine.
+  4. Ce relevé est rangé à part (`reprint-foils.ja.json`) : 252 clés japonaises désignent aussi une autre
+     carte ailleurs (ADR-062).
+  5. Sans vente, pas de finition ; sans illustration identique, pas de foil.
+- **Conséquences** : 169 séries et environ 9 500 cartes de plus. Les séries d'avant 2011 restent absentes,
+  faute de source de noms japonais. Tests : `japaneseSets.test.ts`, `japaneseGroups.test.ts`,
+  `syncJapaneseFoils.test.ts`, `reprintFoils.test.ts`.
+- **Alternatives écartées** : croire le code de TCGplayer (interverti sur certains decks) ; prendre le masque
+  anglais tel quel (ses réserves suivent le texte anglais).

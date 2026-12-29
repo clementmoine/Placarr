@@ -104,6 +104,11 @@ export async function listPokemonLivePrintSetsMerged(
   language?: string | null,
 ): Promise<{ id: string; label: string; sortKey?: number }[]> {
   const local = listTcgdexLocalSets(language ?? undefined);
+  // Une fois le japonais moissonné, le reste de TCGdex n'est que séries vides
+  // (`s4a` annonce 190 cartes, n'en donne aucune) et noms occidentaux.
+  if (language?.trim().toLowerCase() === "ja" && local.length > 0) {
+    return withTcgdexSetSymbols(local);
+  }
   const logos = (loadTcgdexSetLogoIndex()?.sets ?? [])
     .filter((row) => row.name?.trim())
     .map((row) => ({ id: row.id, label: row.name!.trim() }));

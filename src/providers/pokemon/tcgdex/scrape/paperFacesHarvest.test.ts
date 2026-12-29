@@ -82,6 +82,13 @@ vi.mock("./pokellector/fillFoilScans", () => ({
 vi.mock("./pokellector/fillJaFaces", () => ({
   fillPokellectorJaFaces: ok("pokellector", tally),
 }));
+vi.mock("./reprints/syncJapaneseFoils", () => ({
+  syncJapaneseFoils: ok("japaneseFoils", {
+    finishes: 0,
+    foils: 0,
+    refused: 0,
+  }),
+}));
 vi.mock("./tcgplayer/fillGapFaces", () => ({
   fillTcgplayerGapFaces: ok("tcgplayerGaps", tally),
 }));

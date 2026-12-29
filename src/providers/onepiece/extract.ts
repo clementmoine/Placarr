@@ -2,7 +2,8 @@
  * One Piece Card Game pack extract — Catalogue Sync / worker (in-process).
  *
  * 1. punk-records (JA original + FR + EN) → titres + printKeys
- * 2. don-cardlist.pdf extract → DON!! printKeys + art.don-cardlist.webp
+ * 2. don-cardlist.pdf extract → DON!! printKeys + art.don-cardlist.webp, et le
+ *    masque mesuré des versions foil et dorées
  * 3. faces Bandai (img_url) → art.bandai.webp ; opecards.fr → art.opecards.webp
  * 4. BANDAI TCG+ → promos absentes de punk-records, art.tcgplus-sample.webp
  * 5. opecards.fr → produits scellés
@@ -24,8 +25,10 @@ import path from "node:path";
 
 import {
   installOnepieceDonCardlistFaces,
+  loadDonCardlistLedger,
   seedOnepieceDonFromCardlist,
 } from "./donCardlist";
+import { syncOnepieceDonFoils } from "./donFoils";
 import { migrateOnepieceCardLayout } from "./migrateCardLayout";
 import { harvestOnepieceDecks } from "./decks";
 import { harvestOpecardsDistinctBacks } from "./opecardsBacks";
@@ -203,8 +206,15 @@ export async function runOnepiecePackPipeline(
           force,
         });
         rawLog.info(
-          `── faces don-cardlist — ${donFaces.faces} écrites, ${donFaces.skip} déjà là, ${donFaces.fail} manquée${donFaces.fail === 1 ? "" : "s"}`,
+          `── faces don-cardlist — ${donFaces.faces} écrites, ${donFaces.skip} déjà là, ${donFaces.fail} manquée${donFaces.fail === 1 ? "" : "s"}, ${donFaces.dropped} copies japonaises retirées de l'anglais et du français`,
         );
+        const donLedger = loadDonCardlistLedger();
+        if (donLedger) {
+          const foils = await syncOnepieceDonFoils(donLedger);
+          rawLog.info(
+            `── DON!! brillantes — ${foils.written} masques mesurés, ${foils.kept} déjà là, ${foils.unmeasured} sans zone lisible, ${foils.refused} refusées`,
+          );
+        }
         if (!offline) {
           const shop = await fillOpecardsFaces({
             index,

@@ -91,6 +91,11 @@ Deux sources officielles de plus, lues par l'étape `faces` de la Sync.
    via `bandaiPrintKey` ; faces depuis `img_url` Bandai.
 2. **Finition** = propriété d’**exemplaire** (`Item.variant` / finish) : on peut stocker `foil` / parallel même **sans** rendu.
 3. **Rendu foil** = reporté jusqu’à une source réelle de masks (app Unity Bandai, CDN, etc.). Jusque-là : face plate.
+   Exception depuis le 2026-12-28 : les **DON!! foil et dorées** des coffrets PRB-01 et PRB-02. Le PDF officiel montre la
+   même illustration sans foil, ce qui permet de mesurer sa zone (`donFoils.ts`, 117 masques sur 120).
+   Ce PDF est la **liste japonaise** : ses 262 faces ne se rangent qu'en japonais (28 décembre). L'anglais et le français
+   les empruntent, avec l'étiquette « art JA » et le filtre « Art emprunté ». Une liste anglaise existe (PDF de 39,3 Mo,
+   pas récolté).
 4. **Sim Batsu / TTS** = hors scope produit (pas de scrape d’assets pour foil).
 5. **Prix** = chantier séparé (Cardmarket / BerryWallet / FX).
 6. **apitcg** reste une alternative runtime (clé) — non requis tant que punk-records + Bandai CDN tiennent.

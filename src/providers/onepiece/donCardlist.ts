@@ -10,6 +10,7 @@ import path from "node:path";
 import { toLosslessWebp } from "@/lib/media/losslessWebp";
 import { cardDiskIdFromPrintKey } from "@/lib/packAssetUrls";
 import { packCardDir, packStagingDir } from "@/lib/packPaths";
+import { dropMisfiledFaces } from "@/providers/shared/cardCatalogue/dropMisfiledFaces";
 import type {
   LocalPrintAssetWrite,
   LocalPrintsIndex,
@@ -23,6 +24,8 @@ import { readJsonFile } from "@/lib/fs/jsonFile";
 const SOURCE_ID = "don-cardlist";
 export const DON_CARDLIST_URL =
   "https://www.onepiece-cardgame.com/pdf/don-cardlist.pdf";
+/** Face posée dans le dossier de chaque carte. */
+export const DON_CARDLIST_FACE = `art.${SOURCE_ID}.webp`;
 const EXTRACT_FOLDER = "don-cardlist-extract";
 
 export type DonCardlistEntry = {
@@ -153,10 +156,14 @@ export type DonFacesInstall = {
   faces: number;
   skip: number;
   fail: number;
+  /** Copies retirées des dossiers anglais et français. */
+  dropped: number;
 };
 
 /**
- * Pose `art.don-cardlist.webp` from the local PDF extract (ja + mirrored en/fr).
+ * Pose `art.don-cardlist.webp` depuis l'extrait du PDF, en japonais seulement :
+ * c'est la liste japonaise, son texte imprimé l'est aussi. Les copies que les
+ * Syncs d'avant posaient en anglais et en français sont retirées.
  */
 export async function installOnepieceDonCardlistFaces(
   index: LocalPrintsIndex,
@@ -164,13 +171,13 @@ export async function installOnepieceDonCardlistFaces(
 ): Promise<DonFacesInstall> {
   const extractDir = opts.extractDir ?? onepieceDonExtractDir();
   const ledger = loadDonCardlistLedger(extractDir);
-  if (!ledger?.cards?.length) return { faces: 0, skip: 0, fail: 0 };
+  if (!ledger?.cards?.length) return { faces: 0, skip: 0, fail: 0, dropped: 0 };
 
   let faces = 0;
   let skip = 0;
   let fail = 0;
   const assets: LocalPrintAssetWrite[] = [];
-  const langs = ["ja", "en", "fr"] as const;
+  const misfiled: { printKey: string; lang: string; art: string }[] = [];
 
   for (const entry of ledger.cards) {
     if (!entry.file || !entry.donIndex) {
@@ -188,46 +195,39 @@ export async function installOnepieceDonCardlistFaces(
       continue;
     }
 
-    let webp: Buffer;
-    try {
-      webp = await toLosslessWebp(readFileSync(src));
-    } catch {
+    for (const lang of ["en", "fr"]) {
+      misfiled.push({ printKey, lang, art: DON_CARDLIST_FACE });
+    }
+    const disk = cardDiskIdFromPrintKey(printKey, "ja");
+    if (!disk) {
       fail += 1;
       continue;
     }
-
-    for (const lang of langs) {
-      const disk = cardDiskIdFromPrintKey(printKey, lang);
-      if (!disk) {
+    // Contrat universel : cards/{lang}/{set}/{card}/ (pas set/lang).
+    const destDir = packCardDir(ONEPIECE_PACK_ID, disk);
+    const dest = path.join(destDir, DON_CARDLIST_FACE);
+    if (!opts.force && existsSync(dest)) {
+      skip += 1;
+    } else {
+      try {
+        const webp = await toLosslessWebp(readFileSync(src));
+        mkdirSync(destDir, { recursive: true });
+        writeFileSync(dest, webp);
+      } catch {
         fail += 1;
         continue;
       }
-      // Contrat universel : cards/{lang}/{set}/{card}/ (pas set/lang).
-      const destDir = packCardDir(ONEPIECE_PACK_ID, disk);
-      mkdirSync(destDir, { recursive: true });
-      const art = `art.${SOURCE_ID}.webp`;
-      const dest = path.join(destDir, art);
-      if (!opts.force && existsSync(dest)) {
-        skip += 1;
-        assets.push({
-          printKey,
-          lang,
-          art,
-          sourceUrl: ledger.sourceUrl ?? DON_CARDLIST_URL,
-        });
-        continue;
-      }
-      writeFileSync(dest, webp);
       faces += 1;
-      assets.push({
-        printKey,
-        lang,
-        art,
-        sourceUrl: ledger.sourceUrl ?? DON_CARDLIST_URL,
-      });
     }
+    assets.push({
+      printKey,
+      lang: "ja",
+      art: DON_CARDLIST_FACE,
+      sourceUrl: ledger.sourceUrl ?? DON_CARDLIST_URL,
+    });
   }
 
   if (assets.length) index.writeAssets(assets);
-  return { faces, skip, fail };
+  const dropped = dropMisfiledFaces(index, ONEPIECE_PACK_ID, misfiled).files;
+  return { faces, skip, fail, dropped };
 }

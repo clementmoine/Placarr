@@ -1,14 +1,31 @@
 /**
  * Official DON!! cardlist → printKeys (no live download).
  */
-import { describe, expect, it } from "vitest";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+import sharp from "sharp";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { packCardDir } from "@/lib/packPaths";
+import { createLocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 
 import {
+  DON_CARDLIST_FACE,
+  installOnepieceDonCardlistFaces,
   buildDonCardlistPrintWrites,
   donCollectorId,
   normalizeDonProductSetCode,
   type DonCardlistLedger,
 } from "./donCardlist";
+import { ONEPIECE_PACK_ID } from "./pack";
 import { onepiecePrintKey } from "./printIdentity";
 
 describe("donCollectorId / printKey", () => {
@@ -84,5 +101,74 @@ describe("buildDonCardlistPrintWrites", () => {
     expect(prb?.titles.find((t) => t.lang === "ja")?.fullName).toContain(
       "PRB-01",
     );
+  });
+});
+
+describe("installOnepieceDonCardlistFaces", () => {
+  let root: string;
+  beforeEach(() => {
+    root = mkdtempSync(path.join(os.tmpdir(), "don-"));
+    vi.stubEnv("PLACARR_DATA_DIR", root);
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  it("range la face du PDF japonais en japonais seulement et retire les copies d'avant", async () => {
+    const extractDir = path.join(root, "extrait");
+    mkdirSync(extractDir, { recursive: true });
+    const ledger: DonCardlistLedger = {
+      uniqueCards: 1,
+      cards: [
+        {
+          donIndex: 1,
+          page: 1,
+          slot: 1,
+          labelJa: "通常デザイン",
+          productCode: null,
+          file: "001.png",
+        },
+      ],
+    };
+    writeFileSync(path.join(extractDir, "ledger.json"), JSON.stringify(ledger));
+    await sharp({
+      create: { width: 8, height: 8, channels: 3, background: "#0a0" },
+    })
+      .png()
+      .toFile(path.join(extractDir, "001.png"));
+    const index = createLocalPrintsIndex(ONEPIECE_PACK_ID);
+    index.writePrints(buildDonCardlistPrintWrites(ledger));
+    const printKey = "onepiece:don-001";
+    const dir = (lang: string) =>
+      packCardDir(ONEPIECE_PACK_ID, { set: "don", lang, card: "001" });
+    for (const lang of ["en", "fr"]) {
+      mkdirSync(dir(lang), { recursive: true });
+      writeFileSync(path.join(dir(lang), DON_CARDLIST_FACE), "copie");
+    }
+    // Une vraie face française, d'une autre source, ne bouge pas.
+    writeFileSync(path.join(dir("fr"), "art.opecards.webp"), "vraie");
+    index.writeAssets([
+      { printKey, lang: "en", art: DON_CARDLIST_FACE },
+      { printKey, lang: "fr", art: "art.opecards.webp" },
+    ]);
+
+    const run = () => installOnepieceDonCardlistFaces(index, { extractDir });
+    await expect(run()).resolves.toEqual({
+      faces: 1,
+      skip: 0,
+      fail: 0,
+      dropped: 2,
+    });
+
+    expect(existsSync(path.join(dir("ja"), DON_CARDLIST_FACE))).toBe(true);
+    expect(existsSync(path.join(dir("en"), DON_CARDLIST_FACE))).toBe(false);
+    expect(existsSync(path.join(dir("fr"), DON_CARDLIST_FACE))).toBe(false);
+    expect(existsSync(path.join(dir("fr"), "art.opecards.webp"))).toBe(true);
+    const art = (lang: string) => index.listRowsForLanguage(lang)[0]?.art;
+    expect(art("ja")).toBe(DON_CARDLIST_FACE);
+    expect(art("en")).toBeNull();
+    expect(art("fr")).toBe("art.opecards.webp");
+    await expect(run()).resolves.toMatchObject({ skip: 1, dropped: 0 });
   });
 });

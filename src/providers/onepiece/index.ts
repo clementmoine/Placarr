@@ -11,6 +11,7 @@ import {
   ONEPIECE_PRINT_GAME,
   ONEPIECE_PROVIDER_ID,
 } from "./pack";
+import { decorateOnepieceDonFoil } from "./donFoils";
 import { stampOnepieceBack } from "./onepieceBack";
 import { formatOnepieceReference } from "./printIdentity";
 import {
@@ -39,7 +40,8 @@ const built = createEmptyLocalTcgProvider({
     formatReference: formatOnepieceReference,
     probePrintKey: "onepiece:op17-001",
     borrowFaceAcrossLocales: true,
-    decorateCandidate: (candidate) => stampOnepieceBack(candidate),
+    decorateCandidate: (candidate) =>
+      decorateOnepieceDonFoil(stampOnepieceBack(candidate)),
     listRemotePrintSets: async () => {
       const { listOnepieceRemoteSets } = await import(
         /* webpackIgnore: true */
@@ -48,7 +50,7 @@ const built = createEmptyLocalTcgProvider({
       return listOnepieceRemoteSets();
     },
     notes:
-      "Bandai OPTCG → `data/onepiece/`. Titres FR/EN via punk-records (vegapull) ; DON!! via don-cardlist.pdf (`art.don-cardlist.webp`) ; faces cardlist Bandai (`art.bandai.webp`) ; scellé opecards.fr. Pas de client Unity foil Bandai → face plate.",
+      "Bandai OPTCG → `data/onepiece/`. Titres FR/EN via punk-records (vegapull) ; DON!! via don-cardlist.pdf (`art.don-cardlist.webp`) ; faces cardlist Bandai (`art.bandai.webp`) ; scellé opecards.fr. Pas de client Unity foil Bandai : face plate, sauf les DON!! foil et dorées des coffrets PRB, au masque mesuré.",
     cardRelations: { build: loadOnepieceRelations },
     printFacts: onepiecePrintFacts,
     sealedCitation: onepieceSealedDistributionCitation,

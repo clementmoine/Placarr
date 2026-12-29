@@ -11,6 +11,7 @@ import type { PriceOfferInput } from "@/core/enrich/evidence";
 import type { PrintFaceHit, PrintFaceRole } from "@/lib/media/resolvePrintFace";
 import type { ProviderCardRelations } from "@/types/cardRelations";
 import type { ColekaDealsRubriqueTarget } from "@/providers/shared/coleka/dealsHarvest";
+import type { SealedProductEntry } from "@/providers/shared/sealedProducts/indexFormat";
 
 export type InferredImageAttachmentSemantics = {
   type: AttachmentType;
@@ -955,6 +956,12 @@ export interface ProviderModule {
     slug?: string | null;
     name?: string | null;
   }) => string | null;
+  /**
+   * Scellés que cette source a déjà relevés pour un pack, lus sur le disque et
+   * rangés par clé de produit. La boutique qui réécrit l'index du pack les y
+   * garde : sans ça, une Sync interrompue les laisse absents du catalogue.
+   */
+  storedSealedProducts?: (packId: string) => Record<string, SealedProductEntry>;
   /**
    * Match a `prints/...` asset REST path to a printKey/lang/role. Absent =
    * the generic `prints/{key}/{role}` shape. Ne pas hardcoder le pack dans

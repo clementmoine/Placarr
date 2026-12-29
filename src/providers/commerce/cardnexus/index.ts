@@ -35,6 +35,7 @@ import {
   fetchCardnexusCardForPrintKey,
 } from "./match";
 import { primaryExternalSku, type CardnexusPriceCard } from "./prices";
+import { storedSealedProducts } from "./sealedStore";
 
 const PROBE_PRINT_KEY = "lorcana:12-223";
 const PROBE_NAME = "Jessie, Lively Cowgirl";
@@ -218,6 +219,7 @@ export const cardnexusModule: ProviderModule = {
     }
     return /\/product\/\d+/i.test(url);
   },
+  storedSealedProducts: (packId) => storedSealedProducts(packId),
   refreshBarcodePriceOffers: refresh,
   disownsStoredPriceOffer: cardnexusOfferIsAnotherPrint,
 };

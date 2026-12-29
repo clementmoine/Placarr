@@ -11,10 +11,7 @@ import { DatabaseSync } from "node:sqlite";
 import { packCatalogDb } from "@/lib/packPaths";
 import { slugify } from "@/lib/routing/slugs";
 import { resolveContentLayers } from "@/providers/shared/sealedProducts/contentLayers";
-import {
-  sealedProductKey,
-  type SealedProductEntry,
-} from "@/providers/shared/sealedProducts/indexFormat";
+import type { SealedProductEntry } from "@/providers/shared/sealedProducts/indexFormat";
 import {
   refineSealedKind,
   sealedBehaviorForKind,
@@ -34,6 +31,7 @@ import { listSealedForSetCode, type CardnexusSealedProduct } from "./sealed";
 import {
   readSealedStore,
   sealedSetsToAsk,
+  storedSealedProducts,
   writeSealedStore,
 } from "./sealedStore";
 
@@ -142,6 +140,14 @@ export function mapCardnexusSealedToEntry(
   };
 }
 
+/** La ligne d'index vient-elle du relevé CardNexus, et non d'une boutique ? */
+function isStoredRow(
+  entry: SealedProductEntry,
+  stored: SealedProductEntry | undefined,
+): boolean {
+  return Boolean(stored?.path) && entry.path === stored?.path;
+}
+
 export function listPackPrintSetCodes(packId: string): string[] {
   const dbPath = packCatalogDb(packId);
   if (!existsSync(dbPath)) return [];
@@ -211,6 +217,7 @@ export async function runCardnexusPackSealedStep(opts: {
 
   try {
     const store = readSealedStore(opts.packId);
+    const previous = storedSealedProducts(opts.packId, store, setCodes);
     const announced = await announcesNoSealed(gameId);
     // Un zéro annoncé pour un set aux scellés connus : ces nombres sont faux.
     const trusted = !Object.entries(store).some(
@@ -239,12 +246,7 @@ export async function runCardnexusPackSealedStep(opts: {
     }
     if (answered > 0) writeSealedStore(opts.packId, store);
 
-    const fill: Record<string, SealedProductEntry> = {};
-    for (const setCode of setCodes) {
-      for (const entry of store[setCode]?.products ?? []) {
-        fill[sealedProductKey(opts.packId, entry.slug)] = entry;
-      }
-    }
+    const fill = storedSealedProducts(opts.packId, store, setCodes);
     const silent =
       (report.announcedEmpty
         ? `, ${report.announcedEmpty} sets annoncés sans scellé`
@@ -253,16 +255,28 @@ export async function runCardnexusPackSealedStep(opts: {
         ? `, ${report.unanswered} sets sans réponse, produits connus gardés`
         : "");
 
-    if (Object.keys(fill).length === 0) {
+    /*
+      Les lignes venues du relevé précédent cèdent la place à la réponse du
+      jour : sinon un prix resterait figé, et un produit retiré ne partirait plus.
+    */
+    const existing = loadSealedProductsIndex(opts.packId);
+    const others = Object.fromEntries(
+      Object.entries(existing.products).filter(
+        ([key, entry]) => !isStoredRow(entry, previous[key]),
+      ),
+    );
+    const replaced =
+      Object.keys(others).length < Object.keys(existing.products).length;
+
+    if (Object.keys(fill).length === 0 && !replaced) {
       opts.onLog?.(
         `   cardnexus-sealed ${opts.packId}: 0 sealed for ${setCodes.length} sets${silent}`,
       );
       return report;
     }
 
-    const existing = loadSealedProductsIndex(opts.packId);
     const beforeKeys = new Set(Object.keys(existing.products));
-    const merged = unionSealedProductsPreferPrimary(existing.products, fill);
+    const merged = unionSealedProductsPreferPrimary(others, fill);
     for (const [key, entry] of Object.entries(merged)) {
       if (!beforeKeys.has(key)) {
         report.added += 1;

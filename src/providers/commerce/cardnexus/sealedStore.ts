@@ -1,14 +1,17 @@
 /**
  * Dernière réponse de CardNexus par set : `data/<pack>/sources/cardnexus-sealed.json`.
  *
- * L'étape `products` d'une Sync réécrit l'index du pack sans CardNexus, qui
- * doit donc rendre tous ses scellés à chaque fois. Un set dont la requête
- * échoue garde ici sa réponse précédente : une panne n'est pas un catalogue
- * vide.
+ * L'étape `products` d'une Sync réécrit l'index du pack et y remet ces scellés
+ * (`storedSealedProducts`) ; l'étape CardNexus, en fin de Sync, les met à jour.
+ * Un set dont la requête échoue garde ici sa réponse précédente : une panne
+ * n'est pas un catalogue vide.
  */
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 import { packSyncedSourcePath } from "@/lib/packPaths";
-import type { SealedProductEntry } from "@/providers/shared/sealedProducts/indexFormat";
+import {
+  sealedProductKey,
+  type SealedProductEntry,
+} from "@/providers/shared/sealedProducts/indexFormat";
 
 const STORE_FILE = "cardnexus-sealed.json";
 
@@ -35,6 +38,21 @@ export function readSealedStore(packId: string): SealedStore {
 
 export function writeSealedStore(packId: string, sets: SealedStore): void {
   writeJsonFile(packSyncedSourcePath(packId, STORE_FILE), { version: 1, sets });
+}
+
+/** Scellés relevés, par clé de produit. Tous les sets connus par défaut. */
+export function storedSealedProducts(
+  packId: string,
+  store: SealedStore = readSealedStore(packId),
+  setCodes: readonly string[] = Object.keys(store),
+): Record<string, SealedProductEntry> {
+  const products: Record<string, SealedProductEntry> = {};
+  for (const setCode of setCodes) {
+    for (const entry of store[setCode]?.products ?? []) {
+      products[sealedProductKey(packId, entry.slug)] = entry;
+    }
+  }
+  return products;
 }
 
 /** Sets à demander : jamais répondus d'abord, puis du plus ancien au plus récent. */

@@ -7,6 +7,7 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 
+import { PROVIDER_MODULES } from "@/core/catalog/registry";
 import { providerModuleProviding } from "@/providers/shared/packOwner";
 
 import { resolveSealedContents } from "@/core/collect/sealedContents";
@@ -384,6 +385,14 @@ export async function ingestSealedProducts(
   }
 
   index.products = mergeCuratedSealedContents(packId, index.products);
+  // Ajout seulement : la boutique garde ses lignes, chaque source complète les
+  // champs vides et remplace les siennes à sa propre étape.
+  for (const provider of PROVIDER_MODULES) {
+    const stored = provider.storedSealedProducts?.(packId) ?? {};
+    for (const [key, entry] of Object.entries(stored)) {
+      index.products[key] ??= { ...entry };
+    }
+  }
   backfillPacksBySetFromGuaranteedProducts(index.products);
   backfillSealedProductSetLogos(packId, index.products);
 

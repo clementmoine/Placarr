@@ -4,45 +4,43 @@
  */
 import {
   closeSync,
-  existsSync,
   fstatSync,
   openSync,
   readFileSync,
   readSync,
 } from "node:fs";
 
-/** Les dimensions sont dans l'en-tête : 64 Ko suffisent presque toujours. */
-const HEADER_PROBE_BYTES = 64 * 1024;
+/**
+ * Les dimensions sont dans l'en-tête : les 32 premiers octets en WebP, PNG et
+ * GIF, 64 Ko presque toujours en JPEG. La petite lecture d'abord : une grande
+ * liste ouvre des dizaines de milliers d'images.
+ */
+const HEADER_PROBE_BYTES = [512, 64 * 1024] as const;
 
 /**
  * Sync header probe for harvest/resolve paths that must stay synchronous.
  * Supports PNG / GIF / JPEG / WebP — unreadable → null (never invent dims).
  *
- * Lit d'abord les 64 premiers Ko (au lieu de l'image entière, appelée pour
+ * Lit d'abord le début du fichier (au lieu de l'image entière, appelée pour
  * chaque face de la liste d'identités de l'admin) ; un JPEG dont le SOF arrive
  * plus loin, derrière de grosses métadonnées, est relu en entier.
  */
 export function probeFaceFileDimensionsSync(
   absPath: string,
 ): { width: number; height: number } | null {
-  if (!existsSync(absPath)) return null;
-  let head: Buffer;
-  let size: number;
   try {
     const fd = openSync(absPath, "r");
     try {
-      size = fstatSync(fd).size;
-      head = Buffer.alloc(Math.min(size, HEADER_PROBE_BYTES));
-      readSync(fd, head, 0, head.length, 0);
+      const { size } = fstatSync(fd);
+      for (const bytes of HEADER_PROBE_BYTES) {
+        const head = Buffer.alloc(Math.min(size, bytes));
+        readSync(fd, head, 0, head.length, 0);
+        const found = dimensionsFromBytes(head);
+        if (found || size <= bytes) return found;
+      }
     } finally {
       closeSync(fd);
     }
-  } catch {
-    return null;
-  }
-  const fromHead = dimensionsFromBytes(head);
-  if (fromHead || size <= head.length) return fromHead;
-  try {
     return dimensionsFromBytes(readFileSync(absPath));
   } catch {
     return null;

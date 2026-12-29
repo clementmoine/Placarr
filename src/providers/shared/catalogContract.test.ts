@@ -209,7 +209,9 @@ describe("catalogue identity browse anti-désync", () => {
     for (const row of faces.slice(0, 50)) {
       expect(checklist.has(row.printKey)).toBe(true);
     }
-  });
+    // La face montrée se mesure sur le disque : jusqu'à 30 000 fichiers ouverts,
+    // 3 s au calme, plus de 15 s quand toute la suite tourne.
+  }, 120_000);
 
   it("DBS Fusion World identity browse printKeys ⊆ checklist sqlite", () => {
     const checklist = new Set(
@@ -224,7 +226,7 @@ describe("catalogue identity browse anti-désync", () => {
     for (const row of faces.slice(0, 50)) {
       expect(checklist.has(row.printKey)).toBe(true);
     }
-  });
+  }, 120_000);
 
   it.each([
     { pack: "onepiece" as const, lang: "en" },

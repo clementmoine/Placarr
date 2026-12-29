@@ -3,6 +3,7 @@ import {
   DBS_FW_FACE_LANGS,
   DBS_FW_PACK_ID,
   dbsFwDbPath,
+  dbsFwLocalArtFilename,
   listDbsFwCatalogueBrowsePage,
   listDbsFwRowsForLanguage,
 } from "./indexStore";
@@ -12,6 +13,7 @@ const catalogue = createDragonBallCatalogueBrowse({
   languages: DBS_FW_FACE_LANGS,
   defaultLanguage: "en",
   dbPath: dbsFwDbPath,
+  localArt: dbsFwLocalArtFilename,
   listLanguage: listDbsFwRowsForLanguage,
   listPage: listDbsFwCatalogueBrowsePage,
 });

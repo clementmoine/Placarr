@@ -10,6 +10,7 @@ import {
   catalogueArgValue,
 } from "@/providers/shared/cardCatalogue/catalogueSteps";
 
+import { packDataDir } from "@/lib/packPaths";
 import { DBS_FW_FACE_LANGS, fetchDbsFwFaces } from "./disk/fetchFaces";
 import { DBS_FW_PACK_ID } from "./indexStore";
 
@@ -188,6 +189,11 @@ export async function runDbsFwPackPipeline(
               : ""),
         );
       }
+      const { measureClientFaces } = await import("./disk/clientFaceGaps");
+      const client = await measureClientFaces(packDataDir(DBS_FW_PACK_ID));
+      rawLog.info(
+        `── faces du client : ${client.incomplete} incomplètes sur ${client.total} (${client.measured} mesurées)`,
+      );
     }
     logCatalogueCheckpoint(step);
   }

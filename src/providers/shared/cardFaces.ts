@@ -8,13 +8,14 @@
  *
  * Language is a hard filter one level up (`cards/<set>/<lang>/`).
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { resolveCoverProvenance } from "@/core/enrich/media/coverProvenance";
 import { pickBestCatalogueFace } from "@/core/enrich/media/catalogueFaceRank";
 import { resolveFaceArtMetaForDig } from "@/core/enrich/media/faceArtMeta";
 import { readEnvFlag } from "@/lib/env";
+import { probeFaceFileDimensionsSync } from "@/providers/shared/faceFileDimensions";
 
 /**
  * Named files a catalogue folder can hold: `art.<source>.<ext>`,
@@ -119,6 +120,9 @@ export type StoredFace<S extends string> = {
   watermarked?: boolean | null;
 };
 
+/** Observations a pack can add to a stored face. */
+export type FaceStamps = Pick<StoredFace<string>, "artKind" | "watermarked">;
+
 export type CardFaceChoice<S extends string> = {
   sources: readonly S[];
   faceFilename: (source: S, role?: CardFaceRole, ext?: string) => string;
@@ -127,6 +131,17 @@ export type CardFaceChoice<S extends string> = {
   ) => { role: CardFaceRole; source: S; ext: string } | null;
   faceSourceOf: (filename: string) => S | null;
   pickBestFace: (faces: readonly StoredFace<S>[], lang?: string) => S | null;
+  /**
+   * The displayed file of a card folder: what is on disk is ranked every time
+   * (`face.json` is never read). `observe` adds what only the pack knows about
+   * a source ; returning `null` keeps that face out while another one is held.
+   */
+  resolveFaceFile: (
+    cardDir: string,
+    lang?: string,
+    role?: CardFaceRole,
+    observe?: (source: S) => FaceStamps | null,
+  ) => string | null;
   parseFaceDecision: (json: string, role?: CardFaceRole) => string | null;
   serializeFaceDecision: (decision: FaceDecision) => string;
   recordFaceDecision: (
@@ -162,7 +177,7 @@ export function createCardFaceChoice<S extends string>(config: {
   areaDecidesBelow?: number;
   /**
    * Sources qui servent l'image de l'éditeur, marquée SAMPLE. Celle dont le nom
-   * le dit (`*-sample`) comble un trou : elle ne concourt qu'avec les autres
+   * le dit (`*-sample`), ou observée `watermarked`, comble un trou : elle ne concourt qu'avec les autres
    * images de l'éditeur, et s'efface dès qu'une autre source tient la carte.
    */
   publisherSamples?: readonly S[];
@@ -232,8 +247,10 @@ export function createCardFaceChoice<S extends string>(config: {
       (face) =>
         !heldElsewhere ||
         !publisherSamples.has(face.source) ||
-        !resolveFaceArtMetaForDig({ artFile: faceFilename(face.source) })
-          .watermarked,
+        !resolveFaceArtMetaForDig({
+          artFile: faceFilename(face.source),
+          watermarked: face.watermarked,
+        }).watermarked,
     );
     const picked = pickBestCatalogueFace(
       competing.map((face) => {
@@ -259,6 +276,44 @@ export function createCardFaceChoice<S extends string>(config: {
       },
     );
     return (picked?.id as S | undefined) ?? null;
+  };
+
+  const resolveFaceFile: CardFaceChoice<S>["resolveFaceFile"] = (
+    cardDir,
+    lang = "fr",
+    role = "art",
+    observe,
+  ) => {
+    let names: string[];
+    try {
+      names = readdirSync(cardDir);
+    } catch {
+      return null;
+    }
+    const held = names.flatMap((file) => {
+      const parsed = faceFileOf(file);
+      return parsed?.role === role ? [{ source: parsed.source, file }] : [];
+    });
+    // Lone dump — skip pixel probe (admin browse walks thousands of folders).
+    if (held.length <= 1) return held[0]?.file ?? null;
+
+    const observed = held.map((face) => ({
+      ...face,
+      stamps: observe ? observe(face.source) : {},
+    }));
+    const kept = observed.filter((face) => face.stamps);
+    const stored = (kept.length ? kept : observed).map((face) => ({
+      source: face.source,
+      file: face.file,
+      // Unreadable header: still competes, by provenance.
+      ...(probeFaceFileDimensionsSync(path.join(cardDir, face.file)) ?? {
+        width: 1,
+        height: 1,
+      }),
+      ...face.stamps,
+    }));
+    const best = pickBestFace(stored, lang);
+    return stored.find((face) => face.source === best)?.file ?? null;
   };
 
   /** The filename recorded for a role, or null when it says nothing usable. */
@@ -300,6 +355,7 @@ export function createCardFaceChoice<S extends string>(config: {
     faceFileOf,
     faceSourceOf,
     pickBestFace,
+    resolveFaceFile,
     parseFaceDecision,
     serializeFaceDecision,
     recordFaceDecision,

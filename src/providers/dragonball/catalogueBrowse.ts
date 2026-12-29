@@ -1,7 +1,7 @@
 import { printCardFolder } from "@/core/identify/printKey";
-import { statSync } from "node:fs";
 import type { CatalogueCardRow } from "@/lib/admin/catalogueCards";
 import { overscanFilterPage } from "@/lib/admin/catalogueOverscan";
+import { sqliteMtimeMs } from "@/lib/fs/dirs";
 import { resolveCatalogueLocalArtUrl } from "@/providers/shared/cardCatalogue/localCatalogueFace";
 import type {
   PrintCatalogueBrowsePageOptions,
@@ -18,6 +18,7 @@ export function createDragonBallCatalogueBrowse({
   defaultLanguage,
   showRarity = false,
   dbPath,
+  localArt,
   listLanguage,
   listPage,
 }: {
@@ -26,6 +27,8 @@ export function createDragonBallCatalogueBrowse({
   defaultLanguage: string;
   showRarity?: boolean;
   dbPath: () => string;
+  /** The face the card page shows, so both always agree. */
+  localArt: (row: BrowseRow, lang: string) => string | null;
   listLanguage: (language: string) => BrowseRow[];
   listPage: (input: PrintCatalogueBrowsePageOptions) => {
     rows: BrowseRow[];
@@ -48,6 +51,7 @@ export function createDragonBallCatalogueBrowse({
       lang,
       card,
       sqliteArt: row.imageUrl,
+      resolveDiskFile: () => localArt(row, lang),
     });
     const name = row.fullName?.trim() || undefined;
     const rarity = showRarity ? row.rarity?.trim() : undefined;
@@ -69,12 +73,7 @@ export function createDragonBallCatalogueBrowse({
 
   function buildRows(): CatalogueCardRow[] {
     const file = dbPath();
-    let mtimeMs = 0;
-    try {
-      mtimeMs = statSync(file).mtimeMs;
-    } catch {
-      // The pack may not have an index yet.
-    }
+    const mtimeMs = sqliteMtimeMs(file);
     if (cache?.path === file && cache.mtimeMs === mtimeMs) return cache.rows;
 
     const byKeyLang = new Map<string, CatalogueCardRow>();

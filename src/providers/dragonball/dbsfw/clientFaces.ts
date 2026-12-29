@@ -434,10 +434,15 @@ export const DBS_FW_CLIENT_LAYER_FILES: Record<
 export const DBS_FW_LAYERS_S3TC_META = "layers.s3tc.json";
 
 /**
- * Material-driven flatten recipe written beside the face. Presence marks the
- * post–Card-material extract; missing → re-run without `--force`.
+ * Material-driven flatten recipe written beside each face. Presence marks the
+ * post–Card-material extract; missing → re-run without `--force`. One file per
+ * side: a Leader's two sides come from two bundles, each with its own
+ * material.
  */
-export const DBS_FW_LAYERS_COMPOSE_META = "layers.compose.json";
+export const DBS_FW_LAYERS_COMPOSE_META: Record<FwFaceSide, string> = {
+  front: "layers.compose.json",
+  back: "layers.back-compose.json",
+};
 
 /**
  * True when a Leader's stored front was baked from its awakened side.
@@ -461,9 +466,10 @@ export function isBakedFromOtherSide(
  * Stale `art.client.webp` alone (pre–costRing / badge / middle split) is not
  * current — re-run extract without `--force`. Costless faces never write
  * `costRing` / `badge`. Split Back+Front cards require `middle`. Picture DXT
- * + `layers.s3tc.json` required for WebGL Front S3TC. Extract also requires
- * `layers.compose.json` `bake` = {@link CLIENT_FACE_BAKE_ID} (CPU, décodeur
- * conforme + Lanczos) — tout autre bake est périmé.
+ * + `layers.s3tc.json` required for WebGL Front S3TC. Both sides require their
+ * own {@link DBS_FW_LAYERS_COMPOSE_META}, whose `bake` must be
+ * {@link CLIENT_FACE_BAKE_ID} (CPU, décodeur conforme + Lanczos) — tout autre
+ * bake est périmé.
  */
 export function isClientFaceExtractCurrent(
   basenames: ReadonlySet<string>,
@@ -471,7 +477,7 @@ export function isClientFaceExtractCurrent(
   expectsCostRing: boolean,
   expectsMiddle = false,
   composeOrder?: readonly string[] | null,
-  /** When provided (extract path), front faces must carry {@link CLIENT_FACE_BAKE_ID}. */
+  /** When provided (extract path), must match {@link CLIENT_FACE_BAKE_ID}. */
   bake?: string | null,
   /** When provided, must match {@link CLIENT_FACE_LAYOUT_ID} (print-widen). */
   layout?: string | null,
@@ -513,22 +519,19 @@ export function isClientFaceExtractCurrent(
   if (side === "front") {
     if (!basenames.has(layers.pictureS3tc)) return false;
     if (!basenames.has(DBS_FW_LAYERS_S3TC_META)) return false;
-    if (!basenames.has(DBS_FW_LAYERS_COMPOSE_META)) return false;
-    // Reject pre–UI-on-top stacks (costRing under Middle / text).
-    if (
-      composeOrder !== undefined &&
-      !isFrostComposeOrderCurrent(composeOrder)
-    ) {
-      return false;
-    }
-    // Seul le bake CPU conforme (bcn + Lanczos) est produit ; les anciens
-    // "gpu" (WebGL) et "cpu" (décodeur tramé) sont rebakés.
-    if (bake !== undefined && bake !== CLIENT_FACE_BAKE_ID) return false;
-    // Reject pre–widen shrink layout (512×715).
-    if (layout !== undefined && layout !== CLIENT_FACE_LAYOUT_ID) return false;
-    // Reject pre–display-bytes bake (DXT sRGB + raw RGBA costRing/badge mix).
-    if (tone !== undefined && tone !== CLIENT_FACE_TONE_ID) return false;
   }
+  if (!basenames.has(DBS_FW_LAYERS_COMPOSE_META[side])) return false;
+  // Reject pre–UI-on-top stacks (costRing under Middle / text).
+  if (composeOrder !== undefined && !isFrostComposeOrderCurrent(composeOrder)) {
+    return false;
+  }
+  // Seul le bake CPU conforme (bcn + Lanczos) est produit ; les anciens
+  // "gpu" (WebGL) et "cpu" (décodeur tramé) sont rebakés.
+  if (bake !== undefined && bake !== CLIENT_FACE_BAKE_ID) return false;
+  // Reject pre–widen shrink layout (512×715).
+  if (layout !== undefined && layout !== CLIENT_FACE_LAYOUT_ID) return false;
+  // Reject pre–display-bytes bake (DXT sRGB + raw RGBA costRing/badge mix).
+  if (tone !== undefined && tone !== CLIENT_FACE_TONE_ID) return false;
   return true;
 }
 

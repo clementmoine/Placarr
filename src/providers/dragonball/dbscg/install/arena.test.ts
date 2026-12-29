@@ -9,7 +9,15 @@ import {
 import os from "node:os";
 import path from "node:path";
 
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 import { packCardDir } from "@/lib/packPaths";
 
@@ -88,9 +96,12 @@ describe("wipeUnusableArenaStaging", () => {
 
   beforeEach(() => {
     tmp = mkdtempSync(path.join(os.tmpdir(), "dbscg-arena-wipe-"));
+    // La copie gardée par la vraie Sync changerait ce qui est effacé.
+    vi.stubEnv("PLACARR_DATA_DIR", path.join(tmp, "data"));
   });
 
   afterEach(() => {
+    vi.unstubAllEnvs();
     rmSync(tmp, { recursive: true, force: true });
   });
 

@@ -162,10 +162,11 @@ function bindMaterialPlates(side: SideLayers): void {
   const mat =
     side.material ??
     frostCardMaterialFallback(
-      [...side.plates.values()].find((p) => {
-        const layer = fusionWorldFaceLayer(p.name);
-        return layer?.kind === "picture" && layer.side === "front";
-      })?.name ?? "",
+      // Les plaques sont déjà rangées par côté : l'illustration du dos
+      // (`*_Back_Card`) est celle de ce côté, pas une à écarter.
+      [...side.plates.values()].find(
+        (p) => fusionWorldFaceLayer(p.name)?.kind === "picture",
+      )?.name ?? "",
     );
   side.material = mat;
 
@@ -208,6 +209,8 @@ type FrameLibrary = {
   frame: (name: string) => DecodedLayer[] | null;
   /** Raw FrameTex mip0 DXT — slice 0 (under) / slice 2 (over / frameTop). */
   frameS3tc: (name: string, slice?: number) => S3tcPlate | null;
+  /** Le client a-t-il de quoi peindre ce cercle ? (pas de `CostFrame_Black`) */
+  hasRing: (color: string, specifiedCost?: string | null) => boolean;
   ring: (
     color: string,
     specifiedCost?: string | null,
@@ -312,6 +315,7 @@ const emptyLibrary: FrameLibrary = {
   badge: () => null,
   frame: () => null,
   frameS3tc: () => null,
+  hasRing: () => false,
   ring: async () => null,
   ringGeometry: () => null,
 };
@@ -379,6 +383,14 @@ function openFrameLibrary(bundlesDir: string): FrameLibrary {
         this.frame(name);
       }
       return frameS3tcs.get(name)?.get(slice) ?? null;
+    },
+    hasRing(color, specifiedCost = null) {
+      const fillName = clientCostFillName(color);
+      return (
+        fillName !== null &&
+        textures.has(fillName) &&
+        textures.has(clientCostRingName(specifiedCost))
+      );
     },
     ring(color, specifiedCost = null) {
       const fillName = clientCostFillName(color);
@@ -684,7 +696,10 @@ async function writeCardFaceSides(
         let layoutId: string | null = null;
         let toneId: string | null = null;
         let otherSide = false;
-        const composePath = path.join(cardDir, DBS_FW_LAYERS_COMPOSE_META);
+        const composePath = path.join(
+          cardDir,
+          DBS_FW_LAYERS_COMPOSE_META[side],
+        );
         if (existsSync(composePath)) {
           try {
             const raw = readJsonFile<{
@@ -717,14 +732,14 @@ async function writeCardFaceSides(
           isClientFaceExtractCurrent(
             onDisk,
             side,
-            badgeName != null,
+            badgeName != null &&
+              frames.hasRing(facts?.color ?? "", facts?.specifiedCost ?? null),
             expectsMiddle,
             composeOrder,
-            // Front product face must carry CLIENT_FACE_BAKE_ID; omit for back.
-            side === "front" ? bakeMode : undefined,
-            side === "front" ? layoutId : undefined,
-            side === "front" ? toneId : undefined,
-            side === "front" ? expectsFrame : undefined,
+            bakeMode,
+            layoutId,
+            toneId,
+            expectsFrame,
           )
         ) {
           stats.skipped += 1;
@@ -998,11 +1013,11 @@ async function writeCardFaceSides(
           sized.height,
         );
         await writeLosslessRgbaWebp(face, sized.width, sized.height, dest);
-        const bake = CLIENT_FACE_BAKE_ID;
-        if (side === "front") {
-          writeJsonFile(path.join(cardDirName, DBS_FW_LAYERS_COMPOSE_META), {
+        writeJsonFile(
+          path.join(cardDirName, DBS_FW_LAYERS_COMPOSE_META[side]),
+          {
             order,
-            bake,
+            bake: CLIENT_FACE_BAKE_ID,
             layout: CLIENT_FACE_LAYOUT_ID,
             tone: CLIENT_FACE_TONE_ID,
             pixels: { width: sized.width, height: sized.height },
@@ -1015,13 +1030,13 @@ async function writeCardFaceSides(
                   showMiddle: slot.material.showMiddle,
                 }
               : null,
-          });
-          if (s3tcMeta.picture) {
-            writeJsonFile(
-              path.join(cardDirName, DBS_FW_LAYERS_S3TC_META),
-              s3tcMeta,
-            );
-          }
+          },
+        );
+        if (side === "front" && s3tcMeta.picture) {
+          writeJsonFile(
+            path.join(cardDirName, DBS_FW_LAYERS_S3TC_META),
+            s3tcMeta,
+          );
         }
         stats.written += 1;
       } catch {

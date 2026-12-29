@@ -6,7 +6,7 @@ import {
  * Fusion World local catalogue — `data/dragonball/fw/catalog.sqlite`.
  * Faces stay on Bandai's FW CDN (SAMPLE watermark); we index metadata.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
@@ -24,13 +24,10 @@ import { rebuildPrintCatalogueSqlite } from "@/providers/shared/cardCatalogue/re
 import { ensureSqliteFold } from "@/providers/shared/sqliteFold";
 
 import { dataRoot } from "@/lib/runtimeData";
-import { packCardDir } from "@/lib/packPaths";
+import { packCardDir, packDataDir } from "@/lib/packPaths";
 
-import {
-  DBS_FW_FACE_DECISION_FILE,
-  parseFwFaceDecision,
-  type DbsFwFaceRole,
-} from "./disk/faceChoice";
+import { isClientFaceIncomplete } from "./disk/clientFaceGaps";
+import { resolveFwFaceFile, type DbsFwFaceRole } from "./disk/faceChoice";
 import { DBS_FW_GAME } from "./identity";
 import { printCardFolder } from "@/core/identify/printKey";
 import {
@@ -345,25 +342,35 @@ export function listDbsFwCatalogueBrowsePage(
  * Locale is a parameter, not a constant: English and Japanese are different
  * printings with different art, and a card must show its own.
  */
+/**
+ * The synced face of one printing, in its own language.
+ *
+ * Ranked from what is on disk at every call. Bandai's own picture carries
+ * SAMPLE, so it only stands in when no other source holds the card; the client
+ * face steps back when it lost part of the card ({@link isClientFaceIncomplete}).
+ */
 export function dbsFwLocalArtFilename(
   print: Pick<DbsFwPrintRow, "setCode" | "number" | "grouping">,
   lang = "en",
   role: DbsFwFaceRole = "art",
 ): string | null {
-  const cardDir = packCardDir(DBS_FW_PACK_ID, {
+  const disk = {
     set: print.setCode,
     lang: lang.toLowerCase(),
     card: dbsFwCardFolder(print),
-  });
-  const decision = path.join(cardDir, DBS_FW_FACE_DECISION_FILE);
-  if (!existsSync(decision)) return null;
-  try {
-    const named = parseFwFaceDecision(readFileSync(decision, "utf8"), role);
-    if (named && existsSync(path.join(cardDir, named))) return named;
-  } catch {
-    /* unreadable decision — the remote URL still stands in */
-  }
-  return null;
+  };
+  return resolveFwFaceFile(
+    packCardDir(DBS_FW_PACK_ID, disk),
+    disk.lang,
+    role,
+    (source) => {
+      if (source !== "client") return { watermarked: source === "bandai" };
+      const id = `${disk.lang}/${disk.set}/${disk.card}`;
+      return isClientFaceIncomplete(packDataDir(DBS_FW_PACK_ID), id)
+        ? null
+        : {};
+    },
+  );
 }
 
 export function dbsFwLocalBackFilename(

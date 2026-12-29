@@ -9,6 +9,7 @@ import type { MetadataResult } from "@/types/metadataProvider";
 import type { MetadataAdapterContext } from "@/types/providerModule";
 
 import { loadDbsFwRelations } from "./cardRelations";
+import { dbsFwFaceSourceOf } from "./disk/faceChoice";
 import { dbsFwPrintFacts } from "./facts";
 import {
   DBS_FW_PACK_ID,
@@ -59,6 +60,8 @@ function resolveFromLocal(ctx: MetadataAdapterContext): MetadataResult | null {
     providerId: PROVIDER_ID,
     printGame: DBS_FW_GAME,
     title,
+    // The publisher's own picture carries SAMPLE.
+    watermarkedForFile: (file) => dbsFwFaceSourceOf(file) === "bandai",
   });
   const imageUrl = diskFaces.defaultUrl ?? row.imageUrl ?? undefined;
 

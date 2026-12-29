@@ -35,6 +35,16 @@ export const CLIENT_FACE_TONE_ID = "display-bytes-v2";
 export const CLIENT_FACE_BAKE_ID = "cpu-lanczos-v2";
 
 /**
+ * Recette de l'étape « faces » du kit (tampon CDN `facesRecipe`) : la changer
+ * fait repasser l'étape une fois ; chaque face est alors gardée ou refaite
+ * d'après sa propre recette sur disque. Distincte de
+ * {@link CLIENT_FACE_BAKE_ID}, dont un changement rebake toutes les faces.
+ * `back-compose` (2026-12-28) : les dos portent leur recette ; ceux d'avant
+ * (sans leur dessin, ou restés en 512×715) sont refaits, pas les rectos.
+ */
+export const CLIENT_FACES_RECIPE = `${CLIENT_FACE_BAKE_ID}+back-compose`;
+
+/**
  * DECISION: pastille draw size inside Cost_0N holes (~36 px diam on atlas).
  * Source is `CostFrame_*` (~89 px opaque); native blit overfills. 20 was
  * undersized vs Bandai aplat (~fillR 8 vs 9 @ 733); 24 ≈ ⅔ hole, matches

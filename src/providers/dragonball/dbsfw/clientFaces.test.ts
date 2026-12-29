@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { CLIENT_FACE_BAKE_ID } from "./clientFacePolicy";
+import { CLIENT_FACE_BAKE_ID, CLIENT_FACES_RECIPE } from "./clientFacePolicy";
 
 import {
   clientBattleFrameName,
@@ -292,6 +292,51 @@ describe("isClientFaceExtractCurrent", () => {
         "display-bytes-v2",
       ),
     ).toBe(true);
+  });
+});
+
+describe("isClientFaceExtractCurrent — dos d'un Leader", () => {
+  const files = [
+    "back.client.webp",
+    "layer.back-picture.webp",
+    "layer.back-text.webp",
+    "layer.back-frame.webp",
+    // Recette du recto : ne dit rien du dos.
+    "layers.compose.json",
+  ];
+  const order = ["picture", "frame", "text"];
+  const current = (
+    names: string[],
+    bake: string | null = CLIENT_FACE_BAKE_ID,
+    layout: string | null = "print-widen",
+  ) =>
+    isClientFaceExtractCurrent(
+      new Set(names),
+      "back",
+      false,
+      false,
+      order,
+      bake,
+      layout,
+      "display-bytes-v2",
+      true,
+    );
+
+  it("est périmé sans sa propre recette", () => {
+    expect(current(files)).toBe(false);
+    expect(current([...files, "layers.back-compose.json"])).toBe(true);
+  });
+
+  it("suit le même bake et le même format que le recto", () => {
+    const done = [...files, "layers.back-compose.json"];
+    expect(current(done, "gpu")).toBe(false);
+    expect(current(done, CLIENT_FACE_BAKE_ID, "print-shrink")).toBe(false);
+  });
+
+  it("fait repasser l'étape sans périmer le bake des rectos", () => {
+    // Tampon CDN du 2026-12-25 : `facesRecipe: "cpu-lanczos-v2"`.
+    expect(CLIENT_FACES_RECIPE).not.toBe("cpu-lanczos-v2");
+    expect(CLIENT_FACE_BAKE_ID).toBe("cpu-lanczos-v2");
   });
 });
 

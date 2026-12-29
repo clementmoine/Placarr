@@ -24,7 +24,7 @@ import {
   type FwFoilKitStep,
 } from "@/providers/dragonball/dbsfw/cdn/ensureClient";
 import { fwKitOutputCount } from "@/providers/dragonball/dbsfw/extract/kitOutputs";
-import { CLIENT_FACE_BAKE_ID } from "@/providers/dragonball/dbsfw/clientFacePolicy";
+import { CLIENT_FACES_RECIPE } from "@/providers/dragonball/dbsfw/clientFacePolicy";
 import { DBS_FW_PACK_ID } from "@/providers/dragonball/dbsfw/indexStore";
 import { existsSync } from "node:fs";
 import { createLog } from "@/lib/log";
@@ -288,7 +288,7 @@ export async function runDbsFwFoilExtract(
   }
 
   let faces: RunDbsFwFoilExtractResult["faces"];
-  if (stepFresh("facesOk", { facesRecipe: CLIENT_FACE_BAKE_ID })) {
+  if (stepFresh("facesOk", { facesRecipe: CLIENT_FACES_RECIPE })) {
     kitSkipped.faces = true;
     rawLog.info(
       "── fw foil : client faces — skip (already generated for this version)",
@@ -316,7 +316,7 @@ export async function runDbsFwFoilExtract(
         stamp,
         {
           facesOk: true,
-          facesRecipe: CLIENT_FACE_BAKE_ID,
+          facesRecipe: CLIENT_FACES_RECIPE,
           ...outputsOf("facesOk"),
         },
         source,

@@ -93,8 +93,11 @@ function cardPixels(image: Buffer): Promise<Buffer> {
     .toBuffer();
 }
 
-/** Écart moyen (0 à 255) de la zone où les deux cartes diffèrent le plus. */
-async function widestLocalGap(a: Buffer, b: Buffer): Promise<number> {
+/**
+ * Écart moyen (0 à 255) de la zone où les deux cartes diffèrent le plus, sur la
+ * carte entière : un tampon, un cadre ou une dorure absents le font monter.
+ */
+export async function widestLocalGap(a: Buffer, b: Buffer): Promise<number> {
   const [left, right] = await Promise.all([cardPixels(a), cardPixels(b)]);
   const channels = left.length / (CARD_GRID.width * CARD_GRID.height);
   let widest = 0;

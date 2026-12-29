@@ -25,13 +25,18 @@ import { CARD_GROUP } from "@/types/cardRelations";
 
 import { loadYugiohRelations } from "../cardRelations";
 import { YUGIOH_PACK_ID } from "../pack";
+import { loadRarityChoices } from "../rarityChoices";
 import { loadYgoprodeckLedger } from "../ygoprodeck";
 import {
   readYugipediaSetDates,
   syncYugipediaSetDates,
 } from "../sources/yugipediaSets";
 import { drawFoil, NAME_BAND, nameOn } from "./cardFrames";
-import { type YugiohFoilIndex, yugiohFoilIndexPath } from "./foilIndex";
+import {
+  type RarityMasks,
+  type YugiohFoilIndex,
+  yugiohFoilIndexPath,
+} from "./foilIndex";
 import {
   type FoilPlan,
   foilPlan,
@@ -47,9 +52,12 @@ export type CataloguePrint = FoilPrint & {
   printKey: string;
   lang: string;
   number?: string;
+  /** Une des raretés de ce code, au choix de l'exemplaire. */
+  choice?: boolean;
 };
 export type MaskRun = {
   prints: YugiohFoilIndex["prints"];
+  choices: RarityMasks;
   /** Fichiers dessinés cette fois. */
   written: number;
   /** Tirages laissés mats, par raison. */
@@ -92,18 +100,28 @@ export async function writeYugiohMasks(opts: {
   onProgress?: (done: number, total: number) => void;
 }): Promise<MaskRun> {
   const { dir, force } = opts;
-  const run: MaskRun = { prints: {}, written: 0, skipped: {}, unnamed: 0 };
+  const run: MaskRun = {
+    prints: {},
+    choices: {},
+    written: 0,
+    skipped: {},
+    unnamed: 0,
+  };
+  const choicesOf = ({ printKey, lang }: CataloguePrint) =>
+    ((run.choices[printKey] ??= {})[lang] ??= {});
   const skip = (why: FoilSkip) => {
     run.skipped[why] = (run.skipped[why] ?? 0) + 1;
   };
-  const assign = ({ printKey, lang }: CataloguePrint, file: string) => {
-    (run.prints[printKey] ??= {})[lang] = file;
+  const assign = (print: CataloguePrint, file: string) => {
+    if (print.choice) choicesOf(print)[print.rarity!] = file;
+    else (run.prints[print.printKey] ??= {})[print.lang] = file;
   };
 
   const layouts = new Map<string, FoilPlan>();
   // Toutes les éditions d'une carte montrent la même image remontée.
   const named = new Map<string, { plan: FoilPlan; prints: CataloguePrint[] }>();
   for (const print of opts.prints) {
+    if (print.choice) choicesOf(print)[print.rarity!] = null;
     const plan = foilPlan(print);
     if (typeof plan === "string") {
       skip(plan);
@@ -203,7 +221,9 @@ export function catalogueFoilPrints(): CataloguePrint[] {
         WHERE a.art IS NOT NULL AND trim(a.art) != ''
         ORDER BY p.print_key, a.lang`,
     )
-    .all() as (Omit<CataloguePrint, "date" | "card"> & { number: string })[];
+    .all() as (Omit<CataloguePrint, "date" | "card" | "choice"> & {
+    number: string;
+  })[];
   return rows.map((row) => {
     const passcode = passcodeOf.get(row.printKey);
     const card = passcode ? facts[passcode] : undefined;
@@ -218,13 +238,26 @@ export function catalogueFoilPrints(): CataloguePrint[] {
   });
 }
 
+/** Un code à plusieurs raretés demande un masque pour chacune. */
+export function perRarity(
+  prints: readonly CataloguePrint[],
+  raritiesOf = loadRarityChoices(),
+): CataloguePrint[] {
+  return prints.flatMap((print) => {
+    const rarities = raritiesOf(print.printKey, print.lang, print.rarity);
+    return rarities.length > 1
+      ? rarities.map((rarity) => ({ ...print, rarity, choice: true }))
+      : [print];
+  });
+}
+
 export async function syncYugiohFoilMasks(
   opts: {
     force?: boolean;
     onProgress?: (done: number, total: number) => void;
   } = {},
 ): Promise<MaskRun | null> {
-  const listed = catalogueFoilPrints();
+  const listed = perRarity(catalogueFoilPrints());
   // Celles qui restent sans date : une requête, gardée trente jours.
   const undated = new Set(listed.flatMap((p) => (p.date ? [] : p.setCode)));
   const looked = await syncYugipediaSetDates([...undated].sort()).catch(() =>
@@ -252,6 +285,7 @@ export async function syncYugiohFoilMasks(
     version: MASKS_VERSION,
     observedAt: new Date().toISOString(),
     prints: run.prints,
+    choices: run.choices,
   } satisfies YugiohFoilIndex);
   return run;
 }

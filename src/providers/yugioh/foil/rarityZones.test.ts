@@ -46,8 +46,14 @@ describe("zones de foil par rareté", () => {
     expect(borders("rgbt", "2009-11-17")).toEqual([]);
     expect(borders("drev", "2010-08-17")).toEqual(["cardBorder", "loreBorder"]);
     expect(borders("op06", "2017-12-07")).toEqual(["cardBorder"]);
-    // Deux exceptions que la source nomme.
-    expect(borders("op30", "2026-01-15")).toEqual(["cardBorder", "loreBorder"]);
+    // Exceptions que les sources nomment.
+    // op30 par Yugipedia, up01 et up02 par Konami : boîte de texte gravée.
+    for (const set of ["op30", "up01", "up02"]) {
+      expect(borders(set, "2026-04-15"), set).toEqual([
+        "cardBorder",
+        "loreBorder",
+      ]);
+    }
     expect(borders("ra02", "2024-05-23")).toEqual(["surface"]);
   });
 

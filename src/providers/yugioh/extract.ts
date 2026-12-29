@@ -3,7 +3,8 @@
  *
  * Sources:
  * - YGOPRODeck API — EN (+ FR names) TCG printings (LOB-EN…) + images
- * - ScanFlip FR (`scanflip.fr/fr/yugioh/cards`) — regional FR codes (LDD-F…)
+ * - ScanFlip FR (pages d'extension) — codes régionaux FR (LDD-F…)
+ * - Le Repaire du Dragon — 146 scans français convenus, en dernier
  * - Master Duel — illustrations débordantes et leur détourage, finitions Shine
  *   et Royal du paquet posé dans `staging/apks/` (`--skip masterduel`)
  * - ygocards.fr — pack sleeve (`cards/original/back.webp`), sealed SKUs,
@@ -27,6 +28,7 @@ import {
 } from "@/providers/shared/tcgcards/scrapeList";
 
 import { YUGIOH_PACK_ID, yugiohCuratedDir } from "./pack";
+import { fillRepaireDuDragonFrFaces } from "./install/repaireDuDragon";
 import {
   applyYugiohScanflipArtUrls,
   harvestYugiohScanflip,
@@ -191,21 +193,6 @@ export async function runYugiohPackPipeline(
     }
   }
 
-  if (steps.includes("seed") && !skipScanflip) {
-    try {
-      const harvested = await harvestYugiohScanflip({
-        maxPages: Number.isFinite(maxPages) ? maxPages : undefined,
-      });
-      rawLog.info(
-        `── ScanFlip YGO FR — ${harvested.cards}/${harvested.totalCount} → ${harvested.path}`,
-      );
-    } catch (err) {
-      rawLog.warn(
-        `── ScanFlip YGO FR — échec : ${err instanceof Error ? err.message : err}`,
-      );
-    }
-  }
-
   if (steps.includes("seed") && !skipToken(argv, "fullset")) {
     if (!offline) {
       try {
@@ -285,6 +272,20 @@ export async function runYugiohPackPipeline(
         }
 
         if (!skipScanflip && (steps.includes("seed") || downloadFaces)) {
+          if (steps.includes("seed") && !offline) {
+            try {
+              const harvested = await harvestYugiohScanflip(index, {
+                maxPages: Number.isFinite(maxPages) ? maxPages : undefined,
+              });
+              rawLog.info(
+                `── ScanFlip YGO FR — ${harvested.expansions} extensions à compléter lues, ${harvested.failed} en échec, ${harvested.cards} tirages connus → ${harvested.path}`,
+              );
+            } catch (err) {
+              rawLog.warn(
+                `── ScanFlip YGO FR — échec : ${err instanceof Error ? err.message : err}`,
+              );
+            }
+          }
           const installed = await installYugiohScanflip(index, {
             downloadFaces,
             limit: Number.isFinite(limit) ? limit : undefined,
@@ -370,6 +371,23 @@ export async function runYugiohPackPipeline(
         rawLog.info(
           `── ygoresources FR faces — ${ygores.written} écrites, ${ygores.skipped} déjà là, ${ygores.unmapped} sans FR art, ${ygores.failed} échecs (${ygores.tried} tentées)`,
         );
+      }
+
+      // En dernier : des tirages convenus, seulement s'ils n'ont toujours rien.
+      if (downloadFaces && !offline) {
+        try {
+          const left = await fillRepaireDuDragonFrFaces(index, {
+            limit: Number.isFinite(limit) ? limit : undefined,
+          });
+          faces += left.written;
+          rawLog.info(
+            `── lerepairedudragon.fr faces FR — ${left.written}/${left.tried} trouvées${left.missing.length ? ` ; absentes : ${left.missing.join(" ")}` : ""}`,
+          );
+        } catch (err) {
+          rawLog.warn(
+            `── lerepairedudragon.fr faces FR — ${err instanceof Error ? err.message : err}`,
+          );
+        }
       }
 
       rawLog.info(
@@ -495,7 +513,7 @@ export async function runYugiohPackPipeline(
       });
       if (run) {
         rawLog.info(
-          `── Foils — ${Object.keys(run.prints).length} tirages, ${run.written} masques dessinés, ${run.unnamed} noms illisibles`,
+          `── Foils — ${Object.keys(run.prints).length} tirages, ${Object.keys(run.choices).length} à plusieurs raretés, ${run.written} masques dessinés, ${run.unnamed} noms illisibles`,
         );
       }
     } catch (err) {

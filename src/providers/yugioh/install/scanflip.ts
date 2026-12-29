@@ -5,13 +5,14 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { packCardDir, packLogsDir, packStagingDir } from "@/lib/packPaths";
+import { probeLocalArtBasename } from "@/providers/shared/cardCatalogue/localCatalogueFace";
 import type { LocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 import { createPrintInstallBatch } from "@/providers/shared/cardCatalogue/printInstallBatch";
 import {
   harvestScanflipCards,
   scanflipFaceUrl,
   type ScanflipCardRow,
-  type ScanflipExplorerSpec,
+  type ScanflipGameSpec,
 } from "@/providers/shared/scanflip/client";
 import {
   hashCatalogArtefactBytes,
@@ -27,28 +28,16 @@ import {
 } from "../printKey";
 import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
-/** Explorateur Yu-Gi-Oh! sur ScanFlip — spec passée au client partagé. */
-const SCANFLIP_EXPLORER: ScanflipExplorerSpec = {
-  path: "/fr/yugioh/cards",
-  telefuncFile:
-    "/components/contexts/yugioh-card-explorer/YugiohCardExplorer.onSettingsUpdate.telefunc.ts",
-  defaultFilters: {
-    languages: ["fr_FR"],
-    name: "",
-    exactMatch: false,
-    atk: [0, 5000],
-    def: [0, 5000],
-    level: [0, 13],
-    pendulum: [0, 13],
-    releaseDate: [2002, 2026],
-    ownership: "ALL",
-    rarities: [],
-  },
+/** Yu-Gi-Oh! sur ScanFlip — spec passée au client partagé. */
+const SCANFLIP_GAME: ScanflipGameSpec = {
+  sitemap: "/sitemaps/ygo-expansions.xml",
+  expansionPath: "/fr/yugioh/expansion/",
 };
 
 const LEDGER = "cards-fr.json";
 const SCANFLIP_REFERER = "https://www.scanflip.fr/fr/yugioh/cards";
 const SCANFLIP_ARTEFACT = "yugioh:scanflip-fr";
+const SCANFLIP_ART = "art.scanflip.webp";
 
 export function yugiohScanflipLedgerPath(): string {
   return path.join(packLogsDir(YUGIOH_PACK_ID), "scanflip", LEDGER);
@@ -58,28 +47,94 @@ function legacyYugiohScanflipLedgerPath(): string {
   return path.join(packStagingDir(YUGIOH_PACK_ID), "scanflip", LEDGER);
 }
 
+/**
+ * Une moisson ne lit que quelques extensions : elle complète la liste connue,
+ * elle ne la remplace pas. Un champ que la page ne donne plus garde sa valeur.
+ */
+export function mergeScanflipCards(
+  known: readonly ScanflipCardRow[],
+  fresh: readonly ScanflipCardRow[],
+): ScanflipCardRow[] {
+  const bySlug = new Map(known.map((card) => [card.slug, card]));
+  for (const card of fresh) {
+    const attested = Object.fromEntries(
+      Object.entries(card).filter(([, value]) => value !== null),
+    );
+    bySlug.set(card.slug, {
+      ...card,
+      ...bySlug.get(card.slug),
+      ...attested,
+    });
+  }
+  return [...bySlug.values()].sort((a, b) =>
+    a.code.localeCompare(b.code, "en"),
+  );
+}
+
+/**
+ * Séries à relire : un tirage français y attend son image, ou n'a pas de
+ * rareté — une récolte de tuiles l'avait nommé d'après l'adresse de la page
+ * (« maitre kyonshee »). Une série sans manque n'est jamais redemandée.
+ */
+export function yugiohScanflipSetsToRead(index: LocalPrintsIndex): Set<string> {
+  const sets = new Set<string>();
+  for (const row of index.listRowsForLanguage("fr")) {
+    const set = row.setCode.toLowerCase();
+    if (sets.has(set)) continue;
+    if (
+      !row.rarity ||
+      !probeLocalArtBasename(faceDir(row.setCode, row.number), row.art)
+    ) {
+      sets.add(set);
+    }
+  }
+  return sets;
+}
+
 export async function harvestYugiohScanflip(
+  index: LocalPrintsIndex,
   opts: {
+    /** Plafond d'extensions lues. */
     maxPages?: number;
-    languages?: string[];
   } = {},
-): Promise<{ cards: number; path: string; totalCount: number }> {
-  const { cards, totalCount } = await harvestScanflipCards(SCANFLIP_EXPLORER, {
-    languages: opts.languages ?? ["fr_FR"],
-    maxPages: opts.maxPages,
-    delayMs: 150,
+): Promise<{
+  cards: number;
+  path: string;
+  expansions: number;
+  failed: number;
+}> {
+  const known = loadLedger();
+  const sets = yugiohScanflipSetsToRead(index);
+  // Sans relevé (dossier `data/` neuf), toutes les extensions sont à lire.
+  const read = await harvestScanflipCards(SCANFLIP_GAME, {
+    wanted: known.length ? (code) => sets.has(code) : undefined,
+    limit: opts.maxPages,
   });
+  const cards = mergeScanflipCards(known, read.cards);
   const out = yugiohScanflipLedgerPath();
   writeJsonFile(out, {
-    source: "scanflip.fr/fr/yugioh/cards",
+    source: "scanflip.fr/fr/yugioh/expansion/",
     lang: "fr",
     observed: new Date().toISOString().slice(0, 10),
-    totalCount,
     count: cards.length,
-    note: "FR TCG prints via ScanFlip telefunc. Original EN/JA not invented.",
+    note: "Tirages français lus sur les pages d'extension.",
     cards,
   });
-  return { cards: cards.length, path: out, totalCount };
+  return {
+    cards: cards.length,
+    path: out,
+    expansions: read.expansions,
+    failed: read.failed,
+  };
+}
+
+/** Famille du catalogue, d'après le type précis du site (`magie-continue`). */
+function cardFamily(type: string | null, setCode: string): string {
+  if (!type) return setCode;
+  if (/^monst/i.test(type)) return "monster";
+  if (/^(magi|spell)/i.test(type)) return "spell";
+  if (/^(pi[eè]ge|trap)/i.test(type)) return "trap";
+  return "other";
 }
 
 function loadLedger(): ScanflipCardRow[] {
@@ -129,18 +184,54 @@ export function promoteAndPurgeYugiohScanflipStaging(): {
   return { purged: true, contentHash };
 }
 
+/**
+ * Le dernier segment de l'adresse est le chemin du fichier, en base64. Faute de
+ * scan français, le site sert une image anglaise ou portugaise : son dossier
+ * (`cards/en (monde)`, `fallback-cards-images`) le dit.
+ */
+export function isFrenchScanflipImage(url: string): boolean {
+  const file = Buffer.from(url.split("/").pop() ?? "", "base64url").toString();
+  return file.includes("/cards/fr%20(");
+}
+
+function faceDir(set: string, card: string): string {
+  return packCardDir(YUGIOH_PACK_ID, { set, lang: "fr", card });
+}
+
 export async function installYugiohScanflip(
   index: LocalPrintsIndex,
-  opts: { downloadFaces?: boolean; limit?: number } = {},
+  opts: {
+    downloadFaces?: boolean;
+    limit?: number;
+    /** Couture de test. */
+    fetchImage?: (url: string) => Promise<Buffer | null>;
+  } = {},
 ): Promise<{ prints: number; titles: number; faces: number }> {
   let cards = loadLedger();
   if (opts.limit && opts.limit > 0) cards = cards.slice(0, opts.limit);
 
   const batch = createPrintInstallBatch(index);
+  const installFace = (
+    printKey: string,
+    set: string,
+    number: string,
+    url: string,
+  ) =>
+    batch.installFace({
+      printKey,
+      lang: "fr",
+      destDir: faceDir(set, number),
+      artName: SCANFLIP_ART,
+      url,
+      webpQuality: 85,
+      referer: SCANFLIP_REFERER,
+      fetchImage: opts.fetchImage,
+    });
 
   for (const card of cards) {
     const parsed = parseYugiohPrintedCode(card.code);
-    if (!parsed) continue;
+    // Une extension française range parfois une carte anglaise (`EP1-EN000`).
+    if (!parsed || /^en/i.test(parsed.number)) continue;
     const printKey = yugiohPrintKey(parsed.set, parsed.number);
     if (!printKey) continue;
 
@@ -152,7 +243,7 @@ export async function installYugiohScanflip(
       printKey,
       setCode: parsed.set,
       number: parsed.number,
-      cardType: card.generalType?.toLowerCase() || parsed.set,
+      cardType: cardFamily(card.generalType, parsed.set),
       titles: [
         {
           lang: "fr",
@@ -165,22 +256,28 @@ export async function installYugiohScanflip(
 
     const faceUrl = scanflipFaceUrl(card);
     if (opts.downloadFaces === false || !faceUrl) continue;
+    if (!isFrenchScanflipImage(faceUrl)) continue;
 
-    const destDir = packCardDir(YUGIOH_PACK_ID, {
-      set: parsed.set,
-      lang: "fr",
-      card: parsed.number,
-    });
-    const artName = "art.scanflip.webp";
-    await batch.installFace({
-      printKey,
-      lang: "fr",
-      destDir,
-      artName,
-      url: faceUrl,
-      webpQuality: 85,
-      referer: SCANFLIP_REFERER,
-    });
+    await installFace(printKey, parsed.set, parsed.number, faceUrl);
+  }
+
+  // Une face notée dans l'index a été écrite un jour. Si son fichier a disparu,
+  // son adresse suffit à le refaire : la liste du site ne la redonne plus.
+  if (opts.downloadFaces !== false) {
+    const lost = index
+      .listRowsForLanguage("fr")
+      .filter(
+        (row) =>
+          row.art === SCANFLIP_ART &&
+          row.sourceUrl != null &&
+          isFrenchScanflipImage(row.sourceUrl) &&
+          !existsSync(
+            path.join(faceDir(row.setCode, row.number), SCANFLIP_ART),
+          ),
+      );
+    for (const row of opts.limit ? lost.slice(0, opts.limit) : lost) {
+      await installFace(row.printKey, row.setCode, row.number, row.sourceUrl!);
+    }
   }
 
   return batch.commit();

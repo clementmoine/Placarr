@@ -7,20 +7,13 @@
  * mint `print_titles.lang=fr` for them. ScanFlip FR codes (LDD-F000) remain
  * separate printKeys with real FR faces.
  */
-import {
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { httpGet } from "@/lib/http/httpClient";
 import { retry } from "@/lib/http/retry";
 import { packCardDir, packLogsDir, packStagingDir } from "@/lib/packPaths";
-import { dataRoot } from "@/lib/runtimeData";
+import { dropMisfiledFaces } from "@/providers/shared/cardCatalogue/dropMisfiledFaces";
 import {
   downloadCardFaceBytes,
   installCardFace,
@@ -49,6 +42,8 @@ import { finiteNumber, trimmedString } from "@/lib/shared/coerce";
 
 export const YGOPRODECK_CARDINFO =
   "https://db.ygoprodeck.com/api/v7/cardinfo.php";
+
+const YGOPRODECK_ART = "art.ygoprodeck.webp";
 
 const UA = "Mozilla/5.0 (compatible; Placarr/1.0; +https://github.com/placarr)";
 
@@ -114,6 +109,8 @@ export type YgoprodeckLedger = {
     number: string;
     printed: string;
     rarity: string | null;
+    /** Toutes, quand le code en a plusieurs. */
+    rarities?: string[];
   }[];
 };
 
@@ -263,7 +260,7 @@ export async function harvestYugiohYgoprodeck(
   const images: Record<string, string> = {};
   const cards: Record<string, YgoprodeckCardFacts> = {};
   const prints: YgoprodeckLedger["prints"] = [];
-  const seenPrint = new Set<string>();
+  const seenPrint = new Map<string, YgoprodeckLedger["prints"][number]>();
 
   for (const card of enCards) {
     const id = String(card.id);
@@ -272,15 +269,25 @@ export async function harvestYugiohYgoprodeck(
     const img = primaryYgoprodeckImageUrl(card);
     if (img) images[id] = img;
     for (const row of expandYgoprodeckCardPrints(card)) {
-      if (seenPrint.has(row.printKey)) continue;
-      seenPrint.add(row.printKey);
-      prints.push({
+      const known = seenPrint.get(row.printKey);
+      if (known) {
+        const { rarity } = row;
+        const listed =
+          known.rarities ?? [known.rarity].filter((r) => r !== null);
+        if (rarity && !listed.includes(rarity)) {
+          known.rarities = [...listed, rarity];
+        }
+        continue;
+      }
+      const print = {
         passcode: row.passcode,
         setCode: row.setCode,
         number: row.number,
         printed: row.printed,
         rarity: row.rarity,
-      });
+      };
+      seenPrint.set(row.printKey, print);
+      prints.push(print);
     }
   }
   for (const card of frCards) {
@@ -420,7 +427,7 @@ export async function installYugiohYgoprodeck(
       lang: "en",
       card: row.number,
     });
-    const artName = "art.ygoprodeck.webp";
+    const artName = YGOPRODECK_ART;
     const installed = await installCardFace({
       destDir,
       artName,
@@ -461,9 +468,7 @@ export async function installYugiohYgoprodeck(
   // Drop FR title rows previously minted on EN/PT collectors (translations ≠ FR prints).
   purgeYgoprodeckFrTitlesOnNonFrPrints(index);
 
-  // OTS PT / FR regional rows often lack ScanFlip CDN; mirror EN sibling art.
-  const mirrored = mirrorYgoprodeckEnFacesOntoLocaleSiblings(index);
-  faces += mirrored;
+  dropYgoprodeckFacesFiledAsFrench(index);
 
   return { prints, titles, faces };
 }
@@ -491,89 +496,24 @@ export function purgeYgoprodeckFrTitlesOnNonFrPrints(
 }
 
 /**
- * `OP07-EN028` shares art with `OP07-PT028` / `OP07-FR027`. ScanFlip may seed
- * the locale print with a title but no CDN — copy the EN ygoprodeck face.
+ * YGOPRODeck ne sert que des images anglaises. Les Syncs d'avant en copiaient
+ * dans le dossier français des tirages sans scan : on les retire, un tirage
+ * français sans image reste un trou que les sources françaises peuvent combler.
  */
-export function mirrorYgoprodeckEnFacesOntoLocaleSiblings(
+export function dropYgoprodeckFacesFiledAsFrench(
   index: LocalPrintsIndex,
 ): number {
-  const db = index.ensure();
-  if (!db) return 0;
-  const cardsRoot = path.join(dataRoot(), YUGIOH_PACK_ID, "cards");
-  if (!existsSync(cardsRoot)) return 0;
-
-  const rows = db
-    .prepare(
-      `SELECT t.print_key AS printKey, p.set_code AS setCode, p.number AS number
-         FROM print_titles t
-         JOIN prints p ON p.print_key = t.print_key
-        WHERE t.lang = 'fr'
-          AND (lower(p.number) LIKE 'pt%' OR lower(p.number) LIKE 'fr%')
-          AND NOT EXISTS (
-                SELECT 1 FROM print_assets a
-                 WHERE a.print_key = t.print_key AND a.lang = 'fr'
-                   AND a.art IS NOT NULL AND trim(a.art) != ''
-              )`,
+  const rows = (index
+    .ensure()
+    ?.prepare(
+      `SELECT print_key AS printKey, lang, art FROM print_assets
+        WHERE lang = 'fr' AND art = ?`,
     )
-    .all() as Array<{ printKey: string; setCode: string; number: string }>;
-
-  const assets: LocalPrintAssetWrite[] = [];
-  let mirrored = 0;
-  for (const row of rows) {
-    const setCode = row.setCode.trim().toLowerCase();
-    const localeNum = row.number.trim().toLowerCase();
-    const prefix = localeNum.startsWith("pt")
-      ? "pt"
-      : localeNum.startsWith("fr")
-        ? "fr"
-        : null;
-    if (!prefix) continue;
-    const enNum = `en${localeNum.slice(prefix.length)}`;
-    const enDir = packCardDir(YUGIOH_PACK_ID, {
-      set: setCode,
-      lang: "en",
-      card: enNum,
-    });
-    // Legacy layout leftover: cards/{set}/en/{num}/
-    const legacyEnDir = path.join(cardsRoot, setCode, "en", enNum);
-    const enArt =
-      resolveYgoprodeckArtFile(enDir) ?? resolveYgoprodeckArtFile(legacyEnDir);
-    if (!enArt) continue;
-    const destDir = packCardDir(YUGIOH_PACK_ID, {
-      set: setCode,
-      lang: "fr",
-      card: localeNum,
-    });
-    mkdirSync(destDir, { recursive: true });
-    const artName = path.basename(enArt);
-    copyFileSync(enArt, path.join(destDir, artName));
-    assets.push({
-      printKey: row.printKey,
-      lang: "fr",
-      art: artName,
-      sourceUrl: enArt,
-    });
-    mirrored += 1;
-  }
-  if (assets.length) index.writeAssets(assets);
-  return mirrored;
-}
-
-function resolveYgoprodeckArtFile(cardDir: string): string | null {
-  if (!existsSync(cardDir)) return null;
-  const preferred = path.join(cardDir, "art.ygoprodeck.webp");
-  if (existsSync(preferred)) return preferred;
-  try {
-    const hit = readdirSync(cardDir)
-      .filter(
-        (name) =>
-          /^art(\.|$)/i.test(name) &&
-          !name.endsWith(".json") &&
-          !name.startsWith("."),
-      )
-      .sort()[0];
-    return hit ? path.join(cardDir, hit) : null;
-  } catch {
-    return null;
-  }
+    .all(YGOPRODECK_ART) ?? []) as {
+    printKey: string;
+    lang: string;
+    art: string;
+  }[];
+  if (rows.length) dropMisfiledFaces(index, YUGIOH_PACK_ID, rows);
+  return rows.length;
 }

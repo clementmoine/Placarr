@@ -1,99 +1,102 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  extractScanflipPageResultForTests,
-  normalizeScanflipCardForTests,
-  parseScanflipExplorerHtml,
+  harvestScanflipCards,
+  parseScanflipExpansionHtml,
+  parseScanflipExpansions,
+  type ScanflipGameSpec,
 } from "./client";
 
-// Re-export test hooks — added below in client via test-only exports.
-describe("scanflip client normalize", () => {
-  it("keeps code, name and CDN face", () => {
-    const card = normalizeScanflipCardForTests({
-      id: "abc",
-      slug: "ks-001-fr-hiruzen-sarutobi",
-      code: "KS-001",
-      name: "Hiruzen Sarutobi",
-      version: "Le Professeur",
-      imageCdn: "https://media.scanflip.fr/x/a.jpg",
-      imageLowResCdn: "https://media.scanflip.fr/x/b.jpg",
-      expansionName: "Konoha Shidō",
-      rarity: { code: "C", name: "Common" },
-      releaseDate: "!Date:2024-01-01T00:00:00.000Z",
-    });
-    expect(card).toMatchObject({
-      code: "KS-001",
-      name: "Hiruzen Sarutobi",
+const httpGet = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/http/httpClient", () => ({ httpGet }));
+
+const SPEC: ScanflipGameSpec = {
+  sitemap: "/sitemaps/jeu.xml",
+  expansionPath: "/fr/jeu/expansion/",
+};
+
+/** Extrait d'une page réelle (28 décembre 2026), adresses raccourcies. */
+const PAGE = String.raw`<script>$R[57]={expansion:$R[58]={slug:"dr1-cartes-tactiques",name:"Cartes Tactiques",code:"DR1"},cards:$R[72]=[$R[73]={id:"a1",slug:"dr1-fr01-c-jeroid-des-tenebres",code:"DR1-FR01",name:"Jeroid des Ténèbres",imageCdn:"https://media.scanflip.fr/x/a",yugiohCard:$R[74]={yugiohRarity:$R[75]={code:"C",name:"Commune"},yugiohCardType:$R[76]={slug:"tactique",name:"Tactique"}}},$R[77]={id:"a2",slug:"dr1-fr02-c-piochez-plus",code:"DR1-FR02",name:"Piochez plus de \"Héros\"",imageCdn:null,yugiohCard:$R[78]={yugiohRarity:$R[79]={code:"C",name:"Commune"},yugiohCardType:$R[80]={slug:"tactique",name:"Tactique"}}}],sealedProducts:$R[90]=[$R[91]={id:"p1",name:"Booster",image:"https://media.scanflip.fr/x/p"}]</script>`;
+
+const SITEMAP = `<urlset><url><loc>https://www.scanflip.fr/fr/jeu/expansion/dr1-cartes-tactiques</loc></url>
+<url><loc>https://www.scanflip.fr/en/jeu/expansion/dr1-tip-cards</loc></url>
+<url><loc>https://www.scanflip.fr/fr/jeu/expansion/mrd-metal-raiders</loc></url></urlset>`;
+
+describe("parseScanflipExpansionHtml", () => {
+  it("lit référence, nom, rareté, type et image de chaque carte", () => {
+    const cards = parseScanflipExpansionHtml(PAGE);
+    expect(cards).toHaveLength(2);
+    expect(cards[0]).toMatchObject({
+      code: "DR1-FR01",
+      slug: "dr1-fr01-c-jeroid-des-tenebres",
+      name: "Jeroid des Ténèbres",
       rarityCode: "C",
-      releaseDate: "2024-01-01",
-      imageCdn: "https://media.scanflip.fr/x/a.jpg",
+      rarityName: "Commune",
+      generalType: "tactique",
+      imageCdn: "https://media.scanflip.fr/x/a",
     });
   });
 
-  it("reads telefunc ret.data pages", () => {
-    const page = extractScanflipPageResultForTests({
-      ret: {
-        data: {
-          page: 2,
-          pageSize: 500,
-          totalCount: 1000,
-          data: [
-            {
-              id: "1",
-              slug: "ldd-f000",
-              code: "LDD-F000",
-              name: "Dragon à Trois Cornes",
-              imageCdn: "https://media.scanflip.fr/a",
-            },
-          ],
-        },
-      },
+  it("laisse vide l'image que le site n'a pas, sans prendre celle d'un produit", () => {
+    expect(parseScanflipExpansionHtml(PAGE)[1]).toMatchObject({
+      name: 'Piochez plus de "Héros"',
+      imageCdn: null,
     });
-    expect(page?.page).toBe(2);
-    expect(page?.data[0]?.code).toBe("LDD-F000");
   });
 
-  it("parses SSR HTML tiles when pageContext JSON is gone", () => {
-    const html = `
-      totalCount:42245,
-      <img src="https://media.scanflip.fr/x/ldd.jpg" />
-      <span class="min-w-fit text-xs text-muted-foreground font-bold">LDD-F000</span>
-      <a href="/fr/yugioh/card/ldd-f000-scr-dragon-a-trois-cornes">x</a>
-    `;
-    const page = parseScanflipExplorerHtml(html, 1);
-    expect(page.totalCount).toBe(42245);
-    expect(page.data).toEqual([
-      expect.objectContaining({
-        code: "LDD-F000",
-        slug: "ldd-f000-scr-dragon-a-trois-cornes",
-        imageCdn: "https://media.scanflip.fr/x/ldd.jpg",
-      }),
-    ]);
+  it("une page sans carte ne rend rien", () => {
+    expect(parseScanflipExpansionHtml("<html></html>")).toEqual([]);
   });
 });
 
-describe("parseScanflipExplorerHtml — tuiles du 2026-12-19", () => {
-  it("lit code, nom et lien d'une tuile Naruto Mythos (`/cards/`, code en `title`)", () => {
-    const html = `
-      <h3 class="font-bold">403 Cartes</h3><script>self.__next_f.push([1,"totalCount:403"])</script>
-      <div id="cards-list" data-sf-list="naruto-cards">
-        <div data-sf-tile="" class="bg-background">
-          <div class="font-bold text-sm text-black text-left" title="Hiruzen Sarutobi">Hiruzen Sarutobi</div>
-          <div class="h-4 italic" title="Le Professeur">Le Professeur</div>
-          <picture class="contents"><img src="https://media.scanflip.fr/abc/KS-001.jpg" alt="Hiruzen Sarutobi"/></picture>
-          <span class="min-w-0 truncate text-xs text-muted-foreground font-bold" title="KS-001">KS-001</span>
-          <a class="shrink-0" href="/fr/naruto-mythos/cards/ks-001-fr-hiruzen-sarutobi"><svg/></a>
-        </div>
-      </div>`;
-    const page = parseScanflipExplorerHtml(html, 1);
-    expect(page.totalCount).toBe(403);
-    expect(page.data).toEqual([
-      expect.objectContaining({
-        code: "KS-001",
-        name: "Hiruzen Sarutobi",
-        slug: "ks-001-fr-hiruzen-sarutobi",
-        imageCdn: "https://media.scanflip.fr/abc/KS-001.jpg",
-      }),
+describe("harvestScanflipCards", () => {
+  beforeEach(() => {
+    httpGet.mockReset();
+    httpGet.mockImplementation(async (url: string) => {
+      if (url.endsWith(".xml")) return { data: SITEMAP };
+      if (url.includes("mrd-")) throw new Error("503");
+      return { data: PAGE };
+    });
+  });
+
+  it("ne garde que les extensions de la langue demandée", () => {
+    expect(parseScanflipExpansions(SITEMAP, SPEC).map((e) => e.code)).toEqual([
+      "dr1",
+      "mrd",
     ]);
+  });
+
+  it("ne lit que les extensions voulues, par leur page", async () => {
+    const read = await harvestScanflipCards(SPEC, {
+      wanted: (code) => code === "dr1",
+      delayMs: 0,
+    });
+    expect(read).toMatchObject({ expansions: 1, failed: 0 });
+    expect(read.cards.map((c) => c.code)).toEqual(["DR1-FR01", "DR1-FR02"]);
+    expect(httpGet.mock.calls.map(([url]) => url)).toEqual([
+      "https://www.scanflip.fr/sitemaps/jeu.xml",
+      "https://www.scanflip.fr/fr/jeu/expansion/dr1-cartes-tactiques",
+    ]);
+  });
+
+  it("une page refusée une fois est redemandée", async () => {
+    let refused = false;
+    httpGet.mockImplementation(async (url: string) => {
+      if (url.endsWith(".xml")) return { data: SITEMAP };
+      if (!refused) {
+        refused = true;
+        throw new Error("429");
+      }
+      return { data: PAGE };
+    });
+    const read = await harvestScanflipCards(SPEC, { delayMs: 0 });
+    expect(read).toMatchObject({ expansions: 2, failed: 0 });
+    expect(httpGet).toHaveBeenCalledTimes(4);
+  });
+
+  it("une page en échec est comptée et n'arrête pas les autres", async () => {
+    const read = await harvestScanflipCards(SPEC, { delayMs: 0 });
+    expect(read).toMatchObject({ expansions: 2, failed: 1 });
+    expect(read.cards).toHaveLength(2);
   });
 });

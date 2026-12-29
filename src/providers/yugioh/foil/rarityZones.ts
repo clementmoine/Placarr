@@ -158,7 +158,10 @@ export const RARITY_FOILS: readonly RarityFoil[] = [
         lit: [...ULTIMATE, "spellIcon", "cardBorder", "scales"],
       },
       {
-        sets: ["op30"],
+        // up01 et up02 : cadres d'illustration et boîtes de texte de nouveau
+        // gravés, d'après https://www.yugioh-card.com/en/products/up01/ et
+        // https://www.yugioh-card.com/en/products/up02/ (lus le 2026-12-29).
+        sets: ["op30", "up01", "up02"],
         lit: [...ULTIMATE, "spellIcon", "loreBorder", "cardBorder", "scales"],
         exceptPendulum: ["loreBorder"],
       },
@@ -279,7 +282,7 @@ export const RARITY_FOILS: readonly RarityFoil[] = [
   },
   {
     id: "starfoil",
-    labels: ["Starfoil Rare"],
+    labels: ["Starfoil Rare", "Starfoil"],
     source: page("Starfoil_Rare", 5780402),
     eras: [{ lit: ["surface"] }],
   },
@@ -300,6 +303,7 @@ export const RARITY_FOILS: readonly RarityFoil[] = [
     labels: [
       "Duel Terminal Normal Parallel Rare",
       "Duel Terminal Rare Parallel Rare",
+      "Duel Terminal Normal Rare Parallel Rare",
       "Duel Terminal Super Parallel Rare",
       "Duel Terminal Ultra Parallel Rare",
       "Commune Duel Terminal",

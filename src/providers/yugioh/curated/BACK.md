@@ -13,12 +13,12 @@ Sync : `harvestYgocardsDistinctBacks` (TCG Cards harvest) → curated + data.
 
 ## Catalogue
 
-| Source                                                     | Rôle                                                                                       |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| [YGOPRODeck API](https://ygoprodeck.com/api-guide/)        | Seed EN (+ noms FR `language=fr`) TCG, images passcode → `data/yugioh/staging/ygoprodeck/` |
-| [ScanFlip](https://www.scanflip.fr/fr/yugioh/cards)        | Codes régionaux FR (`LDD-F000`…) → `data/yugioh/staging/scanflip/`                         |
-| [ygocards.fr](https://www.ygocards.fr/)                    | Scellé + cotes + dos pack + faces boutique                                                 |
-| [Konami Card DB](https://www.db.yugioh-card.com/yugiohdb/) | Officiel (Neuron) — **pas d’API publique** ; scrape hors scope pour l’instant              |
+| Source                                                                                 | Rôle                                                                                       |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| [YGOPRODeck API](https://ygoprodeck.com/api-guide/)                                    | Seed EN (+ noms FR `language=fr`) TCG, images passcode → `data/yugioh/staging/ygoprodeck/` |
+| [ScanFlip](https://www.scanflip.fr/fr/yugioh/expansion/dr1-sombre-revelation-volume-1) | Codes régionaux FR (`LDD-F000`…) lus par extension → `data/yugioh/logs/scanflip/`          |
+| [ygocards.fr](https://www.ygocards.fr/)                                                | Scellé + cotes + dos pack + faces boutique                                                 |
+| [Konami Card DB](https://www.db.yugioh-card.com/yugiohdb/)                             | Officiel (Neuron) — **pas d’API publique** ; scrape hors scope pour l’instant              |
 
 PrintKeys distincts par code imprimé : `LOB-EN005` ≠ `LDD-F005`.
 

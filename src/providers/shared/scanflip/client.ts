@@ -1,29 +1,32 @@
 /**
- * ScanFlip (scanflip.fr) — generic client for the site's card explorers.
+ * ScanFlip (scanflip.fr) — lecture commune des pages d'extension.
  *
- * Data comes from Vike SSR (`application/json` pageContext) for page 1, then
- * telefunc `onSettingsUpdate` for further pages. Faces live on media.scanflip.fr
- * (watermarked CDN); we never invent titles.
+ * L'explorateur de cartes n'affiche plus que 20 cartes et son appel interne ne
+ * répond plus. Chaque page d'extension, elle, porte **toutes** ses cartes dans
+ * son HTML : référence imprimée, nom, rareté, type, image. Le plan du site
+ * liste les extensions.
  *
- * Chaque provider fournit son {@link ScanflipExplorerSpec} (chemin, fichier
- * telefunc, filtres) — ce module ne connaît aucun jeu nommément.
+ * Chaque provider fournit son {@link ScanflipGameSpec} — ce module ne connaît
+ * aucun jeu nommément. On n'invente jamais un titre.
  */
-import { httpGet, httpPost } from "@/lib/http/httpClient";
+import { httpGet } from "@/lib/http/httpClient";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
 import { sleep } from "@/lib/async";
 
-import { load } from "cheerio";
-
 export const SCANFLIP_ORIGIN = "https://www.scanflip.fr";
 
-/** Explorer d'un jeu sur ScanFlip — défini par le provider appelant. */
-export type ScanflipExplorerSpec = {
-  /** Chemin listing, ex. `/fr/<jeu>/cards`. */
-  path: string;
-  /** Fichier telefunc `onSettingsUpdate` de l'explorateur. */
-  telefuncFile: string;
-  /** Filtres par défaut envoyés au telefunc. */
-  defaultFilters: Record<string, unknown>;
+/** Un jeu sur ScanFlip — défini par le provider appelant. */
+export type ScanflipGameSpec = {
+  /** Plan du site qui liste les extensions, ex. `/sitemaps/<jeu>.xml`. */
+  sitemap: string;
+  /** Début du chemin d'une extension, ex. `/fr/<jeu>/expansion/`. */
+  expansionPath: string;
+};
+
+export type ScanflipExpansion = {
+  /** Code imprimé, en minuscules (`dr1`) : début de l'adresse. */
+  code: string;
+  url: string;
 };
 
 export type ScanflipCardRow = {
@@ -42,299 +45,159 @@ export type ScanflipCardRow = {
   releaseDate: string | null;
 };
 
-export type ScanflipPageResult = {
-  page: number;
-  pageSize: number;
-  totalCount: number;
-  data: ScanflipCardRow[];
-};
+/** Chaîne entre guillemets, telle que le site l'écrit dans ses données. */
+const TEXT = String.raw`"(?:[^"\\]|\\.)*"`;
+const CARD_START = new RegExp(
+  `\\{id:(${TEXT}),slug:(${TEXT}),code:(${TEXT}),name:(${TEXT})`,
+  "g",
+);
 
-function parseReleaseDate(raw: unknown): string | null {
-  if (typeof raw !== "string" || !raw.trim()) return null;
-  const m = raw.match(/(\d{4}-\d{2}-\d{2})/);
-  return m?.[1] ?? null;
+function decodeText(literal: string | undefined): string | null {
+  if (!literal) return null;
+  try {
+    const value = JSON.parse(
+      literal.replace(/\\x([0-9a-f]{2})/gi, "\\u00$1").replace(/\\'/g, "'"),
+    ) as string;
+    return value.trim() || null;
+  } catch {
+    return null;
+  }
 }
 
-function normalizeCard(raw: Record<string, unknown>): ScanflipCardRow | null {
-  const slug = typeof raw.slug === "string" ? raw.slug.trim() : "";
-  const code = typeof raw.code === "string" ? raw.code.trim() : "";
-  const name = typeof raw.name === "string" ? raw.name.trim() : "";
-  if (!slug || !code || !name) return null;
-  const rarity =
-    raw.rarity && typeof raw.rarity === "object"
-      ? (raw.rarity as Record<string, unknown>)
-      : null;
-  return {
-    id: typeof raw.id === "string" ? raw.id : slug,
-    slug,
-    code,
-    name,
-    imageCdn: typeof raw.imageCdn === "string" ? raw.imageCdn : null,
-    imageLowResCdn:
-      typeof raw.imageLowResCdn === "string" ? raw.imageLowResCdn : null,
-    expansionName:
-      typeof raw.expansionName === "string" ? raw.expansionName : null,
-    rarityCode: typeof rarity?.code === "string" ? rarity.code : null,
-    rarityName: typeof rarity?.name === "string" ? rarity.name : null,
-    version: typeof raw.version === "string" ? raw.version : null,
-    formerName: typeof raw.formerName === "string" ? raw.formerName : null,
-    generalType: typeof raw.generalType === "string" ? raw.generalType : null,
-    releaseDate: parseReleaseDate(raw.releaseDate),
-  };
+function field(record: string, name: string): string | null {
+  return decodeText(
+    new RegExp(`[,{]${name}:(${TEXT})`).exec(record)?.[1] ?? undefined,
+  );
 }
 
-function extractPageResult(payload: unknown): ScanflipPageResult | null {
-  if (!payload || typeof payload !== "object") return null;
-  const root = payload as Record<string, unknown>;
-
-  const asPage = (obj: unknown): ScanflipPageResult | null => {
-    if (!obj || typeof obj !== "object" || Array.isArray(obj)) return null;
-    const pageObj = obj as Record<string, unknown>;
-    if (!Array.isArray(pageObj.data)) return null;
-    const cards: ScanflipCardRow[] = [];
-    for (const row of pageObj.data) {
-      if (!row || typeof row !== "object") continue;
-      const card = normalizeCard(row as Record<string, unknown>);
-      if (card) cards.push(card);
-    }
-    return {
-      page: Number(pageObj.page) || 1,
-      pageSize: Number(pageObj.pageSize) || cards.length || 500,
-      totalCount: Number(pageObj.totalCount) || cards.length,
-      data: cards,
+/** Cartes d'une page d'extension, dans l'ordre de la page. */
+export function parseScanflipExpansionHtml(html: string): ScanflipCardRow[] {
+  const starts = [...html.matchAll(CARD_START)];
+  return starts.flatMap((start, i) => {
+    const [head, id, slug, code, name] = start;
+    const card = {
+      id: decodeText(id),
+      slug: decodeText(slug),
+      code: decodeText(code),
+      name: decodeText(name),
     };
-  };
-
-  const ret =
-    root.ret && typeof root.ret === "object"
-      ? (root.ret as Record<string, unknown>)
-      : null;
-  return asPage(root) ?? asPage(root.data) ?? asPage(ret?.data) ?? asPage(ret);
+    if (!card.id || !card.slug || !card.code || !card.name) return [];
+    const from = start.index + head.length;
+    // La dernière carte est suivie d'autre chose : on s'arrête à la fin de liste.
+    const listEnd = html.indexOf("}]", from);
+    const next = starts[i + 1]?.index ?? html.length;
+    const record = html.slice(
+      from,
+      listEnd >= 0 ? Math.min(next, listEnd) : next,
+    );
+    const rarity = new RegExp(
+      `[rR]arity:\\$R\\[\\d+\\]=\\{code:(${TEXT}),name:(${TEXT})`,
+    ).exec(record);
+    const type = new RegExp(
+      `[cC]ardType:\\$R\\[\\d+\\]=\\{slug:(${TEXT})`,
+    ).exec(record);
+    return [
+      {
+        id: card.id,
+        slug: card.slug,
+        code: card.code,
+        name: card.name,
+        imageCdn: field(record, "imageCdn"),
+        imageLowResCdn: field(record, "imageLowResCdn"),
+        expansionName: null,
+        rarityCode: decodeText(rarity?.[1]),
+        rarityName: decodeText(rarity?.[2]),
+        version: field(record, "version"),
+        formerName: field(record, "formerName"),
+        generalType: decodeText(type?.[1]),
+        releaseDate: null,
+      },
+    ];
+  });
 }
 
-/** @internal vitest */
-export const normalizeScanflipCardForTests = normalizeCard;
-/** @internal vitest */
-export const extractScanflipPageResultForTests = extractPageResult;
+/** Extensions listées par le plan du site. */
+export function parseScanflipExpansions(
+  xml: string,
+  spec: ScanflipGameSpec,
+): ScanflipExpansion[] {
+  const prefix = `${SCANFLIP_ORIGIN}${spec.expansionPath}`;
+  return [...xml.matchAll(/<loc>\s*([^<\s]+)/g)].flatMap(([, url]) => {
+    if (!url?.startsWith(prefix)) return [];
+    const code = url.slice(prefix.length).split("-")[0]?.toLowerCase();
+    return code ? [{ code, url }] : [];
+  });
+}
 
 /** Prefer full CDN scan; fall back to low-res when needed. */
 export function scanflipFaceUrl(card: ScanflipCardRow): string | null {
   return card.imageCdn?.trim() || card.imageLowResCdn?.trim() || null;
 }
 
-const CARD_CODE = /^[A-Z0-9]+-[A-Z0-9]+$/;
-const CARD_HREF = /^\/fr\/[^/]+\/cards?\/([^/?#]+)/;
-
-/**
- * ScanFlip moved off `application/json` pageContext to RSC + SSR HTML tiles.
- * Each tile (`[data-sf-tile]`) carries the watermarked `media.scanflip.fr`
- * face, the printed code (`<span title="KS-001">`), the card link
- * (`/fr/<jeu>/card/…` or `/cards/…`) and the printed name (`[title]`).
- */
-export function parseScanflipExplorerHtml(
-  html: string,
-  page = 1,
-): ScanflipPageResult {
-  const $ = load(html);
-  const cards: ScanflipCardRow[] = [];
-  const seen = new Set<string>();
-  for (const img of $('img[src^="https://media.scanflip.fr/"]').toArray()) {
-    const tile = $(img).closest("[data-sf-tile]");
-    const scope = tile.length ? tile : $.root();
-    const image = $(img).attr("src")!;
-    const code = scope
-      .find("span")
-      .toArray()
-      .map((span) => $(span).text().trim())
-      .find((text) => CARD_CODE.test(text));
-    const slug = scope
-      .find("a[href]")
-      .toArray()
-      .map((link) => $(link).attr("href")?.match(CARD_HREF)?.[1])
-      .find(Boolean);
-    if (!code || !slug || seen.has(code)) continue;
-    seen.add(code);
-    const printedName = tile.length
-      ? tile.find("div[title]").first().attr("title")?.trim() ||
-        $(img).attr("alt")?.trim()
-      : undefined;
-    const nameGuess = slug
-      .replace(/^[a-z0-9-]+?-(?:[cur]|scr|ur|sr|r|c|u)-?/i, "")
-      .replace(/-/g, " ")
-      .trim();
-    cards.push({
-      id: slug,
-      slug,
-      code,
-      name: printedName || nameGuess || code,
-      imageCdn: image,
-      imageLowResCdn: image,
-      expansionName: null,
-      rarityCode: null,
-      rarityName: null,
-      version: null,
-      formerName: null,
-      generalType: null,
-      releaseDate: null,
-    });
-  }
-  const totalMatch = html.match(/totalCount[:\s]+(\d{2,})/);
-  const totalCount = totalMatch ? Number(totalMatch[1]) : cards.length;
-  return {
-    page,
-    pageSize: cards.length || 500,
-    totalCount,
-    data: cards,
-  };
-}
-
-export async function fetchScanflipCardsPageSsr(
-  spec: ScanflipExplorerSpec,
-  page = 1,
-): Promise<ScanflipPageResult> {
-  const base = `${SCANFLIP_ORIGIN}${spec.path}`;
-  const url =
-    page > 1 ? `${base}${base.includes("?") ? "&" : "?"}page=${page}` : base;
+async function fetchText(url: string): Promise<string> {
   const res = await httpGet<string>(url, {
     headers: {
       "User-Agent": SAFARI_USER_AGENT,
-      Accept: "text/html,*/*;q=0.8",
+      Accept: "text/html,application/xml,*/*;q=0.8",
       "Accept-Language": "fr,en;q=0.8",
     },
     responseType: "text",
     timeout: 60_000,
     validateStatus: (s) => s === 200,
   });
-  const html = typeof res.data === "string" ? res.data : String(res.data ?? "");
-  const scripts = [
-    ...html.matchAll(
-      /<script[^>]*type=["']application\/json["'][^>]*>([\s\S]*?)<\/script>/gi,
-    ),
-  ];
-  for (const match of scripts) {
-    try {
-      const pageContext = JSON.parse(match[1]!) as {
-        data?: {
-          cardsDb?: { initialQueryResult?: unknown };
-          mainTracker?: { initialQueryResult?: unknown };
-        };
-      };
-      const fromDb = extractPageResult(
-        pageContext.data?.cardsDb?.initialQueryResult,
-      );
-      if (fromDb?.data.length) return fromDb;
-      const fromTracker = extractPageResult(
-        pageContext.data?.mainTracker?.initialQueryResult,
-      );
-      if (fromTracker?.data.length) return fromTracker;
-    } catch {
-      /* next script */
-    }
-  }
-  return parseScanflipExplorerHtml(html, page);
-}
-
-export async function fetchScanflipCardsPageTelefunc(
-  spec: ScanflipExplorerSpec,
-  page: number,
-  opts: { languages?: string[] } = {},
-): Promise<ScanflipPageResult> {
-  const filters = {
-    ...spec.defaultFilters,
-    ...(opts.languages ? { languages: opts.languages } : {}),
-  };
-  const body = {
-    file: spec.telefuncFile,
-    name: "onSettingsUpdate",
-    args: [
-      "explorer",
-      {
-        filters,
-        orderBy: "releaseDate",
-        orderDirection: "asc",
-        page,
-        viewMode: "grid",
-      },
-      1,
-    ],
-  };
-  const res = await httpPost<unknown>(
-    `${SCANFLIP_ORIGIN}/_telefunc?_telefunc=txt`,
-    body,
-    {
-      headers: {
-        "User-Agent": SAFARI_USER_AGENT,
-        "Content-Type": "text/plain;charset=UTF-8",
-        Origin: SCANFLIP_ORIGIN,
-        Referer: `${SCANFLIP_ORIGIN}${spec.path}`,
-        Accept: "*/*",
-      },
-      timeout: 60_000,
-      validateStatus: (s) => s === 200,
-    },
-  );
-  const parsed = extractPageResult(res.data);
-  if (!parsed) {
-    throw new Error(
-      `ScanFlip telefunc ${spec.path} page ${page}: empty payload`,
-    );
-  }
-  return parsed;
+  return typeof res.data === "string" ? res.data : String(res.data ?? "");
 }
 
 export type HarvestScanflipOptions = {
-  languages?: string[];
-  /** Cap pages (testing). */
-  maxPages?: number;
+  /** Extensions à lire, d'après leur code ; toutes par défaut. */
+  wanted?: (code: string) => boolean;
+  /** Plafond d'extensions lues. */
+  limit?: number;
+  /** Pause entre deux pages : plus vite, le site refuse après ~40 pages. */
   delayMs?: number;
-  onPage?: (page: ScanflipPageResult) => void;
 };
 
-/**
- * Full catalogue harvest: SSR page 1, then telefunc until exhausted.
- * Dedupes by `id` (ScanFlip creative id).
- */
+const PAGE_DELAY_MS = 1_500;
+
+/** Lit les extensions voulues ; une page en échec n'arrête pas les autres. */
 export async function harvestScanflipCards(
-  spec: ScanflipExplorerSpec,
+  spec: ScanflipGameSpec,
   opts: HarvestScanflipOptions = {},
-): Promise<{ cards: ScanflipCardRow[]; totalCount: number; pages: number }> {
-  const delayMs = opts.delayMs ?? 120;
-  const first = await fetchScanflipCardsPageSsr(spec, 1);
-  opts.onPage?.(first);
-  const byId = new Map<string, ScanflipCardRow>();
-  for (const card of first.data) byId.set(card.id, card);
-
-  let page = 1;
-  let totalCount = first.totalCount;
-  const pageSize = first.pageSize || 500;
-  const maxPages =
-    opts.maxPages ??
-    Math.max(1, Math.ceil((totalCount || first.data.length) / pageSize));
-
-  while (page < maxPages && byId.size < (totalCount || Infinity)) {
-    page += 1;
-    if (delayMs > 0) await sleep(delayMs);
-    let next: ScanflipPageResult;
-    try {
-      next = await fetchScanflipCardsPageTelefunc(spec, page, {
-        languages: opts.languages,
-      });
-      if (!next.data.length) {
-        next = await fetchScanflipCardsPageSsr(spec, page);
-      }
-    } catch {
-      // Telefunc broke (RSC-only explorers) — fall back to SSR `?page=`.
-      next = await fetchScanflipCardsPageSsr(spec, page);
-    }
-    opts.onPage?.(next);
-    totalCount = next.totalCount || totalCount;
-    if (!next.data.length) break;
-    for (const card of next.data) byId.set(card.id, card);
-    if (next.data.length < pageSize) break;
-  }
-
-  const cards = [...byId.values()].sort((a, b) =>
-    a.code.localeCompare(b.code, "en"),
+): Promise<{ cards: ScanflipCardRow[]; expansions: number; failed: number }> {
+  const listed = parseScanflipExpansions(
+    await fetchText(`${SCANFLIP_ORIGIN}${spec.sitemap}`),
+    spec,
   );
-  return { cards, totalCount, pages: page };
+  if (!listed.length) {
+    throw new Error(`ScanFlip : aucune extension dans ${spec.sitemap}`);
+  }
+  const wanted = listed
+    .filter(({ code }) => opts.wanted?.(code) ?? true)
+    .slice(0, opts.limit);
+  const bySlug = new Map<string, ScanflipCardRow>();
+  const delayMs = opts.delayMs ?? PAGE_DELAY_MS;
+  let left = wanted;
+  // Une page refusée est redemandée une fois, après toutes les autres.
+  for (let pass = 0; pass < 2 && left.length; pass += 1) {
+    const refused: ScanflipExpansion[] = [];
+    for (const expansion of left) {
+      await sleep(delayMs);
+      try {
+        const html = await fetchText(expansion.url);
+        for (const card of parseScanflipExpansionHtml(html)) {
+          bySlug.set(card.slug, card);
+        }
+      } catch {
+        refused.push(expansion);
+      }
+    }
+    left = refused;
+  }
+  return {
+    cards: [...bySlug.values()].sort((a, b) =>
+      a.code.localeCompare(b.code, "en"),
+    ),
+    expansions: wanted.length,
+    failed: left.length,
+  };
 }

@@ -1119,6 +1119,8 @@
         "body": "Around the artwork"
       },
       "layout": "Declared frame",
+      "measuring": "Reading the frame from this set's cards…",
+      "measured": "Frame read from {count} cards of this set.",
       "finish": "Foil",
       "window": "Artwork frame",
       "edges": {

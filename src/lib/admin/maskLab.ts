@@ -5,6 +5,7 @@
  */
 import sharp from "sharp";
 
+import { runWithConcurrency } from "@/lib/async";
 import { createTtlCache } from "@/lib/cache";
 import { fileMtimeMs } from "@/lib/fs/dirs";
 import { readWindow } from "@/providers/shared/cardFoilMask/cardSubjects";
@@ -16,6 +17,13 @@ import {
   type MaskLayout,
   needsSubject,
 } from "@/providers/shared/cardFoilMask/foilMask";
+import {
+  type MeasuredLayout,
+  measuredLayout,
+  sameFrame,
+  THUMB,
+} from "@/providers/shared/cardFoilMask/measuredLayout";
+import { printedShape } from "@/providers/shared/cardFoilMask/printedShape";
 import {
   openSubjectCutter,
   type SubjectCutter,
@@ -61,6 +69,102 @@ async function subjectOf(
   }
 }
 
+/** Cartes lues pour mesurer un cadre : au-delà, la série n'apprend plus rien. */
+const MEASURED_FACES = 160;
+/** Une soixantaine de Ko par vignette : de quoi garder quelques séries. */
+const thumbs = createTtlCache<Uint8Array>({ ttlMs: 10 * 60_000, max: 640 });
+
+/** Image entière en RVB brut à cette taille ; `null` si elle est illisible. */
+async function pixels(
+  file: string,
+  size: { width: number; height: number },
+): Promise<Uint8Array | null> {
+  try {
+    return new Uint8Array(
+      await sharp(file)
+        .flatten({ background: "#fff" })
+        .resize({ ...size, fit: "fill" })
+        .toColourspace("srgb")
+        .raw()
+        .toBuffer(),
+    );
+  } catch {
+    return null;
+  }
+}
+
+async function thumbOf(file: string): Promise<Uint8Array | null> {
+  const key = `${file}|${fileMtimeMs(file)}`;
+  const known = thumbs.get(key);
+  if (known) return known;
+  const thumb = await pixels(file, THUMB);
+  if (thumb) thumbs.set(key, thumb);
+  return thumb;
+}
+
+/** Vignettes de `face` et des cartes de sa série qui se lisent. */
+async function readSeries(face: string, others: readonly string[]) {
+  const own = await thumbOf(face);
+  if (!own) return null;
+  const files = [...new Set(others)].filter((file) => file !== face);
+  // Réparties sur toute la série : les voisines ont souvent la même couleur.
+  const step = Math.max(1, files.length / MEASURED_FACES);
+  const some = Array.from(
+    { length: Math.min(files.length, MEASURED_FACES) },
+    (_, i) => files[Math.floor(i * step)]!,
+  );
+  const read = await runWithConcurrency(some, 4, async (file) => {
+    const thumb = await thumbOf(file);
+    return thumb ? { file, thumb } : null;
+  });
+  return { own, series: read.filter((card) => card !== null) };
+}
+
+/** Cadre de `face`, mesuré sur les cartes de sa série ; `null` s'il est rare. */
+export async function measureMaskLayout(
+  face: string,
+  others: readonly string[],
+): Promise<MeasuredLayout | null> {
+  const read = await readSeries(face, others);
+  return (
+    read &&
+    measuredLayout(
+      read.own,
+      read.series.map(({ thumb }) => thumb),
+    )
+  );
+}
+
+/** Cartes comparées en grand pour lire les contours : 1,5 Mo chacune. */
+const SHAPE_CARDS = 24;
+const shapes = createTtlCache<Uint8Array>({ ttlMs: 30 * 60_000, max: 24 });
+
+/** Ce que la série imprime par-dessus le dessin ; `null` si le cadre est rare. */
+async function printedOn(
+  face: string,
+  others: readonly string[],
+  window: MaskLayout["window"],
+): Promise<Uint8Array | null> {
+  const key = [face, fileMtimeMs(face), ...window].join("|");
+  const known = shapes.get(key);
+  if (known) return known;
+  const read = await readSeries(face, others);
+  const own = await pixels(face, MASK_FRAME);
+  if (!read || !own) return null;
+  const near = sameFrame(
+    read.own,
+    read.series.map(({ thumb }) => thumb),
+  ).slice(0, SHAPE_CARDS);
+  const cards = await runWithConcurrency(near, 4, (at) =>
+    pixels(read.series[at]!.file, MASK_FRAME),
+  );
+  const sisters = cards.filter((card) => card !== null);
+  if (sisters.length === 0) return null;
+  const shape = printedShape(own, sisters, window);
+  shapes.set(key, shape);
+  return shape;
+}
+
 export type MaskLabResult = {
   /** Masque calculé, en `data:` : il n'est rangé nulle part. */
   mask: string;
@@ -75,13 +179,17 @@ export async function runMaskLab(opts: {
   face: string;
   layout: MaskLayout;
   existing: readonly (string | null)[];
+  /** Cartes de la même série, quand le pack ne déclare pas ce qu'il imprime. */
+  series?: readonly string[];
   open?: () => Promise<SubjectCutter>;
 }): Promise<MaskLabResult> {
-  const { face, layout, existing } = opts;
+  const { face, layout, existing, series } = opts;
   const subject = needsSubject(layout)
     ? await subjectOf(face, layout, opts.open ?? openSubjectCutter)
     : null;
-  const mask = foilMask(layout, subject ?? []);
+  const printed =
+    subject && series ? await printedOn(face, series, layout.window) : null;
+  const mask = foilMask(layout, subject ?? [], printed);
   const webp = await sharp(Buffer.from(mask), {
     raw: { ...MASK_FRAME, channels: 1 },
   })

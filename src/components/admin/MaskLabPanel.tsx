@@ -106,12 +106,26 @@ function MaskBench({ pack, card }: { pack: string; card: CatalogueCardRow }) {
   useSyncExternalStore(subscribeEffectsReady, effectsRegistered, () => false);
   useEffect(() => void ensureEffects(), []);
 
-  const { data: layouts = [] } = useQuery({
-    queryKey: ["admin", "mask-lab", pack, card.printKey],
+  const { data: layouts = [], isPending: measuring } = useQuery({
+    queryKey: [
+      "admin",
+      "mask-lab",
+      pack,
+      card.printKey,
+      card.artUrl,
+      card.set,
+      card.lang,
+    ],
     queryFn: async () =>
       (
         await getJson<{ layouts: PackMaskLayout[] }>(
-          `/api/admin/mask-lab?${new URLSearchParams({ pack, printKey: card.printKey })}`,
+          `/api/admin/mask-lab?${new URLSearchParams({
+            pack,
+            printKey: card.printKey,
+            face: card.artUrl,
+            set: card.set,
+            lang: card.lang,
+          })}`,
         )
       ).layouts,
     staleTime: Infinity,
@@ -149,15 +163,22 @@ function MaskBench({ pack, card }: { pack: string; card: CatalogueCardRow }) {
 
   const run = useMutation({
     mutationFn: () =>
-      getJson<MaskLabResult>("/api/admin/mask-lab", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          face: card.artUrl,
-          layout,
-          existing: existing.map(({ url }) => url),
-        }),
-      }),
+      getJson<MaskLabResult>(
+        `/api/admin/mask-lab?${new URLSearchParams({ pack })}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            face: card.artUrl,
+            layout,
+            existing: existing.map(({ url }) => url),
+            // Un cadre mesuré : ce qui est imprimé dessus se lit aussi sur la série.
+            series: layouts[0]?.cards
+              ? { set: card.set, lang: card.lang }
+              : undefined,
+          }),
+        },
+      ),
   });
   const percent = (value: number) =>
     new Intl.NumberFormat(intlLocale(locale), {
@@ -208,7 +229,13 @@ function MaskBench({ pack, card }: { pack: string; card: CatalogueCardRow }) {
               }))}
             />
           </div>
-          {layouts.length > 0 ? (
+          {measuring || layouts[0]?.cards ? (
+            <p className="text-sm text-muted-foreground">
+              {measuring
+                ? t("admin.maskLab.measuring")
+                : t("admin.maskLab.measured", { count: layouts[0]!.cards! })}
+            </p>
+          ) : layouts.length > 0 ? (
             <div className="space-y-1.5">
               <Label>{t("admin.maskLab.layout")}</Label>
               <Select

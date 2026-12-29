@@ -45,11 +45,13 @@ function drawn(value: (x: number, y: number) => number): Uint8Array {
 
 /**
  * Masque d'une carte, 255 sur le foil. `subject` couvre `window` seule, 255 sur
- * le sujet détouré ; la zone `body` s'en passe.
+ * le sujet détouré ; la zone `body` s'en passe. `printed` couvre la carte, 255
+ * sur ce qui est imprimé par-dessus l'illustration et reste mat.
  */
 export function foilMask(
   { zone, window, frame, matte }: MaskLayout,
   subject: ArrayLike<number> = [],
+  printed: ArrayLike<number> | null = null,
 ): Uint8Array {
   const { width, height } = MASK_FRAME;
   const [fl, ft, fr, fb] = frame ?? [0, 0, 0, 0];
@@ -65,7 +67,8 @@ export function foilMask(
     if (!inBox(window, x, y)) return onCard ? 0 : 255;
     if (
       onCard &&
-      (matte?.boxes?.some((box) => inBox(box, x, y)) ||
+      (printed?.[y * width + x] ||
+        matte?.boxes?.some((box) => inBox(box, x, y)) ||
         matte?.ellipses?.some((ellipse) => inEllipse(ellipse, x, y)))
     ) {
       return 0;

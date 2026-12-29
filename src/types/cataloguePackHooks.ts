@@ -88,7 +88,12 @@ export type PackStoryRow = {
 };
 
 /** Mise en page de foil d'une partie du pack, telle que la Sync s'en sert. */
-export type PackMaskLayout = { label: string; layout: MaskLayout };
+export type PackMaskLayout = {
+  label: string;
+  layout: MaskLayout;
+  /** Nombre de cartes où elle est mesurée ; absent : le pack la déclare. */
+  cards?: number;
+};
 
 export type CataloguePackServerHooks = {
   /** Mises en page qui conviennent à ce tirage, la plus précise en premier. */

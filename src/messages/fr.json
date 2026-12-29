@@ -1119,6 +1119,8 @@
         "body": "Hors illustration"
       },
       "layout": "Cadre déclaré",
+      "measuring": "Lecture du cadre sur les cartes de la série…",
+      "measured": "Cadre lu sur {count} cartes de la série.",
       "finish": "Foil",
       "window": "Cadre de l'illustration",
       "edges": {

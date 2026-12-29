@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { MASK_FRAME } from "@/providers/shared/cardFoilMask/foilMask";
 
-import { runMaskLab } from "./maskLab";
+import { measureMaskLayout, runMaskLab } from "./maskLab";
 
 const { width, height } = MASK_FRAME;
 const window = [100, 100, 300, 200] as const;
@@ -72,5 +72,77 @@ describe("runMaskLab", () => {
       open,
     });
     expect(open).not.toHaveBeenCalled();
+  });
+});
+
+describe("measureMaskLayout", () => {
+  it("lit la fenêtre sur les fichiers de la série, sans se bloquer sur un illisible", async () => {
+    const files = await Promise.all(
+      Array.from({ length: 8 }, async (_, i) => {
+        const file = path.join(dir, `carte-${i}.png`);
+        const art = { width: 400, height: 300, channels: 3 as const };
+        await sharp({
+          create: { width, height, channels: 3, background: "#a22" },
+        })
+          .composite([
+            {
+              input: await sharp({
+                create: { ...art, background: `hsl(${i * 45}, 90%, 60%)` },
+              })
+                .png()
+                .toBuffer(),
+              left: 100,
+              top: 100,
+            },
+          ])
+          .png()
+          .toFile(file);
+        return file;
+      }),
+    );
+    const measured = await measureMaskLayout(files[0]!, [
+      ...files,
+      path.join(dir, "absente.png"),
+    ]);
+    expect(measured?.cards).toBe(7);
+    measured!.layout.window.forEach((value, i) =>
+      expect(Math.abs(value - [100, 100, 500, 400][i]!)).toBeLessThanOrEqual(
+        10,
+      ),
+    );
+    expect(await measureMaskLayout(files[0]!, files.slice(0, 3))).toBeNull();
+
+    // Un trait identique sur toutes les cartes reste mat, à sa forme.
+    const lined = await Promise.all(
+      files.map(async (file, i) => {
+        const to = path.join(dir, `trait-${i}.png`);
+        const line = { width: 100, height: 10, channels: 3 as const };
+        await sharp(file)
+          .composite([
+            {
+              input: await sharp({ create: { ...line, background: "#111" } })
+                .png()
+                .toBuffer(),
+              left: 120,
+              top: 120,
+            },
+          ])
+          .toFile(to);
+        return to;
+      }),
+    );
+    const { mask } = await runMaskLab({
+      face: lined[0]!,
+      layout: { window: [100, 100, 500, 400] },
+      existing: [],
+      series: lined,
+      open,
+    });
+    const drawn = await sharp(Buffer.from(mask.split(",")[1]!, "base64"))
+      .toColourspace("b-w")
+      .raw()
+      .toBuffer();
+    expect(drawn[125 * width + 150]).toBe(0);
+    expect(drawn[140 * width + 150]).toBe(255);
   });
 });

@@ -43,8 +43,8 @@ Note détaillée : `docs/backlog/2026-12-27-app-yugioh.md`. Preuves : `app-yugio
 ## 4. Pas commencé ou signalé en route
 
 - **Pièces de monstres animés** (nouveau, voir partie 6) : rien n'est branché.
-- **12 cartes débordantes sans tirage prouvé** : RA05-141, 142, 143, 146, 148, 149 ; MAMO-001, 003,
-  004 ; MAMS-004, 122, 123. Il manque une face au bon dessin ; la Sync les reliera alors seule.
+- **6 cartes débordantes sans tirage prouvé** : MAMO-001, 003, 004 ; MAMS-004, 122, 123. Il manque une
+  face au bon dessin ; la Sync les reliera alors seule. Les six de RA05 sont prouvées (voir plus bas).
 - **Défaut** : YGOPRODeck sert l'illustration normale pour ces tirages. Notre face anglaise montre
   donc le mauvais dessin.
 - **Liens du CDN** : relevés le 27 décembre, sans doute provisoires. S'ils meurent, la Sync le dit et
@@ -61,8 +61,7 @@ Note détaillée : `docs/backlog/2026-12-27-app-yugioh.md`. Preuves : `app-yugio
 ## 5. Décisions du propriétaire
 
 - **Prise** : aucune rareté papier ne reçoit Shine ou Royal.
-- **À prendre** : refaire les 11 593 faces françaises depuis ScanFlip, malgré ses conditions
-  d'utilisation ? Recommandation : chercher d'abord les fichiers dans l'historique du NAS.
+- **Fait** : les 11 593 faces françaises de ScanFlip sont reprises (voir plus bas).
 - **Fait** : l'essai des pièces de monstres, concluant (voir plus bas).
 - **À prendre** : effacer la copie de travail du jeu et la capture réseau (partie 7) ?
   Recommandation : décider des pièces de monstres d'abord, puis effacer.
@@ -145,7 +144,8 @@ les refaire.**
 notées sur un tirage français, 315 n'ont pas de titre français (portugais, anglais, espagnol surtout).
 Le dossier écrit dans l'adresse dit la langue.
 
-**Patch** : `pose-2026-12-28/yugioh-scanflip.patch`, `install/scanflip.ts` et son test (nouveau). Non posé.
+**Patch** : `pose-2026-12-28/yugioh-scanflip.patch`, `install/scanflip.ts` et son test (nouveau). Présent
+dans `src/` depuis 11 h 41, pas encore commité.
 
 - Une moisson partielle complète la liste connue, elle ne la remplace plus.
 - Une face notée dont le fichier a disparu est reprise à son adresse, si l'image est française.
@@ -153,18 +153,47 @@ Le dossier écrit dans l'adresse dit la langue.
   demandées, sans téléchargement. À la première Sync : environ 1 Go et une à deux heures (estimation, à
   0,3 s et 90 Ko par image).
 
-**À savoir avant de lancer**
+**À savoir**
 
-- **Conditions du site** : la page de ScanFlip dit que l'aspiration de ses données est contraire à ses
-  conditions d'utilisation, et le dit aussi aux IA. C'est au propriétaire de décider. **Réponse du 28 décembre : ScanFlip a donné
-  son accord au propriétaire.**
-- **Sans rien télécharger** : l'historique de Synology Drive ou la corbeille du NAS a peut-être encore
-  `data/yugioh/cards/fr/`. À regarder d'abord.
-- **Adresses fragiles** : elles ne sont plus que dans `catalog.sqlite`, et le site ne les redonne plus.
-  Copie des 26 534 dans `app-yugioh-preuves/adresses-scanflip.tsv.gz`.
+- **Accord** : ScanFlip a donné son accord au propriétaire, d'après la session « Backlog reprise ».
+  L'historique du NAS n'a pas de copie des images, d'après elle aussi.
+- **Adresses** : 34 712 dans `catalog.sqlite`, toujours présentes à 11 h 42. Le site ne les redonne plus.
+  Copie complète dans `app-yugioh-preuves/adresses-scanflip.tsv.gz`.
 - **Trouvaille** : l'index contient l'adresse des images « extended art » de Magnificent Monsters
   (`MAMO-EN001` à `EN018`, suffixe `EA`), rangées à tort en français. MAMO-001, 003 et 004 font partie des
-  12 cartes débordantes sans preuve : ces images pourraient la donner.
+  cartes débordantes sans preuve : ces images pourraient la donner. Elles sont **anglaises**, et l'accord
+  noté porte sur les faces françaises : non téléchargées.
+
+### Reprise faite, de 11 h 18 à 11 h 44
+
+- **11 593 images écrites sur 11 593, aucun échec**, 786 Mo. Lancée depuis une copie du code corrigé,
+  sans toucher à la base ni à `src/`.
+- Contrôle : 11 593 fichiers WebP entiers, 12 tirés au hasard regardés (tous nets et français), 3 servis
+  par l'application.
+- **Tirages français avec image : 34 249 sur 35 074** (22 656 avant).
+- Il en manque 825 : 464 dont l'adresse ScanFlip n'est pas une image française ou dont le titre français
+  manque, et 361 d'YGOPRODeck.
+- 3 620 autres scans français manquent, mais ces tirages affichent déjà une face ygocards.fr.
+- **Six cartes débordantes de plus sont prouvées** par ces scans, avec la mesure du code en place :
+  RA05-FR141 (0,68), 142 (0,60), 143 (0,61), 146 (0,65), 148 (0,65) et 149 (0,68). Les 31 autres tirages
+  comparés donnent 0,22 au plus, pour un seuil à 0,45. Paires regardées : même dessin
+  (`app-yugioh-preuves/six-debordantes-ra05.png`). La prochaine Sync les reliera seule : 12 sur 18.
+
+## Ajout du 28 décembre, 11 h 45 : la Sync Yu-Gi-Oh! n'a pas fini
+
+`cmy72vj6z00001putqbn2xn1g` a été **annulée à 11 h 41**, avec celles de Masters et de Magic. Je n'ai pas
+trouvé qui l'a demandé. Elle n'avançait plus depuis 11 h 18 : le worker qui la portait a donné son
+dernier signe à 11 h 19 min 58, et un autre a démarré vers 11 h 20 min 43. **La cause de cet arrêt n'est
+pas prouvée** ; aucun fichier de `src/` daté de ce moment-là. ygocards.fr répondait bien à 11 h 43.
+
+- **Fait** : Master Duel version 94 téléchargé et installé seul, signature vérifiée, à 11 h 12.
+- **Pas fait** : la liste ygocards.fr (page 100 passée), puis toute la suite, dont les finitions et les
+  cartes débordantes. Celles en place datent de la Sync du 27 décembre : 2 finitions, 18 images.
+- **Avant de la relancer** : figer `src/` et `scripts/`. Vu à 12 h 14, chaque écriture relance le worker,
+  aussitôt s'il est libre (11:52:43 → 11:52:50, 11:58:44 → 11:58:56), au bout de 10 minutes au plus s'il
+  porte une Sync. Trente fichiers écrits entre 11 h 52 et 12 h 14 : aucune Sync ne peut finir ainsi.
+- **À contrôler après la prochaine Sync** : 12 cartes débordantes reliées sur 18 ; la lecture des finitions depuis la version 94, les sites
+  muets ou partiels, et les adresses ScanFlip.
 
 ## Ajout du 28 décembre, 11 h : les monstres animés comme silhouettes
 

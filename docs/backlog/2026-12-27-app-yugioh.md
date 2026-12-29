@@ -420,10 +420,54 @@ sans cookie ni solveur de défi :
 **Branché** : `apkStoreFetch.ts` interroge d'abord cette adresse et compare les versions. Vu dans la
 Sync du 28 décembre (« latest apkpure versionCode=94 »).
 
+## Faces françaises introuvables (28 décembre)
+
+199 tirages français n'avaient pas d'image. Relus sur ScanFlip par page d'extension : le site connaît les
+cartes mais n'a pas leur scan français (champ vide, ou image anglaise que la Sync refuse). Ultrajeux en a 18
+(`MZTM` 4, `SUDA` 9, `SDDL` 2, `PP02`, `SAST`, `STON`), avec son adresse en travers de l'illustration. Sans
+elles, il en reste 181 :
+
+| Série  | Nombre | Tirages                                                                                                       |
+| ------ | ------ | ------------------------------------------------------------------------------------------------------------- |
+| `MAMO` | 126    | toute la série (sortie le 3 septembre 2026)                                                                   |
+| `DR2`  | 14     | cartes conseil FR03, 17, 21, 23, 24, 30, 31, 32, 34, 38, 41, 43, 45, 49                                       |
+| `DB`   | 14     | cartes conseil FR60 à 65, 68, 71, 73, 77, 78, 81, 89, 100                                                     |
+| `DR1`  | 10     | cartes conseil FR02, 04, 09, 10, 17, 22, 32, 38, 41, 42                                                       |
+| `DP11` | 9      | cartes conseil FR01 à 07, 09, 10                                                                              |
+| autres | 8      | `DP10-FR04`, `LAVD-FRL02`, `LAVD-FRL08`, `OP01-FR019`, `OP25-FR027`, `OP26-FR030`, `SUDA-FR000`, `SUDA-FRSP1` |
+
+Essayés sans résultat : base Konami (200 × 290, « SAMPLE »), Yugipedia (quatre scans, les mêmes
+qu'Ultrajeux, 390 × 560), Finalyugi (adresses mortes), Fullset.
+Pour 87 `MAMO`, un autre tirage français de la même carte est au catalogue.
+
+**Boutiques trouvées ensuite :**
+
+| Boutique             | Ce qu'elle a                                                                                                                                                                               | Ses conditions                                                                                           |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| Le Repaire du Dragon | les 126 `MAMO`, `SUDA-FR000`, `LAVD-FRL02`, `LAVD-FRL08`, et 17 des 18 faces d'Ultrajeux (pas `SAST-FRSE3`) ; vrais scans français d'environ 1344 × 2000, petit logo. Aucune carte conseil | copie soumise à son accord écrit (article 9) : autorisation confirmée par le propriétaire le 28 décembre |
+| Ultrajeux            | les 18 faces ci-dessus, environ 510 × 750                                                                                                                                                  | extraction par robot sanctionnée d'un bannissement d'adresse définitif                                   |
+| Parkage              | les `MAMO` essayées, 400 × 580, « SAMPLE » en travers et texte d'effet absent                                                                                                              | aucune clause sur la copie lue dans ses conditions de vente ; image trop pauvre                          |
+
+Au Repaire du Dragon, la référence du produit (`YMAMO-FR001`) est dans la page de série
+(`/2608-les-monstres-fantastiques?p=1` à `p=10`) et l'image entière à `/<numéro d'image>/x.jpg`.
+**Branché** : `install/repaireDuDragon.ts`, en dernier dans la Sync, limité à ces 146 tirages et seulement s'ils
+n'ont pas d'image. Ultrajeux n'est pas branché.
+
+Sans source connue : les 48 cartes conseil, `OP01-FR019`, `OP25-FR027`, `OP26-FR030`, `SUDA-FRSP1` (52 au total).
+S'y ajoute `DR2-FR33` : son image « française » était la face anglaise de YGOPRODeck, recopiée par la Sync ; elle est
+retirée depuis le 28 décembre.
+
+**ScanFlip** : une page toutes les 1,5 s. Plus vite, le site refuse après une quarantaine de pages. Le site
+demande aux IA de ne pas extraire ses données ; la récolte repose sur l'accord donné au propriétaire, et ne
+lit que les séries qui ont un manque.
+
 ## À reprendre
 
-- Essayer les pièces de monstres animés sur les 14 cartes débordantes (voir plus haut).
-- Relier les 12 cartes débordantes restantes, dès qu'une face au bon dessin existe.
+- Pièces de monstres animés : essai concluant sur dix monstres le 28 décembre, rien n'est branché.
+  Détail dans [le bilan](../archive/2026-12-28-bilans/app-yugioh.md).
+- Les six cartes débordantes de RA05 sont prouvées par les scans ScanFlip repris le 28 décembre (0,60 à
+  0,68) : la prochaine Sync doit les relier. Restent MAMO-001, 003, 004 et MAMS-004, 122, 123, dès qu'une
+  face au bon dessin existe.
 - Face anglaise de ces tirages : YGOPRODeck sert l'illustration normale.
 - Région `ocg` : un passage du jeu en japonais.
 - Duel Links : pas ouvert.

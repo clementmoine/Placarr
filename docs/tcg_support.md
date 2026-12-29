@@ -287,6 +287,13 @@ Plein écran : onglets **Face / Dos** (+ flip). Grille : le dos pack/set peut se
   sous la clé `lorcana:1-36-p2`, avec la finition `Glitter`. La liste des 28
   date d'août : la recompter avant de s'y fier
   ([audit Lorcana](backlog/2026-12-21-audit-lorcana.md), § 8).
+- **L'éditeur comble des promos que LorcanaJSON ignore** (2026-12-28, ADR-064).
+  `/v3/catalog/{lang}` publie 19 promos de plus : `C2` 11–14, 19 et 20, `CC2`
+  1–6, `DIS` 5 et 9–13, `P4` 1. Elles sont créées sous la clé que LorcanaJSON
+  leur donnerait. Les `coconut_cards` en listent 30 contre 24 chez Lorcast
+  (manquent The Vine, Pete, The Black Cauldron, Merida, Judy Hopps, Maui
+  Half-Shark), mais sans référence imprimée : le numéro du fichier (`024` = The
+  Vine) contredit celui de Lorcast (`24` = Darkwing Duck), donc rien n'est créé.
 - **La référence imprimée ne se cherchait pas.** Taper `36/P2` rendait zéro, et
   `18/P2` aussi — donc les 189 promos que LorcanaJSON tenait **déjà**, pas
   seulement les 28 ajoutées par le remplissage. Aucune colonne ne porte

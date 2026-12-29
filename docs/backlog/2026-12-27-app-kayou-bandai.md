@@ -14,10 +14,13 @@ Ce que chaque application télécharge après l'installation est relevé dans «
 
 ## Reste ouvert au 28 décembre 2026
 
-- [ ] Masters : après la Sync en cours, relire la liste FR (5 457, environ 7 765 attendues) et les
-      contenus de produits (2 495, 4 013 au moins attendus). Les produits sont revenus à 371.
-- [ ] Masters : compter les images deckplanet gagnées (8 741 dossiers EN sur 9 868 à 10 h 45) et
-      recompter les Leaders inversés.
+- [x] Masters : liste FR complète (7 765 cartes, le nombre attendu), quatre copies Arena effacées, 115 images
+      Tutorial en place (106 rectos, 9 versos).
+- [ ] Masters : relancer la Sync, annulée le 28 décembre à 11 h 41 à 89 % des faces (14 389 sur 16 114).
+      Elle doit ramener les produits de 321 à 371 : les 50 de CardNexus reviennent en fin de Sync, ou dès le
+      début avec `scelles-gardes-pendant-sync.patch`. Contenus : 3 999 à cet instant, 4 013 au moins attendus.
+- [ ] Masters : images deckplanet, 9 081 rectos EN au moment de l'arrêt (8 741 à 10 h 45), 82 mis à part
+      parce qu'ils montrent un autre tirage. Recompter les Leaders inversés après la Sync.
 - [ ] One Piece : première Sync avec Teaching (62 EN, 62 JA) et TCG+ (24 EN, 3 JA, 2 FR).
 - [ ] Fusion World : Sync après correction (1 852 parallèles d'un autre tirage, Leaders inversés).
 - [ ] Pokémon : recompter les fiches produit après une Sync lancée après 17 h 20 (1 relue sur 420).

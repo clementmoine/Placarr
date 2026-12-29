@@ -89,6 +89,11 @@ Inspiré de `docs/ADR.md` de tako-firehouse (analyse : `archive/structure_vs_tak
     avec 500 jobs en attente, et une priorité figée à l'enfilage ne sait pas
     dire « premier tant qu'aucun prix ne tourne ».
   - Reprises après échec : 15 s, 1 min, puis 4 min au plus, avec 20 % d'aléa.
+- **Addendum 2026-12-28 — une seule Sync de catalogue à la fois** : le pool
+  interactif prend aussi `catalogProviderSync`, donc quatre Syncs demandées
+  partaient ensemble (charge de 108 sur le poste). `maxRunning: 1` les met à la
+  suite, y compris « Tout synchroniser ». Une petite Sync attend donc la longue
+  qui tourne. Test : `workQueueClaim.db.test.ts`.
 - **Addendum 2026-12-16 — sortes historiques déclarées par les providers** :
   - Constat : trois corpus locaux gardaient leur propre sorte de job, écrite
     dans la file, ses pools, ses règles, le menu et l'API admin, alors que
@@ -2290,3 +2295,28 @@ symbole du client>" }`. L'extraction n'écrit jamais une valeur sans
 - **Écarté** : des réglages propres à chaque jeu à l'usage. Ils ont servi à l'entraînement ;
   un seul est livré, car celui de Fusion World n'apporte rien aux cartes Pokémon et le code
   commun ne connaît aucun jeu.
+
+## ADR-064 — L'éditeur peut créer une promo que LorcanaJSON ignore
+
+- **Date** : 2026-12-28
+- **Statut** : Accepté par le propriétaire le 2026-12-28
+- **Contexte** : le catalogue officiel Ravensburger (`/v3/catalog/{lang}`) ne servait
+  qu'à compléter les titres de tirages déjà connus, pour ne jamais inventer de clé. Il
+  publie pourtant 19 promos absentes de LorcanaJSON et de Lorcast : `C2` 11 à 14, 19 et
+  20, `CC2` 1 à 6, `DIS` 5 et 9 à 13, `P4` 1 (relevé du 28 décembre).
+- **Décision** :
+  1. Une promo dont l'éditeur donne la référence imprimée (`11/C2 EN 9`) est créée si
+     LorcanaJSON ne tient pas cette référence. Une carte de set reste à LorcanaJSON.
+  2. Sa clé est celle que LorcanaJSON lui donnerait, sous l'extension réimprimée
+     (`lorcana:9-11-c2`).
+  3. Ordre des sources : LorcanaJSON, éditeur, Lorcast. L'éditeur passe avant Lorcast
+     car il donne finition, masque et une clé qui ne changera pas ; Lorcast range les
+     promos sous leur code (`p2-36`, devenu `1-36-p2`).
+  4. Les `coconut_cards` ne créent rien : l'API n'en donne pas la référence, seulement un
+     nom de fichier dont le numéro contredit celui de Lorcast.
+- **Conséquences** : `C2` 15 à 18, tenues par Lorcast, passent de `lorcana:c2-15` à la
+  forme commune, avec finition et masque ; aucun exemplaire n'était possédé.
+  Six cartes Coconut restent absentes tant que Lorcast ne les publie pas. Tests :
+  `officialCatalogFill.test.ts`, `scrapeLayout.test.ts`.
+- **Alternatives écartées** : garder Lorcast en second, qui ferait changer les clés plus
+  tard ; numéroter les Coconut d'après les fichiers.

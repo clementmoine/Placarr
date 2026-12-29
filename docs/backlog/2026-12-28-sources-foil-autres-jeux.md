@@ -61,9 +61,8 @@ et la page web pour le set 2) :
 | Secrète et sa variante      | or, motif holo en triangles                    |
 | Légendaire                  | feuille d'or 22 carats                         |
 
-**Écart avec notre code** : `mythosFoilFromRarity` (`src/providers/naruto/narutomythos/finishes.ts`) ne
-compte pas comme brillantes les rares (`R`), spéciales (`SP`), chibi, Shinobi et POP. Le guide dit
-qu'elles le sont toutes. À corriger en branchant le guide.
+**Corrigé le 28 décembre** : rares (`R`), spéciales (`SP`), chibi, Shinobi et POP comptent comme
+brillantes (`mythosFoilFromRarity`), comme le dit le guide.
 
 L'interface de la galerie (`cards.narutotcgmythos.com/api/cards`), utilisée par notre relevé des faces, a
 répondu **401** le 28 décembre. La page passe maintenant par un relais du site. Je n'ai pas cherché à
@@ -101,7 +100,7 @@ holo et de feuille d'argent.
 
 La [liste française](https://web.archive.org/web/20080611053034/http://www.carddass.fr:80/bleach/liste-cartes.html)
 donne la finition de ses 80 cartes : 36 normales, 19 « Stamp » (estampées), 25 « Holo » dont les 11
-promos. **Nos listes Bleach n'ont aucune finition** : c'est la donnée la plus facile à ajouter.
+promos. Nos listes n'en avaient aucune : ajoutée le 28 décembre, affichée comme rareté.
 
 Les animations de cartes du site japonais (`/bleach/swf/product/`) ont été ouvertes, 5 fichiers : une
 image à plat, ni calque, ni reflet.
@@ -123,6 +122,91 @@ probablement des decks à imprimer chez soi. Pas la peine de les télécharger p
   phosphorescente, thermoréactive), jamais leur zone.
 - Lamincards 2008 : Paninimania nomme les argentées (`S8`, `S10`, `S13`… `S162`). Les séries « Special
   Metal » et « 3D » ne sont connues que par des annonces de vente, donc non attestées.
+
+## Couples « sans foil / avec foil » : One Piece, Dragon Ball, Kayou, Ninja Ranks, Ultra Challenge
+
+Recherche demandée par le propriétaire le 28 décembre, seulement pour ce qui n'a pas de masque officiel.
+Six couples One Piece revus à l'œil dans cette session, les autres par échantillon.
+
+| Jeu                                        |                         Couples | Où                                                                                                                                                                                                       |
+| ------------------------------------------ | ------------------------------: | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| One Piece, cartes DON!!                    | 60, dont environ 57 utilisables | [don-cardlist.pdf](https://www.onepiece-cardgame.com/pdf/don-cardlist.pdf), déjà dans `data/onepiece/cards/en/don/`                                                                                      |
+| Fusion World ST02                          |                              36 | [page officielle](https://www.dbs-cardgame.com/fw/en/products/01_544.html) ; motif « Dragon Ball » commun, pas une zone par carte                                                                        |
+| Masters                                    |                               0 | 2 couples « Silver foil » / « Holo » ([BT20](https://www.dbs-cardgame.com/us-en/product/dbs-b20-c.php), [BT24](https://www.dbs-cardgame.com/us-en/product/dbs-b24-c.php)) : deux foils, pas un sans foil |
+| Kayou papier, Ninja Ranks, Ultra Challenge |                               0 | —                                                                                                                                                                                                        |
+
+**One Piece, la règle** : la version foil est 30 rangs plus loin, la dorée 60.
+
+| Produit | Normale           | Foil              | Dorée             |
+| ------- | ----------------- | ----------------- | ----------------- |
+| PRB-01  | `don-033` à `062` | `don-063` à `092` | `don-093` à `122` |
+| PRB-02  | `don-140` à `169` | `don-170` à `199` | `don-200` à `229` |
+
+- Images de 376 × 525, sans SAMPLE. Le décor et les lettres changent, pas les personnages.
+- Écarter `050/080` et `051/081` (identiques) ; `052/082` et `060/090` sont faibles ; `033/063` et ses
+  voisins laissent des traits aux contours, à recaler avant de mesurer.
+- Le PDF n'écrit pas « foil » : le mot vient des reflets dessinés et de la
+  [page PRB-02](https://en.onepiece-cardgame.com/products/boosters/prb02.php), qui montre les trois versions.
+- Pièges : les « Jolly Roger » ne changent que la bordure ; les parallèles `_p1` ont une autre mise en page.
+- Fusion World sans aucun masque chez nous : ST02, FS13, FS14, E01 à E03, les parallèles de FS01 à FS12.
+- Non ouvert : la [liste DON!! anglaise](https://asia-en.onepiece-cardgame.com/pdf/don-cardlist.pdf) (39,3 Mo).
+
+## Couples « sans foil / avec foil » : Magic, Yu-Gi-Oh!, Pokémon, Lorcana
+
+Même recherche, même limite : seulement ce qui n'a pas de masque officiel.
+
+| Jeu                       |                                                   Couples | Ce qu'ils apprennent                                                |
+| ------------------------- | --------------------------------------------------------: | ------------------------------------------------------------------- |
+| Magic, « fracture foil »  |            70 sur le disque : 50 bien calés, 20 à recaler | une zone propre à chaque carte                                      |
+| Magic, autres traitements | quelques-uns nets, plusieurs centaines à recaler et trier | halo, confetti, textured, raised                                    |
+| Yu-Gi-Oh!                 |                         10 droits, une quinzaine inclinés | la zone par rareté, pas le détourage                                |
+| Pokémon                   |                                      2 (miroirs japonais) | les anneaux du miroir                                               |
+| Lorcana                   |                                                         0 | toutes les cartes brillantes du fichier LorcanaJSON ont leur masque |
+
+**Magic, fracture foil** : `data/mtg/cards/en/<extension>/<numéro>/art.scryfall.jpg` (488 × 680). La carte
+sans foil est au numéro − 10, sauf `eoe` (− 26).
+
+| Extension | Sans foil → foil  | Calage                               |
+| --------- | ----------------- | ------------------------------------ |
+| dft       | 397-406 → 407-416 | bon, zone la plus nette              |
+| ecl       | 382-391 → 392-401 | bon                                  |
+| eoe       | 357-366 → 383-392 | bon                                  |
+| tmt       | 281-290 → 291-300 | bon                                  |
+| fra       | 403-412 → 413-422 | bon, une traînée de lumière s'ajoute |
+| dsk       | 386-395 → 396-405 | à recaler                            |
+| fdn       | 422-431 → 432-441 | à recaler                            |
+
+- Original chez l'éditeur, exemple Chandra :
+  [sans foil](https://media.wizards.com/2024/dft/jX9KWo03DWpL/en_2c7b7fa14f.png), [foil](https://media.wizards.com/2024/dft/jX9KWo03DWpL/en_cd4a906375.png)
+  ([article](https://magic.wizards.com/en/news/feature/collecting-aetherdrift)).
+- Bien calé ne veut pas dire net. Sur six couples revus : `eoe` 358/384 et `dft` 397/407 très lisibles,
+  `dft` 401/411 correct, `ecl` 384/394, `tmt` 283/293 et `fra` 405/415 brouillés. Trier avant de noter.
+- Le motif du foil laisse des trous dans la différence : bon pour noter, à combler avant d'apprendre.
+- À écarter : galaxy `eoe` et `eos`, raised `sld` 2037-2041 (images identiques), first-place (autre couleur).
+- Secret Lair : le dégradé couvre toute la carte ; il n'atteste que le bord mat.
+
+- **Contrôle du 28 décembre contre l'officiel** : le client Magic Online publie `<illustration>_minimalist.jpg`
+  pour Duskmourn seule (code de style 193, premium 17). Les zones claires de ces masques sont celles où les
+  éclats apparaissent sur l'image. Une simple différence des deux images n'y ressemble qu'à 0,43, moins que
+  la clarté du dessin (0,81) : elle ne suffit pas.
+- **Mesure retenue** : les dix cartes d'une extension portent le même reflet ; on le cherche avec la part que
+  chaque carte laisse passer (`shared/cardFoilMask/commonFoil.ts`). Part expliquée au pire des dix cartes :
+  `dft` 0,94, `eoe` 0,84, `fdn` 0,81, `ecl` 0,79, `tmt` 0,76, `fra` 0,74. Sous 0,90 l'extension est
+  refusée : son reflet s'éteint au centre et la mesure y percerait de faux trous. Une prochaine extension
+  bien montrée passera seule.
+
+**Yu-Gi-Oh!** : pages `https://www.yugioh-card.com/japan/products/<code>/`, images `int1-image*` (sans foil)
+et `intqcse-card` ou `intpse` (foil).
+
+- Quarter Century Secret : `lede`, `rota`, `info`, `suda`, `alin`, `agov`. Prismatic Secret : `blzd`, `bpro`,
+  `duad`, `dood`.
+- Le même calque est posé partout, personnage compris. Le bord, le cadre, le dessin et le nom changent ; les
+  étoiles et le texte presque pas.
+
+**Pokémon** : [s4a](https://www.pokemon-card.com/ex/s4a/index.html) (Zigzaton de Galar) et
+[sm8b](https://www.pokemon-card.com/ex/sm8b/index.html) (Évoli).
+
+**Pas regardé** : vidéos de Wizards, Wayback, presse, vieux holos Pokémon.
 
 ## Endroits visités
 
@@ -148,8 +232,21 @@ La Wayback Machine refuse au-delà d'une vingtaine de demandes rapprochées : y 
 
 ## À faire ensuite
 
-- [ ] Mythos : brancher les 2 couples et corriger la liste des raretés brillantes.
+- [x] Mythos : liste des raretés brillantes corrigée.
+- [x] Mythos : `mythos-couples-guide.patch` posé (2 masques mesurés par la Sync, choix « sans foil » ou
+      « holo » sur ces 2 cartes) ; visible après une Sync Mythos.
+- [ ] Mythos : les 101 autres communes et peu communes de la série 1, par le modèle
+      ([recette](2026-12-28-modele-masques-tous-jeux.md)).
 - [ ] Mythos : revoir l'accès à la galerie officielle (401) avant la prochaine Sync.
-- [ ] Bleach : ajouter la finition des 80 cartes françaises.
+- [x] Bleach : finition des 80 cartes françaises ajoutée ; visible après une Sync Bleach.
 - [ ] Heroes : garder les 28 couples comme contrôle du modèle.
 - [ ] Le reste (Carddass, Shippuden, Data Carddass, CCG, Leclerc, Lamincards, JCC) : laisser au modèle.
+- [x] One Piece : zone des DON!! foil **et dorées** mesurée à chaque Sync (`onepiece/donFoils.ts`), 117
+      masques sur 120. Sans masque : `don-081` (images identiques), `don-200` et `don-213` (dessin trop
+      changé pour prouver le couple). À garder pour noter le modèle, jamais pour l'entraîner.
+- [ ] Fusion World : tirer de ST02 le motif « Dragon Ball ».
+- [x] Magic, fracture : Duskmourn (`dsk`) a son **masque officiel** sur Magic Online, posé sur les 10
+      fractures et leurs 10 jumelles en foil ordinaire ; Aetherdrift (`dft`) est mesurée
+      (`mtg/underprint/fractureZones.ts`).
+- [ ] Magic, fracture : `ecl`, `eoe`, `tmt`, `fra` et `fdn` (50 cartes) restent au modèle. Voir ci-dessous.
+- [ ] Yu-Gi-Oh! : vérifier nos zones Quarter Century Secret et Prismatic Secret sur les 10 couples de Konami.

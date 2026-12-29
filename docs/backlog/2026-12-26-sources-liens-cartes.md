@@ -303,7 +303,7 @@ Reste ouvert :
 
 ## Naruto Carddass : numéros faux de narutocards.ca (2026-12-28)
 
-À corriger. L'écart de titres vu sur la série 24 n'est pas un défaut du français : `s24-n1373` est la même carte dans les deux langues, et les scans impriment « Sasuke Uchiwa » et « Sasuke Uchiha », 忍 1373. C'est notre titre anglais (« Kidomaru ») qui est faux.
+**Corrigé dans le code le 28 décembre, Sync à lancer.** L'écart de titres vu sur la série 24 n'est pas un défaut du français : `s24-n1373` est la même carte dans les deux langues, et les scans impriment « Sasuke Uchiwa » et « Sasuke Uchiha », 忍 1373. C'est notre titre anglais (« Kidomaru ») qui est faux.
 
 **Cause** : à partir des missions de la série 16, narutocards.ca numérote ses cartes à la suite au lieu de reprendre le numéro imprimé. Le relevé `vintage` porte les mêmes numéros.
 
@@ -327,4 +327,17 @@ Pour les missions, 585 (s16) et 624 (s17) sont aussi lus sur scan.
 
 Aucune des 227 cartes possédées dans ces séries n'est un fantôme.
 
-**Correctif proposé** (`parse/narutocardsCa.ts`, `pipeline/ledgers.ts`) : pour ces séries, narutocards.ca ne crée plus de tirage et ne donne plus de titre par numéro. Il faut aussi trouver pourquoi son titre l'emporte alors que Goat est fusionné avant lui, puis vérifier les faces `vintage` rangées sous ces numéros. Une Sync `narutocarddass` complète refait ensuite le catalogue et les liens. À faire quand aucune Sync ne tourne, car modifier `src/` relance le worker de dev.
+**Deux autres défauts trouvés en corrigeant** :
+
+- Les numéros du relevé `vintage` viennent de cette liste, par le nom : ses images étaient donc rangées sous la mauvaise carte (`art.vintage` de `n1373` montrait la 1465).
+- Les images Goat et Vintage étaient posées sans leur série. Elles tombaient en série 1 et y créaient environ 2 500 tirages fantômes de plus.
+
+**Correctif** :
+
+- `sequentialNumbers` dans `curated/sources/narutocards-ca.json` nomme les séries 16 à 28 : plus de tirage ni de titre par numéro, sauf cartes US. Pour les packs de tournoi et les tins, le numéro ne guide une image que si le nom est celui de la carte d'origine.
+- `assignVintageNarutoDiskIds` apparie les homonymes dans l'ordre du site, à condition que le numéro tombe entre ceux des voisines sûres. Sans cette condition, la 975 de la série 19 recevait le numéro 1006. Sinon la carte reste sans numéro (334 sur 4 362).
+- `sources/relocateEnCcgFaces.ts` range les images déjà posées, à la Sync. Seuls les doubles identiques à l'octet sont supprimés ; une image sans carte sûre va dans `staging/<source>/mis-de-cote/`.
+
+**Mesuré sur une copie des vraies données** : 12 614 tirages → 8 644. Sur les 3 970 retirés, Goat ou Comet place 3 900 numéros dans une autre série ; les 70 autres viennent des missions 550 à 584, que seul narutocards.ca annonce. Aucun vrai tirage ne perd sa dernière image. Numéro relu sur 24 scans d'homonymes : 23 justes ; le 24e (la 975) a donné la condition sur les voisines.
+
+**Reste ouvert** : les images japonaises de `cards/ja/s1/` (Suruga, Nikita, Fril) ont pu tomber en série 1 de la même façon ; à contrôler contre les volumes japonais.

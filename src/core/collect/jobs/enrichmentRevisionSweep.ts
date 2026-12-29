@@ -9,8 +9,9 @@
  * demandes de l'utilisateur passent toujours devant, et les sources distantes
  * ne sont pas submergées.
  *
- * Reprend aussi une fiche restée avec le lien direct d'une image que sa source
- * n'autorise qu'en copie locale : la copie a été coupée en route.
+ * Reprend d'abord une fiche restée avec le lien direct d'une image que sa source
+ * n'autorise qu'en copie locale : la copie a été coupée en route, et l'image
+ * manque à l'écran. Une fiche seulement ancienne peut attendre.
  */
 import { localImageCopyOnlySourceIds } from "@/core/catalog/sourceTraits";
 import { resolveItemMetadataLookupQuery } from "@/core/collect/metadataLookupQuery";
@@ -20,6 +21,7 @@ import {
   BACKGROUND_WORK_STATUS,
 } from "@/core/collect/jobs/workQueue";
 import { ENRICHMENT_REVISION } from "@/core/enrich/enrichmentRevision";
+import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { readEnvFlag, readEnvNumber } from "@/lib/env";
 import { createLog } from "@/lib/log";
@@ -28,6 +30,29 @@ const enrichmentRevisionLog = createLog("EnrichmentRevision");
 
 const DEFAULT_BATCH = 5;
 const DEFAULT_INTERVAL_MS = 5 * 60 * 1000;
+
+function findRefreshable(
+  metadata: Prisma.MetadataWhereInput,
+  take: number,
+  exceptIds: string[] = [],
+) {
+  return prisma.item.findMany({
+    where: {
+      id: { notIn: exceptIds },
+      metadataRefreshStartedAt: null,
+      metadata,
+    },
+    orderBy: { metadata: { lastFetched: "asc" } },
+    take,
+    select: {
+      id: true,
+      name: true,
+      barcode: true,
+      shelf: { select: { type: true, name: true } },
+      metadata: { select: { title: true } },
+    },
+  });
+}
 
 export async function enqueueStaleEnrichmentRefreshes(
   limit: number = DEFAULT_BATCH,
@@ -42,37 +67,32 @@ export async function enqueueStaleEnrichmentRefreshes(
   });
   if (waiting > 0) return 0;
 
-  const items = await prisma.item.findMany({
-    where: {
-      metadataRefreshStartedAt: null,
-      metadata: {
-        OR: [
-          { enrichmentRevision: null },
-          { enrichmentRevision: { lt: ENRICHMENT_REVISION } },
-          {
-            attachments: {
-              some: {
-                source: { in: localImageCopyOnlySourceIds() },
-                url: { startsWith: "http" },
-              },
-            },
-          },
-        ],
+  // Une place reste aux fiches anciennes : une réparation qui échoue sans fin
+  // ne doit pas arrêter le balayage.
+  const broken = await findRefreshable(
+    {
+      attachments: {
+        some: {
+          source: { in: localImageCopyOnlySourceIds() },
+          url: { startsWith: "http" },
+        },
       },
     },
-    orderBy: { metadata: { lastFetched: "asc" } },
-    take: limit,
-    select: {
-      id: true,
-      name: true,
-      barcode: true,
-      shelf: { select: { type: true, name: true } },
-      metadata: { select: { title: true } },
+    Math.max(1, limit - 1),
+  );
+  const stale = await findRefreshable(
+    {
+      OR: [
+        { enrichmentRevision: null },
+        { enrichmentRevision: { lt: ENRICHMENT_REVISION } },
+      ],
     },
-  });
+    limit - broken.length,
+    broken.map((item) => item.id),
+  );
 
   let started = 0;
-  for (const item of items) {
+  for (const item of [...broken, ...stale]) {
     try {
       await startItemMetadataRefresh({
         itemId: item.id,

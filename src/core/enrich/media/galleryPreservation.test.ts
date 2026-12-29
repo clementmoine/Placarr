@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Attachment, AttachmentType } from "@/generated/prisma/browser";
 
+import { localImageCopyOnlySourceIds } from "@/core/catalog/sourceTraits";
+
 import { preserveGalleryAttachmentsOnRegression } from "./galleryPreservation";
 
 function storedAttachment(
@@ -35,6 +37,25 @@ function storedAttachment(
 }
 
 describe("preserveGalleryAttachmentsOnRegression", () => {
+  it("ne fait jamais revenir le lien direct d'une source réservée à la copie locale", () => {
+    const copyOnly = localImageCopyOnlySourceIds()[0]!;
+    const previous = [
+      storedAttachment("image", "https://copy-only.example/end.jpg", {
+        source: copyOnly,
+      }),
+      storedAttachment("image", "/uploads/front.webp", { source: copyOnly }),
+      storedAttachment("cover", "https://covers.example/1.jpg", {
+        source: "pricecharting",
+      }),
+    ];
+    const urls = preserveGalleryAttachmentsOnRegression(previous, [
+      { type: "cover" as const, url: "/uploads/other.jpg", source: "igdb" },
+    ]).map((attachment) => attachment.url);
+    expect(urls).not.toContain("https://copy-only.example/end.jpg");
+    expect(urls).toContain("/uploads/front.webp");
+    expect(urls).toContain("https://covers.example/1.jpg");
+  });
+
   it("garde l'empreinte perceptuelle des lignes qu'il fait revenir (ADR-042)", () => {
     const hash = "0".repeat(64);
     const previous = [

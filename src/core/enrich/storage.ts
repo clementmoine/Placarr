@@ -31,7 +31,11 @@ import { reconfrontItemPricesFromDurableEvidence } from "@/core/commerce/pricing
 import { downloadRemoteImage } from "@/core/enrich/media/imageDownload";
 import { normalizeRemoteImageTransportUrl } from "@/core/enrich/media/imageUrls";
 import { metadataImageAttachmentSemantics } from "@/core/enrich/media/metadataCoverBootstrap";
-import { cloneMetadataForImageLocalization } from "@/core/enrich/media/attachmentLocalization";
+import {
+  cloneMetadataForImageLocalization,
+  copiesStillPending,
+} from "@/core/enrich/media/attachmentLocalization";
+import { toStorableAttachment } from "@/core/enrich/media/galleryPreservation";
 import { prepareMetadataGalleryForStore } from "@/core/enrich/media/prepareMetadataGallery";
 import { resolveMetadataCoverAndHero } from "@/core/enrich/media/resolveMetadataCoverHero";
 import { syncItemFieldsAfterMetadataStore } from "@/core/enrich/media/syncItemAfterMetadataStore";
@@ -174,6 +178,20 @@ export async function storeMetadata(
     },
   });
 
+  const pendingCopies = copiesStillPending(
+    item?.metadata?.attachments ?? [],
+    metadata.attachments,
+  ).map(toStorableAttachment);
+  // Un premier enregistrement sans copie prévue laisse ces lignes à la passe
+  // suivante, qui les relira en base.
+  const awaitsNextPass =
+    deferImageLocalization && options.skipDeferredLocalizationSchedule === true;
+  if (pendingCopies.length > 0 && !awaitsNextPass) {
+    // La copie se fait maintenant, ou dans la passe différée qui suit.
+    const target = metadataSnapshotForLocalization ?? metadata;
+    target.attachments = [...(target.attachments ?? []), ...pendingCopies];
+  }
+
   const requestedPlatformKey =
     type === "games"
       ? detectShelfGamePlatformKey(item?.shelf?.name)
@@ -201,7 +219,9 @@ export async function storeMetadata(
     heroImageUrl,
     finalStorableAttachments: storableAttachments,
   } = await resolveMetadataCoverAndHero({
-    finalStorableAttachments,
+    finalStorableAttachments: awaitsNextPass
+      ? [...finalStorableAttachments, ...pendingCopies]
+      : finalStorableAttachments,
     attachmentsForRanking,
     imageMetricsByUrl,
     deferImageLocalization,

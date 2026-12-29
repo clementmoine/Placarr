@@ -1,6 +1,7 @@
 import type { Attachment } from "@/generated/prisma/browser";
 
 import { shouldShowCoverAttachmentOnShelf } from "@/core/enrich/media/attachmentDisplayScore";
+import { isForbiddenRemoteImage } from "@/core/enrich/media/attachmentLocalization";
 import { withProviderAttachmentTraits } from "@/core/catalog/sourceTraits";
 import { filterAttachmentsForPrintKey } from "@/core/collect/printKeyGallery.server";
 import { normalizeProviderSourceKey } from "@/core/enrich/providerExternalLinks";
@@ -18,7 +19,9 @@ const GALLERY_ATTACHMENT_TYPES = new Set([
 
 const COVER_GALLERY_TYPES = new Set(["cover", "artwork", "image"]);
 
-function toStorableAttachment(attachment: Attachment): MetadataAttachment {
+export function toStorableAttachment(
+  attachment: Attachment,
+): MetadataAttachment {
   return withProviderAttachmentTraits({
     type: attachment.type,
     url: attachment.url,
@@ -127,7 +130,8 @@ export function preserveGalleryAttachmentsOnRegression(
 /**
  * Revive gallery rows whose provider is missing from this refresh payload.
  * Remote HTTPS URLs are kept too — deferred localize / Flare blips must not
- * erase a PriceCharting cover when only Back Market answered.
+ * erase a PriceCharting cover when only Back Market answered. Except a direct
+ * link its source forbids: revived here, it would come back at every refresh.
  */
 function preserveAbsentSourceGalleryAttachments(
   previous: readonly Attachment[],
@@ -151,6 +155,7 @@ function preserveAbsentSourceGalleryAttachments(
   for (const attachment of previous) {
     if (!GALLERY_ATTACHMENT_TYPES.has(attachment.type)) continue;
     if (attachment.source === "user") continue;
+    if (isForbiddenRemoteImage(attachment)) continue;
 
     const sourceKey = attachmentSourceKey(attachment.source);
     if (!sourceKey || incomingSources.has(sourceKey)) continue;

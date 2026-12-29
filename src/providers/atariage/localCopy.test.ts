@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { localImageCopyOnlySource } from "@/core/catalog/sourceTraits";
 import {
+  copiesStillPending,
   selectAttachmentsForLocalization,
   withoutForbiddenRemoteImages,
 } from "@/core/enrich/media/attachmentLocalization";
@@ -45,5 +46,24 @@ describe("AtariAge images are only shown from their local copy", () => {
       withoutForbiddenRemoteImages([cover, end], [copy, otherCopy]),
     ).toEqual([cover, copy]);
     expect(withoutForbiddenRemoteImages([cover, end])).toEqual([cover]);
+  });
+
+  it("retente la copie d'un ancien lien quand la source n'a pas répondu", () => {
+    const end = {
+      type: "image" as const,
+      url: "https://atariage.com/2600/carts/c_Hero_end.jpg",
+      source: "atariage",
+      role: "cart-end-us",
+    };
+    const cover = {
+      type: "cover" as const,
+      url: "https://covers.example/1.jpg",
+      source: "launchbox",
+    };
+    const copy = { ...end, url: "/uploads/hero-end.webp" };
+    expect(copiesStillPending([end, cover, copy], [cover])).toEqual([end]);
+    // La source a répondu : sa nouvelle liste fait foi.
+    const fresh = { ...end, url: "https://atariage.com/2600/carts/new.jpg" };
+    expect(copiesStillPending([end], [fresh])).toEqual([]);
   });
 });

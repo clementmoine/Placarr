@@ -32,6 +32,35 @@ export function cloneMetadataForImageLocalization(
   };
 }
 
+/** Lien direct d'une image que sa source n'autorise qu'en copie locale. */
+export function isForbiddenRemoteImage(attachment: {
+  url: string;
+  source?: string | null;
+}): boolean {
+  return (
+    /^https?:\/\//i.test(attachment.url) &&
+    localImageCopyOnlySource(attachment.source)
+  );
+}
+
+/**
+ * Anciens liens interdits d'une fiche dont la copie n'a jamais abouti, quand la
+ * source n'a pas répondu cette fois : on retente la copie à la même adresse au
+ * lieu de perdre l'image. Si la source a répondu, sa liste fait foi.
+ */
+export function copiesStillPending<
+  T extends { url: string; source?: string | null },
+>(
+  previous: readonly T[],
+  incoming: readonly { source?: string | null }[] = [],
+): T[] {
+  const answered = new Set(incoming.map((attachment) => attachment.source));
+  return previous.filter(
+    (attachment) =>
+      isForbiddenRemoteImage(attachment) && !answered.has(attachment.source),
+  );
+}
+
 /**
  * Enregistrement provisoire, avant la copie locale : une source qui interdit
  * l'affichage distant y garde ses copies déjà faites, jamais ses liens directs.
@@ -42,9 +71,7 @@ export function withoutForbiddenRemoteImages(
   previous: readonly MetadataAttachment[] = [],
 ): MetadataAttachment[] {
   const kept = attachments.filter(
-    (attachment) =>
-      !/^https?:\/\//i.test(attachment.url) ||
-      !localImageCopyOnlySource(attachment.source),
+    (attachment) => !isForbiddenRemoteImage(attachment),
   );
   const urls = new Set(kept.map((attachment) => attachment.url));
   const copies = previous.filter(

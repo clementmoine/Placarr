@@ -190,7 +190,9 @@ function isDbUnavailableError(error: unknown): boolean {
     return true;
   }
   const message = error instanceof Error ? error.message : String(error ?? "");
-  return /ECONNREFUSED|Can't reach database|Connection refused/i.test(message);
+  return /ECONNREFUSED|Can't reach database|Connection refused|Connection terminated/i.test(
+    message,
+  );
 }
 
 async function sweepStaleLocks(): Promise<void> {
@@ -203,13 +205,8 @@ async function sweepStaleLocks(): Promise<void> {
       );
     }
   } catch (error) {
-    if (isDbUnavailableError(error)) {
-      console.warn(
-        `[Worker ${WORKER_ID}] stale recovery skipped — database unreachable`,
-      );
-      return;
-    }
-    throw error;
+    // Relancé chaque minute : une base lente ne doit pas arrêter le worker.
+    console.warn(`[Worker ${WORKER_ID}] stale recovery skipped`, error);
   }
 }
 
@@ -264,6 +261,12 @@ async function main(): Promise<void> {
     );
     process.exit(1);
   }
+
+  // Filet : une promesse oubliée arrêterait toutes les tâches en cours, dont
+  // une Sync de plusieurs heures. Elle reste une erreur à corriger, au journal.
+  process.on("unhandledRejection", (error) => {
+    console.error(`[Worker ${WORKER_ID}] unhandled rejection:`, error);
+  });
 
   // Registered first: SIGUSR2's default action would kill the process.
   process.on("SIGUSR2", () => {

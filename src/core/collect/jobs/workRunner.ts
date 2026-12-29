@@ -70,6 +70,23 @@ const seriesBarcodesLog = createLog("SeriesBarcodes");
 const CANCEL_POLL_MS = 2_000;
 /** Foil CDN scrapes can run 15–40 min — refresh lock so stale recovery stays off. */
 const FOIL_LOCK_HEARTBEAT_MS = 60_000;
+
+/**
+ * Garde le verrou d'un job long : un battement tout de suite, puis un par
+ * minute. Un battement raté (base trop lente) est noté, jamais fatal : le
+ * suivant le rattrape bien avant que le verrou soit jugé abandonné.
+ */
+function startLockHeartbeat(jobId: string): () => void {
+  const beat = () => {
+    touchBackgroundWorkJobLock(jobId).catch((error) => {
+      rawLog.warn(`heartbeat missed for ${jobId}:`, error);
+    });
+  };
+  const timer = setInterval(beat, FOIL_LOCK_HEARTBEAT_MS);
+  timer.unref?.();
+  beat();
+  return () => clearInterval(timer);
+}
 /** Hard ceiling: spinner must not sit forever behind Flare scrapes. */
 const METADATA_JOB_TIMEOUT_MS = 90_000;
 /** Price scrapes must not monopolize every worker slot for minutes. */
@@ -501,11 +518,7 @@ async function executeCatalogProviderSyncJob(
   }
   // Heartbeat like foilExtract — Bandai/dbscards crawls outlive the 30 min
   // stale window and used to flip running→pending while still working.
-  const heartbeat = setInterval(() => {
-    void touchBackgroundWorkJobLock(job.id);
-  }, FOIL_LOCK_HEARTBEAT_MS);
-  if (typeof heartbeat.unref === "function") heartbeat.unref();
-  void touchBackgroundWorkJobLock(job.id);
+  const stopHeartbeat = startLockHeartbeat(job.id);
 
   /*
       Admin Logs polls `data/<pack>/logs/foil-extract.log`. The enqueue route
@@ -667,7 +680,7 @@ async function executeCatalogProviderSyncJob(
       await runJobCancellable(job, options, runRefresh);
     }
   } finally {
-    clearInterval(heartbeat);
+    stopHeartbeat();
   }
 }
 
@@ -679,10 +692,7 @@ async function executeProviderItemAuditJob(
   job: BackgroundWorkJobRow,
   options?: ExecuteBackgroundWorkOptions,
 ): Promise<void> {
-  const heartbeat = setInterval(() => {
-    void touchBackgroundWorkJobLock(job.id);
-  }, FOIL_LOCK_HEARTBEAT_MS);
-  if (typeof heartbeat.unref === "function") heartbeat.unref();
+  const stopHeartbeat = startLockHeartbeat(job.id);
   try {
     await runJobCancellable(job, options, async (signal) => {
       const { runProviderItemAudit } =
@@ -696,7 +706,7 @@ async function executeProviderItemAuditJob(
       );
     });
   } finally {
-    clearInterval(heartbeat);
+    stopHeartbeat();
   }
 }
 
@@ -717,10 +727,7 @@ async function executeApkStoreFetchJob(
     throw new Error(`apkStoreFetch: no androidPackageId for pack ${pack}`);
   }
 
-  const heartbeat = setInterval(() => {
-    void touchBackgroundWorkJobLock(job.id);
-  }, FOIL_LOCK_HEARTBEAT_MS);
-  if (typeof heartbeat.unref === "function") heartbeat.unref();
+  const stopHeartbeat = startLockHeartbeat(job.id);
 
   try {
     await runJobCancellable(job, options, async (signal) => {
@@ -751,7 +758,7 @@ async function executeApkStoreFetchJob(
       }
     });
   } finally {
-    clearInterval(heartbeat);
+    stopHeartbeat();
   }
 }
 
@@ -797,12 +804,7 @@ async function executeFoilExtractJob(
     throw new Error(message);
   }
 
-  const heartbeat = setInterval(() => {
-    void touchBackgroundWorkJobLock(job.id);
-  }, FOIL_LOCK_HEARTBEAT_MS);
-  if (typeof heartbeat.unref === "function") heartbeat.unref();
-  // Fresh lock immediately so a slow spawn is still covered.
-  void touchBackgroundWorkJobLock(job.id);
+  const stopHeartbeat = startLockHeartbeat(job.id);
 
   const logTail: string[] = [];
   // The extract runs in-process and its Unity phases are CPU-synchronous: the
@@ -830,7 +832,9 @@ async function executeFoilExtractJob(
     }
     const step = parseCatalogueCheckpointStep(line);
     if (step) {
-      void mergeCatalogueExtractCompletedStep(job.id, step);
+      mergeCatalogueExtractCompletedStep(job.id, step).catch((error) => {
+        rawLog.warn(`checkpoint ${step} not saved for ${job.id}:`, error);
+      });
     }
   };
 
@@ -869,7 +873,7 @@ async function executeFoilExtractJob(
     );
     throw new Error(tail ? `${message}\n---\n${tail}` : message);
   } finally {
-    clearInterval(heartbeat);
+    stopHeartbeat();
   }
 }
 

@@ -107,7 +107,8 @@ const CLAIM_RULES = {
     reservedSlots: 1,
   },
   [BACKGROUND_WORK_KIND.apkStoreFetch]: { rank: 1 },
-  [BACKGROUND_WORK_KIND.catalogProviderSync]: { rank: 1 },
+  // Des heures de réseau, de disque et d'images : à la suite, pas ensemble.
+  [BACKGROUND_WORK_KIND.catalogProviderSync]: { rank: 1, maxRunning: 1 },
   // Long et bavard sur le CDN : un seul à la fois.
   [BACKGROUND_WORK_KIND.catalogueExtract]: { rank: 3, maxRunning: 1 },
   // Lit toute la table des titres : passe après le travail interactif.

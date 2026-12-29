@@ -31,6 +31,7 @@ vi.mock("@/core/collect/jobs/workQueue", () => ({
   },
   enqueueBackgroundWorkJob: h.enqueueBackgroundWorkJob,
   isBackgroundWorkJobCancelled: h.isBackgroundWorkJobCancelled,
+  touchBackgroundWorkJobLock: async () => true,
 }));
 
 vi.mock("@/core/catalog/providerItemAudit", () => ({

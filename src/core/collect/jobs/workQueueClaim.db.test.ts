@@ -83,7 +83,9 @@ function expectedClaim(
   const allowed = ready.filter((job) => {
     if (kinds && !kinds.includes(job.kind)) return false;
     if (job.kind === K.priceRefresh) return !metadataWaits || priceSlotFree;
-    if (job.kind === K.catalogueExtract) return running(job.kind) === 0;
+    if (job.kind === K.catalogueExtract || job.kind === K.catalogProviderSync) {
+      return running(job.kind) === 0;
+    }
     return true;
   });
   const rank = (kind: string) => {

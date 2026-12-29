@@ -16,6 +16,7 @@ const h = vi.hoisted(() => ({
   runCatalogAutoLink: vi.fn(),
   enqueue: vi.fn(),
   findWaiting: vi.fn(),
+  touchLock: vi.fn(),
 }));
 
 vi.mock("@/core/collect/jobs/workQueue", () => ({
@@ -29,7 +30,8 @@ vi.mock("@/core/collect/jobs/workQueue", () => ({
   BACKGROUND_WORK_STATUS: { pending: "pending", running: "running" },
   enqueueBackgroundWorkJob: h.enqueue,
   isBackgroundWorkJobCancelled: vi.fn(async () => h.cancelled),
-  touchBackgroundWorkJobLock: vi.fn(async () => true),
+  // Promesse neuve : vitest marque « traitées » celles que rend un vi.fn().
+  touchBackgroundWorkJobLock: async () => h.touchLock(),
   mergeBackgroundWorkJobPayload: vi.fn(async () => undefined),
   mergeCatalogueExtractCompletedStep: vi.fn(async () => undefined),
 }));
@@ -108,6 +110,7 @@ describe("executeBackgroundWorkJob — catalogProviderSync cancellation", () => 
       .mockResolvedValue({ linked: 0, proposed: 0 });
     h.enqueue.mockReset().mockResolvedValue({ id: "job-resume" });
     h.findWaiting.mockReset().mockResolvedValue(null);
+    h.touchLock.mockReset().mockResolvedValue(true);
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -132,6 +135,30 @@ describe("executeBackgroundWorkJob — catalogProviderSync cancellation", () => 
     expect(h.runCatalogAutoLink).toHaveBeenCalledWith({
       providerId: "testpack",
     });
+  });
+
+  // 2026-12-28 : un battement refusé par une base trop lente (« Connection
+  // terminated due to connection timeout ») arrêtait tout le worker.
+  it("survives a heartbeat the database refuses", async () => {
+    const orphans: unknown[] = [];
+    const onOrphan = (error: unknown) => orphans.push(error);
+    process.on("unhandledRejection", onOrphan);
+    try {
+      h.touchLock.mockRejectedValue(new Error("connection timeout"));
+      h.refresh.mockImplementation(
+        () => new Promise<void>((done) => setTimeout(done, 130_000)),
+      );
+      const run = executeBackgroundWorkJob(job);
+      await vi.waitFor(() => expect(h.refresh).toHaveBeenCalled());
+      await vi.advanceTimersByTimeAsync(130_000);
+      await expect(run).resolves.toBeUndefined();
+      vi.useRealTimers();
+      await new Promise((done) => setImmediate(done));
+      expect(h.touchLock.mock.calls.length).toBeGreaterThanOrEqual(3);
+      expect(orphans).toEqual([]);
+    } finally {
+      process.off("unhandledRejection", onOrphan);
+    }
   });
 
   it("hands the game client step the job signal", async () => {

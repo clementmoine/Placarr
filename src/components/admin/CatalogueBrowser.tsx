@@ -62,7 +62,7 @@ function catalogueIncompleteTags(
   if (card.missingArt) tags.push(fr ? "sans image" : "no art");
   if (card.versoOnly) tags.push(fr ? "verso seul" : "back only");
   if (card.artFallbackFrom) {
-    tags.push(fr ? "art retail emprunté" : "borrowed retail art");
+    tags.push(fr ? "art emprunté" : "borrowed art");
   } else if (card.artLocaleFrom) {
     tags.push(
       fr

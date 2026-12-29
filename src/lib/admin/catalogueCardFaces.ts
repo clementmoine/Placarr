@@ -273,7 +273,16 @@ function listWithRoot(
       const isShown =
         url === row.artUrl || path.join(dir, file) === shown?.filePath;
       if (isShown) shownListed = true;
-      out.push({ lang, ...kind, file, url, shown: isShown });
+      out.push({
+        lang,
+        ...kind,
+        file,
+        url,
+        shown: isShown,
+        ...(isShown && shown?.donorPrintKey
+          ? { borrowedFrom: shown.donorPrintKey }
+          : {}),
+      });
     }
   };
 

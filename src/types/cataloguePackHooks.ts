@@ -117,6 +117,14 @@ export type CataloguePackServerHooks = {
    */
   hydrateBrowseRow?: (row: CatalogueCardRow) => CatalogueCardRow;
   foldCardsIndex?: (index: CardsIndexV1) => CardsIndexV1;
+  /**
+   * Tirage dont cette face montre en fait la carte, quand la source a servi le
+   * scan d'une réédition. `null` : la face est bien celle du tirage.
+   */
+  faceDonor?: (face: {
+    printKey: string;
+    sourceUrl: string | null;
+  }) => string | null;
   resolvePrintScopedFace?: (opts: { printKey: string; lang: string }) => {
     artUrl: string;
     thumbUrl?: string;

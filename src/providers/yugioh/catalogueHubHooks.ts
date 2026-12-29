@@ -4,7 +4,11 @@
  */
 import type { CataloguePackServerHooks } from "@/types/cataloguePackHooks";
 
+import { scanflipFaceDonor } from "./install/scanflip";
+
 export const hubHooks: CataloguePackServerHooks = {
+  faceDonor: ({ printKey, sourceUrl }) =>
+    scanflipFaceDonor(printKey, sourceUrl),
   runExtract: async (argv) => {
     const { runYugiohPackPipeline } = await import("./extract");
     await runYugiohPackPipeline(argv);

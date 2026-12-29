@@ -71,6 +71,24 @@ describe("listCatalogueCardFaceFiles", () => {
     expect(files[2]!.url).toBe("/assets/lorcana/cards/en/1/001/art.webp");
   });
 
+  it("nomme le tirage d'origine d'une face copiée dans le dossier de la carte", () => {
+    dataRootWith([
+      "lorcana/cards/fr/1/001/art.shop.webp",
+      "lorcana/cards/fr/1/001/art.other.webp",
+    ]);
+    const files = listCatalogueCardFaceFiles(
+      "lorcana",
+      row({
+        artUrl: "/assets/lorcana/cards/fr/1/001/art.shop.webp",
+        artFallbackFrom: "lorcana:2-006",
+      }),
+    );
+    expect(files.map((f) => [f.file, f.shown, f.borrowedFrom])).toEqual([
+      ["art.shop.webp", true, "lorcana:2-006"],
+      ["art.other.webp", false, undefined],
+    ]);
+  });
+
   it("keeps card-specific backs and illustration B, never pack/set backs", () => {
     dataRootWith([
       "lorcana/cards/back.webp",

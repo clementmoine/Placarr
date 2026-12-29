@@ -4,6 +4,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
+import { parsePrintKey } from "@/core/identify/printKey";
 import { packCardDir, packLogsDir, packStagingDir } from "@/lib/packPaths";
 import { probeLocalArtBasename } from "@/providers/shared/cardCatalogue/localCatalogueFace";
 import type { LocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
@@ -184,14 +185,49 @@ export function promoteAndPurgeYugiohScanflipStaging(): {
   return { purged: true, contentHash };
 }
 
+/** Le dernier segment de l'adresse est le chemin du fichier, en base64. */
+function scanflipImageFile(url: string): string {
+  return Buffer.from(url.split("/").pop() ?? "", "base64url").toString();
+}
+
 /**
- * Le dernier segment de l'adresse est le chemin du fichier, en base64. Faute de
- * scan français, le site sert une image anglaise ou portugaise : son dossier
- * (`cards/en (monde)`, `fallback-cards-images`) le dit.
+ * Faute de scan français, le site sert une image anglaise ou portugaise : son
+ * dossier (`cards/en (monde)`, `fallback-cards-images`) le dit.
  */
 export function isFrenchScanflipImage(url: string): boolean {
-  const file = Buffer.from(url.split("/").pop() ?? "", "base64url").toString();
-  return file.includes("/cards/fr%20(");
+  return scanflipImageFile(url).includes("/cards/fr%20(");
+}
+
+/** `frsp1` → `sp1`, `f001` → `1`, `ENO38` → `o38` : le numéro sans sa langue. */
+function numberWithoutLanguage(number: string): string {
+  return number
+    .toLowerCase()
+    .replace(/^(fr|en|f|e)(?=[a-z0-9])/, "")
+    .replace(/0+(?=\d)/, "");
+}
+
+/**
+ * Tirage d'où vient le scan, quand le site montre une réédition à la place de
+ * cette carte : le nom du fichier porte le code de la carte photographiée.
+ * `null` : c'est bien la sienne, ou l'adresse ne le dit pas.
+ */
+export function scanflipFaceDonor(
+  printKey: string,
+  sourceUrl: string | null | undefined,
+): string | null {
+  if (!sourceUrl || !isFrenchScanflipImage(sourceUrl)) return null;
+  const file = scanflipImageFile(sourceUrl).split("?")[0]!.split("/").pop()!;
+  const donor = /^([a-z0-9]+)-([a-z]*\d+)/i.exec(file);
+  const own = parsePrintKey(printKey);
+  if (!donor || !own) return null;
+  const set = donor[1]!.toLowerCase();
+  if (
+    set === own.set &&
+    numberWithoutLanguage(donor[2]!) === numberWithoutLanguage(own.number)
+  ) {
+    return null;
+  }
+  return yugiohPrintKey(set, donor[2]!);
 }
 
 function faceDir(set: string, card: string): string {

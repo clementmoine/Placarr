@@ -19,6 +19,7 @@ import { YUGIOH_PACK_ID } from "../pack";
 import {
   installYugiohScanflip,
   mergeScanflipCards,
+  scanflipFaceDonor,
   yugiohScanflipLedgerPath,
   yugiohScanflipSetsToRead,
 } from "./scanflip";
@@ -61,6 +62,37 @@ describe("mergeScanflipCards", () => {
       rarityName: "Rare",
       imageCdn: "https://media.scanflip.fr/neuf",
     });
+  });
+});
+
+describe("scanflipFaceDonor", () => {
+  const image = (file: string) => cdn(`cards/fr%20(france)/x/${file}`);
+
+  it.each([
+    ["yugioh:op08-fr001", "mago-fr006.jpg", "yugioh:mago-fr006"],
+    ["yugioh:agov-frsp1", "agov-fr012-scr.jpg", "yugioh:agov-fr012"],
+    // Même nombre, autre carte : la dorée, la « spéciale ».
+    ["yugioh:mvp1-frg49", "mvp1-fr049.jpeg", "yugioh:mvp1-fr049"],
+    ["yugioh:rds-frsp1", "rds-fr001.jpg", "yugioh:rds-fr001"],
+  ])("%s montre le scan %s d'un autre tirage", (key, file, donor) => {
+    expect(scanflipFaceDonor(key, image(file))).toBe(donor);
+  });
+
+  it.each([
+    ["yugioh:db-fr92", "db-fr92-v2.jpg"],
+    ["yugioh:mrd-f001", "mrd-fr001.jpg"],
+    // Le scan est français, seul son nom de fichier porte un code anglais.
+    ["yugioh:lavd-fro38", "LAVD-ENO38.png"],
+    ["yugioh:sr01-frtkn", "sr01-frtkn.png"],
+  ])("%s montre bien son propre scan %s", (key, file) => {
+    expect(scanflipFaceDonor(key, image(file))).toBeNull();
+  });
+
+  it("ne dit rien d'une image d'un autre site", () => {
+    expect(
+      scanflipFaceDonor("yugioh:mamo-fr001", "https://shop.test/x/2.html"),
+    ).toBeNull();
+    expect(scanflipFaceDonor("yugioh:mamo-fr001", null)).toBeNull();
   });
 });
 

@@ -54,6 +54,12 @@ export function catalogueFaceRow(input: {
   const label = name
     ? `${set} · ${diskCard} — ${name}`
     : `${set} · ${diskCard}`;
+  const donor = artUrl
+    ? cataloguePackServerHooks(pack).faceDonor?.({
+        printKey: row.printKey,
+        sourceUrl: row.sourceUrl ?? null,
+      })
+    : null;
   return {
     printKey: row.printKey,
     set,
@@ -76,6 +82,7 @@ export function catalogueFaceRow(input: {
     ...(row.printed === 0 || row.printed === false ? { printed: false } : {}),
     missingArt: input.missingArt,
     ...(artLang !== row.lang && artUrl ? { artLocaleFrom: artLang } : {}),
+    ...(donor ? { artFallbackFrom: donor } : {}),
     languageSpecific: input.languageSpecific,
     kind: "face",
   };

@@ -42,7 +42,7 @@ export type FoilSkip =
   | "name-only";
 
 /** Images remontées par YGOPRODeck dans le gabarit actuel. */
-const TEMPLATE_ART = "art.ygoprodeck.webp";
+export const TEMPLATE_ART = "art.ygoprodeck.webp";
 /** Au-delà, les étoiles se resserrent : aucune mesure. */
 const MAX_STARS = 12;
 

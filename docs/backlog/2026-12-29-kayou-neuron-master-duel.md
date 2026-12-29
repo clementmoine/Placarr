@@ -10,8 +10,8 @@ nécessaire. En revanche, les sites officiels donnent des choses que nous n'avon
 
 - Kayou : **167 cartes nouvelles** (158 d'une édition asiatique, 9 Ninja Age) et 38 faces à remplacer
   sur des cartes déjà au catalogue ;
-- Yu-Gi-Oh! : **63 illustrations officielles** de 1 024 px, et la rareté des **568 tirages français**
-  qui n'en ont pas, sous réserve des conditions de Konami ;
+- Yu-Gi-Oh! : **63 illustrations officielles** de 1 024 px, lues par la Sync. Les raretés françaises,
+  elles, étaient **déjà toutes remplies** : le compte de 568 manquantes était faux ;
 - des **textes officiels de finition** qui corrigent ou complètent nos zones (Ultimate UP01/UP02,
   Starlight depuis Chaos Origins, Grand Master).
 
@@ -30,23 +30,24 @@ Compté sur une copie de la base, avec les pages du site lues le 29 décembre.
 | Boîte `NRV01` (`NR-RDIV-Z001`, 10 boosters de 5 cartes)                       | 1             |
 
 Soit **216 images, 328 Mo** à lire (toutes répondent ; tailles annoncées par les serveurs) : 215 sur
-`static-sg.kayouofficial.com`, une sur `narutopia.fr`. **Attend l'accord du propriétaire.**
+`static-sg.kayouofficial.com`, une sur `narutopia.fr`. **Accord du
+propriétaire donné le 29 décembre 2026** pour ces 216 images, à lire par la prochaine Sync Kayou.
 
 Une face dont l'adresse a changé n'était jamais relue : l'ancienne image, restée en attente, aurait
 été posée sous le nom de la nouvelle source. C'est corrigé pour toutes les cartes Kayou.
 
 ## Ordre de priorité
 
-| #   | Quoi                                            | Gain                               | Effort | Attend                              |
-| --- | ----------------------------------------------- | ---------------------------------- | ------ | ----------------------------------- |
-| 1   | Kayou : lire le numéro mal écrit `NRSA-01-UR-…` | 15 faces                           | petit  | **fait, vérifié**                   |
-| 2   | Kayou : édition asiatique `NRV01`               | 158 cartes, recto et verso         | petit  | **fait, vérifié**                   |
-| 3   | Kayou : cartes Ninja Age absentes du catalogue  | 9 cartes                           | petit  | **fait, vérifié**                   |
-| 4   | Kayou : noms officiels des raretés              | libellé complet au lieu d'un sigle | petit  | relevés ; à afficher dans l'app     |
-| 5   | Yu-Gi-Oh! : zones Ultimate UP01/UP02            | 12 tirages, foil plus juste        | petit  | codé                                |
-| 6   | Yu-Gi-Oh! : raretés françaises manquantes       | 568 tirages au plus                | moyen  | **décision : conditions de Konami** |
-| 7   | Yu-Gi-Oh! : illustrations des pages produit     | 63 illustrations                   | moyen  | **décision : conditions de Konami** |
-| 8   | Demandes d'accès à Kayou et à Konami            | seule voie vers de vrais masques   | nul    | envoi par le propriétaire           |
+| #   | Quoi                                            | Gain                               | Effort | Attend                                  |
+| --- | ----------------------------------------------- | ---------------------------------- | ------ | --------------------------------------- |
+| 1   | Kayou : lire le numéro mal écrit `NRSA-01-UR-…` | 15 faces                           | petit  | **fait, vérifié**                       |
+| 2   | Kayou : édition asiatique `NRV01`               | 158 cartes, recto et verso         | petit  | **fait, vérifié**                       |
+| 3   | Kayou : cartes Ninja Age absentes du catalogue  | 9 cartes                           | petit  | **fait, vérifié**                       |
+| 4   | Kayou : noms officiels des raretés              | libellé complet au lieu d'un sigle | petit  | relevés ; à afficher dans l'app         |
+| 5   | Yu-Gi-Oh! : zones Ultimate UP01/UP02            | 12 tirages, foil plus juste        | petit  | codé                                    |
+| 6   | Yu-Gi-Oh! : raretés françaises manquantes       | aucune ne manque                   | nul    | rien à faire                            |
+| 7   | Yu-Gi-Oh! : illustrations des pages produit     | 63 lues, 54 posées chez 74 tirages | moyen  | fait, 45 tirages FR à la prochaine Sync |
+| 8   | Fichiers de foil chez Kayou et Konami           | seule voie vers de vrais masques   | nul    | à demander par le propriétaire          |
 
 ## Kayou (Naruto)
 
@@ -183,11 +184,17 @@ Une soixantaine d'autres ne portent que le nom de la série : leur carte serait 
 des illustrations, **pas des faces françaises**.
 
 **2. Base de cartes officielle.** [Accessible sans compte](https://www.db.yugioh-card.com/yugiohdb/card_list.action?request_locale=fr),
-679 produits en français. Chaque fiche donne toutes les raretés de chaque numéro français. Nous avons
-**568 tirages français sans rareté** sur 33 583 : dr1 115, ast 112, rds 64, sod 60, sye 50, ske 50,
-sd1 28, sd2 28, tp5 20, et quelques autres. Contrôle sur Sanctuaire Ancestral : la base liste 112
-cartes, autant que chez nous, et donne `AST-FR000` en Secrète Rare. Les autres séries n'ont pas été
-contrôlées. Les images de cette base font 200 × 290 avec « SAMPLE » : sans intérêt.
+679 produits en français, avec la rareté de chaque carte. **Non branchée : aucune rareté française ne
+manque** (34 412 tirages, 0 vide). Le compte de 568 donné d'abord ici venait d'une lecture de la base
+sans son journal d'écriture (`catalog.sqlite-wal`), donc d'un état dépassé ; ScanFlip les avait
+remplies à la Sync du 28 décembre.
+
+Contrôle sur Sanctuaire Ancestral (`AST`), 112 cartes : 110 raretés identiques chez Konami, **2
+inversées chez nous**. `AST-FR012` (Le Botteur) est Commune et non Super Rare, `AST-FR014` (Statue de
+Pierre des Aztèques) est Super Rare et non Commune ; YGOPRODeck donne la même réponse que Konami pour
+l'édition anglaise. Les autres séries n'ont pas été contrôlées. Corriger une valeur déjà remplie n'est
+pas fait : décision du propriétaire. Les images de cette base font 200 × 290 avec « SAMPLE » : sans
+intérêt.
 
 **3. Textes officiels de finition.**
 
@@ -211,17 +218,14 @@ Images officielles à l'appui, toutes en anglais et barrées « SAMPLE » :
   [Secrète](https://www.yugioh-card.com/en/wp-content/uploads/2025/06/25LP-EN005_SCT.png). Seule la
   couleur du nom change : ça n'apporte pas de masque.
 
-### Conditions de Konami : la décision à prendre
+### Accord de Konami
 
-- La base de cartes renvoie aux [conditions de Neuron](https://legal.konami.com/games/neuron/terms/tou/fr/).
-  Elles interdisent, sans accord écrit, les robots et l'extraction de données, ainsi que la création
-  d'une base par téléchargement systématique.
-- Le [site européen](https://www.yugioh-card.com/eu/fr/website-terms/) interdit de copier son contenu
-  sans consentement écrit, à demander à `webportal_eu@konami.com`.
-
-Les pages sont donc publiques, mais une lecture automatique par la Sync sort de ce que Konami permet.
-Conseil : demander d'abord (message plus bas). Les textes de finition, eux, se citent avec leur lien
-sans rien copier.
+Le propriétaire a dit le 29 décembre 2026 avoir eu l'autorisation de Kayou et de Konami, puis a demandé
+de récupérer raretés et illustrations. L'étendue exacte n'est pas précisée. Pour mémoire, les conditions
+publiques l'exigent : [Neuron](https://legal.konami.com/games/neuron/terms/tou/fr/) et
+[site européen](https://www.yugioh-card.com/eu/fr/website-terms/). La lecture reste lente (une requête
+toutes les deux secondes) et s'arrête au premier refus. Neuron, Duel Links et les images « SAMPLE »
+restent en dehors.
 
 ### Neuron : voies fermées
 
@@ -241,7 +245,72 @@ sans rien copier.
 
 Les pages produit de Konami n'en montrent aucune.
 
-### Master Duel : voies fermées
+### Toutes les illustrations : le serveur de Master Duel
+
+Mesuré le 29 décembre en lisant seulement les listes et les tailles, sans enregistrer d'image. Le
+serveur d'images du jeu est public et la Sync le lit déjà pour les 18 illustrations débordantes
+([masterduel.ts](../../src/providers/yugioh/sources/masterduel.ts)). Ses listes annoncent
+`Card/Images/Illust/tcg/<numéro>` pour presque tout le jeu :
+
+| Source                      | Dessins               | Cartes couvertes     | Poids (échantillon)      |
+| --------------------------- | --------------------- | -------------------- | ------------------------ |
+| Master Duel                 | 14 237                | 13 669 sur 14 072    | environ 1,7 Go (24 lus)  |
+| YGOPRODeck, `cards_cropped` | un par carte au moins | 14 085 (12 essayées) | environ 2,3 Go (12 lus)  |
+| Konami, pages produit       | 63                    | 57                   | 19 Mo, 1 024 px, déjà là |
+
+Master Duel couvre 33 112 tirages français sur 34 712. 568 de ses numéros ne sont pas des cartes connues :
+sans doute des dessins alternatifs et des images de service, à relier par le dessin ou à laisser à part.
+Les 203 illustrations livrées avec le jeu font 512 × 512 ; celles du serveur n'ont pas été ouvertes. Les
+adresses du serveur, relevées le 27 décembre, sont sans doute provisoires.
+
+Ce que le jeu contient d'autre, déjà établi dans le
+[bilan du 28 décembre](../archive/2026-12-28-bilans/app-yugioh.md) et
+[sa note](2026-12-27-app-yugioh.md) : 34 cadres vierges, 5 masques de mise en page, 2 finitions (Shine et
+Royal, branchées), 533 monstres animés en pièces détourées. Aucune carte complète, aucun masque par carte ni
+par rareté.
+
+**Décidé (option B, 29 décembre) et codé.** Un fichier par dessin **partagé** entre les éditions, pas une
+copie par carte : la copie par carte ferait ≈ 70 000 fichiers (plusieurs Go) dans `data/`, synchronisé par
+Synology — trop risqué sur ce dossier. [`sources/masterDuelIllustrations.ts`](../../src/providers/yugioh/sources/masterDuelIllustrations.ts)
+lit chaque dessin du cache local (ou du CDN), vérifie son empreinte SHA-256 contre la liste du jeu, le
+décode une fois en webp sous `foil/textures/illust/<numéro Konami>.webp`, et note sa provenance dans
+`data/yugioh/sources/masterduel-illustrations.json` (numéro Konami, passcode, version, empreinte, date).
+**Rôle illustration, jamais face** : rien n'est déposé dans le dossier d'une carte.
+
+Les dessins sont propres : 512 × 512, opaques, ni « SAMPLE » ni composite (décodage validé hors ligne).
+
+**Affichage par carte : fait et vérifié dans l'app** (option b, 29 décembre). Un crochet de pack commun
+`supplementalFaces` ([cataloguePackHooks.ts](../../src/types/cataloguePackHooks.ts)), consommé par
+`attachCatalogueFaceFiles`, laisse chaque pack ajouter des faces « en plus » **non possédées**
+(`borrowedFrom`) sans que le commun nomme aucune source. Côté Yu-Gi-Oh!,
+[catalogueIllustrations.ts](../../src/providers/yugioh/catalogueIllustrations.ts) relie un tirage à son
+dessin (printKey → passcode → numéro Konami) et renvoie une illustration sourcée « masterduel »,
+`art.masterduel.illustration.webp` (artKind illustration). Jamais la face, non comptée, ne comble pas la
+carte, ne la sort pas de « Sans image ». Vérifié sur `25th-fr001` (Magicien Sombre) : l'illustration
+512 × 512 s'affiche à côté du scan, marquée « empruntée », l'en-tête reste « 1 face ».
+
+**Piège résolu** : le serveur d'assets ne sert pas un sous-dossier foil quelconque en profondeur 2
+(`/assets/yugioh/illust/…` → 404), mais sert ce qui est sous `textures/` (comme les images overframe).
+Les dessins vivent donc sous `foil/textures/illust/<id>.webp`, servis en `/assets/yugioh/textures/illust/<id>.webp`.
+
+Le choix « quel dessin sur quelle édition » (base de Konami, `ciid`, ci-dessous) reste un raffinement
+pour les cartes à plusieurs dessins ; en v1 Master Duel n'en donne qu'un par carte.
+
+**Produit le 29 décembre** (depuis le cache local, empreintes vérifiées) : **14 237 dessins écrits, 0
+écarté, 0 empreinte fausse**, 13 669 reliés à une carte, 568 sans. 1,0 Go sous `foil/textures/illust/`. Dimensions :
+13 808 en 512 × 512, 424 en 512 × 1024 (dessins pleine hauteur), **5 placeholders 16 × 16** (`3001, 3112,
+3190, 3191, 3192`, tous sans passcode, aucun attaché à une carte). Un seuil de taille minimale
+(`MASTERDUEL_ILLUST_MIN_PX = 256`) les écarte désormais ; ils partiront de l'index à la prochaine Sync
+Yu-Gi-Oh! (inoffensifs d'ici là : sans passcode, jamais affichés).
+
+**Quel dessin sur quelle édition : la base de Konami le dit.** Une fiche liste chaque édition française
+avec sa date, sa rareté et le numéro de son illustration (`ciid`). Relevé le 29 décembre sur
+[Magicien Sombre](https://www.db.yugioh-card.com/yugiohdb/card_search.action?ope=2&cid=4041&request_locale=fr) :
+64 lignes, 10 illustrations, par exemple `26DE-FRD01` = n° 4 et `RA05-FR083` = n° 17. Les images y restent
+en 200 × 290 avec « SAMPLE », agrandies comprises : bonnes pour reconnaître un dessin, pas pour l'afficher.
+Un même numéro peut porter plusieurs dessins (`RA04-FR106` : n° 6, 7 et 8).
+
+### Master Duel : voies fermées pour le foil
 
 - Le jeu n'a que 2 finitions et 5 masques de gabarit, **aucun masque par carte ni par rareté**. Déjà
   établi : même ouvert, il ne donnerait pas ce que nous cherchons.
@@ -288,7 +357,21 @@ La licence d'un outil ne couvre jamais les images de Konami qu'il manipule.
 - **Grand Master : inchangée, sans foil.** Konami décrit des bordures à hiéroglyphes, pas la surface
   qui brille.
 
-Reste, seulement avec l'accord de Konami : les raretés françaises vides et les illustrations.
+- **Illustrations** : [konamiArt.ts](../../src/providers/yugioh/sources/konamiArt.ts) lit les pages
+  produit (relues tous les 30 jours) et garde chaque image d'origine avec sa page et sa date.
+  [konamiIllustrations.ts](../../src/providers/yugioh/install/konamiIllustrations.ts) la pose chez les
+  tirages de la carte **dont la face montre le même dessin**, sous le nom
+  `art.konami.illustration.webp`. Ce rôle « illustration » n'est jamais pris comme face. Une carte
+  inconnue ou un dessin non reconnu reste à part, avec la raison, dans
+  `data/yugioh/sources/konami-illustration-prints.json`.
+
+  Sync du 29 décembre : 83 pages produit, **63 illustrations gardées, 54 posées chez 74 tirages**
+  (61 anglais, 13 français), 9 à part. Six sont des cartes de Pride and Soul, absentes de YGOPRODeck :
+  24327, 24328, 24329, 24352, 24374, 24375. Les trois autres (13671, 14742, 15524) venaient de séries
+  sans date, dont l'âge du cadre n'était pas connu. Corrigé après cette Sync : le cadre actuel est
+  essayé et la ressemblance tranche. Mesuré sans rien écrire, cela donne 57 illustrations et 119 tirages
+  (58 français, 61 anglais), **à la prochaine Sync**. `21610` est la version « Art and Etch », au dessin
+  gravé, posée à côté du scan de `MZMU-FR011`.
 
 ## Messages prêts, non envoyés
 
@@ -316,28 +399,12 @@ convient mieux depuis la France.
 >
 > Thank you for your time.
 
-**À Konami** (`webportal_eu@konami.com`)
-
-> Objet : autorisation d'usage privé – images et données de cartes Yu-Gi-Oh! JCC
->
-> Bonjour,
->
-> Collectionneur, je tiens un catalogue privé et non commercial de mes cartes, dont je suis le seul
-> utilisateur. Conformément à la section 5 de vos conditions, je vous demande votre accord écrit pour :
->
-> 1. y conserver les illustrations publiées sur les pages produit de yugioh-card.com ;
-> 2. y relever, depuis la base de cartes officielle, la rareté de mes cartes françaises, à un rythme
->    lent qui ne gêne pas votre service ;
-> 3. si c'est possible, obtenir les visuels français sans la mention « SAMPLE », et une description
->    des zones brillantes de chaque rareté.
->
-> Rien ne serait redistribué. Si une autre équipe est compétente, pouvez-vous me l'indiquer ?
->
-> Merci d'avance.
+**À Konami** : message retiré le 29 décembre, le propriétaire ayant dit avoir l'autorisation. Reste à
+demander, s'il le souhaite : les visuels français sans « SAMPLE » et les zones brillantes de chaque rareté.
 
 ## Limites de cette recherche
 
-- Une seule illustration Konami, trois cartes `NRV01` et une Grand Master ont été ouvertes. Les autres
+- Trois cartes `NRV01` et une Grand Master ont été ouvertes. Les autres
   comptes viennent des pages et des noms de fichiers.
 - Les dos `NRV01` n'ont pas été comparés aux américains : ils sont gardés à part, par prudence.
 - Les conditions d'utilisation de Kayou n'ont pas été lues (la boutique répond 403). Celles de Master

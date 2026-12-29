@@ -22,7 +22,7 @@ import { PackDocumentsPanel } from "@/components/admin/PackDocumentsPanel";
 import { PackStorytellingPanel } from "@/components/admin/PackStorytellingPanel";
 import { FoilCardImage } from "@/components/FoilCardImage";
 import type { FoilBackendPreference } from "@/core/render/foil";
-import { foilSourceOf } from "@/core/render/foil/foilSource";
+import { foilSourceOf, HOUSE_FOIL_SOURCE } from "@/core/render/foil/foilSource";
 import type { FoilSource } from "@/core/render/foil/types";
 import { clearFoilPool, setFoilPoolMax } from "@/core/render/foil";
 import {
@@ -220,12 +220,11 @@ function useFillViewportBelow<T extends HTMLElement>(active: boolean) {
  * WebGL compares nothing. `auto` is deliberately absent for the same reason.
  */
 const COMPARE_SIDES_UNITY: readonly {
-  backend: FoilBackendPreference;
-  labelFr: string;
-  labelEn: string;
+  backend: "webgl" | "css";
+  label: string;
 }[] = [
-  { backend: "webgl", labelFr: "Unity", labelEn: "Unity" },
-  { backend: "css", labelFr: "Placarr CSS", labelEn: "Placarr CSS" },
+  { backend: "webgl", label: "Unity" },
+  { backend: "css", label: "Placarr CSS" },
 ];
 
 function resolveComparePair(value: string | null): ComparePair {
@@ -1356,7 +1355,14 @@ export function FoilPlayroom({
                             >
                               {artIndex === 0 ? (
                                 <span className="shrink-0 rounded-full border border-border/60 px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
-                                  {fr ? side.labelFr : side.labelEn}
+                                  {pack &&
+                                  side.backend === "webgl" &&
+                                  foilSourceOf(pack, {
+                                    materialName: focusedMaterial!,
+                                    backend: side.backend,
+                                  }) === HOUSE_FOIL_SOURCE
+                                    ? "Placarr WebGL"
+                                    : side.label}
                                 </span>
                               ) : (
                                 <span className="h-[22px]" aria-hidden />

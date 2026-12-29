@@ -1,19 +1,21 @@
 # yugioh — action map
 
-| Action                      | Module                                                                                                                      |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Provider contract           | `index.ts`                                                                                                                  |
-| Pack / printKey             | `pack.ts`, `printKey.ts`                                                                                                    |
-| Extract                     | `extract.ts`                                                                                                                |
-| Install (Scanflip)          | `install/scanflip.ts`                                                                                                       |
-| Install (Repaire du Dragon) | `install/repaireDuDragon.ts` : 146 scans français convenus, en dernier                                                      |
-| YGOPRODeck                  | `ygoprodeck.ts`                                                                                                             |
-| Séries manquantes           | `install/missingSets.ts` — TCGplayer + Fullset.fr (ADR-059)                                                                 |
-| Foil                        | `foil/` — zones par rareté, cadres mesurés, masques de Sync                                                                 |
-| Master Duel                 | `sources/masterduel.ts` — illustrations débordantes ; liens relevés dans `curated/sources/masterduel-cdn.json`              |
-| Master Duel (APK)           | `foil/masterDuelKit.ts` — finitions Shine et Royal de la galerie ; `foil/overframes.ts` relie les illustrations aux tirages |
-| Curated                     | `curated/` — **DATA**                                                                                                       |
-| CCG Trader (sets)           | `sources/ccgtrader.ts` → `shared/ccgtrader` (`ingest: none`)                                                                |
+| Action                      | Module                                                                                                                                                                         |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Provider contract           | `index.ts`                                                                                                                                                                     |
+| Pack / printKey             | `pack.ts`, `printKey.ts`                                                                                                                                                       |
+| Extract                     | `extract.ts`                                                                                                                                                                   |
+| Install (Scanflip)          | `install/scanflip.ts`                                                                                                                                                          |
+| Install (Repaire du Dragon) | `install/repaireDuDragon.ts` : 146 scans français convenus, en dernier                                                                                                         |
+| YGOPRODeck                  | `ygoprodeck.ts`                                                                                                                                                                |
+| Séries manquantes           | `install/missingSets.ts` — TCGplayer + Fullset.fr (ADR-059)                                                                                                                    |
+| Foil                        | `foil/` — zones par rareté, cadres mesurés, masques de Sync                                                                                                                    |
+| Master Duel                 | `sources/masterduel.ts` — illustrations débordantes ; liens relevés dans `curated/sources/masterduel-cdn.json`                                                                 |
+| Master Duel (APK)           | `foil/masterDuelKit.ts` — finitions Shine et Royal de la galerie ; `foil/overframes.ts` relie les illustrations aux tirages                                                    |
+| Master Duel (dessins)       | `sources/masterDuelIllustrations.ts` — dessin seul de chaque carte, un fichier partagé `foil/textures/illust/<id>.webp` + index de provenance ; rôle illustration, jamais face |
+| Konami (pages produit)      | `sources/konamiArt.ts` — illustrations sans cadre ; `install/konamiIllustrations.ts` les pose chez les tirages au même dessin                                                  |
+| Curated                     | `curated/` — **DATA**                                                                                                                                                          |
+| CCG Trader (sets)           | `sources/ccgtrader.ts` → `shared/ccgtrader` (`ingest: none`)                                                                                                                   |
 
 Registry id unchanged.
 

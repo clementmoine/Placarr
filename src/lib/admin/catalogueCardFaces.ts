@@ -13,6 +13,7 @@
 import { readdirSync, readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
 
+import { cataloguePackServerHooks } from "@/core/catalog/cataloguePackHooksStore";
 import { sharesCardNumbers } from "@/core/identify/localeNumbering";
 import {
   catalogueDiskCard,
@@ -421,7 +422,16 @@ export function attachCatalogueFaceFiles(
         : row;
     }
     if (row.kind === "pack-back") return row;
-    const faceFiles = listWithRoot(pack, row, rootLangs);
+    const faceFiles = [
+      ...listWithRoot(pack, row, rootLangs),
+      // Faces « en plus » du pack (illustrations du jeu) : non possédées.
+      ...(cataloguePackServerHooks(pack).supplementalFaces?.({
+        printKey: row.printKey,
+        set: row.set,
+        card: row.card,
+        lang: row.lang,
+      }) ?? []),
+    ];
     const tileLang = row.lang.toLowerCase();
     const owned = faceFiles.filter((f) => !f.borrowedFrom);
     const rectos = owned.filter((f) => f.role !== "back");

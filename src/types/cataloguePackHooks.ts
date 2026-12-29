@@ -5,7 +5,10 @@
  * reste des données seules lisibles côté client.
  */
 import type { CardsIndexV1 } from "@/effects/cardsIndex";
-import type { CatalogueCardRow } from "@/lib/admin/catalogueCards";
+import type {
+  CatalogueCardRow,
+  CatalogueFaceFile,
+} from "@/lib/admin/catalogueCards";
 import type { MaskLayout } from "@/providers/shared/cardFoilMask/foilMask";
 import type { CatalogueExtractScope } from "@/types/cataloguePack";
 
@@ -117,6 +120,18 @@ export type CataloguePackServerHooks = {
    */
   hydrateBrowseRow?: (row: CatalogueCardRow) => CatalogueCardRow;
   foldCardsIndex?: (index: CardsIndexV1) => CardsIndexV1;
+  /**
+   * Faces « en plus » que le pack contribue à une carte (illustrations du jeu,
+   * etc.) : non possédées (elles portent `borrowedFrom`), montrées pour
+   * contexte, jamais la face, ne comblent pas une carte sans image. Vide ou
+   * absent : le pack n'en ajoute pas.
+   */
+  supplementalFaces?: (row: {
+    printKey: string;
+    set: string;
+    card: string;
+    lang: string;
+  }) => CatalogueFaceFile[];
   /**
    * Tirage dont cette face montre en fait la carte, quand la source a servi le
    * scan d'une réédition. `null` : la face est bien celle du tirage.

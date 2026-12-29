@@ -165,6 +165,11 @@ export function CatalogueSealedBrowser({
   const [contentsUnknownOnly, setContentsUnknownOnly] = useState(false);
   const [missingPriceOnly, setMissingPriceOnly] = useState(false);
   const [selected, setSelected] = useState<CatalogueSealedRow | null>(null);
+  // La vignette donne une adresse de face même sans fichier (évite un readdir
+  // par ligne) : une image qui échoue bascule sur « sans image ».
+  const [brokenImages, setBrokenImages] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedQ(query), 250);
@@ -329,13 +334,23 @@ export function CatalogueSealedBrowser({
                       : "relative aspect-square overflow-hidden rounded-md bg-muted/40 ring-1 ring-amber-500/40"
                   }
                 >
-                  {product.image ? (
+                  {product.image && !brokenImages.has(product.image) ? (
                     <img
                       src={product.image}
                       alt={product.label}
                       loading="lazy"
                       referrerPolicy="no-referrer"
                       className="h-full w-full object-contain"
+                      onError={() =>
+                        setBrokenImages((prev) => {
+                          if (!product.image || prev.has(product.image)) {
+                            return prev;
+                          }
+                          const next = new Set(prev);
+                          next.add(product.image);
+                          return next;
+                        })
+                      }
                     />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center px-1 text-center">

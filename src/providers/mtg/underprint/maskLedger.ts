@@ -48,6 +48,11 @@ export const writeUnderprintLedger = (ledger: UnderprintLedger) =>
 
 let cache: { mtimeMs: number; urls: Map<string, string> } | null = null;
 
+/** Date du registre des masques, pour invalider un cache qui s'en sert. */
+export function mtgFoilMaskLedgerMtimeMs(): number {
+  return fileMtimeMs(ledgerPath());
+}
+
 /** Masque du foil d'un tirage, `null` quand rien ne l'atteste. */
 export function mtgFoilMaskUrl(printKey: string): string | null {
   const mtimeMs = fileMtimeMs(ledgerPath());

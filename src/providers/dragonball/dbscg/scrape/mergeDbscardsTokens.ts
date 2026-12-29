@@ -53,7 +53,7 @@ function scoreTokenEntry(entry: DbscardsIndexEntry): number {
   return score;
 }
 
-function loadDbscardsIndex(lang: "fr" | "en"): DbscardsIndexEntry[] {
+export function loadDbscardsIndex(lang: "fr" | "en"): DbscardsIndexEntry[] {
   const file = dbscardsIndexPath(DBS_CG_PACK_ID, lang);
   if (!existsSync(file)) return [];
   try {

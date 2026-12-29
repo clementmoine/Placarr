@@ -24,7 +24,7 @@ fiches Atari), puis 3 379 tests relancés après les trois derniers correctifs ;
 | Fusion World                                           | branchés, 1 055 cartes par langue                                              | branchés                             | EN, JA                            | une Sync : 1 852 parallèles et des Leaders corrigés dans le code, pas dans `data/`                                             |
 | Magic                                                  | branchés, 4 004 tirages posés le 28 décembre                                   | reflet maison                        | complètes                         | contrôler dans l'app ; 1 289 tirages au masque connu mais au cadre non géré, dont 414 arts étendus                             |
 | Yu-Gi-Oh!                                              | n'existent pas chez Konami ; zones par rareté calculées                        | Shine et Royal                       | EN complètes, FR : 181 sans image | une cote par rareté ; 533 monstres animés utilisables comme silhouettes, avec un tri                                           |
-| Dragon Ball Masters                                    | aucun dans les applications ouvertes                                           | aucun                                | FR, EN                            | rien : Sync contrôlée le 28 (7 765 cartes FR, 371 scellés)                                                                     |
+| Dragon Ball Masters                                    | aucun dans les applications ouvertes                                           | aucun                                | FR, EN                            | rien : Sync contrôlée le 28 (7 429 cartes FR, 371 scellés)                                                                     |
 | Dragon Ball Heroes                                     | aucun trouvé                                                                   | aucun trouvé                         | JA                                | Sync : +6 682 cartes officielles                                                                                               |
 | One Piece                                              | aucun dans les applications ; 117 DON!! mesurées sur le PDF officiel           | reflet maison sur les DON!!          | FR, EN, JA                        | une Sync pour Teaching et TCG+                                                                                                 |
 | Naruto Kayou                                           | aucun dans la partie lisible                                                   | lenticulaire maison                  | 1 159 officielles                 | rien : le reste est protégé                                                                                                    |
@@ -38,7 +38,8 @@ Magic, Heroes, Lorcana. Contrôle après chacune, chiffres attendus dans le bila
 Mythos, Lorcana, Fusion World, One Piece, Heroes, Bleach ; Pokémon après son extraction de foils. À
 contrôler à la fin :
 
-- [x] Masters : contrôlée le 28 : 7 765 cartes françaises, 371 scellés, copies Arena parties, aucune face en échec.
+- [x] Masters : contrôlée le 28 : 7 429 cartes françaises (7 765 est la longueur de la liste dbscards, variantes
+      comprises), 371 scellés, copies Arena parties, aucune face en échec.
 - [ ] Magic : Sync finie le 28 à 14 h 35, 4 004 masques officiels et 10 zones mesurées, aucun échec.
       Vitrines vues dans l'app avec des masques d'essai ; à revoir avec les masques posés.
 - [x] Lorcana : première Sync du 28 en échec (quatre promos changeaient de référence avec le catalogue
@@ -75,6 +76,21 @@ contrôler à la fin :
 - [x] Atari : cinq fiches gardaient des images AtariAge que le site interdit d'afficher à distance. Quand la
       source dépassait 20 s, l'ancienne adresse était réinscrite à chaque passage. Corrigé, copies
       faites et contrôlées en base le 28 décembre.
+- [x] Contrôle dans l'admin (29 décembre, 12 catalogues hors Pokémon) : aucune carte sans nom, 53 sans image (51 Yu-Gi-Oh!,
+      2 Naruto Carddass), environ 2 800 images de cartes testées, toutes servies. Bleach, Naruto et Magic vus à l'écran.
+      « la fin danubis » a disparu de Yu-Gi-Oh!, les masques Magic testés sont servis.
+- [x] **Magic, brillantes marquées dans l'admin** (29 décembre) : `catalogueBrowse.ts` écrivait `hasFoil: false` en dur.
+      Désormais `hasFoil` suit le masque officiel (`mtgFoilMaskUrl`) ; les cartes à masque portent « · foil » (vu sur
+      `fdn-216`). Test `catalogueBrowse.hasFoil.test.ts`. **Reste** : le _filtre_ « Foil » du menu reste vide pour Magic
+      (`foilAwareBrowse` off ; le matérialise complet est trop lent pour un clic) — l'index SQLite devrait porter un
+      drapeau foil, posé au Sync. Zéro aussi pour Yu-Gi-Oh!, One Piece, Fusion World, Masters et Mythos : à regarder jeu par jeu.
+- [x] **Scellés sans image : vignette réparée** (29 décembre). La vignette donne toujours une adresse `/products/…/face`
+      (pas de readdir par ligne), mais `CatalogueSealedBrowser` bascule sur « sans image » quand l'image échoue (`onError`).
+      Vu sur les decks Septième Édition : 0 image cassée. Concernait au moins 400 Magic, 6 One Piece, 4 Fusion World, 3 Heroes, 1 Masters.
+- [x] **Masters, noms FR manquants repris de dbscards** (29 décembre) : 80 tirages (surtout `ex13`) imprimés en français
+      mais absents de la liste officielle Bandai FR. `mergeDbscardsFrNamesIntoCatalog` pose leur nom FR depuis dbscards, pour
+      des tirages déjà au catalogue sans titre FR (structure reprise de l'anglais). Test `dbscardsFrNames.test.ts`.
+      **Reste** : visible après une Sync Masters (le code tourne à l'étape `dbscards`).
 - [ ] Pokémon : retour de DP55, foil de Minidraco 2018, « Montre aussi : Aspicot » sur `base1-78`.
 
 Autres points de récolte :

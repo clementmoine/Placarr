@@ -24,7 +24,12 @@ import {
   saveCardlistSeries,
   type DbsCardlistSeries,
 } from "../harvest/cardlistSeries";
-import { loadDbscardsTokenCards } from "./mergeDbscardsTokens";
+import {
+  loadDbscardsIndex,
+  loadDbscardsTokenCards,
+} from "./mergeDbscardsTokens";
+import { dbsPrintKey } from "../identity";
+import type { DbscardsIndexEntry } from "@/providers/shared/tcgcards/list";
 import {
   DBS_CG_PACK_ID,
   loadDbsCgIndex,
@@ -384,6 +389,76 @@ export async function scrapeDbsCgCardlist(
 export function indexDbsCgCards(cards: DbsParsedCard[], dbPath?: string) {
   const { prints, titles, assets } = rowsFromCards(cards);
   return writeDbsCgIndex({ prints, titles, assets, dbPath });
+}
+
+/**
+ * Titres FR à ajouter depuis dbscards : la liste officielle Bandai FR oublie
+ * des séries EX (relevé du 29 décembre : 80 tirages imprimés en français mais
+ * sans titre FR, surtout EX13). On ne les ajoute que pour des tirages qui
+ * existent déjà, et seulement quand aucun titre FR ne les couvre ; les champs
+ * de structure (rareté, couleur…) sont repris du titre anglais du même tirage.
+ */
+export function frNameTitlesFromDbscards(
+  current: { prints: readonly DbsPrintRow[]; titles: readonly DbsTitleRow[] },
+  frEntries: readonly DbscardsIndexEntry[],
+): DbsTitleRow[] {
+  const known = new Set(current.prints.map((p) => p.printKey));
+  const hasFr = new Set(
+    current.titles.filter((t) => t.lang === "fr").map((t) => t.printKey),
+  );
+  const enByKey = new Map(
+    current.titles
+      .filter((t) => t.lang === "en")
+      .map((t) => [t.printKey, t] as const),
+  );
+  const out: DbsTitleRow[] = [];
+  const seen = new Set<string>();
+  for (const entry of frEntries) {
+    const name = entry.name?.trim();
+    if (!name) continue;
+    const printKey = dbsPrintKey(entry.ref);
+    if (!printKey || !known.has(printKey) || hasFr.has(printKey)) continue;
+    if (seen.has(printKey)) continue;
+    seen.add(printKey);
+    const en = enByKey.get(printKey);
+    out.push({
+      printKey,
+      lang: "fr",
+      fullName: name,
+      rarity: en?.rarity ?? null,
+      setName: en?.setName ?? null,
+      color: en?.color ?? null,
+      character: en?.character ?? null,
+      power: en?.power ?? null,
+      awakenedName: en?.awakenedName ?? null,
+    });
+  }
+  return out;
+}
+
+/**
+ * Pose les noms FR manquants depuis dbscards sur un index déjà écrit, sans
+ * re-scraper Bandai. Appelé par la Sync après le merge des jetons.
+ */
+export function mergeDbscardsFrNamesIntoCatalog(): {
+  added: number;
+  printCount: number;
+} {
+  const current = loadDbsCgIndex();
+  if (!current?.prints.length) {
+    return { added: 0, printCount: 0 };
+  }
+  const extra = frNameTitlesFromDbscards(current, loadDbscardsIndex("fr"));
+  if (!extra.length) {
+    return { added: 0, printCount: current.prints.length };
+  }
+  const { printCount } = writeDbsCgIndex({
+    prints: current.prints,
+    titles: [...current.titles, ...extra],
+    assets: current.assets,
+    meta: { frNamesMerged: String(extra.length) },
+  });
+  return { added: extra.length, printCount };
 }
 
 /**

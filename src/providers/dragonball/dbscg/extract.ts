@@ -6,6 +6,7 @@ import { syncArena } from "./install/arena";
 import { ensureDbsCgCuratedAssets } from "./install/curated";
 import type { DbsCardlistLocaleId } from "./parse/cardlist";
 import {
+  mergeDbscardsFrNamesIntoCatalog,
   mergeDbscardsTokensIntoCatalog,
   scrapeDbsCgCardlist,
 } from "./scrape/cardlist";
@@ -166,6 +167,12 @@ export async function runDbsCgPackPipeline(
       if (tokens.added) {
         rawLog.info(
           `── jetons TK : +${tokens.added} → ${tokens.printCount} prints`,
+        );
+      }
+      const frNames = mergeDbscardsFrNamesIntoCatalog();
+      if (frNames.added) {
+        rawLog.info(
+          `── noms FR dbscards : +${frNames.added} titres (séries oubliées par Bandai)`,
         );
       }
     }

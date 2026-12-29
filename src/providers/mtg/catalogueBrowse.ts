@@ -29,12 +29,16 @@ import {
 import { MTG_PACK_ID } from "./pack";
 import { printCardFolder } from "@/core/identify/printKey";
 import { hubPack } from "./cataloguePack";
+import {
+  mtgFoilMaskLedgerMtimeMs,
+  mtgFoilMaskUrl,
+} from "./underprint/maskLedger";
 
 type Cache = { stamp: string; rows: CatalogueCardRow[] };
 let cache: Cache | null = null;
 
 function cacheStamp(): string {
-  return `${sqliteMtimeMs(packCatalogDb(MTG_PACK_ID))}:${artUrlsMtimeMs()}`;
+  return `${sqliteMtimeMs(packCatalogDb(MTG_PACK_ID))}:${artUrlsMtimeMs()}:${mtgFoilMaskLedgerMtimeMs()}`;
 }
 
 function remoteArtUrl(
@@ -49,7 +53,7 @@ function remoteArtUrl(
   return null;
 }
 
-function rowToCatalogueCard(
+export function rowToCatalogueCard(
   row: LocalPrintSearchRow,
   opts?: { softFillCdn?: boolean },
 ): CatalogueCardRow {
@@ -99,7 +103,8 @@ function rowToCatalogueCard(
           ),
         }
       : {}),
-    hasFoil: false,
+    // Magic ne brille que là où un masque officiel (ou une zone mesurée) existe.
+    hasFoil: mtgFoilMaskUrl(row.printKey) != null,
     label,
     ...(name ? { name } : {}),
     ...(row.rarity?.trim() ? { rarity: row.rarity.trim() } : {}),

@@ -15,6 +15,7 @@ import {
   kayouOfficialIdToCcNumber,
   kayouOfficialIdToPrint,
   kayouOfficialLookupKeys,
+  kayouOfficialSetLabel,
   kayouPrintedToNumber,
 } from "../identity";
 import {
@@ -22,6 +23,7 @@ import {
   parseKayouOfficialProductSpecs,
   parseKayouOfficialSeriesCards,
   parseKayouOfficialSeriesDetail,
+  parseKayouOfficialSeriesIds,
   parseNarutoKayouSeriesIds,
 } from "./hosts";
 import {
@@ -103,6 +105,18 @@ import { hashKayouOfficialCatalog } from "../sources/crawl";
         },
       ]);
     });
+
+    it("prend le nom officiel de la rareté dans les paliers de la série", () => {
+      const html = String.raw`
+  \"rarityTiers\":[{\"id\":\"rarity-1\",\"code\":\"rarity-1\",\"name\":\"◇UR\",\"subtitle\":\"Parallel Ultra Rare\",\"intro\":\"\",\"description\":\"\",\"count\":4},{\"id\":\"rarity-2\",\"code\":\"rarity-2\",\"name\":\"SE\",\"subtitle\":\"\",\"intro\":\"\",\"description\":\"\",\"count\":4}]
+  \"cards\":[{\"id\":\"merch-1\",\"name\":\"A\",\"rarity\":\"◇UR\",\"rarityFull\":\"\",\"image\":\"https://f/1.png\",\"backImage\":\"https://b/1.png\",\"idCode\":\"NREA02-◇UR-001L3\"},{\"id\":\"merch-2\",\"name\":\"B\",\"rarity\":\"SE\",\"rarityFull\":\"\",\"image\":\"https://f/2.png\",\"backImage\":\"https://b/2.png\",\"idCode\":\"NRV01-SE-001L5\"}]`;
+      const rows = parseKayouOfficialSeriesCards(html);
+      expect(rows.map((row) => row.rarityFull)).toEqual([
+        "Parallel Ultra Rare",
+        // Palier sans nom publié : rien n'est inventé.
+        undefined,
+      ]);
+    });
   });
 
   describe("parseNarutoKayouSeriesIds", () => {
@@ -135,6 +149,33 @@ import { hashKayouOfficialCatalog } from "../sources/crawl";
           sectionEyebrow: "Smriti Collectible Cards",
           sectionTitle: "Heaven Scroll",
         },
+      ]);
+    });
+  });
+
+  describe("index d'une édition étrangère", () => {
+    const html = String.raw`
+  \"id\":\"ip-3679a183-db6b-4cc9-a29e-2e0da228cd76\",\"name\":\"Naruto\"
+  \"eyebrow\":\"Smriti\",\"title\":\"Chapter Jin\",\"series\":[{\"seriesId\":\"series-5ec34097-1a93-4bbf-ad69-b7645da25471\",\"title\":\"Series 2\"},{\"seriesId\":\"series-xn8gsk10\",\"title\":\"Series 1\"}]
+  \"id\":\"ip-4ff013be-ddb3-4192-b998-1ebea6d1479f\",\"seriesId\":\"series-zzzzzzzz\"`;
+    const ipId = "ip-3679a183-db6b-4cc9-a29e-2e0da228cd76";
+
+    it("garde entiers les identifiants longs", () => {
+      expect(parseKayouOfficialSeriesIds(html, ipId)).toEqual([
+        "series-5ec34097-1a93-4bbf-ad69-b7645da25471",
+        "series-xn8gsk10",
+      ]);
+    });
+
+    it("ne prend pas le titre d'une série pour celui de la section", () => {
+      expect(
+        parseKayouOfficialIpSeriesIndex(html, ipId).map((row) => [
+          row.sectionTitle,
+          row.seriesTitle,
+        ]),
+      ).toEqual([
+        ["Chapter Jin", "Series 2"],
+        ["Chapter Jin", "Series 1"],
       ]);
     });
   });
@@ -231,6 +272,7 @@ import { hashKayouOfficialCatalog } from "../sources/crawl";
       expect(kayouOfficialIdSlug("NREA02-◇UR-001L3")).toBe(
         "nrea02-shin-ur-001l3",
       );
+      expect(kayouOfficialIdSlug("NRSA-01-UR-001L3")).toBe("nrsa01-ur-001l3");
     });
   });
 
@@ -241,6 +283,14 @@ import { hashKayouOfficialCatalog } from "../sources/crawl";
       ["NRCCNA-MR-001", "cc.mr.001"],
       ["NRCCNA-XR-001L5", "cc.xr.001l5"],
       ["NRCCNA-R-024", "cc.r.024"],
+      // Versions brillantes : même carte que `P-L5` et `Y-L5` chez nous.
+      ["NRCCNA-◇XR-001", "cc.xr.001pl5"],
+      ["NRCCNA-◇XR-006L5", "cc.xr.006pl5"],
+      ["NRCCNA-◇XR-007", "cc.xr.001yl5"],
+      // L'édition américaine échange les numéros de Tsunade et d'Itachi.
+      ["NRCCNA-QR-008", "cc.qr.009"],
+      ["NRCCNA-QR-009", "cc.qr.008"],
+      ["NRCCNA-◇QR-001", "cc.qr.001s"],
       ["NREA02-UR-015L3", null],
     ])("%s → %s", (id, want) => {
       expect(kayouOfficialIdToCcNumber(id)).toBe(want);
@@ -265,10 +315,28 @@ import { hashKayouOfficialCatalog } from "../sources/crawl";
         setCode: "nrsa02",
         number: "nrsa02.asp.001l5s",
       });
+      // Coquille du site sur les 15 UR de Heaven Scroll.
+      expect(kayouOfficialIdToPrint("NRSA-01-UR-015L3")).toEqual({
+        setCode: "nrsa01",
+        number: "nrsa01.ur.015l3",
+      });
+      expect(kayouOfficialIdToPrint("NRV01-SR-010L2")).toEqual({
+        setCode: "nrv01",
+        number: "nrv01.sr.010l2",
+      });
       expect(kayouOfficialIdToPrint("NRCCNA-MR-001")).toEqual({
         setCode: "ninjaagebox",
         number: "cc.mr.001",
       });
+    });
+  });
+
+  describe("kayouOfficialSetLabel", () => {
+    it("distingue l'édition asiatique de Heaven Scroll", () => {
+      expect(kayouOfficialSetLabel("nrv01")).not.toBe(
+        kayouOfficialSetLabel("nrsa01"),
+      );
+      expect(kayouOfficialSetLabel("nrv01")).toContain("NRV01");
     });
   });
 
@@ -296,6 +364,10 @@ import { hashKayouOfficialCatalog } from "../sources/crawl";
   describe("kayouIdNormalize", () => {
     it("maps CCG box labels to set codes", () => {
       expect(kayouBoxToSetCode("T4W8")).toBe("t4w8");
+      // Une vague sortie après coup se lit dans son nom.
+      expect(kayouBoxToSetCode("T4W9")).toBe("t4w9");
+      expect(kayouBoxToSetCode("BlisterT3W1")).toBe("t3w1");
+
       expect(kayouBoxToSetCode("NinjaAge")).toBe("ninjaagebox");
       expect(kayouBoxToSetCode("Heaven&Earth")).toBe("smritiheavenscrolls1");
     });
@@ -604,6 +676,34 @@ import { hashKayouOfficialCatalog } from "../sources/crawl";
       expect(kayouCardBackUrlForOfficialReference("NR-UR-015L3", "UR")).toBe(
         "/assets/naruto/kayou/cards/en/nrea02/nrea02.ur.015l3/back.webp",
       );
+    });
+
+    it("ne donne jamais le dos d'une édition à la carte jumelle d'une autre", () => {
+      __setKayouOfficialCardBackManifestForTests(
+        buildKayouOfficialCardBackManifest(
+          [
+            {
+              idCode: "NRV01-SR-010L2",
+              url: "https://cdn/c.png",
+              seriesId: "series-xn8gsk10",
+              rarity: "SR",
+              placement: {
+                kind: "print",
+                set: "nrv01",
+                lang: "en",
+                card: "nrv01.sr.010l2",
+              },
+            },
+          ],
+          { observed: "2026-12-29", seriesIds: ["series-xn8gsk10"] },
+        ),
+      );
+      expect(kayouCardBackUrlForOfficialReference("NRV01-SR-010L2", "SR")).toBe(
+        "/assets/naruto/kayou/cards/en/nrv01/nrv01.sr.010l2/back.webp",
+      );
+      expect(
+        kayouCardBackUrlForOfficialReference("NRSA01-SR-010L2", "SR"),
+      ).toBeNull();
     });
 
     it("resolves tier placement to pack back.<tier>.webp", () => {

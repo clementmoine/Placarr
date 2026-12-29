@@ -2,7 +2,7 @@
  * Kayou faces — official gallery enrich + narutocards / CCG / alertehit harvest.
  */
 
-import { copyFileSync, existsSync, mkdirSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, rmSync } from "node:fs";
 import path from "node:path";
 
 import { writeLosslessWebpFile } from "@/lib/media/losslessWebp";
@@ -29,6 +29,8 @@ import { sleep } from "@/lib/async";
 
 // ─── kayouOfficialFaces ───
 
+const NINJA_AGE_SET_CODE = "ninjaagebox";
+
 function preferOfficialFace(
   card: KayouChecklistCard,
   frontImage: string,
@@ -47,7 +49,11 @@ function preferOfficialFace(
   };
 }
 
-/** Attach official `frontImage` URLs onto matching `cc.*` checklist rows. */
+/**
+ * Attach official `frontImage` URLs onto matching `cc.*` checklist rows, et
+ * ajoute au coffret Ninja Age les cartes que seul le site officiel connaît
+ * (l'édition américaine a des MR et des SP que la chinoise n'a pas).
+ */
 export function enrichChecklistWithOfficialFaces(
   checklist: KayouChecklist,
   catalog: KayouOfficialCatalog | null = null,
@@ -55,6 +61,12 @@ export function enrichChecklistWithOfficialFaces(
   if (!catalog?.series?.length) return checklist;
 
   const byNumber = new Map<string, string>();
+  const known = new Set(
+    checklist.sets.flatMap((set) =>
+      set.cards.map((card) => canonicalizeKayouNumber(card.number)),
+    ),
+  );
+  const added: KayouChecklistCard[] = [];
   for (const series of catalog.series) {
     for (const card of series.cards) {
       const number = kayouOfficialIdToCcNumber(card.idCode);
@@ -67,9 +79,14 @@ export function enrichChecklistWithOfficialFaces(
         typeof card.frontHeight === "number" &&
         card.frontWidth > card.frontHeight;
       if (!prev || land) byNumber.set(number, front);
-      // XR L5 front = same illustration as PL5 parallel (Capsule watermark dump).
-      const pl5 = number.match(/^(cc\.xr\.\d+)l5$/);
-      if (pl5) byNumber.set(`${pl5[1]}pl5`, front);
+      if (known.has(number)) continue;
+      known.add(number);
+      added.push({
+        printed: card.idCode,
+        number,
+        name: card.name.replace(/\s+/g, " ").trim() || card.idCode,
+        rarity: card.rarity.trim() || null,
+      });
     }
   }
   if (!byNumber.size) return checklist;
@@ -78,7 +95,10 @@ export function enrichChecklistWithOfficialFaces(
     ...checklist,
     sets: checklist.sets.map((set) => ({
       ...set,
-      cards: set.cards.map((card) => {
+      cards: [
+        ...set.cards,
+        ...(set.code === NINJA_AGE_SET_CODE ? added : []),
+      ].map((card) => {
         const number = canonicalizeKayouNumber(card.number);
         const front = byNumber.get(number);
         return front ? preferOfficialFace(card, front) : card;
@@ -212,6 +232,12 @@ export async function harvestKayouFaces(opts: {
   stagingDir?: string;
   delayMs?: number;
   onProgress?: (message: string) => void;
+  /**
+   * Adresse de la face posée au dernier passage. Si la source préférée a
+   * changé depuis, l'image en attente est l'ancienne : la garder la ferait
+   * poser sous le nom de la nouvelle.
+   */
+  installedSourceUrl?: (printKey: string) => string | null;
 }): Promise<KayouFaceHarvest> {
   const ledger = opts.checklist;
   const total = ledger.sets.reduce((n, s) => n + s.cards.length, 0);
@@ -242,6 +268,13 @@ export async function harvestKayouFaces(opts: {
     for (const card of set.cards) {
       cards += 1;
       const dest = path.join(staging, stagingName(set, card));
+      const candidates = kayouFaceUrlCandidates(card);
+      const printKey = kayouPrintKey(set.code, card.number);
+      const installedUrl = printKey && opts.installedSourceUrl?.(printKey);
+      const moved = Boolean(
+        installedUrl && candidates[0] && installedUrl !== candidates[0],
+      );
+      if (moved) rmSync(dest, { force: true });
       if (!opts.force && existsSync(dest)) {
         skip += 1;
         if (cards % 500 === 0 || cards === total) {
@@ -253,8 +286,7 @@ export async function harvestKayouFaces(opts: {
       }
       let buf: Buffer | null = null;
       let chosenUrl: string | null = null;
-      const candidates = kayouFaceUrlCandidates(card);
-      for (const url of candidates) {
+      for (const url of moved ? candidates.slice(0, 1) : candidates) {
         buf = await downloadImage(url, refererForUrl(url, set.url));
         if (buf) {
           chosenUrl = url;

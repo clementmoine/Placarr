@@ -43,49 +43,12 @@ export type KayouChecklist = {
  * CCG uses box-scoped refs (`SP-002` in T1W1) and full set prefixes (`NRZ08-ASP-001`).
  */
 const KAYOU_BOX_TO_SET: Readonly<Record<string, string>> = {
-  T1W1: "t1w1",
-  T1W2: "t1w2",
-  T1W3: "t1w3",
-  T1W4: "t1w4",
-  T2W1: "t2w1",
-  T2W2: "t2w2",
-  T2W3: "t2w3",
-  T2W4: "t2w4",
-  T2W5: "t2w5",
-  T2W6: "t2w6",
-  T2W7: "t2w7",
-  T2W8: "t2w8",
-  T2W9: "t2w9",
   "T2.5": "t25w1",
-  T3W1: "t3w1",
-  T3W2: "t3w2",
-  T3W3: "t3w3",
-  T3W4: "t3w4",
-  T3W5: "t3w5",
-  T4W1: "t4w1",
-  T4W2: "t4w2",
-  T4W3: "t4w3",
-  T4W4: "t4w4",
-  T4W5: "t4w5",
-  T4W6: "t4w6",
-  T4W7: "t4w7",
-  T4W8: "t4w8",
-  EX1: "ex1",
-  EX2: "ex2",
-  EX3: "ex3",
-  EX4: "ex4",
-  EX5: "ex5",
   NinjaAge: "ninjaagebox",
   NinjaAgeN: "ninjaageboxn",
   YouthScroll: "scrollofyouth",
   NewYears: "newyeargiftbox",
   "Heaven&Earth": "smritiheavenscrolls1",
-  BlisterT3W1: "t3w1",
-  BlisterT3W2: "t3w2",
-  BlisterT3W3: "t3w3",
-  BlisterT4W1: "t4w1",
-  BlisterT4W2: "t4w2",
-  BlisterT4W3: "t4w3",
   Promo: "promo",
   Live: "live",
 };
@@ -97,7 +60,9 @@ const KAYOU_MULTI_PREFIX_RE = /^(NRSS|NRB\d{2}|NRZ\d{2}|NRCC)/i;
 export function kayouBoxToSetCode(box: string): string | null {
   const key = box.trim();
   if (!key) return null;
-  return KAYOU_BOX_TO_SET[key] ?? null;
+  // `T4W9`, `EX5`, `BlisterT3W1` : le code se lit dans le nom.
+  const wave = /^(?:Blister)?(T\d+W\d+|EX\d+)$/.exec(key)?.[1];
+  return wave?.toLowerCase() ?? KAYOU_BOX_TO_SET[key] ?? null;
 }
 
 /** Strip HTML entities and lenticular diamond from a printed id. */
@@ -122,7 +87,9 @@ export function canonicalizeKayouNumber(number: string): string {
   // `NRSS-SV-G05` (narutocards.ca) = `SS-SV-G05` (kayouofficial).
   n = n.replace(/^nrss\.sv\./, "ss.sv.");
   n = n.replace(/^nr\.ss\./, "nrss.");
-  n = n.replace(/^nr\.cc\./, "cc.");
+  n = n.replace(/^nr\.?cc\./, "cc.");
+  // `NRP-PTR-001` (narutocards.ca) = `NR-P-PTR-001`.
+  n = n.replace(/^nrp\./, "nr.p.");
   n = n.replace(/^nr\.z(\d{2})\./, "nrz$1.");
   n = n.replace(/^nr\.b(\d{2})\./, "nrb$1.");
   return n;
@@ -224,10 +191,14 @@ export function kayouHitmarketFileToNumber(file: string): string | null {
 
 // ─── kayouOfficialId ───
 
+/** Coquille du site : `NRSA-01-UR-001L3` pour `NRSA01-UR-001L3`. */
+function repairOfficialIdCode(idCode: string): string {
+  return idCode.trim().replace(/^(NR(?:EA|I|SA|SS|V))-(\d{2})-/i, "$1$2-");
+}
+
 /** `NREA02-UR-015L3` → `nrea02-ur-015l3` (curated filename + manifest key). */
 export function kayouOfficialIdSlug(idCode: string): string {
-  return idCode
-    .trim()
+  return repairOfficialIdCode(idCode)
     .toLowerCase()
     .replace(/\u25C7/g, "shin-")
     .replace(/◇/g, "shin-")
@@ -236,8 +207,21 @@ export function kayouOfficialIdSlug(idCode: string): string {
 }
 
 /**
+ * Cartes Ninja Age que l'édition américaine numérote autrement que la chinoise,
+ * dont Placarr garde les numéros. Comparées image à image le 2026-12-29 sur
+ * https://www.kayouofficial.com/en-US/series/series-0nyket49 : Tsunade et
+ * Itachi sont échangés, et la XR à deux personnages porte le 001Y en Chine.
+ */
+const NINJA_AGE_RENUMBERED: Readonly<Record<string, string>> = {
+  "qr.008": "cc.qr.009",
+  "qr.009": "cc.qr.008",
+  "xr.007s": "cc.xr.001yl5",
+};
+
+/**
  * Ninja Age official id → Placarr `cc.*` number.
  * `NRCCNA-◇MR-001` (early exclusive) → `cc.mr.001s`; `NRCCNA-MR-001` → `cc.mr.001`.
+ * `NRCCNA-◇XR-001` (version dorée) → `cc.xr.001pl5`.
  */
 export function kayouOfficialIdToCcNumber(idCode: string): string | null {
   const raw = idCode.trim();
@@ -247,6 +231,11 @@ export function kayouOfficialIdToCcNumber(idCode: string): string | null {
   const special = Boolean(m[1]);
   const tier = m[2]!.toLowerCase();
   const num = m[3]!.toLowerCase();
+  const digits = num.replace(/l\d$/, "");
+  const renumbered =
+    NINJA_AGE_RENUMBERED[`${tier}.${digits}${special ? "s" : ""}`];
+  if (renumbered) return renumbered;
+  if (special && tier === "xr") return `cc.xr.${digits}pl5`;
   return `cc.${tier}.${num}${special ? "s" : ""}`;
 }
 
@@ -254,7 +243,7 @@ export function kayouOfficialIdToCcNumber(idCode: string): string | null {
  * Official product id → catalogue set + dotted number.
  * - `NRCCNA-*` → set `ninjaagebox`, number `cc.*`
  * - `NREA02-CR-001L5` → set `nrea02`, number `nrea02.cr.001l5`
- * - `NRI01-*` / `NRSA01–03-*` → same pattern
+ * - `NRI01-*` / `NRSA01–04-*` / `NRV01-*` (Asie) → same pattern
  */
 export function kayouOfficialIdToPrint(
   idCode: string,
@@ -262,9 +251,9 @@ export function kayouOfficialIdToPrint(
   const cc = kayouOfficialIdToCcNumber(idCode);
   if (cc) return { setCode: "ninjaagebox", number: cc };
 
-  const raw = idCode.trim();
+  const raw = repairOfficialIdCode(idCode);
   const m = raw.match(
-    /^(NREA\d+|NRI\d+|NRSA\d+|NRSS\d+)-((?:\u25C7|◇))?([A-Za-z+]+)-(\d+[A-Za-z0-9]*)$/i,
+    /^(NREA\d+|NRI\d+|NRSA\d+|NRSS\d+|NRV\d+)-((?:\u25C7|◇))?([A-Za-z+]+)-(\d+[A-Za-z0-9]*)$/i,
   );
   if (!m) return null;
   const product = m[1]!.toLowerCase();
@@ -284,10 +273,14 @@ export function kayouOfficialSetLabel(setCode: string): string {
     ninjaagebox: "Ninja Age",
     nrea01: "Earth Scroll (NREA01)",
     nrea02: "Earth Scroll (NREA02)",
+    nrea03: "Earth Scroll Series 3 (NREA03)",
     nri01: "Earth Scroll Box (NRI01)",
     nrsa01: "Chapter Jin Series 1 (NRSA01)",
     nrsa02: "Chapter Jin Series 2 (NRSA02)",
     nrsa03: "Chapter Jin Series 3 (NRSA03)",
+    nrsa04: "Chapter Jin Series 4 (NRSA04)",
+    // Mêmes cartes que NRSA01, autre tirage : Corée, Asie du Sud-Est.
+    nrv01: "Chapter Jin Series 1 — Asia (NRV01)",
   };
   return labels[code] ?? setCode.trim().toUpperCase();
 }

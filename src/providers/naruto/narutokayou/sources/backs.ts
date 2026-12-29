@@ -26,6 +26,7 @@ import type { PrintCandidate } from "@/types/providerModule";
 import {
   kayouOfficialIdSlug,
   kayouOfficialIdSuffixKeys,
+  kayouOfficialIdToPrint,
   kayouOfficialLookupKeys,
 } from "../identity";
 import {
@@ -36,6 +37,7 @@ import {
 import {
   KAYOU_OFFICIAL_IP_COLLECTIONS,
   KAYOU_OFFICIAL_SERIES_URL,
+  isKayouForeignEdition,
   narutodbBackUrlForCard,
   narutodbSetCardsApiUrl,
   narutodbSetsApiUrl,
@@ -159,6 +161,13 @@ export function resolveKayouOfficialCardBackSlug(
 ): string | null {
   const manifest = readKayouOfficialCardBackManifest();
   if (!manifest) return null;
+
+  // Un numéro officiel complet ne désigne qu'une carte : chercher par sa seule
+  // fin (`SR-010L2`) lui donnerait le dos de la même place dans une autre série.
+  if (kayouOfficialIdToPrint(reference)) {
+    const slug = kayouOfficialIdSlug(reference);
+    return manifest.cards[slug] ? slug : null;
+  }
 
   for (const key of kayouOfficialLookupKeys(reference, rarity)) {
     if (manifest.cards[key]) return key;
@@ -288,6 +297,8 @@ export type KayouOfficialCardBack = {
   rarity: string;
   backImage: string;
   seriesId: string;
+  /** Édition étrangère : son dos reste à elle, sans voter pour le dos commun. */
+  ownSleeve?: boolean;
 };
 
 export type KayouTierBackPick = {
@@ -307,6 +318,7 @@ export function catalogToKayouOfficialCardBacks(
       rarity: card.rarity,
       backImage: card.backImage,
       seriesId: series.seriesId,
+      ...(isKayouForeignEdition(series.locale) ? { ownSleeve: true } : {}),
     })),
   );
 }
@@ -536,7 +548,8 @@ export async function harvestKayouOfficialTierBacks(
     const bytes = urlBytes.get(url);
     return bytes ? createHash("sha256").update(bytes).digest("hex") : null;
   };
-  const picks = pickKayouTierBacks(allRows, contentKeyOf);
+  const sharedRows = allRows.filter((row) => !row.ownSleeve);
+  const picks = pickKayouTierBacks(sharedRows, contentKeyOf);
   const manifest = {
     source: "kayouofficial.com — Naruto IP tier backs",
     observed: new Date().toISOString().slice(0, 10),
@@ -570,7 +583,7 @@ export async function harvestKayouOfficialTierBacks(
 
   // Pack default = the sleeve shared by the most cards, all rarities
   // together (product decision 2026-11-22), rewritten when it moves.
-  const shared = mostSharedKayouBack(allRows, contentKeyOf);
+  const shared = mostSharedKayouBack(sharedRows, contentKeyOf);
   const sharedBytes = shared ? urlBytes.get(shared.url) : undefined;
   if (shared && sharedBytes) {
     const packBack = path.join(cardsDir, "back.png");
@@ -595,7 +608,10 @@ export async function harvestKayouOfficialTierBacks(
     `hash — distinct [${dedupedEarly.installed.join(", ") || "—"}], =défaut [${dedupedEarly.skippedDefault.join(", ") || "—"}]${aliasPairs.length ? `, alias [${aliasPairs.join(", ")}]` : ""}${urlConflicts ? ` · ${urlConflicts} tier(s) multi-URL amont` : ""}`,
   );
 
-  const perCardRows = listKayouPerCardBackRows(allRows);
+  const perCardRows = [
+    ...listKayouPerCardBackRows(sharedRows),
+    ...allRows.filter((row) => row.ownSleeve),
+  ];
   const officialDir = path.join(cardsDir, "official");
   mkdirSync(officialDir, { recursive: true });
   const cardEntries: KayouOfficialCardBackEntry[] = [];
@@ -616,7 +632,8 @@ export async function harvestKayouOfficialTierBacks(
       perCardSkipped += 1;
       continue;
     }
-    const buf = await downloadPng(row.backImage);
+    const buf =
+      urlBytes.get(row.backImage) ?? (await downloadPng(row.backImage));
     if (!buf) {
       perCardFail += 1;
       report(`manqué official/${slug}.png (${row.idCode})`);

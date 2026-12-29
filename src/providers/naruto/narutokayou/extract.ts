@@ -11,6 +11,7 @@
 
 import { packCardsDir } from "@/lib/packPaths";
 import { selectCatalogueSteps } from "@/providers/shared/cardCatalogue/catalogueSteps";
+import { createLocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 import { runLocalTcgPipeline } from "@/providers/shared/cardCatalogue/localTcgLinePipeline";
 
 import {
@@ -19,7 +20,11 @@ import {
 } from "@/providers/naruto/shared/gg/ggArchiveHarvest";
 
 import { installKayouOfficialCardBacks } from "./install/officialCardBacks";
-import { NARUTO_KAYOU_PACK_ID, narutoKayouCuratedDir } from "./pack";
+import {
+  KAYOU_TITLE_LANG,
+  NARUTO_KAYOU_PACK_ID,
+  narutoKayouCuratedDir,
+} from "./pack";
 import {
   markKayouLenticularGrids,
   markKayouRotatedLandscapePrints,
@@ -206,9 +211,15 @@ export async function runNarutoKayouPackPipeline(
   const checklist = readKayouChecklist();
   if (wantFaces && !offline) {
     rawLog.info("── faces — harvest narutocards / CCG / alertehit…");
+    const installedUrls = new Map(
+      createLocalPrintsIndex(NARUTO_KAYOU_PACK_ID)
+        .listRowsForLanguage(KAYOU_TITLE_LANG)
+        .map((row) => [row.printKey, row.sourceUrl ?? null]),
+    );
     const harvested = await harvestKayouFaces({
       checklist,
       force,
+      installedSourceUrl: (printKey) => installedUrls.get(printKey) ?? null,
       onProgress: (m) => rawLog.info(`   ${m}`),
     });
     rawLog.info(

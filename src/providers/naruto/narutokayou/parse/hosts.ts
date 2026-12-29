@@ -24,17 +24,47 @@ import {
 /** Naruto on the US storefront. */
 export const KAYOU_NARUTO_IP_ID = "ip-rtqgm0xa";
 
-export const KAYOU_OFFICIAL_IP_COLLECTIONS =
-  "https://www.kayouofficial.com/en-US/ip-collections";
+export type KayouOfficialEdition = { locale: string; ipId: string };
 
-export const KAYOU_OFFICIAL_SERIES_URL = (seriesId: string) =>
-  `https://www.kayouofficial.com/en-US/series/${seriesId}`;
+/**
+ * Éditions lues, la première faisant foi : les suivantes n'apportent que les
+ * cartes qu'elle n'a pas. Onze pays comparés le 2026-12-29, seule l'Asie a des
+ * cartes en plus ; Singapour, Corée, Thaïlande, Viêt Nam et Indonésie
+ * publient les mêmes.
+ */
+export const KAYOU_OFFICIAL_EDITIONS: readonly [
+  KayouOfficialEdition,
+  ...KayouOfficialEdition[],
+] = [
+  { locale: "en-US", ipId: KAYOU_NARUTO_IP_ID },
+  { locale: "en-SG", ipId: "ip-3679a183-db6b-4cc9-a29e-2e0da228cd76" },
+];
+
+const KAYOU_OFFICIAL_HOME_LOCALE = KAYOU_OFFICIAL_EDITIONS[0].locale;
+
+export const kayouOfficialIpCollectionsUrl = (locale: string) =>
+  `https://www.kayouofficial.com/${locale}/ip-collections`;
+
+export const KAYOU_OFFICIAL_IP_COLLECTIONS = kayouOfficialIpCollectionsUrl(
+  KAYOU_OFFICIAL_HOME_LOCALE,
+);
+
+export const KAYOU_OFFICIAL_SERIES_URL = (
+  seriesId: string,
+  locale: string = KAYOU_OFFICIAL_HOME_LOCALE,
+) => `https://www.kayouofficial.com/${locale}/series/${seriesId}`;
+
+/** Série lue hors de l'édition qui fait foi (relevés d'avant : sans locale). */
+export function isKayouForeignEdition(locale: string | undefined): boolean {
+  return locale !== undefined && locale !== KAYOU_OFFICIAL_HOME_LOCALE;
+}
 
 export type KayouOfficialSeriesIndexEntry = {
   ipId: string;
   seriesId: string;
   sectionEyebrow: string;
   sectionTitle: string;
+  seriesTitle?: string;
 };
 
 export type KayouOfficialCard = {
@@ -78,11 +108,11 @@ export function parseKayouOfficialSeriesIds(
   const block = narutoIpBlock(ipCollectionsHtml, ipId);
   if (!block) return [];
   const ids = new Set<string>();
-  for (const m of block.matchAll(/seriesId\\":\\"(series-[a-z0-9]+)/g)) {
+  for (const m of block.matchAll(/seriesId\\":\\"(series-[a-z0-9-]+)/g)) {
     ids.add(m[1]!);
   }
   if (!ids.size) {
-    for (const m of block.matchAll(/\\"id\\":\\"(series-[a-z0-9]+)/g)) {
+    for (const m of block.matchAll(/\\"id\\":\\"(series-[a-z0-9-]+)/g)) {
       ids.add(m[1]!);
     }
   }
@@ -105,16 +135,23 @@ export function parseKayouOfficialIpSeriesIndex(
   const out: KayouOfficialSeriesIndexEntry[] = [];
   let sectionEyebrow = "";
   let sectionTitle = "";
+  // Le titre d'une série suit son identifiant ; celui de la section précède.
+  let untitled: KayouOfficialSeriesIndexEntry | null = null;
   for (const m of block.matchAll(
     /\\"(eyebrow|title|seriesId)\\":\\"([^\\]+)/g,
   )) {
     const kind = m[1]!;
     const value = m[2]!;
-    if (kind === "eyebrow") sectionEyebrow = value;
-    else if (kind === "title" && !value.startsWith("series-"))
-      sectionTitle = value;
-    else if (kind === "seriesId") {
-      out.push({ ipId, seriesId: value, sectionEyebrow, sectionTitle });
+    if (kind === "eyebrow") {
+      sectionEyebrow = value;
+      untitled = null;
+    } else if (kind === "title" && !value.startsWith("series-")) {
+      if (untitled) untitled.seriesTitle = value;
+      else sectionTitle = value;
+      untitled = null;
+    } else if (kind === "seriesId") {
+      untitled = { ipId, seriesId: value, sectionEyebrow, sectionTitle };
+      out.push(untitled);
     }
   }
   return out;
@@ -145,7 +182,24 @@ export function parseKayouOfficialProductSpecs(
   return out;
 }
 
-function parseKayouOfficialCardChunk(chunk: string): KayouOfficialCard | null {
+/** Sigle → nom officiel, tel que la série le publie (absent s'il est vide). */
+function parseKayouOfficialRarityNames(
+  seriesHtml: string,
+): ReadonlyMap<string, string> {
+  const block = seriesHtml.match(/rarityTiers\\":\[(\{.*?\})\]/s)?.[1] ?? "";
+  return new Map(
+    [
+      ...block.matchAll(
+        /\\"name\\":\\"([^\\]+)\\",\\"subtitle\\":\\"([^\\]+)/g,
+      ),
+    ].map((m) => [m[1]!.trim(), m[2]!.trim()]),
+  );
+}
+
+function parseKayouOfficialCardChunk(
+  chunk: string,
+  rarityNames: ReadonlyMap<string, string>,
+): KayouOfficialCard | null {
   const idCode =
     chunk.match(/idCode\\":\\"([^\\]+)/)?.[1] ?? chunk.match(/^([^\\]+)/)?.[1];
   const rarity = chunk.match(/rarity\\":\\"([^\\]+)/)?.[1];
@@ -154,7 +208,8 @@ function parseKayouOfficialCardChunk(chunk: string): KayouOfficialCard | null {
 
   const rawName = chunk.match(/name\\":\\"([^\\]*)/)?.[1];
   const image = chunk.match(/\\"image\\":\\"([^\\]+)/)?.[1];
-  const rarityFull = chunk.match(/rarityFull\\":\\"([^\\]*)/)?.[1];
+  const rarityFull =
+    chunk.match(/rarityFull\\":\\"([^\\]*)/)?.[1] || rarityNames.get(rarity);
   const sortOrder = Number(chunk.match(/sortOrder\\":(\d+)/)?.[1]);
   const frontWidth = Number(chunk.match(/imageWidth\\":(\d+)/)?.[1]);
   const frontHeight = Number(chunk.match(/imageHeight\\":(\d+)/)?.[1]);
@@ -181,8 +236,9 @@ export function parseKayouOfficialSeriesCards(
     ? seriesHtml.split('\\"id\\":\\"merch-').slice(1)
     : seriesHtml.split('idCode\\":\\"').slice(1);
 
+  const rarityNames = parseKayouOfficialRarityNames(seriesHtml);
   for (const chunk of chunks) {
-    const card = parseKayouOfficialCardChunk(chunk);
+    const card = parseKayouOfficialCardChunk(chunk, rarityNames);
     if (card?.idCode) byCode.set(card.idCode, card);
   }
   return [...byCode.values()].sort(
@@ -909,7 +965,8 @@ export function buildKayouOfficialChecklist(
     for (const card of series.cards) {
       const mapped = kayouOfficialIdToPrint(card.idCode);
       if (!mapped) continue;
-      // Ninja Age already lives on narutocards / CCG as `cc.*`.
+      // Ninja Age already lives on narutocards / CCG as `cc.*`; les cartes
+      // qui leur manquent entrent par `enrichChecklistWithOfficialFaces`.
       if (mapped.setCode === "ninjaagebox") continue;
 
       let set = bySet.get(mapped.setCode);

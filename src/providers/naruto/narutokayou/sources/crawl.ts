@@ -9,7 +9,7 @@ import path from "node:path";
 import { httpGet } from "@/lib/http/httpClient";
 import { parseNarutopiaChecklistHtml } from "@/providers/naruto/shared/narutopia/parseChecklistPage";
 
-import type { KayouChecklist } from "../identity";
+import { kayouOfficialIdSlug, type KayouChecklist } from "../identity";
 import { narutoKayouSyncedSourcePath } from "../pack";
 import {
   ALERTEHIT_NARUTODEX_JS,
@@ -19,9 +19,9 @@ import {
   buildNarutopiaKayouImageIndex,
   CAPSULECORPGEAR_LIST_URL,
   extractCapsulecorpCardsJson,
-  KAYOU_NARUTO_IP_ID,
-  KAYOU_OFFICIAL_IP_COLLECTIONS,
+  KAYOU_OFFICIAL_EDITIONS,
   KAYOU_OFFICIAL_SERIES_URL,
+  kayouOfficialIpCollectionsUrl,
   NARUTOPIA_KAYOU_PAGE_URLS,
   narutodbSetCardsApiUrl,
   narutodbSetsApiUrl,
@@ -31,6 +31,7 @@ import {
   parseNarutodbCardsJson,
   parseNarutodbSetsJson,
   type AlerteHitImageIndex,
+  type KayouOfficialEdition,
   type KayouOfficialSeriesDetail,
   type NarutodbCardListRow,
   type NarutopiaKayouImageIndex,
@@ -54,7 +55,10 @@ export const KAYOU_OFFICIAL_CATALOG_FILE = "kayou-official-catalog.json";
 export type KayouOfficialCatalogSeries = KayouOfficialSeriesDetail & {
   sectionEyebrow: string;
   sectionTitle: string;
+  seriesTitle?: string;
   url: string;
+  /** Édition du site où la série a été lue (`en-US`, `en-SG`). */
+  locale?: string;
 };
 
 export type KayouOfficialCatalog = {
@@ -111,64 +115,94 @@ export function hashKayouOfficialCatalog(
     .slice(0, 16);
 }
 
+async function crawlKayouOfficialEdition(
+  edition: KayouOfficialEdition,
+  opts: { report: (message: string) => void; delayMs: number },
+): Promise<KayouOfficialCatalogSeries[]> {
+  const { locale, ipId } = edition;
+  opts.report(`index IP ${ipId} (${locale})…`);
+  const ipHtml = await fetchText(kayouOfficialIpCollectionsUrl(locale));
+  const index = new Map(
+    parseKayouOfficialIpSeriesIndex(ipHtml, ipId).map((row) => [
+      row.seriesId,
+      row,
+    ]),
+  );
+  // L'index d'abord ; puis les séries liées sur la page mais hors section.
+  const seriesIds = new Set([
+    ...index.keys(),
+    ...parseKayouOfficialSeriesIds(ipHtml, ipId),
+  ]);
+
+  const out: KayouOfficialCatalogSeries[] = [];
+  for (const seriesId of seriesIds) {
+    const entry = index.get(seriesId);
+    if (opts.delayMs > 0) await sleep(opts.delayMs);
+    const title = [entry?.sectionTitle, entry?.seriesTitle]
+      .filter(Boolean)
+      .join(" ");
+    opts.report(`${title || "série orpheline"} (${seriesId})…`);
+    const url = KAYOU_OFFICIAL_SERIES_URL(seriesId, locale);
+    out.push({
+      ...parseKayouOfficialSeriesDetail(await fetchText(url), seriesId),
+      sectionEyebrow: entry?.sectionEyebrow ?? "",
+      sectionTitle: entry?.sectionTitle ?? "",
+      ...(entry?.seriesTitle ? { seriesTitle: entry.seriesTitle } : {}),
+      url,
+      locale,
+    });
+  }
+  return out;
+}
+
 export async function crawlKayouOfficialNaruto(
   opts: {
-    ipId?: string;
     onProgress?: (message: string) => void;
     delayMs?: number;
   } = {},
 ): Promise<KayouOfficialCatalog> {
   const report =
     opts.onProgress ?? ((m: string) => rawLog.info(`   kayou crawl — ${m}`));
-  const ipId = opts.ipId ?? KAYOU_NARUTO_IP_ID;
-  const delayMs = opts.delayMs ?? 0;
+  const crawlOpts = { report, delayMs: opts.delayMs ?? 0 };
+  const previous = readKayouOfficialCatalog();
+  const [home, ...abroad] = KAYOU_OFFICIAL_EDITIONS;
 
-  report(`index IP ${ipId}…`);
-  const ipHtml = await fetchText(KAYOU_OFFICIAL_IP_COLLECTIONS);
-  const index = parseKayouOfficialIpSeriesIndex(ipHtml, ipId);
-  const indexBySeries = new Map(index.map((row) => [row.seriesId, row]));
-
-  const seriesOut: KayouOfficialCatalogSeries[] = [];
-  const seenSeries = new Set<string>();
-  for (const entry of index) {
-    if (seenSeries.has(entry.seriesId)) continue;
-    seenSeries.add(entry.seriesId);
-    if (delayMs > 0) await sleep(delayMs);
-    report(`${entry.sectionTitle || entry.seriesId} (${entry.seriesId})…`);
-    const html = await fetchText(KAYOU_OFFICIAL_SERIES_URL(entry.seriesId));
-    const detail = parseKayouOfficialSeriesDetail(html, entry.seriesId);
-    seriesOut.push({
-      ...detail,
-      sectionEyebrow: entry.sectionEyebrow,
-      sectionTitle: entry.sectionTitle,
-      url: KAYOU_OFFICIAL_SERIES_URL(entry.seriesId),
-    });
-  }
-
-  // Series linked on IP page but missing from section walk (defensive).
-  for (const seriesId of parseKayouOfficialSeriesIds(ipHtml, ipId)) {
-    if (seenSeries.has(seriesId)) continue;
-    seenSeries.add(seriesId);
-    const meta = indexBySeries.get(seriesId);
-    report(`série orpheline ${seriesId}…`);
-    const html = await fetchText(KAYOU_OFFICIAL_SERIES_URL(seriesId));
-    const detail = parseKayouOfficialSeriesDetail(html, seriesId);
-    seriesOut.push({
-      ...detail,
-      sectionEyebrow: meta?.sectionEyebrow ?? "",
-      sectionTitle: meta?.sectionTitle ?? "",
-      url: KAYOU_OFFICIAL_SERIES_URL(seriesId),
-    });
+  const seriesOut = await crawlKayouOfficialEdition(home, crawlOpts);
+  const known = new Set(
+    seriesOut.flatMap((row) =>
+      row.cards.map((card) => kayouOfficialIdSlug(card.idCode)),
+    ),
+  );
+  for (const edition of abroad) {
+    let rows: KayouOfficialCatalogSeries[];
+    try {
+      rows = await crawlKayouOfficialEdition(edition, crawlOpts);
+    } catch (err) {
+      // Une édition d'appoint muette ne doit ni bloquer la Sync ni faire
+      // disparaître les cartes qu'elle avait déjà données.
+      rawLog.warn(
+        `   kayou crawl — édition ${edition.locale} illisible, relevé précédent gardé : ${err instanceof Error ? err.message : err}`,
+      );
+      rows =
+        previous?.series.filter((row) => row.locale === edition.locale) ?? [];
+    }
+    for (const row of rows) {
+      const cards = row.cards.filter(
+        (card) => !known.has(kayouOfficialIdSlug(card.idCode)),
+      );
+      if (!cards.length) continue;
+      for (const card of cards) known.add(kayouOfficialIdSlug(card.idCode));
+      seriesOut.push({ ...row, cards });
+    }
   }
 
   const contentHash = hashKayouOfficialCatalog(seriesOut);
-  const previous = readKayouOfficialCatalog();
   const previousHash = previous?.contentHash ?? null;
   const now = new Date();
 
   return {
     source: "kayouofficial.com — Naruto IP catalogue crawl",
-    ipId,
+    ipId: home.ipId,
     observed: now.toISOString().slice(0, 10),
     crawledAt: now.toISOString(),
     contentHash,

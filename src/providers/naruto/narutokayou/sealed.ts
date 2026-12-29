@@ -8,6 +8,7 @@ import { packSealedProductsDir } from "@/lib/packPaths";
 import { writeLocalSealedProducts } from "@/providers/shared/sealedProducts/localWrite";
 import type { SealedKind } from "@/providers/shared/sealedProducts/kinds";
 
+import { kayouOfficialIdToPrint } from "./identity";
 import { NARUTO_KAYOU_PACK_ID } from "./pack";
 import { parseKayouOfficialSeriesDetail } from "./parse/hosts";
 import {
@@ -18,15 +19,17 @@ import {
 import { fetchText } from "./sources/fetchText";
 import { downloadCardFaceBytes } from "@/providers/shared/cardCatalogue/faceInstall";
 
-/** Official series id → checklist set code when known. */
-const CATALOGUE_SET_BY_SERIES: Readonly<Record<string, string>> = {
-  "series-0nyket49": "ninjaagebox",
-  "series-5zdty4vj": "nrsa01",
-  "series-8idoe481": "nrea02",
-  "series-ldbindyv": "nri01",
-  "series-jj9iw6u0": "nrsa02",
-  "series-cv8e3pgi": "nrsa03",
-};
+/** Série du catalogue : celle dont la plupart de ses cartes portent le numéro. */
+export function kayouOfficialSeriesSetCode(series: {
+  cards: readonly { idCode: string }[];
+}): string | null {
+  const votes = new Map<string, number>();
+  for (const card of series.cards) {
+    const set = kayouOfficialIdToPrint(card.idCode)?.setCode;
+    if (set) votes.set(set, (votes.get(set) ?? 0) + 1);
+  }
+  return [...votes].sort((x, y) => y[1] - x[1])[0]?.[0] ?? null;
+}
 
 export function kayouOfficialModelSlug(model: string): string {
   return model
@@ -68,9 +71,14 @@ export function kayouOfficialSealedKind(
 }
 
 export function kayouOfficialSealedDisplayName(
-  series: KayouOfficialCatalogSeries,
+  series: Pick<
+    KayouOfficialCatalogSeries,
+    "sectionTitle" | "seriesTitle" | "seriesTypeName" | "model"
+  >,
 ): string {
-  const title = series.sectionTitle || series.seriesTypeName;
+  const title =
+    [series.sectionTitle, series.seriesTitle].filter(Boolean).join(" ") ||
+    series.seriesTypeName;
   const model = series.model?.trim();
   return model ? `${title} (${model})` : title;
 }
@@ -146,15 +154,17 @@ export async function ingestKayouOfficialSealedProducts(
       series.productSpecs["Packaging Specs"],
     );
     const kind = kayouOfficialSealedKind(series);
+    const release = series.productSpecs["Release Date"];
     products.push({
       slug,
       kind,
       category: series.seriesTypeDescription || "Kayou Smriti",
       name: kayouOfficialSealedDisplayName(series),
       setCode: model,
-      catalogueSetId: CATALOGUE_SET_BY_SERIES[series.seriesId] ?? null,
+      catalogueSetId: kayouOfficialSeriesSetCode(series),
       lang: "en",
-      releaseDate: series.productSpecs["Release Date"] ?? null,
+      // « TBD » n'est pas une date.
+      releaseDate: release && /\d{4}/.test(release) ? release : null,
       declaredCardCount: series.cards.length,
       cardsPerPack: packaging.cardsPerPack,
       packsContained: packaging.packsContained,

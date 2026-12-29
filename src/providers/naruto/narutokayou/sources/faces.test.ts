@@ -3,11 +3,13 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import sharp from "sharp";
 import {
   enrichChecklistWithOfficialFaces,
   harvestKayouFaces,
@@ -25,6 +27,17 @@ import {
   emptyCatalogIngestLedger,
 } from "@/providers/shared/catalogIngestLedger";
 import { NARUTO_KAYOU_PACK_ID } from "../pack";
+
+const { downloadCardFaceBytes } = vi.hoisted(() => ({
+  downloadCardFaceBytes: vi.fn<() => Promise<Buffer | null>>(),
+}));
+vi.mock(
+  "@/providers/shared/cardCatalogue/faceInstall",
+  async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    downloadCardFaceBytes,
+  }),
+);
 
 // —— kayouOfficialFaces ——
 {
@@ -97,6 +110,108 @@ import { NARUTO_KAYOU_PACK_ID } from "../pack";
   });
 }
 
+{
+  const NINJA_AGE: KayouChecklist = {
+    source: "test",
+    url: "https://example/",
+    sets: [
+      {
+        slug: "ninjaagebox",
+        code: "ninjaagebox",
+        label: "Ninja Age",
+        url: "https://example/",
+        cards: [
+          {
+            printed: "CC-XR-001PL5",
+            number: "cc.xr.001pl5",
+            name: "Naruto Uzumaki",
+            rarity: "CC-XR",
+          },
+        ],
+      },
+      {
+        slug: "ninjaageboxn",
+        code: "ninjaageboxn",
+        label: "Ninja Age N",
+        url: "https://example/",
+        cards: [
+          {
+            printed: "CC-MR-001S",
+            number: "cc.mr.001s",
+            name: "Naruto Uzumaki",
+            rarity: "CC-MR",
+          },
+        ],
+      },
+    ],
+  };
+  const official = (idCode: string, name = "Ninja") => ({
+    idCode,
+    name,
+    rarity: idCode.split("-")[1]!,
+    frontImage: `https://static-sg.kayouofficial.com/${encodeURIComponent(idCode)}.png`,
+    backImage: "https://static-sg.kayouofficial.com/back.png",
+  });
+  const catalogOf = (
+    cards: ReturnType<typeof official>[],
+  ): KayouOfficialCatalog => ({
+    source: "test",
+    ipId: "ip",
+    observed: "",
+    crawledAt: "",
+    contentHash: "",
+    previousHash: null,
+    changed: false,
+    series: [
+      {
+        seriesId: "series-x",
+        seriesTypeName: "",
+        seriesTypeDescription: "",
+        productSpecs: {},
+        sectionEyebrow: "",
+        sectionTitle: "",
+        url: "",
+        cards,
+      },
+    ],
+  });
+
+  describe("cartes Ninja Age que seul le site officiel connaît", () => {
+    it("les ajoute au coffret sans doubler celles des autres listes", () => {
+      const out = enrichChecklistWithOfficialFaces(
+        NINJA_AGE,
+        catalogOf([
+          official("NRCCNA-MR-006"),
+          official("NRCCNA-SP-007", "Naruto\nUzumaki"),
+          official("NRCCNA-◇MR-001"),
+        ]),
+      );
+      const [box, special] = out.sets;
+      expect(box!.cards.map((card) => card.number)).toEqual([
+        "cc.xr.001pl5",
+        "cc.mr.006",
+        "cc.sp.007",
+      ]);
+      expect(box!.cards[2]).toMatchObject({
+        name: "Naruto Uzumaki",
+        rarity: "SP",
+        faceSource: "kayouofficial",
+      });
+      expect(special!.cards).toHaveLength(1);
+    });
+
+    it("donne à la XR brillante sa propre image, pas celle de la XR simple", () => {
+      const out = enrichChecklistWithOfficialFaces(
+        NINJA_AGE,
+        catalogOf([official("NRCCNA-◇XR-001"), official("NRCCNA-XR-001L5")]),
+      );
+      expect(out.sets[0]!.cards[0]!.faceUrl).toBe(
+        official("NRCCNA-◇XR-001").frontImage,
+      );
+    });
+  });
+}
+
 // —— narutocardsFaces ——
 {
   describe("uprightKayouHorizontalScan", () => {
@@ -113,6 +228,7 @@ import { NARUTO_KAYOU_PACK_ID } from "../pack";
   describe("kayouFacesContentHash / harvest skip", () => {
     const roots: string[] = [];
     afterEach(() => {
+      downloadCardFaceBytes.mockReset();
       for (const root of roots.splice(0)) {
         rmSync(root, { recursive: true, force: true });
       }
@@ -167,6 +283,66 @@ import { NARUTO_KAYOU_PACK_ID } from "../pack";
       expect(out.skippedFresh).toBe(true);
       expect(out.skip).toBe(1);
       expect(out.ok).toBe(0);
+    });
+
+    describe("face en attente venue d'une autre adresse", () => {
+      const setup = () => {
+        const root = mkdtempSync(path.join(os.tmpdir(), "kayou-moved-"));
+        roots.push(root);
+        vi.stubEnv("PLACARR_DATA_DIR", path.join(root, "data"));
+        const stagingDir = path.join(root, "staging");
+        mkdirSync(stagingDir, { recursive: true });
+        const staged = path.join(stagingDir, "s1-001.webp");
+        writeFileSync(staged, "ancienne image");
+        return { stagingDir, staged };
+      };
+      const harvest = (stagingDir: string, installed: string | null) =>
+        harvestKayouFaces({
+          checklist: miniChecklist,
+          stagingDir,
+          delayMs: 0,
+          installedSourceUrl: () => installed,
+        });
+
+      it("est relue quand la source préférée a changé", async () => {
+        const { stagingDir, staged } = setup();
+        downloadCardFaceBytes.mockResolvedValueOnce(
+          await sharp({
+            create: {
+              width: 40,
+              height: 56,
+              channels: 3,
+              background: "#c00",
+            },
+          })
+            .png()
+            .toBuffer(),
+        );
+        const out = await harvest(stagingDir, "https://ancien.example/1.webp");
+        expect(out.ok).toBe(1);
+        expect(downloadCardFaceBytes).toHaveBeenCalledWith(
+          "https://example/1.webp",
+          expect.anything(),
+        );
+        expect(readFileSync(staged).toString()).not.toBe("ancienne image");
+      });
+
+      it("n'est pas étiquetée du nom de la nouvelle source si la lecture échoue", async () => {
+        const { stagingDir, staged } = setup();
+        downloadCardFaceBytes.mockResolvedValue(null);
+        const out = await harvest(stagingDir, "https://ancien.example/1.webp");
+        expect(out.fail).toBe(1);
+        expect(existsSync(staged)).toBe(false);
+      });
+
+      it("est gardée quand l'adresse n'a pas bougé ou n'est pas connue", async () => {
+        for (const installed of ["https://example/1.webp", null]) {
+          const { stagingDir, staged } = setup();
+          const out = await harvest(stagingDir, installed);
+          expect(out.skip).toBe(1);
+          expect(readFileSync(staged).toString()).toBe("ancienne image");
+        }
+      });
     });
   });
 }

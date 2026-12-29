@@ -26,7 +26,7 @@ describe("naruto cardgame welcome gallery", () => {
     });
   });
 
-  it("seeds prints and downloads Bandai EN+FR+JP faces", async () => {
+  it("seeds prints and downloads Bandai EN+JP faces", async () => {
     const index = createLocalPrintsIndex(NARUTO_CARDGAME_PACK_ID);
     const out = await installNarutoCardgameWelcomeGallery(index, {
       downloadFaces: true,
@@ -35,7 +35,7 @@ describe("naruto cardgame welcome gallery", () => {
     expect(out.titles).toBeGreaterThanOrEqual(36);
     // Resume Sync : faces déjà sur disque → downloaded=0, art toujours là.
 
-    for (const lang of ["en", "fr", "ja"] as const) {
+    for (const lang of ["en", "ja"] as const) {
       const art = path.join(
         packCardDir(NARUTO_CARDGAME_PACK_ID, {
           set: "preview",
@@ -53,10 +53,5 @@ describe("naruto cardgame welcome gallery", () => {
     expect(row?.fullName).toBe("Orochimaru");
     expect(row?.rarity).toBe("SAMPLE");
     expect(row?.art).toBe("art.bandai.webp");
-
-    const fr = index.lookupRow("narutocardgame:preview-g01", {
-      language: "fr",
-    });
-    expect(fr?.art).toBe("art.bandai.webp");
   }, 120_000);
 });

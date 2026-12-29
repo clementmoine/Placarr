@@ -141,22 +141,20 @@ export async function installNarutoTcgCards(
 
     if (opts.downloadFaces === false) continue;
 
-    // preview gallery : même art EN pour FR (CDN welcome n'a pas de dossier FR).
-    for (const lang of ["en", "fr"] as const) {
-      await batch.installFace({
-        printKey,
-        lang,
-        destDir: packCardDir(NARUTO_CARDGAME_PACK_ID, {
-          set: identity.setCode,
-          lang,
-          card: printCardFolder(identity.number, identity.grouping),
-        }),
-        artName: ART_NAME,
-        url: faceUrl,
-        referer: REFERER,
-        minBytes: 4_000,
-      });
-    }
+    // Scans anglais : jamais rangés en français.
+    await batch.installFace({
+      printKey,
+      lang: "en",
+      destDir: packCardDir(NARUTO_CARDGAME_PACK_ID, {
+        set: identity.setCode,
+        lang: "en",
+        card: printCardFolder(identity.number, identity.grouping),
+      }),
+      artName: ART_NAME,
+      url: faceUrl,
+      referer: REFERER,
+      minBytes: 4_000,
+    });
   }
 
   return { ...batch.commit(), skipped };

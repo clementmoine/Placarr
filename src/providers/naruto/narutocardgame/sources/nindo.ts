@@ -263,22 +263,21 @@ export async function installNarutoNindo(
       continue;
     }
 
-    for (const lang of ["en", "fr"] as const) {
-      await batch.installFace({
-        printKey,
-        lang,
-        destDir: packCardDir(NARUTO_CARDGAME_PACK_ID, {
-          set: identity.setCode,
-          lang,
-          card: printCardFolder(identity.number, identity.grouping),
-        }),
-        artName: ART_NAME,
-        url: faceUrl,
-        referer: narutoNindoListingUrl(lang),
-        minBytes: 4_000,
-        ...(corrected ? { force: true } : {}),
-      });
-    }
+    // Scans anglais, même sur la page française : jamais rangés ailleurs.
+    await batch.installFace({
+      printKey,
+      lang: "en",
+      destDir: packCardDir(NARUTO_CARDGAME_PACK_ID, {
+        set: identity.setCode,
+        lang: "en",
+        card: printCardFolder(identity.number, identity.grouping),
+      }),
+      artName: ART_NAME,
+      url: faceUrl,
+      referer: narutoNindoListingUrl("en"),
+      minBytes: 4_000,
+      ...(corrected ? { force: true } : {}),
+    });
   }
 
   const { prints, titles, faces } = batch.commit();

@@ -9,6 +9,7 @@ import {
   existingNarutoArtForSource,
   saveNarutoFace,
 } from "../disk";
+import { narutoDiskCardId } from "../identity";
 import { NarutoPrintRow, NarutoTitleRow } from "../indexStore";
 import {
   type GoatEnCcgCard,
@@ -17,6 +18,7 @@ import {
   rememberGoatEnCcgCard,
 } from "../parse/goat";
 import { upsertNarutoAppearances } from "../pipeline";
+import { relocateEnCcgFaces } from "../sources/relocateEnCcgFaces";
 import { packRoot, rawLog } from "./common";
 import { fileURLToPath } from "node:url";
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
@@ -189,6 +191,19 @@ async function installGoatFaces(
 }> {
   const root = packRoot(opts.root);
   const cardsDir = path.join(root, "cards");
+  const placeByDiskId = new Map(
+    cards.map((card) => {
+      const diskId = narutoDiskCardId(card.number) ?? card.number;
+      return [diskId, { setCode: card.setCode, diskId }];
+    }),
+  );
+  const relocated = relocateEnCcgFaces({
+    cardsDir,
+    asideDir: path.join(root, NARUTO_STAGING_GOAT_EN, "mis-de-cote"),
+    source: "goat",
+    placeOf: (diskId) => placeByDiskId.get(diskId),
+  });
+  rawLog.info(JSON.stringify({ goatEnRelocated: relocated }));
   const force = opts.force === true;
   const delayMs = opts.delayMs ?? goatEnCcg_DEFAULT_DELAY_MS;
   const concurrency = opts.concurrency ?? goatEnCcg_DEFAULT_CONCURRENCY;
@@ -203,7 +218,7 @@ async function installGoatFaces(
 
   await runWithConcurrency(withUrl, concurrency, async (card) => {
     const cardDir =
-      narutoCardAbsDir(cardsDir, card.number, GOAT_EN_CCG_LANG) ??
+      narutoCardAbsDir(cardsDir, card.number, GOAT_EN_CCG_LANG, card.setCode) ??
       path.join(cardsDir, "ninja", card.number, GOAT_EN_CCG_LANG);
     if (!force && existingNarutoArtForSource(cardDir, "goat")) {
       skipped += 1;

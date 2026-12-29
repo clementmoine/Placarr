@@ -23,11 +23,14 @@ import {
   VINTAGE_NARUTO_BROWSE_URL,
   parseVintageNarutoCcgBundle,
   assignVintageNarutoDiskIds,
+  normalizeVintageNarutoName,
 } from "../parse/vintage";
 import { narutoCardsCaHintBelongsOnDisk } from "../parse/narutocardsCa";
 import { upsertNarutoAppearances } from "../pipeline";
 import { packRoot, rawLog } from "./common";
 import { fileURLToPath } from "node:url";
+import { relocateEnCcgFaces } from "../sources/relocateEnCcgFaces";
+import { loadCollectorsCometLedger } from "./collectorsComet";
 import { loadGoatEnCcgLedger } from "./goat";
 import { loadNarutoCardsCaLedger } from "./narutocardsCa";
 
@@ -69,20 +72,20 @@ export function vintageNarutoTitleHints(
   packDir?: string,
 ): VintageNarutoTitleHint[] {
   const goat = loadGoatEnCcgLedger(packDir);
+  const comet = loadCollectorsCometLedger(packDir);
   const bandai = bandaicgEnCardlistCards();
-  const attested = new Set<string>();
-  for (const row of [...goat, ...bandai]) {
-    attested.add((narutoDiskCardId(row.number) ?? row.number).toLowerCase());
+  const attested = new Map<string, Set<string>>();
+  for (const row of [...goat, ...comet, ...bandai]) {
+    const diskId = (narutoDiskCardId(row.number) ?? row.number).toLowerCase();
+    const names = attested.get(diskId) ?? new Set();
+    attested.set(diskId, names.add(normalizeVintageNarutoName(row.name)));
   }
   const out: VintageNarutoTitleHint[] = [];
   for (const row of loadNarutoCardsCaLedger(packDir)) {
     if (!narutoCardsCaHintBelongsOnDisk(row, attested)) continue;
     out.push({ number: row.number, setCode: row.setCode, name: row.name });
   }
-  for (const row of goat) {
-    out.push({ number: row.number, setCode: row.setCode, name: row.name });
-  }
-  for (const row of bandai) {
+  for (const row of [...goat, ...comet, ...bandai]) {
     out.push({ number: row.number, setCode: row.setCode, name: row.name });
   }
   return out;
@@ -121,8 +124,50 @@ function vintageNarutoCcg_writeLedger(
     source: "vintagenaruto.com + api2.ccgtrader.co.uk",
     generatedAt: new Date().toISOString(),
     ingest: "faces",
+    printedNumbers: true,
     cards,
   });
+}
+
+/**
+ * Un relevé d'avant le 2026-12-28 tenait ses numéros d'une liste qui ne suit
+ * pas la carte, et ses images sont rangées sous ces numéros. Les relit, et
+ * déplace chaque image vers la carte qu'elle montre.
+ */
+export function repairVintageNarutoNumbers(packDir?: string): void {
+  const dest = vintageNarutoLedgerPath(packDir);
+  if (!existsSync(dest)) return;
+  const { printedNumbers, cards: before = [] } = readJsonFile<{
+    printedNumbers?: boolean;
+    cards?: VintageNarutoCcgCard[];
+  }>(dest);
+  if (printedNumbers || !before.length) return;
+  const cards = assignVintageNarutoDiskIds(
+    before,
+    vintageNarutoTitleHints(packDir),
+  );
+  const shownUnder = new Map<string, VintageNarutoCcgCard[]>();
+  before.forEach((card, i) => {
+    if (!card.number || !card.faceUrl) return;
+    const shown = shownUnder.get(card.number) ?? [];
+    shownUnder.set(card.number, [...shown, cards[i]!]);
+  });
+  const root = packDir ?? packRoot();
+  const relocated = relocateEnCcgFaces({
+    cardsDir: path.join(root, "cards"),
+    asideDir: path.join(root, NARUTO_STAGING_VINTAGE_NARUTO, "mis-de-cote"),
+    source: "vintage",
+    placeOf: (diskId) => {
+      const shown = shownUnder.get(diskId);
+      if (!shown) return undefined;
+      const [card] = shown;
+      return shown.length === 1 && card!.number
+        ? { setCode: card!.setCode, diskId: card!.number }
+        : null;
+    },
+    beforePlacing: () => vintageNarutoCcg_writeLedger(dest, cards),
+  });
+  rawLog.info(JSON.stringify({ vintageNarutoRelocated: relocated }));
 }
 
 async function installFaces(
@@ -151,8 +196,12 @@ async function installFaces(
 
   await runWithConcurrency(work, concurrency, async (card) => {
     const cardDir =
-      narutoCardAbsDir(cardsDir, card.number!, VINTAGE_NARUTO_CCG_LANG) ??
-      path.join(cardsDir, "ninja", card.number!, VINTAGE_NARUTO_CCG_LANG);
+      narutoCardAbsDir(
+        cardsDir,
+        card.number!,
+        VINTAGE_NARUTO_CCG_LANG,
+        card.setCode,
+      ) ?? path.join(cardsDir, "ninja", card.number!, VINTAGE_NARUTO_CCG_LANG);
     if (!force && existingNarutoArtForSource(cardDir, "vintage")) {
       skipped += 1;
       appearances.push({
@@ -224,6 +273,7 @@ export async function scrapeVintageNarutoCcgFaces(
 ): Promise<{ written: number; downloaded: number }> {
   const packDir = opts.root ? packRoot(opts.root) : undefined;
   const dest = vintageNarutoLedgerPath(packDir);
+  repairVintageNarutoNumbers(packDir);
   let js = opts.bundleJs ?? null;
   if (!js && existsSync(dest) && opts.force !== true) {
     try {

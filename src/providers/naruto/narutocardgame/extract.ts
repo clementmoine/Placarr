@@ -5,6 +5,7 @@
 import { selectCatalogueSteps } from "@/providers/shared/cardCatalogue/catalogueSteps";
 import { runLocalTcgPipeline } from "@/providers/shared/cardCatalogue/localTcgLinePipeline";
 
+import { dropEnglishFaceCopies } from "./install/englishCopies";
 import { installNarutoCardgameWelcomeGallery } from "./install/fromWelcomeGallery";
 import { NARUTO_CARDGAME_PACK_ID } from "./pack";
 import { narutoCardgameCuratedDir } from "./curatedPaths";
@@ -195,6 +196,13 @@ export async function runNarutoCardgamePackPipeline(
         if (packshot) {
           rawLog.info(`── bandai fest — packshot → ${packshot}`);
         }
+      }
+
+      const copies = dropEnglishFaceCopies(index);
+      if (copies > 0) {
+        rawLog.info(
+          `── ${copies} visuels anglais retirés du français et du japonais`,
+        );
       }
 
       // Toujours : K-039 mal-lu → N-009 (même si step nindo off).

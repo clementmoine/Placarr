@@ -113,8 +113,7 @@ export async function installNarutoCardgameWelcomeGallery(
 
     for (const { lang, folder } of [
       { lang: "en", folder: "en" as const },
-      // Pas de dossier FR sur le CDN Bandai — art EN.
-      { lang: "fr", folder: "en" as const },
+      // Pas de dossier FR sur le CDN Bandai : le français emprunte l'anglais.
       // JA = faces `/jp/` (texte japonais), pas le miroir EN.
       { lang: "ja", folder: "jp" as const },
     ]) {

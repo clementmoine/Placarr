@@ -9,8 +9,14 @@ import { narutoLedgerTitleKey } from "../mergeLedgerTitles";
 import { decodeNarutoHtmlEntities } from "../pipeline";
 import { parseEnCcgPrintedRef, cardTypeFromCollectorNumber } from "./bandai";
 import { readNarutoCarddassSyncedSource } from "../syncedSources";
+import { normalizeVintageNarutoName } from "./vintage";
+import narutoCardsCaCurated from "../curated/sources/narutocards-ca.json";
 
 export const ledger = readNarutoCarddassSyncedSource("narutocards-ca.json");
+/** Registre versionné : la copie de `data/` peut dater d'avant ce champ. */
+const sequentialNumberSets = new Set(
+  narutoCardsCaCurated.sequentialNumbers.sets,
+);
 
 // ─── parseNarutoCardsCa ──────────────────────────────────────────────────────────
 /**
@@ -67,6 +73,12 @@ export function parseNarutoCardsCaLabel(
     usExclusive: parsed.usExclusive,
   };
 }
+/** Le numéro du site est-il celui que la carte imprime ? */
+function hasPrintedNumber(
+  row: Pick<NarutoCardsCaCard, "usExclusive" | "setCode">,
+): boolean {
+  return row.usExclusive || !sequentialNumberSets.has(row.setCode);
+}
 /** TP / tin checklists are reprint lists, not a Bandai numbering authority. */
 
 export function isNarutoCardsCaReprintSet(setCode: string): boolean {
@@ -93,12 +105,16 @@ export function narutoCardsCaMayMintPrint(
 
 export function narutoCardsCaHintBelongsOnDisk(
   row: NarutoCardsCaCard,
-  attestedDiskIds: ReadonlySet<string>,
+  /** Noms de la carte d'origine, par numéro. */
+  attestedNames: ReadonlyMap<string, ReadonlySet<string>>,
 ): boolean {
+  if (!hasPrintedNumber(row)) return false;
   if (row.usExclusive) return true;
   const diskId = (narutoDiskCardId(row.number) ?? row.number).toLowerCase();
-  if (attestedDiskIds.has(diskId)) return true;
-  return !isNarutoCardsCaReprintSet(row.setCode);
+  if (!isNarutoCardsCaReprintSet(row.setCode)) return true;
+  // Une réédition garde le numéro et le nom de la carte d'origine.
+  const names = attestedNames.get(diskId);
+  return names?.has(normalizeVintageNarutoName(row.name)) ?? false;
 }
 
 export function parseNarutoCardsCaSetHtml(
@@ -139,6 +155,7 @@ export function mergeNarutoCardsCaIntoIndex(input: {
   const titled: string[] = [];
 
   for (const row of input.cards) {
+    if (!hasPrintedNumber(row)) continue;
     const target = targets.resolve(row.number, row.setCode);
     const diskId = narutoDiskCardId(row.number) ?? row.number;
     const parsed = parseNarutoCollector(row.number);

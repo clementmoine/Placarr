@@ -1,11 +1,19 @@
 import { describe, expect, it, afterEach } from "vitest";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import type { NikitaCardFacts } from "../parse/nikita";
 import { mergeGgClassicTitlesIntoIndex } from "./narutocardgameGg";
 import { loadNarutoCardsCaLedger } from "./narutocardsCa";
 import { factsByDiskId } from "./nikita";
+import { repairVintageNarutoNumbers } from "./vintage";
 import {
   CARDGAMECLUB_IT_FACE_GIVE_UP_AFTER,
   cardgameclubItShouldAbortFaceDownloads,
@@ -361,6 +369,69 @@ import {
         facts({ setLabel: "巻ノ壱", setCode: "maki1" }),
       ]);
       expect(out.ni0001?.alsoListedIn).toBeUndefined();
+    });
+  });
+}
+
+// —— repairVintageNarutoNumbers ——
+{
+  describe("repairVintageNarutoNumbers", () => {
+    let packDir: string;
+    const put = (rel: string, body: string) => {
+      const file = path.join(packDir, rel);
+      mkdirSync(path.dirname(file), { recursive: true });
+      writeFileSync(file, body);
+    };
+    afterEach(() => rmSync(packDir, { recursive: true, force: true }));
+
+    it("relit les numéros et range l'image une seule fois", () => {
+      packDir = mkdtempSync(path.join(os.tmpdir(), "vintage-repair-"));
+      const ledger = "staging/vintage-naruto-ccg/cards.json";
+      put(
+        "staging/collectors-comet/cards.json",
+        JSON.stringify({
+          cards: [
+            {
+              number: "n1465",
+              name: "Kidomaru",
+              setCode: "s25",
+              printedRef: "N-1465",
+            },
+          ],
+        }),
+      );
+      put(
+        ledger,
+        JSON.stringify({
+          cards: [
+            {
+              vintageId: "ccg-1",
+              setCode: "s25",
+              slug: "kage-summit",
+              name: "Kidomaru",
+              rarity: "Common",
+              displayNumber: "50/130",
+              assetId: "x",
+              faceUrl: "https://example.test/x.jpg",
+              number: "n1373",
+            },
+          ],
+        }),
+      );
+      put("cards/en/s1/n1373/art.vintage.jpg", "kidomaru");
+      repairVintageNarutoNumbers(packDir);
+
+      const right = path.join(packDir, "cards/en/s25/n1465/art.vintage.jpg");
+      expect(readFileSync(right, "utf8")).toBe("kidomaru");
+      expect(existsSync(path.join(packDir, "cards/en/s1/n1373"))).toBe(false);
+      const after = readFileSync(path.join(packDir, ledger), "utf8");
+      expect(JSON.parse(after)).toMatchObject({
+        printedNumbers: true,
+        cards: [{ number: "n1465" }],
+      });
+
+      repairVintageNarutoNumbers(packDir);
+      expect(readFileSync(path.join(packDir, ledger), "utf8")).toBe(after);
     });
   });
 }

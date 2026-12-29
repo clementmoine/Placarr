@@ -48,21 +48,28 @@ describe("mythos finishes", () => {
     expect(mythosFoilFromRarity("Secret Gold V")).toBe("holo");
   });
 
-  it("leaves C / UC / R plain", () => {
+  // Guide officiel, 2026-12-28 : ces raretés n'existent qu'en foil.
+  it.each(["R", "SP", "CHIBI", "Shinobi", "POP"])(
+    "fait briller %s",
+    (rarity) => {
+      expect(mythosFoilFromRarity(rarity)).toBe("holo");
+    },
+  );
+
+  it("leaves C / UC plain", () => {
     expect(mythosFoilFromRarity("C")).toBeNull();
     expect(mythosFoilFromRarity("UC")).toBeNull();
-    expect(mythosFoilFromRarity("R")).toBeNull();
     expect(mythosFoilFromRarity("Mission")).toBeNull();
   });
 
-  it("reads holo / gold / Mythos groupings without catching chibi", () => {
+  it("reads holo / gold / chibi / Mythos groupings", () => {
     expect(mythosFoilFromGrouping("vv2")).toBe("holo");
     expect(mythosFoilFromGrouping("v")).toBe("holo");
     expect(mythosFoilFromGrouping("ah")).toBe("holo");
     expect(mythosFoilFromGrouping("hv2")).toBe("holo");
     expect(mythosFoilFromGrouping("lgold")).toBe("holo");
-    expect(mythosFoilFromGrouping("chibi")).toBeNull();
-    expect(mythosFoilFromGrouping("shinobi")).toBeNull();
+    expect(mythosFoilFromGrouping("chibi")).toBe("holo");
+    expect(mythosFoilFromGrouping("shinobi")).toBe("holo");
     expect(mythosFoilFromGrouping("a")).toBeNull();
   });
 

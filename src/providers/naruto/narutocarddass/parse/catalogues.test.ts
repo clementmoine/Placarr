@@ -1127,7 +1127,7 @@ const ledger = readNarutoCarddassSyncedSource("nikita-nrt.json");
             printedRef: "N-1715",
             usExclusive: false,
           },
-          new Set(["n0145"]),
+          new Map([["n0145", new Set(["shikamaru nara"])]]),
         ),
       ).toBe(false);
       expect(
@@ -1139,13 +1139,45 @@ const ledger = readNarutoCarddassSyncedSource("nikita-nrt.json");
             printedRef: "N-0145",
             usExclusive: false,
           },
-          new Set(["n0145"]),
+          new Map([["n0145", new Set(["shikamaru nara"])]]),
         ),
       ).toBe(true);
+      // Tournament Pack 2 : le site donne à « Shogi Lesson » le 965, qui est
+      // « Idle Comrades » en série 27.
+      expect(
+        narutoCardsCaHintBelongsOnDisk(
+          {
+            number: "m965",
+            name: "Shogi Lesson",
+            setCode: "tp2",
+            printedRef: "M-965",
+            usExclusive: false,
+          },
+          new Map([["m0965", new Set(["idle comrades"])]]),
+        ),
+      ).toBe(false);
     });
   });
 
   describe("mergeNarutoCardsCaIntoIndex", () => {
+    it("ignore les séries dont le site invente les numéros", () => {
+      // Le site place Kidomaru sous N-1373 ; la carte imprime 1465, et la
+      // 1373 est un Sasuke de la série 24.
+      const merged = mergeNarutoCardsCaIntoIndex({
+        prints: [],
+        titles: [],
+        cards: [
+          parseNarutoCardsCaLabel("Kidomaru, N-1373, C", "s25")!,
+          parseNarutoCardsCaLabel("Kidomaru, N-US200, C", "s25")!,
+          parseNarutoCardsCaLabel("Neji Hyuga, N-0660, C", "s15")!,
+        ],
+      });
+      expect(merged.addedPrints).toEqual([
+        "naruto:s15-n0660",
+        "naruto:s25-nus0200",
+      ]);
+    });
+
     it("does not mint invented TP/tin collector numbers into the catalogue", () => {
       const invented = parseNarutoCardsCaLabel(
         "Shikamaru Nara, N-1715, C",
@@ -1355,6 +1387,87 @@ const ledger = readNarutoCarddassSyncedSource("nikita-nrt.json");
       expect(
         mapped.find((c) => c.name.startsWith("Naruto Uzumaki"))?.number,
       ).toBe("n0001");
+    });
+  });
+
+  describe("assignVintageNarutoDiskIds", () => {
+    const card = (setCode: string, displayNumber: string, name: string) => ({
+      vintageId: `ccg-${setCode}-${displayNumber}`,
+      setCode,
+      slug: setCode,
+      name,
+      rarity: "Common",
+      displayNumber,
+      assetId: "x",
+      faceUrl: null,
+      number: null,
+    });
+    const hint = (number: string, setCode: string, name: string) => ({
+      number,
+      setCode,
+      name,
+    });
+    const numbers = (
+      cards: ReturnType<typeof card>[],
+      hints: ReturnType<typeof hint>[],
+    ) => assignVintageNarutoDiskIds(cards, hints).map((c) => c.number);
+
+    it("apparie dans l'ordre les cartes d'un même nom", () => {
+      expect(
+        numbers(
+          [
+            card("s18", "90/120", "Neji Hyuga"),
+            card("s18", "9/120", "Neji Hyuga"),
+          ],
+          [
+            hint("n0948", "s18", "Neji Hyuga"),
+            hint("n0883", "s18", "NEJI HYUGA"),
+            hint("n0883", "s18", "Neji Hyuga"),
+          ],
+        ),
+      ).toEqual(["n0948", "n0883"]);
+    });
+
+    it("n'attribue rien quand le compte ne tombe pas juste", () => {
+      expect(
+        numbers(
+          [
+            card("s7", "1/120", "Sasuke Uchiha"),
+            card("s7", "2/120", "Sasuke Uchiha"),
+          ],
+          [hint("n0225", "s7", "Sasuke Uchiha")],
+        ),
+      ).toEqual([null, null]);
+    });
+
+    it("n'attribue rien quand le site s'écarte de l'ordre des numéros", () => {
+      // Série 19 : la carte 975 est listée après la 990.
+      expect(
+        numbers(
+          [
+            card("s19", "10/110", "Pakkun"),
+            card("s19", "20/110", "Naruto Uzumaki"),
+            card("s19", "30/110", "Konan"),
+            card("s19", "40/110", "Naruto Uzumaki"),
+          ],
+          [
+            hint("n0980", "s19", "Pakkun"),
+            hint("n0975", "s19", "Naruto Uzumaki"),
+            hint("n0990", "s19", "Konan"),
+            hint("n1006", "s19", "Naruto Uzumaki"),
+          ],
+        ),
+      ).toEqual(["n0980", null, "n0990", null]);
+    });
+
+    it("n'emprunte le numéro d'une autre série que pour une réédition", () => {
+      const hints = [hint("n0145", "s4", "Shikamaru Nara")];
+      expect(numbers([card("s25", "1/9", "Shikamaru Nara")], hints)).toEqual([
+        null,
+      ]);
+      expect(numbers([card("tp2", "1/9", "Shikamaru Nara")], hints)).toEqual([
+        "n0145",
+      ]);
     });
   });
 

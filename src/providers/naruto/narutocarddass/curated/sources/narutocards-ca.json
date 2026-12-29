@@ -7,6 +7,25 @@
   "officialCdn": false,
   "note": "Fan catalog (Bandai CCG + Kayou). Titles only — no faces, no Kayou, no unofficial set 29 (Band of the Hawk / Shinobi's Dream). N-US / J-US / M-US stay prefix nus/jus/mus (`nus0122`), never collapsed onto n122. Fill after official Bandai + Goat. A TP/tin row is not enough to mint a new print key (N-1715…): overlay if the print already exists. Presence on a fan checklist or in a fanset dump is not proof the card never existed.",
   "skip": ["kayou", "bandai-ccg-29", "shinobis-dream"],
+  "sequentialNumbers": {
+    "sets": [
+      "s16",
+      "s17",
+      "s18",
+      "s19",
+      "s20",
+      "s21",
+      "s22",
+      "s23",
+      "s24",
+      "s25",
+      "s26",
+      "s27",
+      "s28"
+    ],
+    "observed": "2026-12-28",
+    "note": "À partir des missions de la série 16, le site numérote à la suite au lieu de reprendre le numéro imprimé (Kidomaru : N-1373 sur le site, 1465 sur la carte). Vérifié sur les scans de huit séries ; Goat et Collector's Comet suivent la carte. Les numéros US restent justes."
+  },
   "sets": [
     { "slug": "bandai-ccg-01", "setCode": "s1", "title": "The Path to Hokage" },
     { "slug": "bandai-ccg-02", "setCode": "s2", "title": "Coils of the Snake" },

@@ -24,7 +24,9 @@ import {
   installMythosOfficialStampFaces,
   installMythosScanflipFaces,
   installOfficialMythosFaces,
+  readOfficialMythosChecklist,
 } from "./sources/faces";
+import { syncMythosGuideMasks } from "./sources/guideFoil";
 import { narutoMythosLists, narutoMythosProductLists } from "./sources/lists";
 import { ingestMythosSealedProducts } from "./sealed";
 import { NARUTO_MYTHOS_PACK_ID, narutoMythosCuratedDir } from "./pack";
@@ -123,6 +125,21 @@ export async function runNarutoMythosPackPipeline(
       } catch (err) {
         rawLog.warn(
           `── CICABOOM official — échec : ${err instanceof Error ? err.message : err}`,
+        );
+      }
+    }
+    if (!skipOfficial) {
+      try {
+        const guide = await syncMythosGuideMasks({
+          prints: readOfficialMythosChecklist(),
+          force,
+        });
+        rawLog.info(
+          `── Guide officiel — ${guide.pairs} couple(s) sans foil / holo : ${guide.written} masque(s) mesuré(s), ${guide.kept} déjà là, ${guide.failed} manqué(s)`,
+        );
+      } catch (err) {
+        rawLog.warn(
+          `── Guide officiel — échec : ${err instanceof Error ? err.message : err}`,
         );
       }
     }

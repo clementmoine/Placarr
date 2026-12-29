@@ -177,49 +177,87 @@ export function parseVintageNarutoCcgBundle(
   return out;
 }
 
-export function buildVintageNarutoTitleIndex(
-  hints: readonly VintageNarutoTitleHint[],
-): {
-  bySetName: Map<string, string>;
-  uniqueName: Map<string, string>;
-} {
-  const bySetName = new Map<string, string>();
-  const all = new Map<string, Set<string>>();
-  for (const hint of hints) {
-    const diskId = narutoDiskCardId(hint.number) ?? hint.number.toLowerCase();
-    const key = `${hint.setCode}\0${normalizeVintageNarutoName(hint.name)}`;
-    if (!bySetName.has(key)) bySetName.set(key, diskId);
-    const n = normalizeVintageNarutoName(hint.name);
-    const bucket = all.get(n) ?? new Set<string>();
-    bucket.add(diskId);
-    all.set(n, bucket);
-  }
-  const uniqueName = new Map<string, string>();
-  for (const [name, ids] of all) {
-    if (ids.size === 1) uniqueName.set(name, [...ids][0]!);
-  }
-  return { bySetName, uniqueName };
+/** Rang dans la série : `71/120` → 71. */
+const displayRank = (card: Pick<VintageNarutoCcgCard, "displayNumber">) =>
+  Number(/\d+/.exec(card.displayNumber)?.[0] ?? Infinity);
+
+/** Packs de tournoi et tins : leurs cartes gardent le numéro d'origine. */
+const isReprintSet = (setCode: string) => !/^s\d+$/.test(setCode);
+
+/** `nus0122` → `nus` + 122 : deux numérotations distinctes ne se comparent pas. */
+function splitDiskId(diskId: string): { family: string; rank: number } {
+  const [, family = diskId, digits = "0"] = /^([a-z]+)(\d+)/.exec(diskId) ?? [];
+  return { family, rank: Number(digits) };
 }
 
-export function resolveVintageNarutoDiskId(
-  card: Pick<VintageNarutoCcgCard, "name" | "setCode">,
-  index: ReturnType<typeof buildVintageNarutoTitleIndex>,
-): string | null {
-  const n = normalizeVintageNarutoName(card.name);
-  return (
-    index.bySetName.get(`${card.setCode}\0${n}`) ??
-    index.uniqueName.get(n) ??
-    null
-  );
-}
-
+/**
+ * Donne à chaque carte son numéro imprimé, lu dans nos listes par série et par
+ * nom. Un nom qui revient dans la série s'apparie dans l'ordre du site, si les
+ * deux listes en comptent autant et si le numéro tombe entre ceux des voisines
+ * au nom unique : le site s'écarte parfois de l'ordre (série 19, relevé du
+ * 2026-12-28). Sinon la carte reste sans numéro.
+ */
 export function assignVintageNarutoDiskIds(
   cards: readonly VintageNarutoCcgCard[],
   hints: readonly VintageNarutoTitleHint[],
 ): VintageNarutoCcgCard[] {
-  const index = buildVintageNarutoTitleIndex(hints);
-  return cards.map((card) => ({
-    ...card,
-    number: resolveVintageNarutoDiskId(card, index),
-  }));
+  const bySetName = new Map<string, Set<string>>();
+  const byName = new Map<string, Set<string>>();
+  const add = (index: Map<string, Set<string>>, key: string, id: string) =>
+    index.set(key, (index.get(key) ?? new Set()).add(id));
+  const setNameKey = (row: { setCode: string; name: string }) =>
+    `${row.setCode}\0${normalizeVintageNarutoName(row.name)}`;
+  for (const hint of hints) {
+    const diskId = narutoDiskCardId(hint.number) ?? hint.number.toLowerCase();
+    add(bySetName, setNameKey(hint), diskId);
+    add(byName, normalizeVintageNarutoName(hint.name), diskId);
+  }
+
+  const twins = new Map<string, VintageNarutoCcgCard[]>();
+  for (const card of cards) {
+    const key = setNameKey(card);
+    twins.set(key, [...(twins.get(key) ?? []), card]);
+  }
+  const knownFor = (card: VintageNarutoCcgCard): string[] => {
+    const inSet = bySetName.get(setNameKey(card));
+    const found =
+      inSet ??
+      (isReprintSet(card.setCode)
+        ? byName.get(normalizeVintageNarutoName(card.name))
+        : undefined);
+    return [...(found ?? [])].sort();
+  };
+
+  const numbers = new Map<VintageNarutoCcgCard, string>();
+  const anchors = new Map<string, { at: number; rank: number }[]>();
+  for (const same of twins.values()) {
+    const [card] = same;
+    const known = knownFor(card!);
+    if (same.length !== 1 || known.length !== 1) continue;
+    numbers.set(card!, known[0]!);
+    const { family, rank } = splitDiskId(known[0]!);
+    const key = `${card!.setCode}\0${family}`;
+    const anchor = { at: displayRank(card!), rank };
+    anchors.set(key, [...(anchors.get(key) ?? []), anchor]);
+  }
+  const fitsNeighbours = (card: VintageNarutoCcgCard, diskId: string) => {
+    const { family, rank } = splitDiskId(diskId);
+    const at = displayRank(card);
+    const around = anchors.get(`${card.setCode}\0${family}`) ?? [];
+    const before = around.filter((a) => a.at < at).sort((a, b) => b.at - a.at);
+    const after = around.filter((a) => a.at > at).sort((a, b) => a.at - b.at);
+    return (
+      (before[0]?.rank ?? -Infinity) < rank &&
+      rank < (after[0]?.rank ?? Infinity)
+    );
+  };
+  for (const same of twins.values()) {
+    const known = knownFor(same[0]!);
+    if (same.length === 1 || known.length !== same.length) continue;
+    if (isReprintSet(same[0]!.setCode)) continue;
+    const ranked = [...same].sort((a, b) => displayRank(a) - displayRank(b));
+    if (!ranked.every((card, i) => fitsNeighbours(card, known[i]!))) continue;
+    ranked.forEach((card, i) => numbers.set(card, known[i]!));
+  }
+  return cards.map((card) => ({ ...card, number: numbers.get(card) ?? null }));
 }

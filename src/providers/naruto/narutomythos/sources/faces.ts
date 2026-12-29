@@ -34,7 +34,7 @@ import {
   harvestScanflipCards,
   scanflipFaceUrl,
   type ScanflipCardRow,
-  type ScanflipExplorerSpec,
+  type ScanflipGameSpec,
 } from "@/providers/shared/scanflip/client";
 
 import { mergeListRows } from "@/providers/shared/syncedLists";
@@ -300,18 +300,10 @@ export function mapNarutopiaMythosHeading(
 const SCANFLIP_LEDGER = "scanflip-mythos.json";
 const SCANFLIP_URL = "https://www.scanflip.fr/fr/naruto-mythos/cards";
 
-/** Explorateur Naruto Mythos sur ScanFlip — spec passée au client partagé. */
-const SCANFLIP_EXPLORER: ScanflipExplorerSpec = {
-  path: "/fr/naruto-mythos/cards",
-  telefuncFile:
-    "/components/contexts/naruto-card-explorer/NarutoCardExplorer.onSettingsUpdate.telefunc.ts",
-  defaultFilters: {
-    languages: ["fr_FR"],
-    name: "",
-    exactMatch: false,
-    ownership: "ALL",
-    rarities: [],
-  },
+/** Naruto Mythos sur ScanFlip — spec passée au client partagé. */
+const SCANFLIP_GAME: ScanflipGameSpec = {
+  sitemap: "/sitemaps/naruto.xml",
+  expansionPath: "/fr/naruto-mythos/expansions/",
 };
 
 const SCANFLIP_PREFIX_TO_SET: Record<string, string> = {
@@ -445,17 +437,14 @@ export function mythosScanflipLedgerPath(): string {
   return narutoMythosSyncedSourcePath(SCANFLIP_LEDGER);
 }
 
-export async function harvestMythosScanflip(
-  opts: {
-    maxPages?: number;
-  } = {},
-): Promise<{ cards: number; path: string }> {
-  const { cards } = await harvestScanflipCards(SCANFLIP_EXPLORER, {
-    maxPages: opts.maxPages ?? 2,
-  });
+export async function harvestMythosScanflip(): Promise<{
+  cards: number;
+  path: string;
+}> {
+  const { cards } = await harvestScanflipCards(SCANFLIP_GAME);
   const out = mythosScanflipLedgerPath();
   writeJsonFile(out, {
-    source: "scanflip.fr/fr/naruto-mythos/cards",
+    source: "scanflip.fr/fr/naruto-mythos/expansions/",
     lang: "fr",
     observed: new Date().toISOString().slice(0, 10),
     count: cards.length,

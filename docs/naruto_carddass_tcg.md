@@ -545,6 +545,12 @@ une image : c'est la signature commune des treize erreurs, et elle coûte une
 lecture de JSON. Ce qu'elle ne verra jamais, ce sont deux tirages du **même
 personnage** — les noms concordent, seul le numéro imprimé départage.
 
+**Complément du 28 décembre 2026.** La vraie cause est en amont : les noms
+étaient rapprochés de narutocards.ca, qui numérote à la suite à partir des
+missions de la série 16. Les numéros viennent maintenant surtout de Goat, de
+Collector's Comet et de la liste Bandai, et la Sync range à nouveau les images.
+Détail : [sources-liens-cartes](backlog/2026-12-26-sources-liens-cartes.md).
+
 ### Le correctif « re-dériver les numéros » : essayé, mesuré, rejeté
 
 L'idée tenait debout sur le papier — remplacer le rapprochement par nom par

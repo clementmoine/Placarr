@@ -115,27 +115,20 @@ export async function installNarutoCardGuide(
 
     if (opts.downloadFaces === false) continue;
 
-    // Faces guide = scans EN. JA uniquement pour n01 (pas encore de face JP) ;
-    // demo/promo/premium JA restent sur narutomarket[ja] / Bandai Fest JP.
-    const faceLangs =
-      identity.setCode === "n01"
-        ? (["en", "fr", "ja"] as const)
-        : (["en", "fr"] as const);
-    for (const lang of faceLangs) {
-      await batch.installFace({
-        printKey,
-        lang,
-        destDir: packCardDir(NARUTO_CARDGAME_PACK_ID, {
-          set: identity.setCode,
-          lang,
-          card: printCardFolder(identity.number, identity.grouping),
-        }),
-        artName: ART_NAME,
-        url: faceUrl,
-        referer: REFERER,
-        minBytes: 4_000,
-      });
-    }
+    // Faces guide = scans EN.
+    await batch.installFace({
+      printKey,
+      lang: "en",
+      destDir: packCardDir(NARUTO_CARDGAME_PACK_ID, {
+        set: identity.setCode,
+        lang: "en",
+        card: printCardFolder(identity.number, identity.grouping),
+      }),
+      artName: ART_NAME,
+      url: faceUrl,
+      referer: REFERER,
+      minBytes: 4_000,
+    });
   }
 
   return { ...batch.commit(), skipped };

@@ -143,23 +143,21 @@ export async function installNarutoMarketSim(
 
     if (opts.downloadFaces === false || !faceUrl) continue;
 
-    // Faces sim = scans EN (même URL en /ja/play). Ne pas écraser le JA :
-    // faces JA = Bandai `/jp/` (gallery) + narutomarket[ja] + Fest JP.
-    for (const lang of ["en", "fr"] as const) {
-      await batch.installFace({
-        printKey,
-        lang,
-        destDir: packCardDir(NARUTO_CARDGAME_PACK_ID, {
-          set: identity.setCode,
-          lang,
-          card: identity.number,
-        }),
-        artName: ART_NAME,
-        url: faceUrl,
-        referer: narutoMarketSimPlayUrl(lang),
-        minBytes: 8_000,
-      });
-    }
+    // Faces sim = scans EN, même URL sur /fr/play et /ja/play. Faces JA =
+    // Bandai `/jp/` (gallery) + Fest JP.
+    await batch.installFace({
+      printKey,
+      lang: "en",
+      destDir: packCardDir(NARUTO_CARDGAME_PACK_ID, {
+        set: identity.setCode,
+        lang: "en",
+        card: identity.number,
+      }),
+      artName: ART_NAME,
+      url: faceUrl,
+      referer: narutoMarketSimPlayUrl("en"),
+      minBytes: 8_000,
+    });
   }
 
   const { prints, titles, faces } = batch.commit();

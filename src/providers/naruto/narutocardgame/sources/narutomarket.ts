@@ -177,8 +177,6 @@ export async function installNarutoMarketCards(
     locale?: string;
     /** Langues de titres à écrire depuis les noms de cette locale. */
     titleLangs?: readonly string[];
-    /** Dossiers face à peupler. */
-    faceLangs?: readonly string[];
   } = {},
 ): Promise<{
   prints: number;
@@ -192,9 +190,12 @@ export async function installNarutoMarketCards(
   const titleLangs =
     opts.titleLangs ??
     (locale === "ja" ? (["ja"] as const) : (["fr", "en"] as const));
-  const faceLangs =
-    opts.faceLangs ??
-    (locale === "ja" ? (["ja"] as const) : (["en", "fr"] as const));
+  // Le site sert le même scan anglais sur toutes ses pages : une page japonaise
+  // n'apporte une face que si son image n'est pas celle de la page française.
+  const faceLang = locale === "ja" ? "ja" : "en";
+  const englishImages = new Set(
+    locale === "ja" ? loadHarvestedCards("fr").map((c) => c.imagePath) : [],
+  );
   const overrides = loadFaceOverrides();
   const batch = createPrintInstallBatch(index);
   let skippedArtwork = 0;
@@ -237,23 +238,24 @@ export async function installNarutoMarketCards(
       continue;
     }
     if (opts.downloadFaces === false || !faceUrl) continue;
-
-    for (const lang of faceLangs) {
-      await batch.installFace({
-        printKey,
-        lang,
-        destDir: packCardDir(NARUTO_CARDGAME_PACK_ID, {
-          set: identity.setCode,
-          lang,
-          card: printCardFolder(identity.number, identity.grouping),
-        }),
-        artName: override?.artName ?? ART_NAME,
-        url: faceUrl,
-        referer: override?.referer ?? referer,
-        minBytes: 8_000,
-        webpQuality: override?.webpQuality ?? 90,
-      });
+    if (faceLang === "ja" && (override || englishImages.has(card.imagePath))) {
+      continue;
     }
+
+    await batch.installFace({
+      printKey,
+      lang: faceLang,
+      destDir: packCardDir(NARUTO_CARDGAME_PACK_ID, {
+        set: identity.setCode,
+        lang: faceLang,
+        card: printCardFolder(identity.number, identity.grouping),
+      }),
+      artName: override?.artName ?? ART_NAME,
+      url: faceUrl,
+      referer: override?.referer ?? referer,
+      minBytes: 8_000,
+      webpQuality: override?.webpQuality ?? 90,
+    });
   }
 
   return { ...batch.commit(), skippedArtwork, skippedFaces, locale };

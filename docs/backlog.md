@@ -196,10 +196,15 @@ Plan : [backlog/2026-12-28-modele-masques-tous-jeux.md](backlog/2026-12-28-model
 - [ ] Pokémon, même adresse (vu le 29 décembre) : 1 620 faces sur 6 243 clés à point ne se résolvent
       toujours pas, car le disque range `p.a` dans `p-a`. Pas visible dans les fiches, qui utilisent
       l'adresse directe `cards/…` ; seul le repli du scan sans `artRel` peut la demander.
+- [ ] Kayou `nrss.hr.009` (vu le 29 décembre) : la planche a deux images, elle était enregistrée avec
+      quatre, donc affichée trop agrandie. Règle corrigée ; l'ancienne valeur part à la prochaine Sync Kayou.
 - [ ] Kayou et Konami : [ce que les éditeurs donnent](backlog/2026-12-29-kayou-neuron-master-duel.md). Aucun
       masque de foil. Sync Kayou faite le 29 décembre : 3 958 cartes, toutes avec image. **Reste** : relancer
-      la Sync pour 466 cartes de narutocards.ca (dont 186 de T4W9), lecture réparée ; raretés et
-      illustrations de Konami, pas sans son accord écrit.
+      la Sync pour 466 cartes de narutocards.ca (dont 186 de T4W9), lecture réparée.
+- [ ] Yu-Gi-Oh!, Konami (29 décembre, accord obtenu d'après le propriétaire) : 63 illustrations
+      gardées, 54 posées chez 74 tirages. Aucune rareté française ne manquait. **Reste** : la prochaine
+      Sync (45 tirages français de plus), et décider si la base de Konami corrige ScanFlip, qui inverse
+      `AST-FR012` et `AST-FR014`.
 - [ ] Cartes sans image : [causes et sources](backlog/2026-12-29-images-manquantes.md). Pokémon fait le
       29 décembre (799 images) : **reste 12 françaises** sans source propre. Yu-Gi-Oh! (51 FR) et Naruto
       Carddass (15 JA, 2 FR) : aucune source trouvée.

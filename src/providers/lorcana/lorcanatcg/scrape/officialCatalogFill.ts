@@ -10,10 +10,14 @@
  * - un tirage que LorcanaJSON ignore n'est créé que pour une **promo** dont
  *   l'éditeur imprime lui-même la référence (`11/C2 EN 9`) : c'est une
  *   attestation, pas une invention (ADR-064). Une carte de set reste à
- *   LorcanaJSON ; un `coconut_cards`, sans référence imprimée, n'ancre rien ;
+ *   LorcanaJSON, sauf s'il ne répond pas et n'a pas de copie : l'éditeur donne
+ *   alors tout ; un `coconut_cards`, sans référence imprimée, n'ancre rien ;
+ * - l'éditeur ne répond pas : sa dernière bonne réponse prend le relais ;
  * - on ne remplace jamais un titre déjà tenu par LorcanaJSON ;
  * - images = même CDN Ravensburger que LorcanaJSON → stems plain (`art.jpg`).
  */
+import path from "node:path";
+
 import { buildPrintKey } from "@/core/identify/printKey";
 import { httpGet } from "@/lib/http/httpClient";
 import {
@@ -23,6 +27,7 @@ import {
   type LorcanaLanguage,
 } from "@/providers/lorcana/lorcanajson/fetch";
 import { trimmedString as text } from "@/lib/shared/coerce";
+import { readOrLastGood } from "@/providers/shared/lastGoodRead";
 
 import { lorcanaGapKey } from "./lorcastFill";
 
@@ -500,19 +505,43 @@ export function selectOfficialMissingPromos(
   language: LorcanaLanguage,
   covered: ReadonlySet<string>,
   setNames: ReadonlyMap<string, string> = new Map(),
+  /** Tirages à ne pas recréer ; donné quand l'éditeur remplace LorcanaJSON. */
+  replacing: ReadonlySet<string> | null = null,
 ): OfficialCatalogFillPrint[] {
   const out = new Map<string, OfficialCatalogFillPrint>();
   for (const card of cards) {
     const mapped = toOfficialCatalogFillPrint(card, language, setNames);
-    if (!mapped?.promoGrouping || out.has(mapped.printKey)) continue;
-    const gap = lorcanaGapKey(mapped);
-    if (!gap || covered.has(gap)) continue;
+    if (!mapped || out.has(mapped.printKey)) continue;
+    if (replacing?.has(mapped.printKey)) continue;
+    const gap = mapped.promoGrouping ? lorcanaGapKey(mapped) : null;
+    if (gap ? covered.has(gap) : !replacing) continue;
     out.set(mapped.printKey, mapped);
   }
   return [...out.values()];
 }
 
+/**
+ * Fiches que LorcanaJSON publie sans masque alors que l'éditeur en a un.
+ *
+ * Rapprochées par l'identifiant de l'éditeur, pas par la clé : deux cartes
+ * partagent le numéro `26/P2`, et chacune a son masque.
+ */
+export function selectOfficialMissingMasks(
+  cards: readonly OfficialCatalogCard[],
+  language: LorcanaLanguage,
+  maskless: ReadonlySet<string>,
+): OfficialCatalogFillPrint[] {
+  return cards.flatMap((card) => {
+    const id = card.cultureInvariantId;
+    if (id == null || !maskless.has(String(id))) return [];
+    const mapped = toOfficialCatalogFillPrint(card, language);
+    return mapped?.foilMaskUrl ? [mapped] : [];
+  });
+}
+
 export type OfficialCatalogFillResult = {
+  /** Masques à ajouter à des fiches que LorcanaJSON publie sans. */
+  masks: OfficialCatalogFillPrint[];
   /** Promos que seul l'éditeur publie : tirages à créer. */
   promos: OfficialCatalogFillPrint[];
   /** Titres manquants de tirages déjà ancrés. */
@@ -522,9 +551,24 @@ export type OfficialCatalogFillResult = {
 
 async function fetchOfficialCatalog(
   language: LorcanaLanguage,
+  sourcesDir: string,
+  signal?: AbortSignal,
+): Promise<{ value: unknown; error: string | null }> {
+  const url = officialCatalogUrl(language);
+  return readOrLastGood<unknown>({
+    file: path.join(sourcesDir, `official-${language}-catalog.json`),
+    label: `Catalogue Ravensburger ${language}`,
+    url,
+    isGood: (raw) => parseOfficialCatalogCards(raw).length > 0,
+    read: () => requestOfficialCatalog(url, signal),
+  });
+}
+
+async function requestOfficialCatalog(
+  url: string,
   signal?: AbortSignal,
 ): Promise<unknown> {
-  const response = await httpGet<unknown>(officialCatalogUrl(language), {
+  const response = await httpGet<unknown>(url, {
     headers: { "User-Agent": OFFICIAL_CATALOG_UA },
     timeout: 90_000,
     signal,
@@ -544,18 +588,30 @@ export async function loadOfficialCatalogFill(
   /** Références imprimées déjà tenues ({@link lorcanaGapKey}). */
   coveredGaps: ReadonlySet<string>,
   options: {
+    /** Où garder la dernière bonne réponse de l'éditeur. */
+    sourcesDir: string;
+    /** Langues que LorcanaJSON n'a pas pu donner : l'éditeur donne tout. */
+    unavailable?: ReadonlySet<LorcanaLanguage>;
     languages?: readonly LorcanaLanguage[];
     signal?: AbortSignal;
-  } = {},
+    /** Identifiants éditeur des fiches sans masque, par langue. */
+    maskless?: ReadonlyMap<LorcanaLanguage, ReadonlySet<string>>;
+  },
 ): Promise<OfficialCatalogFillResult> {
   const languages = options.languages ?? LORCANA_LANGUAGES;
   const fills: OfficialCatalogFillPrint[] = [];
   const promos: OfficialCatalogFillPrint[] = [];
+  const masks: OfficialCatalogFillPrint[] = [];
   const notes: string[] = [];
 
   for (const language of languages) {
     try {
-      const raw = await fetchOfficialCatalog(language, options.signal);
+      const { value: raw, error } = await fetchOfficialCatalog(
+        language,
+        options.sourcesDir,
+        options.signal,
+      );
+      if (error) notes.push(`${language}: dernière copie utilisée — ${error}`);
       const cards = parseOfficialCatalogCards(raw);
       const setNames = parseOfficialSetNames(raw);
       const selected = selectOfficialCatalogFill(
@@ -571,10 +627,17 @@ export async function loadOfficialCatalogFill(
         language,
         coveredGaps,
         setNames,
+        options.unavailable?.has(language) ? existingPrintKeys : null,
       );
       promos.push(...created);
+      const found = selectOfficialMissingMasks(
+        cards,
+        language,
+        options.maskless?.get(language) ?? new Set(),
+      );
+      masks.push(...found);
       notes.push(
-        `${language}: ${cards.length} cartes lues, ${selected.length} titres manquants, ${created.length} promos ajoutées`,
+        `${language}: ${cards.length} cartes lues, ${selected.length} titres manquants, ${created.length} promos ajoutées, ${found.length} masques ajoutés`,
       );
     } catch (error) {
       notes.push(
@@ -585,5 +648,5 @@ export async function loadOfficialCatalogFill(
     }
   }
 
-  return { promos, fills, notes };
+  return { promos, fills, masks, notes };
 }

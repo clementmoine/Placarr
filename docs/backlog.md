@@ -63,7 +63,8 @@ contrôler à la fin :
       Elles passaient pour de vraies faces, donc sans « Art emprunté ». Code corrigé, copies retirées par la Sync
       (`dropMisfiledFaces`). Vu dans l'app après les Syncs du soir : 262 DON!! et 62 cartes du Card Game
       marquées comme empruntées, `DR2-FR33` sans image.
-- [ ] One Piece : récolter la liste **anglaise** des DON!! (PDF officiel, 39,3 Mo, accord à demander).
+- [x] One Piece, liste « anglaise » des DON!! (29 décembre) : le PDF `asia-en` était déjà téléchargé. 247
+      cartes contre 262, mêmes images que le PDF japonais, texte japonais compris : rien à récolter.
 - [ ] Yu-Gi-Oh! : ScanFlip liste 162 extensions françaises que le catalogue n'a pas (tournois, jeux vidéo,
       magazines). Pas récoltées : l'accord porte sur les faces françaises manquantes.
 - [x] Yu-Gi-Oh! : toutes les raretés d'un code au choix de l'exemplaire (`rarityChoices.ts`). Sync du
@@ -156,6 +157,13 @@ Plan : [backlog/2026-12-28-modele-masques-tous-jeux.md](backlog/2026-12-28-model
 
 ### P3 — Ensuite
 
+- [ ] **Dragon Ball Super Divers** (demandé le 29 décembre) : chercher les **faces, les foils et les masques**.
+      Suite japonaise de Super Dragon Ball Heroes (arcade et paquets). Relevé sur la
+      [liste officielle](https://www.dbsdv.com/cardlist/) : 25 listes, 1 521 cartes (N 486, R 292, GDR 221, SR 203,
+      PR 130, PUR 106, EXR 39, SEC 30, CP 14), recto et verso en 600 × 874, parfois une version parallèle
+      (`/images/cardlist/card/SDV13-001.webp`, `_p_1`, `_b`). Beaucoup de dorures et de fonds arc-en-ciel ; aucun
+      masque vu sur le site. **Reste** : application officielle et ses téléchargements, finition par rareté,
+      photos de cartes réelles, puis nouvelle ligne sur le modèle de `dbh`.
 - [ ] Liens : aucun lien entre cartes pour One Piece, Heroes, JCC, Lamincards, Naruto, Bleach, Leclerc ;
       decks sans quantités ; copier les 83 decks de `pokemon-tcg-data` avant le 1er mars 2027 (copie
       déjà dans `data/pokemon/sources/`, à vérifier) ;
@@ -192,18 +200,17 @@ Plan : [backlog/2026-12-28-modele-masques-tous-jeux.md](backlog/2026-12-28-model
 3. ~~Retirer les 3 970 faux tirages Naruto Carddass~~ (953 en séries 16 à 28, 3 017 en série 1) : accordé le
    28 décembre. Sync en file. Copie d'avant : `~/Placarr-sauvegardes/2026-12-28-naruto-carddass/`, à supprimer
    une fois le résultat contrôlé.
-4. **Mickey `p2-36`** : il a maintenant son masque officiel sous `1-36-p2` ; retirer l'attestation et le
-   masque Figma, devenus inutiles. Conseillé : oui.
-5. **Ménage** : environ 1,65 Go (Magic Arena), 5,6 Go (Kayou et Bandai, sauf masques et shaders de Ninja
-   Cards), 1,7 Go (Master Duel et Neuron), 3,7 Go (ancien rangement Lorcana), la copie de Master Duel
-   (5,5 Go, après l'essai des monstres), et deux captures réseau. Conseillé : oui.
-6. **Remettre dans git** le minimum de neuf listes faites à la main (une vingtaine de Ko) et trois
-   articles nao-yoshi (32 Ko). Conseillé : oui.
+4. ~~Mickey `p2-36`~~ : masque Figma et attestation retirés le 29 décembre, avec l'accord du propriétaire.
+5. ~~**Ménage** des anciens fichiers (environ 7 Go : ancien rangement Lorcana, paquets Magic Arena, copies
+   décompressées de Teaching, Tutorial et TCG+, 103 PDF Pokémon en double)~~ : **tout est gardé**, décision du
+   propriétaire le 29 décembre. Ne pas le reproposer.
+6. **Remettre dans `curated/`** dix listes faites à la main (environ 270 Ko) et trois articles nao-yoshi (32 Ko).
+   Vérifié le 29 décembre : le code les lit, elles ne sont que dans `data/` et l'historique git, et la Sync ne
+   sait pas les refaire. Ne pas les supprimer. Conseillé : oui.
 7. ~~Promos Lorcana de l'éditeur~~ : accordées le 28 décembre (ADR-064).
-8. **Yu-Gi-Oh!** : garder le scan d'un autre tirage en le signalant ? Conseillé : oui. (Toutes les
-   raretés d'un code : fait.)
-9. **Dragon Ball Super Divers** : nouvelle ligne. Conseillé : après Heroes.
-10. **Séries japonaises Pokémon** depuis Limitless. Conseillé : seulement si elles t'intéressent.
+8. ~~Yu-Gi-Oh!, scan d'un autre tirage~~ : gardé et marqué « art emprunté » (29 décembre, 319 faces).
+9. ~~Dragon Ball Super Divers~~ : le propriétaire veut la recherche, voir « P3 — Ensuite ».
+10. ~~Séries japonaises Pokémon~~ : accordées le 29 décembre, avec masques et foils ; en cours.
 11. **Photos utiles, si tu as les cartes** : une holo `hgss2` et `hgss4`, une reverse Aquapolis ou
     Skyridge, une McDonald's 2021 brillante (n° 1, 2, 4, 10, 12, 20, 25), une holo de kit NB, XY ou SL,
     un vitrail Magic SLD 501 à 536 en foil.

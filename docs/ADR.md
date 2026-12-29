@@ -2320,3 +2320,26 @@ symbole du client>" }`. L'extraction n'écrit jamais une valeur sans
   `officialCatalogFill.test.ts`, `scrapeLayout.test.ts`.
 - **Alternatives écartées** : garder Lorcast en second, qui ferait changer les clés plus
   tard ; numéroter les Coconut d'après les fichiers.
+
+## ADR-065 : Une Sync Lorcana ne dépend plus d'une seule source
+
+- **Date** : 2026-12-29
+- **Statut** : Accepté
+- **Contexte** : LorcanaJSON donne la liste des cartes ; les images et les masques, eux, sont servis par
+  Ravensburger, y compris quand l'adresse vient de LorcanaJSON (21 595 adresses sur 21 595). LorcanaJSON avait
+  une copie de secours sur disque, pas le catalogue de l'éditeur ni Lorcast : muets un soir de Sync, ils
+  faisaient disparaître les promos et les masques qu'eux seuls apportent.
+- **Décision** :
+  1. LorcanaJSON d'abord, le catalogue de l'éditeur ensuite, Lorcast pour ce qui reste.
+  2. Chaque source garde sa dernière bonne réponse dans `data/lorcana/sources/` (`readOrLastGood`). Une panne
+     ou une réponse vide rend cette copie, et la panne paraît dans le relevé de Sync.
+  3. LorcanaJSON muet et sans copie : l'éditeur donne aussi les cartes de set (complète ADR-064).
+  4. Si aucune des deux n'a une langue, la Sync échoue et le catalogue en place est gardé.
+  5. Une fiche que LorcanaJSON publie sans masque prend celui de l'éditeur, par identifiant de carte.
+  6. L'adresse d'une image de l'éditeur finit par le SHA-1 du fichier. Une image du disque qui n'a pas cette
+     empreinte est reprise. Relevé du 29 décembre : 21 601 images conformes, 3 fausses (Vaiana 26/P2 anglaise
+     gardait la face de Moana, au même numéro).
+- **Conséquences** : le CDN de l'éditeur ne reçoit que les fichiers absents ou faux, et une requête par langue
+  pour le catalogue. Tests : `scrapeLayout.test.ts`, `lastGoodRead.test.ts`, `cards.test.ts`.
+- **Alternatives écartées** : lire l'éditeur en premier (il n'a pas les finitions de vernis ni les liens de
+  prix) ; fusionner les copies avec la dernière lecture (une carte retirée ne partirait jamais).

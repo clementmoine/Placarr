@@ -10,10 +10,6 @@ import {
   lookupLorcanaTcgSearchRow,
   type LorcanaTcgSearchRow,
 } from "@/providers/lorcana/lorcanatcg/indexStore";
-import {
-  attestedArtFoilMaskUrl,
-  attestedNeedsFullFoilMask,
-} from "@/providers/lorcana/lorcanatcg/curated/attestedFinishes";
 import { metadataProbe } from "@/lib/dev/mappingProbe";
 import {
   mappingRawKeysFromFetch,
@@ -28,7 +24,6 @@ import type {
 import {
   faceQuarterTurnsForLorcanaPrint,
   LORCANA_EFFECT_PACK_ID,
-  LORCANA_FULL_FOIL_MASK_URL,
 } from "@/effects/lorcana";
 import { finishCssMap, varnishCssMap } from "@/effects/lorcana/cssRecipes";
 import { withPackCardUrls } from "@/effects/lorcana/packAssets";
@@ -394,75 +389,54 @@ export function cardFromLocalRow(row: LorcanaTcgSearchRow): LorcanaCard {
   };
 }
 
-/**
- * When a Lorcast fill has art but no foil mask, use a greyscale art facsimile
- * as MotifMask (CardFoilGlitter expects a luminance field of the card face).
- * Fall back to the pack solid plate only when that file is not yet installed —
- * both stand-ins are CSS-only (`isCssOnlyFoilMask` on the Lorcana pack).
- */
-function withAttestedFoilMask(card: LorcanaCard): LorcanaCard {
-  if (card.foilMaskUrl?.trim()) return card;
-  if (!attestedNeedsFullFoilMask(card.printKey)) return card;
-  const artMask = attestedArtFoilMaskUrl(card.printKey, card.language);
-  return {
-    ...card,
-    foilMaskUrl: artMask ?? LORCANA_FULL_FOIL_MASK_URL,
-  };
-}
-
 export function toPrintCandidate(card: LorcanaCard): PrintCandidate {
   const faceQuarterTurns = faceQuarterTurnsForLorcanaPrint({
     cardType: card.cardType,
   });
-  const withMask = withAttestedFoilMask(card);
   return withPackCardUrls({
-    printKey: withMask.printKey,
-    title: withMask.fullName,
-    reference: lorcanaPrintLabel(withMask),
-    setCode: withMask.setCode,
-    setLabel: withMask.setName?.trim() || withMask.setCode,
-    rarity: withMask.rarity,
-    category: withMask.cardType,
+    printKey: card.printKey,
+    title: card.fullName,
+    reference: lorcanaPrintLabel(card),
+    setCode: card.setCode,
+    setLabel: card.setName?.trim() || card.setCode,
+    rarity: card.rarity,
+    category: card.cardType,
     ...(faceQuarterTurns ? { faceQuarterTurns } : {}),
-    thumbnailUrl: withMask.thumbnailUrl ?? withMask.imageUrl,
-    imageUrl: withMask.imageUrl,
-    language: withMask.language,
-    finishes: withMask.foilTypes,
+    thumbnailUrl: card.thumbnailUrl ?? card.imageUrl,
+    imageUrl: card.imageUrl,
+    language: card.language,
+    finishes: card.foilTypes,
     // `None` is Lorcana's word for "no foil"; every other value is an effect.
-    plainFinishes: withMask.foilTypes.filter(
-      (finish) => finish === PLAIN_FINISH,
-    ),
+    plainFinishes: card.foilTypes.filter((finish) => finish === PLAIN_FINISH),
     // Dump finishMap is the only gate: `None` is absent, so a plain copy
     // cannot pick up a look even by accident.
     finishShaders: Object.fromEntries(
-      withMask.foilTypes
+      card.foilTypes
         .filter((finish) => finishCssMap()[finish])
         .map((finish) => [finish, finishCssMap()[finish] as string]),
     ),
     effectPack: LORCANA_EFFECT_PACK_ID,
-    variantImageUrls: withMask.fullFoilUrl
+    variantImageUrls: card.fullFoilUrl
       ? Object.fromEntries(
-          withMask.foilTypes
+          card.foilTypes
             .filter((finish) => finish !== PLAIN_FINISH)
-            .map((finish) => [finish, withMask.fullFoilUrl as string]),
+            .map((finish) => [finish, card.fullFoilUrl as string]),
         )
       : undefined,
-    foilMaskUrl: withMask.foilMaskUrl,
-    varnishMaskUrl: withMask.varnishMaskUrl,
-    varnishType: withMask.varnishType,
+    foilMaskUrl: card.foilMaskUrl,
+    varnishMaskUrl: card.varnishMaskUrl,
+    varnishType: card.varnishType,
     // Published as `foilEffectColors` — nothing else predicts the hue.
-    varnishColor: withMask.foilEffectColors[0] ?? null,
-    secondVarnishMaskUrl: withMask.secondVarnishMaskUrl,
-    secondVarnishColor: withMask.foilEffectColors[1] ?? null,
+    varnishColor: card.foilEffectColors[0] ?? null,
+    secondVarnishMaskUrl: card.secondVarnishMaskUrl,
+    secondVarnishColor: card.foilEffectColors[1] ?? null,
     varnishShaders:
-      withMask.varnishType && varnishCssMap()[withMask.varnishType]
+      card.varnishType && varnishCssMap()[card.varnishType]
         ? {
-            [withMask.varnishType]: varnishCssMap()[
-              withMask.varnishType
-            ] as string,
+            [card.varnishType]: varnishCssMap()[card.varnishType] as string,
           }
         : {},
-    externalIds: { [PROVIDER_ID]: withMask.providerId },
+    externalIds: { [PROVIDER_ID]: card.providerId },
   });
 }
 
@@ -478,12 +452,10 @@ export function mapLorcanaMetadata(
   variants?: LorcanaCard[],
 ): MetadataResult | null {
   if (!card) return null;
-  const primary = withAttestedFoilMask(card);
+  const primary = card;
 
   const languageRows =
-    variants && variants.length > 0
-      ? variants.map(withAttestedFoilMask)
-      : ([primary] as LorcanaCard[]);
+    variants && variants.length > 0 ? variants : ([primary] as LorcanaCard[]);
   // Prefer the resolved card's language for primary fields even if a caller
   // passed variants in a different order.
   const ordered = [

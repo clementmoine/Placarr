@@ -228,23 +228,6 @@ describe("toPrintCandidate finishes", () => {
     expect(toPrintCandidate(card({})).effectPack).toBe("lorcana");
   });
 
-  it("inherits the attested art-facsimile foil mask for Lorcast fill p2-36", () => {
-    // p2-36 has no RB mask; MotifMask = greyscale of its own art (not Lilo).
-    const candidate = toPrintCandidate(
-      card({
-        printKey: "lorcana:p2-36",
-        fullName: "Mickey Mouse - True Friend",
-        foilTypes: ["Glitter"],
-        foilMaskUrl: null,
-        language: "en",
-      }),
-    );
-    expect(candidate.foilMaskUrl).toBe(
-      "/assets/lorcana/cards/en/p2/36/mask.attested.webp",
-    );
-    expect(candidate.effectPack).toBe("lorcana");
-  });
-
   it("rotates Location prints a quarter turn (localised types)", () => {
     for (const cardType of ["Location", "Lieu", "Ort", "Luogo"]) {
       expect(toPrintCandidate(card({ cardType }))).toMatchObject({

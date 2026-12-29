@@ -348,17 +348,6 @@ Plein écran : onglets **Face / Dos** (+ flip). Grille : le dos pack/set peut se
   identifiants Lorcast, même date (2024-08-09), mêmes stats, mais `15` a le cadre
   noir standard et l'encart de texte vide, quand `36` a un cadre doré pailleté et
   un texte d'ambiance. La check-list a raison de les compter séparément.
-- **Une finition peut venir de l'exemplaire physique.** Ni LorcanaJSON ni Lorcast
-  ne diront jamais celle des vingt-huit tirages bouchés ; une carte en main, si.
-  `curated/attestedFinishes.json` porte ces observations, versées par
-  `curated/attestedFinishes.ts` en toute fin de `scrapeCards`, **jamais** sur un
-  tirage qui déclare déjà quelque chose. Ce qui est stocké est une **relation**,
-  pas un type : l'œil constate « même finition que cette carte-là », pas
-  `Glitter`, qui est un nom interne à LorcanaJSON. Le type se résout au build
-  depuis la carte de référence et la suit si l'amont la corrige. Premier cas :
-  `36/P2` reprend le `Glitter` de `25/P2` (Lilo – Escape Artist), attesté par le
-  propriétaire et corroboré par le visuel — les deux portent le cadre doré semé
-  d'étoiles, que `15/P2` n'a pas et qui reste donc sans finition.
 - **Un tirage bouché par Lorcast n'a pas de masque de foil**, Lorcast n'en
   publiant aucun. Conséquence de rendu, mesurée : `CardFoilGlitter` lie
   `_MotifMask` en rôle `foilMask`, donc `foilSurfacesReady` refuse le WebGL — et
@@ -402,10 +391,9 @@ Plein écran : onglets **Face / Dos** (+ flip). Grille : le dos pack/set peut se
   le dépôt n'utilisait cet endpoint que pour les logos de sets. Il confirme de
   première main le `Glitter` de `25/P2`, masque compris.
 - **Fouille du 2026-08-22 : le masque de `36/P2` n'existe nulle part, et c'est
-  structurel.** _(État d'août 2026. Depuis, LorcanaJSON publie le tirage sous
-  `lorcana:1-36-p2` avec la finition `Glitter` ; l'attestation
-  `lorcana:p2-36` de `curated/attestedFinishes.json` vise une clé qui n'existe
-  plus, décision laissée au propriétaire : audit Lorcana du 2026-12-21, § 8.)_ Les quatre catalogues de langue plafonnent P2 à 35 (plus
+  structurel.** _(État d'août 2026. Depuis, l'éditeur a
+  publié la carte : LorcanaJSON la donne sous `lorcana:1-36-p2`, avec son masque et sa finition `Glitter`.
+  Le masque dessiné dans Figma a été retiré le 2026-12-29.)_ Les quatre catalogues de langue plafonnent P2 à 35 (plus
   `24A`/`24B`) — aucun ne porte nos six. Interrogé par `deck_building_id`
   (`a393e1fb…`), qui relie les impressions d'une même carte, l'officiel ne
   connaît que trois `Mickey Mouse – True Friend` : `12/204`, `13/204` et

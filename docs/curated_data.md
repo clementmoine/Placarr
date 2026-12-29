@@ -32,15 +32,12 @@ Trois sous-rôles constatés, un provider ne prend que ceux dont il a besoin :
 | -------------------- | ---------------------------------- | ----------- | ---------- | --------- |
 | `dbscg`              | ✓ (+ `template/` foil)             | —           | —          | ✓         |
 | `dbsfw`              | ✓                                  | —           | —          | ✓         |
-| `lorcanatcg`         | ledger à la racine\*               | —           | —          | —         |
+| `lorcanatcg`         | ledger à la racine                 | —           | —          | —         |
 | `narutocarddass`     | ✓ (backs + reconstruct lang-first) | ✓           | ✓          | —         |
 | `narutoshippuden`    | ✓                                  | —           | ✓ (+ digs) | ✓         |
 | `narutoranks`        | ✓ (lang-first faces)               | ✓           | ✓          | ✓         |
 | `narutodatacarddass` | ✓ (lang-first faces)               | —           | ✓          | ✓         |
 | `narutoultra`        | —                                  | ✓           | ✓          | ✓         |
-
-\* `lorcanatcg/curated/attestedFinishes.json` : ledger plat importé en TS
-(`scrapeCards.ts`) — le rôle `sources/` n'impose pas de dossier.
 
 ## `curated/cards/` — versos de cartes
 

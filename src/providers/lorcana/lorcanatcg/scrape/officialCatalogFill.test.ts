@@ -7,6 +7,7 @@ import {
   ravensburgerMediaConflictsLang,
   resolveOfficialSetCode,
   selectOfficialCatalogFill,
+  selectOfficialMissingMasks,
   selectOfficialMissingPromos,
   toOfficialCatalogFillPrint,
   type OfficialCatalogCard,
@@ -333,6 +334,40 @@ describe("selectOfficialMissingPromos", () => {
         new Set(["C2|10"]),
       ),
     ).toEqual([]);
+  });
+});
+
+describe("selectOfficialMissingMasks", () => {
+  const CDN = "https://api.lorcana.ravensburger.com/images/en/promo2";
+  const print = (cultureInvariantId: number, mask: string | null) =>
+    card({
+      cardIdentifier: "26/P2 EN 7",
+      name: "Moana",
+      cardSets: ["set7"],
+      cultureInvariantId,
+      variants: [
+        {
+          variantId: "Regular",
+          detailImageUrl: `${CDN}/26.jpg`,
+          foilMaskUrl: mask,
+          varnishMaskUrl: null,
+          foilType: "Silver",
+          hotFoilColor: null,
+        },
+      ],
+    });
+
+  it("ne rend que les masques des fiches demandées, jamais ceux d'une voisine", () => {
+    const cards = [
+      print(1433, `${CDN}/26.m.jpg`),
+      print(1663, `${CDN}/26v.m.jpg`),
+      print(1700, null),
+    ];
+    expect(
+      selectOfficialMissingMasks(cards, "en", new Set(["1663", "1700"])).map(
+        (c) => [c.providerId, c.foilMaskUrl],
+      ),
+    ).toEqual([["1663", `${CDN}/26v.m.jpg`]]);
   });
 });
 

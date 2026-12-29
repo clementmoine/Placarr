@@ -32,8 +32,11 @@
  *    langue. Chez nous la langue est portée par l'exemplaire, jamais par la clé
  *    de tirage : {@link COLLECTOR_NUMBER} les refuse.
  */
+import path from "node:path";
+
 import { buildPrintKey } from "@/core/identify/printKey";
 import {
+  LORCAST_SETS_URL,
   loadLorcastCatalogue,
   type LorcastCataloguePrint,
   type LorcastSet,
@@ -46,6 +49,7 @@ import {
   LORCANA_GAME,
   normalizeLorcanaSearchText,
 } from "@/providers/lorcana/lorcanajson/fetch";
+import { readOrLastGood } from "@/providers/shared/lastGoodRead";
 import {
   isLorcanaMainCatalogueSetCode,
   normalizeLorcanaPromoGrouping,
@@ -186,14 +190,26 @@ export type LorcastFillResult = {
  */
 export async function loadLorcastFill(
   covered: ReadonlySet<string>,
-  options: { signal?: AbortSignal } = {},
+  options: {
+    signal?: AbortSignal;
+    /** Où garder la dernière lecture complète. */
+    sourcesDir: string;
+  },
 ): Promise<LorcastFillResult> {
   const notes: string[] = [];
   try {
-    const catalogue = await loadLorcastCatalogue({
-      signal: options.signal,
-      skipSet: lorcastSkipReason,
+    const { value: catalogue, error } = await readOrLastGood({
+      file: path.join(options.sourcesDir, "lorcast-catalogue.json"),
+      label: "Lorcast",
+      url: LORCAST_SETS_URL,
+      isGood: (read) => read.prints.length > 0 && !read.failed.length,
+      read: () =>
+        loadLorcastCatalogue({
+          signal: options.signal,
+          skipSet: lorcastSkipReason,
+        }),
     });
+    if (error) notes.push(`dernière copie utilisée — ${error}`);
     const prints = selectLorcastFillPrints(catalogue.prints, covered);
 
     for (const skip of catalogue.skipped) {

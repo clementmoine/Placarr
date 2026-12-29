@@ -311,6 +311,9 @@ retail) ou plus bas annonceur CardNexus (aberrant, § 5). Aucune
 
 ## 9. Correctifs proposés (petits d'abord)
 
+**P1 et P8 livrés le 2026-12-29** : attestation et masque Figma retirés ; Moana garde sa carte sous
+`lorcana:7-26moana-p2`, Vaiana reste `lorcana:7-26-p2`.
+
 | #   | Taille | Correctif                                                                                                                                                                                                                                                                                                                         | Fichiers                                                                        |
 | --- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | P1  | XS     | Remplacer `lorcana:p2-36` par `lorcana:1-36-p2` dans `attestedFinishes.json` et dans les 5 puzzles de `products-contents.json` (ou retirer l'attestation si le masque LorcanaJSON suffit). Mettre à jour `tcg_support.md` § 6 bis.                                                                                                | `lorcanatcg/curated/*.json`, `docs/tcg_support.md`                              |

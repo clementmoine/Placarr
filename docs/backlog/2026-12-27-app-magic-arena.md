@@ -260,6 +260,13 @@ donnent le même résultat.
   il répond 401 sans connexion. Non essayé ici.
 - Conséquence : un contenu préparé pour la prochaine version peut exister sans être visible.
 
+## Reflets « premium » regardés (29 décembre)
+
+Quinze images `overlay_premium_*`, communes à toutes les cartes brillantes d'Arena, ouvertes depuis les paquets
+déjà téléchargés : ce sont des ombres de bord, du noir au gris très foncé (48 sur 255 au plus). **Aucun motif de
+foil à reprendre.** Les trois vrais masques et les vitraux présents sur le disque sont rangés en PNG dans
+`data/mtg/staging/arena/utiles/` (35 Mo).
+
 ## Ce qui n'est pas proposé
 
 - **Profondeur pour un effet de relief** : possible (jusqu'à 14 273 illustrations), mais ce

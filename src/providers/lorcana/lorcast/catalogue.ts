@@ -21,6 +21,7 @@ import {
 } from "@/lib/shared/coerce";
 
 const BASE_URL = "https://api.lorcast.com/v0";
+export const LORCAST_SETS_URL = `${BASE_URL}/sets`;
 
 /** Lorcast ne publie qu'en anglais. */
 export const LORCAST_LANGUAGE = "en";
@@ -169,7 +170,7 @@ export function mapLorcastCataloguePrint(
 export async function fetchLorcastSets(
   signal?: AbortSignal,
 ): Promise<LorcastSet[]> {
-  const response = await httpGet<unknown>(`${BASE_URL}/sets`, {
+  const response = await httpGet<unknown>(LORCAST_SETS_URL, {
     timeout: REQUEST_TIMEOUT_MS,
     signal,
   });

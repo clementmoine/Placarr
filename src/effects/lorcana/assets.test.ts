@@ -32,25 +32,8 @@ describe("lorcana pack assets", () => {
     ).toBe(true);
   });
 
-  it("ships full_foil_mask.webp for attested Lorcast fills", () => {
+  it("ships full_foil_mask.webp", () => {
     expect(existsSync(path.join(PACK_ROOT, "full_foil_mask.webp"))).toBe(true);
-  });
-
-  it("ships mask.attested.webp beside p2-36 Lorcast art", () => {
-    expect(
-      existsSync(
-        path.join(
-          process.cwd(),
-          "data",
-          "lorcana",
-          "cards",
-          "en",
-          "p2",
-          "36",
-          "mask.attested.webp",
-        ),
-      ),
-    ).toBe(true);
   });
 
   it.skipIf(!hasDump)("ships at least one ASTC texture", () => {
@@ -106,11 +89,6 @@ describe("lorcana pack assets", () => {
 describe("lorcana css-only foil masks", () => {
   it("keeps only the solid full-face plate off WebGL", () => {
     expect(isLorcanaCssOnlyFoilMask(LORCANA_FULL_FOIL_MASK_URL)).toBe(true);
-    expect(
-      isLorcanaCssOnlyFoilMask(
-        "/assets/lorcana/cards/en/p2/36/mask.attested.webp",
-      ),
-    ).toBe(false);
     expect(
       isLorcanaCssOnlyFoilMask("/assets/lorcana/cards/en/6/25-p2/mask.jpg"),
     ).toBe(false);

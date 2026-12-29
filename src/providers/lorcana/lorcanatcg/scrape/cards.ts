@@ -7,6 +7,7 @@
  *
  *   Catalogue Sync Lorcana (admin / auto — faces déjà là = skip)
  */
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -14,6 +15,7 @@ import {
   isLorcanaLanguage,
   loadLorcanaIndex,
   LORCANA_LANGUAGES,
+  normalizeLorcanaSearchText,
   type LorcanaCard,
   type LorcanaLanguage,
 } from "@/providers/lorcana/lorcanajson/fetch";
@@ -21,6 +23,7 @@ import {
   LORCAST_LANGUAGE,
   LORCAST_SOURCE,
 } from "@/providers/lorcana/lorcast/catalogue";
+import { buildPrintKey, parsePrintKey } from "@/core/identify/printKey";
 import { cardDiskIdFromPrintKey } from "@/lib/packPaths";
 import { dataRoot } from "@/lib/runtimeData";
 import { writeFileAtomic } from "@/lib/fs/writeFileAtomic";
@@ -41,7 +44,6 @@ import {
   loadOfficialCatalogFill,
   type OfficialCatalogFillPrint,
 } from "./officialCatalogFill";
-import { resolveAttestedFinishes } from "../curated/attestedFinishes";
 import { createLog } from "@/lib/log";
 
 // Lignes de progression : sortie telle quelle (journal du job compris).
@@ -110,16 +112,28 @@ function extFromUrl(url: string): string {
   return ".jpg";
 }
 
-/** Un fichier vide vient d'une écriture coupée : il est à refaire. */
-const isDownloaded = (file: string): boolean =>
-  fs.existsSync(file) && fs.statSync(file).size > 0;
+/** Le CDN de l'éditeur nomme ses images par leur SHA-1 : `26_<sha1>.jpg`. */
+const CONTENT_SHA1 = /_([0-9a-f]{40})\.\w+$/;
+
+/**
+ * Un fichier vide vient d'une écriture coupée ; une empreinte qui n'est pas
+ * celle de l'adresse, d'une autre carte ou d'une image corrigée depuis
+ * (Vaiana gardait la face de Moana). Dans les deux cas, il est à refaire.
+ */
+async function isDownloaded(file: string, url: string): Promise<boolean> {
+  if (!fs.existsSync(file) || !fs.statSync(file).size) return false;
+  const sha1 = CONTENT_SHA1.exec(url)?.[1];
+  if (!sha1) return true;
+  const bytes = await fs.promises.readFile(file);
+  return createHash("sha1").update(bytes).digest("hex") === sha1;
+}
 
 export async function downloadRaw(
   url: string,
   destPath: string,
   skipExisting: boolean,
 ): Promise<"ok" | "skip"> {
-  if (skipExisting && isDownloaded(destPath)) return "skip";
+  if (skipExisting && (await isDownloaded(destPath, url))) return "skip";
   const response = await httpGet<ArrayBuffer>(url, {
     responseType: "arraybuffer",
     validateStatus: () => true,
@@ -328,25 +342,26 @@ function collectJobsForOfficialCatalogPrint(
 }
 
 /**
- * Un tirage que LorcanaJSON publie sous deux noms régionaux (`26/P2` : Moana
- * et Vaiana) tient en une ligne : la dernière fiche donne titre et face, les
- * autres noms restent cherchables. Sans ça, les deux faces visaient le même
- * fichier et la première téléchargée gagnait, sous le titre de l'autre.
+ * Deux cartes différentes peuvent porter le même numéro : `26/P2` existe au nom
+ * de Moana et au nom de Vaiana, avec chacune sa face et son masque. La dernière
+ * fiche garde la clé imprimée ; l'autre y ajoute son nom (`7-26moana-p2`).
  */
-export function mergeSamePrintCards(
+export function splitRegionalPrints(
   cards: readonly LorcanaCard[],
 ): LorcanaCard[] {
-  const byKey = new Map<string, LorcanaCard>();
-  for (const card of cards) {
-    const previous = byKey.get(card.printKey);
-    byKey.set(
-      card.printKey,
-      previous && previous.searchName !== card.searchName
-        ? { ...card, searchName: `${card.searchName} ${previous.searchName}` }
-        : card,
-    );
-  }
-  return [...byKey.values()];
+  const kept = new Map(cards.map((card) => [card.printKey, card]));
+  return cards.flatMap((card) => {
+    const last = kept.get(card.printKey);
+    if (card === last) return [card];
+    const identity = parsePrintKey(card.printKey);
+    if (!identity || card.name === last?.name) return [];
+    const suffix = normalizeLorcanaSearchText(card.name).replaceAll(" ", "");
+    const printKey = buildPrintKey({
+      ...identity,
+      number: `${identity.number}${suffix}`,
+    });
+    return printKey ? [{ ...card, printKey }] : [];
+  });
 }
 
 function officialPrintRow(print: OfficialCatalogFillPrint): LorcanaTcgPrintRow {
@@ -419,6 +434,11 @@ export async function scrapeLorcanaCards(
   const assetsByKey = new Map<string, LorcanaTcgAssetRow>();
   /** Les {@link lorcanaGapKey} que LorcanaJSON couvre — le reste est un trou. */
   const covered = new Set<string>();
+  /** Fiches LorcanaJSON sans masque, par langue : l'éditeur l'a peut-être. */
+  const maskless = new Map<LorcanaLanguage, Set<string>>();
+
+  /** Langues sans LorcanaJSON ni copie : l'éditeur donne tout. */
+  const unavailable = new Set<LorcanaLanguage>();
 
   // Seed assets from previous sqlite so --skip keeps paths for untouched files.
   const prior = exportLorcanaCardsIndexJson(dbPath);
@@ -441,9 +461,18 @@ export async function scrapeLorcanaCards(
   }
 
   for (const language of SCRAPE_LANGUAGES) {
-    const index = await loadLorcanaIndex(language);
+    const index = await loadLorcanaIndex(language).catch((error: unknown) => {
+      rawLog.warn(
+        `  ${language}: LorcanaJSON ne répond pas, l'éditeur prend le relais — ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return null;
+    });
+    if (!index) {
+      unavailable.add(language);
+      continue;
+    }
     rawLog.info(`  ${language}: ${index.cards.length} cards`);
-    for (const card of mergeSamePrintCards(index.cards)) {
+    for (const card of splitRegionalPrints(index.cards)) {
       if (!isLorcanaLanguage(card.language)) continue;
       // Language-agnostic print facts: last write wins (FR then EN); cost /
       // foilTypes / artists are stable across locales in LorcanaJSON.
@@ -492,6 +521,10 @@ export async function scrapeLorcanaCards(
         secondVarnishMaskUrl: card.secondVarnishMaskUrl,
       });
       jobs.push(...collectJobsForCard(card, cardsDir));
+      if (!card.foilMaskUrl) {
+        const ids = maskless.get(language) ?? new Set<string>();
+        maskless.set(language, ids.add(card.providerId));
+      }
       const gap = lorcanaGapKey(card);
       if (gap) covered.add(gap);
     }
@@ -508,7 +541,12 @@ export async function scrapeLorcanaCards(
     coveredTitles,
     new Set(prints.keys()),
     covered,
-    { languages: SCRAPE_LANGUAGES },
+    {
+      sourcesDir: path.join(root, "data/lorcana/sources"),
+      languages: SCRAPE_LANGUAGES,
+      maskless,
+      unavailable,
+    },
   );
   for (const note of officialFill.notes) rawLog.info(`  official: ${note}`);
   for (const print of officialFill.fills) {
@@ -548,6 +586,27 @@ export async function scrapeLorcanaCards(
     titles.push(officialTitleRow(print));
     jobs.push(...collectJobsForOfficialCatalogPrint(print, cardsDir));
   }
+  for (const found of officialFill.masks) {
+    const title = titles.find(
+      (row) =>
+        row.lang === found.language &&
+        prints.get(row.printKey)?.providerId === found.providerId,
+    );
+    const print = title && prints.get(title.printKey);
+    if (!title || !print) continue;
+    title.foilMaskUrl = found.foilMaskUrl;
+    title.varnishMaskUrl ??= found.varnishMaskUrl;
+    print.foilTypes ??= found.foilTypes;
+    print.foilEffectColors ??= found.foilEffectColors.length
+      ? found.foilEffectColors
+      : null;
+    jobs.push(
+      ...collectJobsForOfficialCatalogPrint(
+        { ...found, printKey: title.printKey },
+        cardsDir,
+      ),
+    );
+  }
   for (const print of officialFill.promos) {
     // Même tirage dans deux langues : les faits de la première suffisent.
     if (!prints.has(print.printKey)) {
@@ -559,7 +618,16 @@ export async function scrapeLorcanaCards(
     if (gap) covered.add(gap);
   }
 
-  const fill = await loadLorcastFill(covered);
+  for (const language of unavailable) {
+    if (titles.some((title) => title.lang === language)) continue;
+    throw new Error(
+      `Ni LorcanaJSON ni l'éditeur ne répondent (${language}) : catalogue gardé`,
+    );
+  }
+
+  const fill = await loadLorcastFill(covered, {
+    sourcesDir: path.join(root, "data/lorcana/sources"),
+  });
   for (const note of fill.notes) rawLog.info(`  lorcast: ${note}`);
   for (const print of fill.prints) {
     prints.set(print.printKey, {
@@ -572,8 +640,7 @@ export async function scrapeLorcanaCards(
       cost: print.cost,
       artists: print.artists.length ? print.artists : null,
       // Lorcast ne dit rien des finitions : les inventer serait pire que le
-      // vide. Seule une carte en main tranche — voir `curated/attestedFinishes`,
-      // appliqué plus bas.
+      // vide.
       foilTypes: null,
       varnishType: null,
       cardmarketUrl: null,
@@ -606,24 +673,6 @@ export async function scrapeLorcanaCards(
       secondVarnishMaskUrl: null,
     });
     jobs.push(...collectJobsForLorcastPrint(print, cardsDir));
-  }
-
-  // Ce que ni LorcanaJSON ni Lorcast ne disent, un exemplaire en main peut le
-  // dire. Appliqué en dernier, et seulement sur un tirage sans finition.
-  const attested = resolveAttestedFinishes((printKey) => {
-    const print = prints.get(printKey);
-    if (!print) return undefined;
-    return {
-      foilTypes: print.foilTypes ?? null,
-      varnishType: print.varnishType ?? null,
-      foilEffectColors: print.foilEffectColors ?? null,
-    };
-  });
-  for (const note of attested.notes) rawLog.info(`  attesté: ${note}`);
-  for (const [printKey, finish] of attested.finishes) {
-    const print = prints.get(printKey);
-    if (!print) continue;
-    prints.set(printKey, { ...print, ...finish });
   }
 
   rawLog.info(

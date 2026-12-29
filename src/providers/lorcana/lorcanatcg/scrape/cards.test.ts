@@ -1,4 +1,5 @@
 import { describe, expect, it, afterEach, vi } from "vitest";
+import { createHash } from "node:crypto";
 import {
   mkdirSync,
   mkdtempSync,
@@ -22,7 +23,22 @@ vi.mock("@/lib/http/httpClient", () => ({ httpGet }));
 describe("downloadRaw", () => {
   const dir = mkdtempSync(path.join(os.tmpdir(), "lorcana-raw-"));
   const file = path.join(dir, "mask.jpg");
-  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true });
+    httpGet.mockReset();
+  });
+
+  it("reprend l'image d'une autre carte, reconnue à l'empreinte de l'adresse", async () => {
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(file, "Moana");
+    const sha1 = createHash("sha1").update("Vaiana").digest("hex");
+    const url = `https://a.test/26vaiana_${sha1}.jpg`;
+    httpGet.mockResolvedValueOnce({ status: 200, data: Buffer.from("Vaiana") });
+    expect(await downloadRaw(url, file, true)).toBe("ok");
+    expect(readFileSync(file, "utf8")).toBe("Vaiana");
+    expect(await downloadRaw(url, file, true)).toBe("skip");
+    expect(httpGet).toHaveBeenCalledTimes(1);
+  });
 
   it("refait un fichier vide, garde un fichier plein, refuse une réponse vide", async () => {
     mkdirSync(dir, { recursive: true });

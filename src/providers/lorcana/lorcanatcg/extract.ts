@@ -309,16 +309,6 @@ export async function runLorcanaFoilExtract(
     rawLog.info(`── full foil mask → ${fullMask.dest}`);
   }
 
-  const { installAttestedArtMasks } =
-    await import("@/providers/lorcana/lorcanatcg/curated/installAttestedArtMasks");
-  for (const row of await installAttestedArtMasks()) {
-    if (row.installed && row.dest) {
-      rawLog.info(`── attested art mask ${row.printKey} → ${row.dest}`);
-    } else if (row.reason) {
-      rawLog.info(`── attested art mask ${row.printKey}: ${row.reason}`);
-    }
-  }
-
   const results: Record<string, unknown>[] = [];
   for (const step of steps) {
     if (signal?.aborted) throw new Error("foil extract cancelled");

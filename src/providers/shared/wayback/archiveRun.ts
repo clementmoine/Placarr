@@ -16,6 +16,7 @@ import type { ArchiveSites } from "@/types/providerRegistry";
 import { harvestCatalogueUrls } from "./archiveHarvest";
 import { createArchivePolicy } from "./archivePolicy";
 import {
+  NOT_YET_READABLE,
   openArchiveStore,
   type ArchiveRow,
   type ArchiveStore,
@@ -23,13 +24,13 @@ import {
 import { copyDefect, readCopyBytes } from "./copyReader";
 import { createSavePageNow, type SavePageNow } from "./savePageNow";
 
-/** 7 captures par minute permises ; un peu moins, pour ne jamais buter. */
+/** Le compte dit ses places libres ; l'écart évite d'envoyer en rafale. */
 const SUBMIT_INTERVAL_MS = 9_000;
 const POLL_INTERVAL_MS = 10_000;
 const TICK_MS = 1_000;
 /** Garde-fou ; la vraie limite est celle du compte (`freeSlots`). */
 const MAX_IN_FLIGHT = 5;
-/** Compte plein : les places se libèrent en quelques secondes. */
+/** Compte plein : ses places reviennent toutes à la minute suivante. */
 const SLOT_RECHECK_MS = 5_000;
 const SLICE_MS = 5 * 60_000;
 /** Une capture dure deux minutes au plus : on l'attend en fin de tranche. */
@@ -55,7 +56,7 @@ export type ArchiveSliceResult = {
   sent: number;
   archived: number;
   refused: number;
-  /** Délai avant la tranche suivante ; `null` : plus rien à faire. */
+  /** Délai avant le prochain envoi possible ; `null` : plus rien à envoyer. */
   resumeInMs: number | null;
 };
 
@@ -122,7 +123,7 @@ export async function runArchiveSlice({
     } catch (error) {
       if (isAbortError(error)) throw error;
       throwIfJobAborted(signal);
-      store.markFailed(row, "copie pas encore lisible");
+      store.markFailed(row, NOT_YET_READABLE);
     }
   }
 
@@ -198,21 +199,38 @@ export async function runArchiveSlice({
   return result;
 }
 
+/**
+ * Délai avant la tranche suivante. Même quand tout est envoyé, les catalogues
+ * sont relus chaque jour : une source ajoutée part sans qu'on relance.
+ */
+export function msUntilNextSlice(
+  workInMs: number | null,
+  harvestedAt: number,
+  now = Date.now(),
+): number {
+  const harvestInMs = Math.max(harvestedAt + HARVEST_EVERY_MS - now, 0);
+  return workInMs == null ? harvestInMs : Math.min(workInMs, harvestInMs);
+}
+
 /** Ce que lance le job : récolte si elle date, puis une tranche. */
 export async function runArchiveJob(
   sites: readonly ArchiveSites[],
   opts: Pick<ArchiveSliceOptions, "signal" | "onProgress"> = {},
-): Promise<ArchiveSliceResult> {
+): Promise<ArchiveSliceResult & { resumeInMs: number }> {
   const store = openArchiveStore();
   try {
-    if (Date.now() - store.harvestedAt() > HARVEST_EVERY_MS) {
+    if (msUntilNextSlice(null, store.harvestedAt()) === 0) {
       const added = await harvestCatalogueUrls(store, {
         targetOf: createArchivePolicy(sites),
         signal: opts.signal,
       });
       opts.onProgress?.(`${added} adresses ajoutées depuis les catalogues`);
     }
-    return await runArchiveSlice({ ...opts, store });
+    const slice = await runArchiveSlice({ ...opts, store });
+    return {
+      ...slice,
+      resumeInMs: msUntilNextSlice(slice.resumeInMs, store.harvestedAt()),
+    };
   } finally {
     store.close();
   }

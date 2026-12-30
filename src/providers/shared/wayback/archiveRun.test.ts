@@ -3,8 +3,16 @@ import { DatabaseSync } from "node:sqlite";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createArchivePolicy, knownCopyOf } from "./archivePolicy";
-import { ArchiveKeysError, runArchiveSlice } from "./archiveRun";
-import { createArchiveStore, type ArchiveStore } from "./archiveStore";
+import {
+  ArchiveKeysError,
+  msUntilNextSlice,
+  runArchiveSlice,
+} from "./archiveRun";
+import {
+  createArchiveStore,
+  NOT_YET_READABLE,
+  type ArchiveStore,
+} from "./archiveStore";
 import type { CaptureState, SaveOutcome, SavePageNow } from "./savePageNow";
 
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);
@@ -138,6 +146,51 @@ describe("runArchiveSlice", () => {
     expect(submitted).toHaveLength(1);
   });
 
+  it("attend plusieurs jours une copie publiée en retard", async () => {
+    queue(IMAGE);
+    const { client, submitted } = fakeClient({});
+    const start = clock;
+    const readCopy = async () => {
+      if (clock - start < 30 * 60 * 60_000) throw new Error("404");
+      return JPEG;
+    };
+    for (let i = 0; i < 8; i += 1) {
+      clock += (await run(client, { readCopy })).resumeInMs ?? 0;
+    }
+    expect(store.find(IMAGE)!.status).toBe("archived");
+    expect(submitted).toHaveLength(1);
+  });
+
+  it("renonce à une copie qui ne paraît jamais", async () => {
+    queue(IMAGE);
+    const { client } = fakeClient({});
+    const readCopy = async () => {
+      throw new Error("404");
+    };
+    const start = clock;
+    for (let i = 0; i < 8; i += 1) {
+      clock += (await run(client, { readCopy })).resumeInMs ?? 0;
+    }
+    expect(clock - start).toBeGreaterThan(4 * 24 * 60 * 60_000);
+    expect(store.find(IMAGE)).toMatchObject({
+      status: "refused",
+      reason: "copie jamais publiée par Archive.org",
+    });
+  });
+
+  it("redemande le lendemain une copie refusée trop tôt", () => {
+    const db = new DatabaseSync(":memory:");
+    const before = createArchiveStore(db, () => clock);
+    before.addTargets([targetOf(IMAGE)!, targetOf(PAGE)!]);
+    before.markRefused(before.find(IMAGE)!, NOT_YET_READABLE);
+    before.markRefused(before.find(PAGE)!, "error:not-found");
+    const after = createArchiveStore(db, () => clock);
+    expect(after.next()).toBeNull();
+    clock += 24 * 60 * 60_000;
+    expect(after.next()).toMatchObject({ url: IMAGE, attempts: 0 });
+    expect(after.find(PAGE)!.status).toBe("refused");
+  });
+
   it("garde le motif d'un refus définitif sans réessayer", async () => {
     queue(IMAGE);
     const { client, submitted } = fakeClient({
@@ -257,5 +310,33 @@ describe("runArchiveSlice", () => {
     const { client, submitted } = fakeClient({});
     await run(client);
     expect(submitted).toHaveLength(0);
+  });
+});
+
+describe("msUntilNextSlice", () => {
+  const HOUR = 60 * 60_000;
+  const harvestedAt = 1_800_000_000_000;
+
+  it("dort jusqu'à la relecture quotidienne quand tout est envoyé", () => {
+    const now = harvestedAt + 5 * HOUR;
+    expect(msUntilNextSlice(null, harvestedAt, now)).toBe(19 * HOUR);
+  });
+
+  it("n'attend pas un site en pause trente jours pour relire les catalogues", () => {
+    expect(msUntilNextSlice(720 * HOUR, harvestedAt, harvestedAt)).toBe(
+      24 * HOUR,
+    );
+  });
+
+  it("garde le délai du travail en cours s'il est plus court", () => {
+    expect(msUntilNextSlice(0, harvestedAt, harvestedAt)).toBe(0);
+    expect(msUntilNextSlice(HOUR, harvestedAt, harvestedAt)).toBe(HOUR);
+  });
+
+  it("relit tout de suite une récolte absente ou échue", () => {
+    expect(msUntilNextSlice(null, 0, harvestedAt)).toBe(0);
+    expect(msUntilNextSlice(null, harvestedAt, harvestedAt + 24 * HOUR)).toBe(
+      0,
+    );
   });
 });

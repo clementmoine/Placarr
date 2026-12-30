@@ -305,10 +305,10 @@ Plan : [backlog/2026-12-28-modele-masques-tous-jeux.md](backlog/2026-12-28-model
 
 - [x] Tâche de fond, panneau admin (Sources → Archivage des sources), registre et relecture de la copie quand
       l'origine est morte (ADR-068, [note](backlog/2026-12-30-archivage-wayback.md)).
-- [ ] Lancer l'archivage depuis l'admin : 188 276 adresses, environ 19 jours au rythme permis par le compte.
-- [ ] Contrôler ce premier passage : la tâche n'a jamais tourné dans le vrai worker. « Archivées et relues » doit
-      monter en quelques minutes.
-- [ ] Le relancer après l'ajout de nouvelles sources : une fois tout envoyé, la tâche s'arrête.
+- [ ] Laisser tourner l'archivage, lancé le 30 décembre : 188 276 adresses, environ 45 à 50 jours : le compte n'a que 3 captures
+      par minute, pas les 7 de la documentation. Les 4 411 adresses d'annonces passent en premier (un à deux jours).
+- [x] Premier passage contrôlé dans le vrai worker (30 décembre) : tranches enchaînées, copies relues.
+- [x] Relance automatique : une fois tout envoyé, la tâche dort et relit les catalogues chaque jour.
 - [ ] Pages d'annonces eBay : refusées au robot d'Archive.org (403). Leurs images passent. À garder sur le NAS.
 - [ ] Éditeurs et grandes bases (Scryfall, TCGdex, Bandai…) : pas envoyés, à décider plus tard.
 - [ ] Les citations affichées sur les fiches ne basculent pas encore vers la copie quand la page est morte.

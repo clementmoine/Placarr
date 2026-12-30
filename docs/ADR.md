@@ -2401,7 +2401,9 @@ symbole du client>" }`. L'extraction n'écrit jamais une valeur sans
   1. Une sorte de job, `webArchive`, avance par tranches de cinq minutes et se remet en file. Elle passe après
      tout le reste (rang 4, une à la fois). L'admin la lance et l'arrête (onglet Sources). Le menu d'activité la
      montre sans la compter, et « Tout annuler » n'y touche pas : elle dure des semaines. Avant chaque envoi elle
-     demande au compte ses places libres (trois captures simultanées relevées) : les dépasser vaut un 429.
+     demande au compte ses places libres : trois par minute relevées, pas les sept de la documentation, et les
+     dépasser vaut un 429. Une fois tout envoyé, elle dort et relit les catalogues chaque jour : une source
+     ajoutée part sans relance, jusqu'à l'arrêt par l'admin.
   2. Les adresses viennent des listes de la Sync, des `catalog.sqlite` et de `curated/`. La base de la collection
      n'est jamais lue. Une adresse locale, avec compte, port ou paramètre qui ressemble à une clé ne part pas.
   3. L'ordre et les exclusions sont déclarés par les providers (`ProviderInfo.archiveSites`) : annonces, puis
@@ -2410,7 +2412,8 @@ symbole du client>" }`. L'extraction n'écrit jamais une valeur sans
      sont exclus : leur accord ne parle pas d'une copie publique.
   4. Le registre `data/wayback/archive.sqlite` garde pour chaque adresse la date et le lien de la copie, ou le
      motif du refus. Une copie n'y est notée qu'après relecture : une image doit être une image, une page ne doit
-     pas être une page de blocage ni l'accueil du site.
+     pas être une page de blocage ni l'accueil du site. Archive.org publie parfois la copie des heures après
+     l'avoir annoncée : la relecture insiste quatre jours avant de refuser.
   5. Après cinq refus d'un site sans aucune copie, ses autres adresses attendent trente jours.
   6. Quand l'origine ne répond plus, la Sync lit la copie du registre : faces (`downloadCardFaceBytes`), pages
      gardées (`stagedPage`, option `sourceUrl`) et documents (`harvestPackDocuments`). Jamais pour un prix : une

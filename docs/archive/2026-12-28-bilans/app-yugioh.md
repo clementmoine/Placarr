@@ -242,6 +242,33 @@ Sur les sept cartes débordantes, contre la découpe officielle :
 
 Planches, programme et réglages : `app-yugioh-preuves/monstres/`.
 
+## Ajout du 30 décembre : la Sync Yu-Gi-Oh! finie et contrôlée
+
+Quatre Sync Yu-Gi-Oh! se sont terminées depuis (deux le 28, une le 29, une le 30). La dernière,
+`cmy9ay5fh001jnyutivz2374k`, a fini le 30 à 2 h 28, en une heure environ. Contrôle fait sur les fichiers, l'index
+et le journal. RA05-FR141 regardée ensuite dans l'administration : le scan reste la face affichée, l'image du
+jeu s'ajoute.
+
+- **Cartes débordantes : 12 reliées sur 18**, comme prévu. Les six de RA05 ont leur image du jeu.
+- **Les six autres ne sont pas une panne.** MAMO-001, 003 et 004 ont une face française depuis le 28
+  (Le Repaire du Dragon), mais elle montre la version ordinaire, dessin dans son cadre. Paires regardées ;
+  0,07 pour MAMO-001. Aucune face française de MAMS au catalogue.
+- **Master Duel** : version 94 reconnue à jour, sans nouveau téléchargement. Finitions en place, à jour.
+- **Images** : 34 394 lignes sur 35 074 rangées en français ont leur fichier. Les 680 autres sont surtout des
+  codes portugais (559) ou anglais. Les vrais tirages français sans image sont 51 (relevé du 29 décembre).
+- **Adresses ScanFlip : 34 466 dans `catalog.sqlite`**, contre 34 712 dans la copie. Les 246 de moins :
+  146 remplacées par l'adresse du Repaire du Dragon, avec sa face ; 100 de la série SAST vidées, car ces
+  tirages affichent la face ygocards.fr et une face n'hérite plus du lien d'une autre. Les adresses SAST
+  restent dans `logs/scanflip/cards-fr.json`. Cinquante autres pointent vers un autre scan français. Rien de perdu.
+- **Sites** : `product-images.tcgplayer.com` muet (1 demande, 404) ; `static.ygocards.fr` partiel (18 images
+  absentes du site sur 19) ; les autres répondent.
+
+**Reste** : 8 078 faces ygocards.fr gardent dans l'index un lien vers ScanFlip, écrit avant cette règle. Le lien
+ne montre donc pas l'image affichée. Et les 100 de SAST n'ont aucun lien. Il faudrait y écrire l'adresse ygocards.fr.
+
+**Mention « empruntée à »** : l'illustration de Master Duel était dite empruntée à la carte affichée elle-même.
+Corrigé le 30 décembre (`supplemental` au lieu de `borrowedFrom`), 21 tests passent.
+
 ## 8. Archivable ?
 
-**Pas encore** : il manque la fin de la Sync.
+**Oui** pour le contrôle de la Sync. Les restes sont dans `docs/backlog/2026-12-27-app-yugioh.md`.

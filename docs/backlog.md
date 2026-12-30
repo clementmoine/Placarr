@@ -17,19 +17,19 @@ fiches Atari), puis 3 379 tests relancés après les trois derniers correctifs ;
 
 ### P1 — Finir la récolte officielle, jeu par jeu
 
-| Jeu                                                    | Masques officiels                                                              | Foils officiels                      | Faces                             | Reste à faire                                                                                                                  |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------ | ------------------------------------ | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Pokémon                                                | branchés (TCG Live, FR et EN)                                                  | branchés                             | FR, EN, JA                        | aucun masque officiel avant 2011 ni en japonais : 3 786 tirages au moins à calculer ; 3 textures absentes (`smbsp` 2, `bw5` 1) |
-| Lorcana                                                | branchés, FR 3 351 et EN 3 433 cartes                                          | branchés                             | complètes au catalogue            | lire l'allemand et l'italien, que LorcanaJSON publie ; 19 promos de l'éditeur (accord)                                         |
-| Fusion World                                           | branchés, 1 055 cartes par langue                                              | branchés                             | EN, JA                            | une Sync : 1 852 parallèles et des Leaders corrigés dans le code, pas dans `data/`                                             |
-| Magic                                                  | branchés, 4 004 tirages posés le 28 décembre                                   | reflet maison                        | complètes                         | contrôler dans l'app ; 1 289 tirages au masque connu mais au cadre non géré, dont 414 arts étendus                             |
-| Yu-Gi-Oh!                                              | n'existent pas chez Konami ; zones par rareté calculées                        | Shine et Royal                       | EN complètes, FR : 181 sans image | une cote par rareté ; 533 monstres animés utilisables comme silhouettes, avec un tri                                           |
-| Dragon Ball Masters                                    | aucun dans les applications ouvertes                                           | aucun                                | FR, EN                            | rien : Sync contrôlée le 28 (7 429 cartes FR, 371 scellés)                                                                     |
-| Dragon Ball Heroes                                     | aucun trouvé                                                                   | aucun trouvé                         | JA                                | Sync : +6 682 cartes officielles                                                                                               |
-| One Piece                                              | aucun dans les applications ; 117 DON!! mesurées sur le PDF officiel           | reflet maison sur les DON!!          | FR, EN, JA                        | une Sync pour Teaching et TCG+                                                                                                 |
-| Naruto Kayou                                           | aucun dans la partie lisible                                                   | lenticulaire maison                  | 1 159 officielles                 | rien : le reste est protégé                                                                                                    |
-| Naruto Mythos                                          | aucun ; 2 couples normale / holo dans le guide officiel                        | foil par rareté décrit dans le guide | FR 395, EN 251                    | brancher les 2 couples ; compter `R`, `SP`, chibi, Shinobi et POP comme brillantes                                             |
-| Naruto Carddass, CCG, Bleach, Leclerc, Lamincards, JCC | aucun, [recherche faite le 28](backlog/2026-12-28-sources-foil-autres-jeux.md) | finitions par rareté, sans zone      | branchées                         | Bleach : ajouter la finition des 80 cartes françaises ; le reste au modèle                                                     |
+| Jeu                                                    | Masques officiels                                                              | Foils officiels                      | Faces                            | Reste à faire                                                                                                                  |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------ | ------------------------------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Pokémon                                                | branchés (TCG Live, FR et EN)                                                  | branchés                             | FR, EN, JA                       | aucun masque officiel avant 2011 ni en japonais : 3 786 tirages au moins à calculer ; 3 textures absentes (`smbsp` 2, `bw5` 1) |
+| Lorcana                                                | branchés, FR 3 351 et EN 3 433 cartes                                          | branchés                             | complètes au catalogue           | lire l'allemand et l'italien, que LorcanaJSON publie ; 19 promos de l'éditeur (accord)                                         |
+| Fusion World                                           | branchés, 1 055 cartes par langue                                              | branchés                             | EN, JA                           | une Sync : 1 852 parallèles et des Leaders corrigés dans le code, pas dans `data/`                                             |
+| Magic                                                  | branchés, 4 004 tirages posés le 28 décembre                                   | reflet maison                        | complètes                        | contrôler dans l'app ; 1 289 tirages au masque connu mais au cadre non géré, dont 414 arts étendus                             |
+| Yu-Gi-Oh!                                              | n'existent pas chez Konami ; zones par rareté calculées                        | Shine et Royal                       | EN complètes, FR : 51 sans image | une cote par rareté ; 533 monstres animés utilisables comme silhouettes, avec un tri                                           |
+| Dragon Ball Masters                                    | aucun dans les applications ouvertes                                           | aucun                                | FR, EN                           | rien : Sync contrôlée le 28 (7 429 cartes FR, 371 scellés)                                                                     |
+| Dragon Ball Heroes                                     | aucun trouvé                                                                   | aucun trouvé                         | JA                               | Sync : +6 682 cartes officielles                                                                                               |
+| One Piece                                              | aucun dans les applications ; 117 DON!! mesurées sur le PDF officiel           | reflet maison sur les DON!!          | FR, EN, JA                       | une Sync pour Teaching et TCG+                                                                                                 |
+| Naruto Kayou                                           | aucun dans la partie lisible                                                   | lenticulaire maison                  | 1 159 officielles                | rien : le reste est protégé                                                                                                    |
+| Naruto Mythos                                          | aucun ; 2 couples normale / holo dans le guide officiel                        | foil par rareté décrit dans le guide | FR 395, EN 251                   | brancher les 2 couples ; compter `R`, `SP`, chibi, Shinobi et POP comme brillantes                                             |
+| Naruto Carddass, CCG, Bleach, Leclerc, Lamincards, JCC | aucun, [recherche faite le 28](backlog/2026-12-28-sources-foil-autres-jeux.md) | finitions par rareté, sans zone      | branchées                        | Bleach : ajouter la finition des 80 cartes françaises ; le reste au modèle                                                     |
 
 Ordre des Syncs, une à la fois : Dragon Ball Masters, Yu-Gi-Oh!, Pokémon, Fusion World, One Piece,
 Magic, Heroes, Lorcana. Contrôle après chacune, chiffres attendus dans le bilan du jeu.
@@ -108,6 +108,33 @@ Autres points de récolte :
 - [ ] Image Docker : ajouter `apksigner`, sinon le NAS ne lira pas les applications.
 - [ ] `docs/one_piece_tcg.md` (tableau de la partie 2) et `docs/backlog/2026-12-27-masques-yugioh.md`
       (compte des faces absentes, `dl13`) à corriger.
+
+### Yu-Gi-Oh! : ce qui reste (30 décembre, 12 h)
+
+Sync finie le 30 à 2 h 28 et contrôlée. Détail : [applications Master Duel et Neuron](backlog/2026-12-27-app-yugioh.md).
+
+- [x] Mention « empruntée à » : l'illustration de Master Duel est dite « image en plus ». Corrigée le 30,
+      21 tests passent, vue dans l'admin sur `RA05-FR141`.
+
+**À coder**
+
+- [ ] Lien de source des faces ygocards.fr : 8 078 gardent un lien vers ScanFlip, 100 (série `SAST`) n'en ont
+      aucun. Y écrire l'adresse ygocards.fr ; la Sync doit réparer les lignes déjà en place.
+- [ ] Face anglaise des 18 cartes débordantes : YGOPRODeck sert l'illustration ordinaire.
+- [ ] Six cartes débordantes sans tirage relié : `MAMO` 001, 003 et 004 (la face française montre la version
+      ordinaire), `MAMS` 004, 122 et 123 (aucune face française). La Sync les relie dès qu'une bonne face existe.
+- [ ] Région japonaise de Master Duel (`ocg`) : ni listes ni images, il faut un passage du jeu en japonais.
+- [ ] Dix noms illisibles à l'étape des masques, à chaque Sync : cause non cherchée.
+
+**À décider par le propriétaire**
+
+- [ ] Prendre chez ScanFlip les 18 images anglaises « extended art » de `MAMO` ? Elles pourraient prouver
+      `MAMO` 001, 003 et 004, mais l'accord du site porte sur les faces françaises.
+- [ ] Ouvrir Duel Links (81 Mo à télécharger) ?
+- [ ] Supprimer la copie de travail de Master Duel (5,5 Go) et la capture réseau, hors du dépôt ? La Sync
+      n'en a pas besoin.
+- [ ] Retirer la copie de travail `data/.claude/worktrees/apps-reverse-30ff72` (649 Mo) ? Sa branche est
+      fusionnée et poussée.
 
 ### P1 — Le modèle de masques, tous jeux et toutes langues
 
@@ -205,9 +232,9 @@ Plan : [backlog/2026-12-28-modele-masques-tous-jeux.md](backlog/2026-12-28-model
       masque de foil. Sync Kayou faite le 29 décembre : 3 958 cartes, toutes avec image. **Reste** : relancer
       la Sync pour 466 cartes de narutocards.ca (dont 186 de T4W9), lecture réparée.
 - [ ] Yu-Gi-Oh!, Konami (29 décembre, accord obtenu d'après le propriétaire) : 63 illustrations
-      gardées, 54 posées chez 74 tirages. Aucune rareté française ne manquait. **Reste** : la prochaine
-      Sync (45 tirages français de plus), et décider si la base de Konami corrige ScanFlip, qui inverse
-      `AST-FR012` et `AST-FR014`.
+      gardées, 57 posées chez 119 tirages par la Sync du 30. Aucune rareté française ne manquait. **Reste** :
+      six illustrations de cartes absentes du catalogue, et décider si la base de Konami corrige ScanFlip, qui
+      inverse `AST-FR012` et `AST-FR014`.
 - [ ] Cartes sans image : [causes et sources](backlog/2026-12-29-images-manquantes.md). Pokémon fait le
       29 décembre (799 images) : **reste 12 françaises** sans source propre. Yu-Gi-Oh! (51 FR) et Naruto
       Carddass (15 JA, 2 FR) : aucune source trouvée.

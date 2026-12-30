@@ -598,9 +598,12 @@ lit que les séries qui ont un manque.
 
 - Pièces de monstres animés : essai concluant sur dix monstres le 28 décembre, rien n'est branché.
   Détail dans [le bilan](../archive/2026-12-28-bilans/app-yugioh.md).
-- Les six cartes débordantes de RA05 sont prouvées par les scans ScanFlip repris le 28 décembre (0,60 à
-  0,68) : la prochaine Sync doit les relier. Restent MAMO-001, 003, 004 et MAMS-004, 122, 123, dès qu'une
-  face au bon dessin existe.
+- Cartes débordantes : 12 reliées sur 18 depuis la Sync du 30 décembre. Restent MAMO-001, 003, 004 (la face
+  française trouvée montre la version ordinaire) et MAMS-004, 122, 123 (pas de face française).
+- Lien de source faux : 8 078 faces ygocards.fr gardent un lien vers ScanFlip, 100 (SAST) n'en ont aucun.
+  Y écrire l'adresse ygocards.fr (relevé du 30 décembre).
+- ~~Mention fausse dans l'administration~~ (l'illustration de Master Duel dite « empruntée à » la carte
+  elle-même) : corrigée le 30 décembre.
 - Face anglaise de ces tirages : YGOPRODeck sert l'illustration normale.
 - Région `ocg` : un passage du jeu en japonais.
 - Duel Links : pas ouvert.

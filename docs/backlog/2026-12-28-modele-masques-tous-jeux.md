@@ -540,7 +540,52 @@ Mythos, Masters et Kayou, `sameFrame` ne trouve pas assez de cartes au même cad
 - [comic-text-detector](https://github.com/dmMaze/comic-text-detector) : repère le texte au point près, mais GPL-3.0.
 - [BiRefNet-V2](https://arxiv.org/abs/2611.11272) : article de novembre 2026, poids non vérifiés.
 
-- [ ] Réentraîner avec ToonOut et une part d'anime-segmentation, posés dans des cadres et sur des cartes pleine
-      illustration : le modèle n'a vu que trois jeux. En cours (`corrige5.py`, `essais/anime.pt`).
-- [ ] Repérer les symboles fixes d'une série même quand le cadre est transparent (Bleach, Mythos, Masters).
+- [x] Réentraîner avec ToonOut et une part d'anime-segmentation (`corrige5.py`, `essais/anime.pt`).
+- [x] Repérer les symboles fixes d'une série même quand le cadre est transparent (`imprime.py`, `habits.py`).
 - [ ] Brancher dans la Sync, d'abord pour Bleach et CCG, là où la fenêtre du dessin est inconnue ou fausse.
+
+### Juges sur vraies cartes, et recettes `imprime` puis `effets` (30 décembre, soir)
+
+Les juges d'avant étaient fabriqués. Deux nouveaux, avec des repères posés à la main avant de voir les résultats
+(personnage / autre chose) ; note = moyenne de « personnage trouvé » et « décor évité » :
+
+- `juge_reel.py` : 39 cartes de six jeux dont le modèle apprend les cadres, mais jamais ces cartes ;
+- `juge_neuf.py` : 23 cartes de six séries absentes de tout entraînement.
+
+| Vraies cartes       | App  | `cadre` (publié) | `anime` | `imprime` | `effets` |
+| ------------------- | ---- | ---------------- | ------- | --------- | -------- |
+| **Jeux appris**     | 80,6 | 89,4             | 91,0    | 96,2      | **97,5** |
+| Kayou               | 78,9 | 77,0             | 78,1    | 96,2      | 97,0     |
+| Mythos              | 77,2 | 89,6             | 87,4    | 97,8      | 99,3     |
+| Masters             | 89,1 | 97,2             | 96,2    | 98,4      | 98,5     |
+| Bleach              | 84,0 | 94,4             | 94,4    | 94,7      | 96,2     |
+| Naruto JCC          | 74,9 | 92,0             | 98,0    | 89,8      | 94,0     |
+| Naruto CCG          | 78,7 | 89,1             | 96,1    | 99,1      | 99,1     |
+| **Jeux jamais vus** | 74,1 | 84,0             | 83,8    | 90,2      | **90,8** |
+| Dragon Ball JCC     | 80,1 | 96,6             | 95,8    | 95,8      | 97,2     |
+| Lamincards          | 65,1 | 89,4             | 91,2    | 91,2      | 91,2     |
+| Ninja Ranks         | 80,3 | 80,2             | 80,2    | 86,9      | 88,4     |
+| Ultra Challenge     | 65,4 | 77,0             | 73,7    | 78,6      | 79,0     |
+| Naruto Shippuden    | 70,3 | 78,7             | 78,8    | 94,7      | 94,4     |
+| Data Carddass       | 84,9 | 81,2             | 81,9    | 93,3      | 93,8     |
+
+- **La cause des fautes** : pour les jeux sans masque officiel, l'étiquette recopiait l'avis de l'app, donc ses erreurs.
+  `imprime.py` la remplace : les pixels identiques sur plusieurs cartes d'un jeu sont imprimés, donc jamais le
+  personnage (792 vraies cartes ; celles du juge exclues). C'est ce qui rapporte l'essentiel du gain.
+- `effets` (`corrige7.py`) ajoute des traînées d'énergie et des personnages minuscules. Gain faible devant `imprime` :
+  il vient surtout d'une seule carte JCC, à moitié retrouvée.
+- **Anciens juges, `cadre` → `effets`** : Pokémon 91,6 → 93,1, Lorcana 91,3 → 91,1, pleine illustration 89,6 → 95,7,
+  cadres 88,0 → 88,4, habillé 86,7 → 86,5, Ninja Cards 89,7 → 88,1, Fusion World 74,9 → 73,7. Deux petits reculs.
+- **Sans la silhouette de l'app**, `effets` fait 92,5 sur les jeux jamais vus (90,8 avec), mais 96,7 sur les jeux appris
+  (97,5 avec). À étudier : ne la donner que pour certains jeux.
+- **Écartés** : ToonOut tel quel (55,5, prend la carte entière), moyennes de poids (`anime` + `imprime` 94,4 ;
+  `imprime` + `effets` 96,6).
+- **Limites** : peu de cartes par jeu (3 à 8), repères posés par Claude, zones discutables sans repère, et les 39 cartes ont
+  servi à choisir la recette. Le second juge est le plus neutre.
+- **Restent ratés** : bas rouge d'Ultra Challenge, traînées d'énergie de Kayou, grands décors pris pour un personnage.
+- **Mémoire** : lancer avec `LOT=1` (18 Go au lieu de 47 ; même calcul, le modèle est figé en mode évaluation).
+  Le premier essai a saturé le Mac et s'est bloqué trois heures.
+- **Publié** le 30 décembre sous [`card-silhouettes-3`](https://github.com/clementmoine/Placarr/releases/tag/card-silhouettes-3)
+  (`effets.pt`, 128 024 200 octets, aucun chemin local dans le fichier). Dans onnxruntime-node, au moins 99,94 % d'accord avec
+  l'original sur une carte de chacun des neuf jeux. ToonOut (CC-BY 4.0) est crédité dans la fiche ; elle dit aussi
+  qu'une partie des personnages vient de Danbooru, publication acceptée par le propriétaire.

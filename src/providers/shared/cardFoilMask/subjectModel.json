@@ -28,14 +28,14 @@
   },
   "corrector": {
     "note": "Corrige une première silhouette sur la carte entière, quand la zone du dessin n'est pas connue. Banc d'essai seulement : il ne change pas CUT_VERSION.",
-    "version": "card-silhouettes-2",
+    "version": "card-silhouettes-3",
     "name": "Silhouettes de cartes, correction",
-    "url": "https://github.com/clementmoine/Placarr/releases/tag/card-silhouettes-2",
-    "license": "MIT (BiRefNet_lite)",
-    "licenseUrl": "https://github.com/clementmoine/Placarr/releases/download/card-silhouettes-2/LICENSE-BiRefNet.txt",
-    "file": "https://github.com/clementmoine/Placarr/releases/download/card-silhouettes-2/card-silhouettes-2.onnx",
+    "url": "https://github.com/clementmoine/Placarr/releases/tag/card-silhouettes-3",
+    "license": "MIT (BiRefNet_lite) ; données ToonOut CC-BY 4.0",
+    "licenseUrl": "https://github.com/clementmoine/Placarr/releases/download/card-silhouettes-3/LICENSE-BiRefNet.txt",
+    "file": "https://github.com/clementmoine/Placarr/releases/download/card-silhouettes-3/card-silhouettes-3.onnx",
     "bytes": 128024200,
-    "sha256": "967c8495ad93255da554679652fb66e103d774ad5cac3f13bc8fe23f416188fe"
+    "sha256": "bf0bd0bcc09a5113db66d0386ce1177aa678d01305509d87474a986a139aaa25"
   },
   "wordsNote": "Mots demandés au modèle, déjà passés par son encodeur de texte (text_q8f16.onnx, 411 Mo, inutile ensuite) : début, mot, fin, 256 flottants 32 bits chacun, en base64.",
   "words": {

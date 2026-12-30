@@ -192,7 +192,13 @@ Plan : [backlog/2026-12-28-modele-masques-tous-jeux.md](backlog/2026-12-28-model
       bord de la carte ; corrigé. [Bilan](backlog/2026-12-28-modele-masques-tous-jeux.md).
 - [ ] **Brancher le modèle qui corrige** pour les jeux sans masque : à l'œil, il évite le texte et le cadre, où l'app
       déborde. Publié (`card-silhouettes-2`) et branché au banc d'essai le 30 décembre.
-      Reste : réentraîner avec d'autres personnages d'anime (en cours le 30 décembre), puis la Sync, d'abord pour Bleach et CCG.
+      Réentraîné le 30 décembre (`essais/effets.pt`) : 97,5 sur 39 vraies cartes contre 89,4 pour le modèle publié,
+      90,8 contre 84,0 sur 23 cartes de jeux jamais appris
+      ([bilan](backlog/2026-12-28-modele-masques-tous-jeux.md)).
+      Publié le 30 décembre au soir (`card-silhouettes-3`), avec l'accord du propriétaire malgré Danbooru.
+      Branché au banc d'essai le 30 décembre à la place de la version 2.
+      **Reste** : la Sync ; Ultra Challenge, traînées d'énergie de Kayou, personnages minuscules ;
+      essayer sans la silhouette de l'app, meilleur sur les jeux jamais appris.
       L'app reste meilleure quand la fenêtre du dessin est connue (Yu-Gi-Oh!, Magic).
 - [ ] Écrire la reprise du masque officiel quand la même illustration existe sur une autre carte (accord mesuré : 98 à 100 % en général).
 - [ ] Refaire l'épreuve du jeu caché avec ce modèle, en cachant Magic, puis Fusion World.

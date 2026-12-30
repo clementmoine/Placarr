@@ -14,6 +14,8 @@
  *
  * Un nom identique seul ne relie rien : il existe huit Alakazam différents.
  */
+import { POKEMON_OWN_NUMBERING_LOCALES } from "@/effects/pokemon/ownNumbering";
+import { sharesCardNumbers } from "@/core/identify/localeNumbering";
 import { slugify } from "@/lib/routing/slugs";
 import {
   CARD_GROUP,
@@ -80,6 +82,7 @@ const OWNER = /^(\p{L}[\p{L}. ]*)'s (?=\S)/u;
 const FRENCH_OWNER = / (?:de la |de |du |d')(\p{Lu}[^()]*?)(?: ex| \(.*)?$/u;
 
 export type PokemonRelationPrint = {
+  /** Marqué de sa langue si la clé est partagée (`numberedPrintRef`). */
   printKey: string;
   /** Identifiant TCGdex (`base1-4`). */
   providerId: string;
@@ -111,6 +114,15 @@ export type PokemonRelationsInput = {
   cameos?: readonly PokemonCameoInput[];
   decks?: readonly PokemonDeckInput[];
 };
+
+/** Cette langue numérote-t-elle ses cartes comme celles de ce tirage ? */
+export const printNumberedIn = (
+  print: Pick<PokemonRelationPrint, "names">,
+  lang: CardFactLanguage,
+) =>
+  Object.keys(print.names).every((own) =>
+    sharesCardNumbers(POKEMON_OWN_NUMBERING_LOCALES, own, lang),
+  );
 
 const ownerOf = (name: string) =>
   OWNER.exec(name.replace(/[‘’]/g, "'"))?.[1]?.trim() ?? null;
@@ -187,7 +199,9 @@ export function buildPokemonRelations({
   };
   const cards = catalogue.flatMap((print): Card[] => {
     const id = print.providerId.toLowerCase();
-    const known = CARD_FACT_LANGUAGES.find((lang) => factById[lang].has(id));
+    const known = CARD_FACT_LANGUAGES.find(
+      (lang) => factById[lang].has(id) && printNumberedIn(print, lang),
+    );
     const lang =
       known ?? CARD_FACT_LANGUAGES.find((candidate) => print.names[candidate]);
     if (!lang) return [];

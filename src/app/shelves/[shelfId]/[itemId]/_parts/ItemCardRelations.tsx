@@ -150,7 +150,10 @@ function RelationRow({
         )}
       >
         {prints.map((print) => (
-          <PrintTile key={print.printKey} print={print} />
+          <PrintTile
+            key={`${print.printKey}|${print.language ?? ""}`}
+            print={print}
+          />
         ))}
       </div>
       {expanded && !full.isLoading && row.total > EXPANDED_LIMIT ? (
@@ -293,7 +296,10 @@ function DeckEntry({ deck, card }: { deck: RelationDeckDto; card: Card }) {
           </p>
           <div className="flex flex-wrap gap-3">
             {row.prints.map((print) => (
-              <PrintTile key={print.printKey} print={print} />
+              <PrintTile
+                key={`${print.printKey}|${print.language ?? ""}`}
+                print={print}
+              />
             ))}
           </div>
           <a

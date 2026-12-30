@@ -134,6 +134,9 @@ Exemples réels :
 - **Un personnage écrit de deux façons** (Vaiana, Moana) reçoit une seule clé.
 - **Plusieurs packs pour un jeu** (Naruto) : chacun déclare les siens, l'app
   les réunit par le jeu du `printKey`.
+- **Un numéro qui nomme deux cartes selon la langue** (ADR-062) : celle de la
+  langue à numérotation propre se déclare avec `numberedPrintRef(printKey, langue)`
+  (`jeu:set-1@ja`), l'autre avec sa clé nue. Une clé non partagée reste nue.
 - **Un deck** garde ses quantités par carte et le lien de sa propre page. Si la
   source ne dit pas combien d'exemplaires, `quantity: null`.
 - **Un lien dont la source ne donne pas le sens** se déclare sans `reverseLabel` :

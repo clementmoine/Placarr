@@ -271,6 +271,7 @@ export function useItemModalSession(ctx: Ctx) {
   const printVariant = usePrintVariant(
     isOpen ? item?.printKey : null,
     item?.shelf?.type ?? shelfType,
+    item?.numberingLanguage,
   );
   const variantOptions = normalizeVariantOptions(printVariant?.finishes);
 

@@ -18,6 +18,7 @@ import {
   type ProviderPriceOfferLinkInput,
 } from "@/core/enrich/providerExternalLinks";
 import { metadataAliases } from "@/core/enrich/aliases";
+import { copyLanguageGroup } from "@/core/catalog/printLanguagePricing";
 import { resolveCatalogExternalLink } from "@/core/enrich/catalogLink";
 import { formatMetadataFromStorage } from "@/core/enrich/dbMapping";
 import type { FieldEvidenceInput } from "@/core/enrich/evidence";
@@ -47,6 +48,7 @@ export interface PresentableItemInput {
   condition?: string | null;
   /** Copy printing language — its faces rank first on the cover. */
   language?: string | null;
+  printKey?: string | null;
   updatedAt?: Date | string | null;
   metadata?: MetadataResult | null;
   shelf?: {
@@ -66,6 +68,11 @@ export type PresentedItem<T extends PresentableItemInput> = T & {
   coverCartridgeKey?: string | null;
   coverIsDisc?: boolean;
   automaticCoverUrl?: string | null;
+  /**
+   * Langue de l'exemplaire si elle a sa propre numérotation (ADR-062), sinon
+   * `null` : le pli de l'étagère s'en sert. Absent sans tirage.
+   */
+  numberingLanguage?: string | null;
   /** User-entered name from storage when it differs from the canonical display title. */
   storedName?: string;
   /** External reference-catalog URL when a provider declares one for this item. */
@@ -424,6 +431,11 @@ export function presentItem<T extends PresentableItemInput>(
     imageUrl,
     ...gameCover,
     ...coverPresentation,
+    // `null` explicite : le cache client fusionne, une langue corrigée doit
+    // effacer l'ancienne.
+    ...(item.printKey
+      ? { numberingLanguage: copyLanguageGroup(item.printKey, item.language) }
+      : {}),
     ...(referenceCatalogLink ? { referenceCatalogLink } : {}),
   };
 }

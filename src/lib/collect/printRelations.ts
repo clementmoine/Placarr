@@ -7,10 +7,14 @@ import {
   readCardsWithFacets,
   readDeckCards,
   readPrintRelations,
+  relationPrintRef,
+  relationsReadersForPrint,
   type RelatedCard,
   type RelationRow,
 } from "@/core/catalog/cardRelations";
+import { copyLanguageGroup } from "@/core/catalog/printLanguagePricing";
 import { countsAsOwned } from "@/core/collect/itemAbsence";
+import { parseNumberedPrintRef } from "@/core/identify/localeNumbering";
 import { parsePrintKey } from "@/core/identify/printKey";
 import { lookupPrintCandidate } from "@/core/identify/printSearch";
 import { runWithConcurrency } from "@/lib/async";
@@ -27,10 +31,13 @@ const LOOKUP_CONCURRENCY = 8;
 
 type OwnedPrints = ReadonlyMap<string, { path: string }>;
 
-/** Exemplaires en collection de ce jeu, par tirage. */
-export async function ownedPrintsOfGame(
+type RefOf = (printKey: string, language?: string | null) => string;
+
+/** Exemplaires en collection de ce jeu, par tirage tel que l'index le range. */
+async function ownedPrintsOfGame(
   printKey: string,
   userId: string,
+  refOf: RefOf,
 ): Promise<OwnedPrints> {
   const game = parsePrintKey(printKey)?.game;
   if (!game || !userId) return new Map();
@@ -41,6 +48,7 @@ export async function ownedPrintsOfGame(
       slug: true,
       name: true,
       printKey: true,
+      language: true,
       presence: true,
       shelf: { select: { id: true, slug: true, name: true } },
     },
@@ -48,7 +56,7 @@ export async function ownedPrintsOfGame(
   });
   const owned = new Map<string, { path: string }>();
   for (const item of items) {
-    const key = item.printKey!.trim().toLowerCase();
+    const key = refOf(item.printKey!.trim().toLowerCase(), item.language);
     if (!countsAsOwned(item) || owned.has(key)) continue;
     owned.set(key, { path: itemPath(item.shelf, item) });
   }
@@ -88,7 +96,10 @@ export async function loadPrintRelations(input: {
   signal?: AbortSignal;
 }): Promise<PrintRelationsDto> {
   const { printKey, type, language, limit, signal } = input;
-  const owned = await ownedPrintsOfGame(printKey, input.userId);
+  const readers = relationsReadersForPrint(printKey);
+  const refOf: RefOf = (key, lang) =>
+    relationPrintRef(key, copyLanguageGroup(key, lang), readers);
+  const owned = await ownedPrintsOfGame(printKey, input.userId, refOf);
 
   const hydrate = async (row: RelationRow): Promise<RelationRowDto> => {
     const { cards, ownedTotal } = orderByOwnership(row.cards, owned);
@@ -96,13 +107,17 @@ export async function loadPrintRelations(input: {
       cards.slice(0, limit),
       LOOKUP_CONCURRENCY,
       async (card): Promise<RelatedPrintDto | null> => {
-        const print = await lookupPrintCandidate(card.shown, type, {
-          language,
+        const shown = parseNumberedPrintRef(card.shown);
+        // Dans la langue de la fiche, ce numéro peut nommer une autre carte.
+        const same = refOf(shown.printKey, language) === card.shown;
+        const print = await lookupPrintCandidate(shown.printKey, type, {
+          language: same ? language : shown.language,
           signal,
         });
         if (!print || print.printed === false) return null;
         return {
-          printKey: card.shown,
+          printKey: shown.printKey,
+          language: shown.language,
           title: print.title,
           reference: print.reference,
           setLabel: print.setLabel ?? null,
@@ -127,8 +142,8 @@ export async function loadPrintRelations(input: {
 
   if (input.deck || input.facets?.length) {
     const row = input.deck
-      ? readDeckCards(printKey, input.deck)
-      : readCardsWithFacets(printKey, input.facets!);
+      ? readDeckCards(printKey, input.deck, readers)
+      : readCardsWithFacets(printKey, input.facets!, readers);
     return {
       rows: row ? [await hydrate(row)] : [],
       facets: [],
@@ -137,7 +152,7 @@ export async function loadPrintRelations(input: {
     };
   }
 
-  const relations = readPrintRelations(printKey);
+  const relations = readPrintRelations(refOf(printKey, language), readers);
   const rows: RelationRowDto[] = [];
   for (const row of relations.rows) {
     if (input.rowId && row.id !== input.rowId) continue;

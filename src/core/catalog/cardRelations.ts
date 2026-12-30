@@ -5,8 +5,12 @@
  */
 import { PROVIDER_MODULES } from "@/core/catalog/registry";
 import {
+  compareNumberedPrints,
+  numberedPrintRef,
+  parseNumberedPrintRef,
+} from "@/core/identify/localeNumbering";
+import {
   catalogueSetFromPrintKey,
-  comparePrintKeys,
   parsePrintKey,
 } from "@/core/identify/printKey";
 import {
@@ -29,6 +33,7 @@ export type RelatedCard = {
   /**
    * Tirages entre lesquels choisir celui qu'on montre : une seule version pour
    * une rangée de tirages, toutes celles de la carte pour une rangée de cartes.
+   * Écrits comme dans l'index ({@link relationPrintRef}).
    */
   prints: string[];
   proof: RelationProof;
@@ -59,7 +64,7 @@ const refId = (ref: RelationRef) => `${ref.kind}:${ref.key}`;
 
 /** Les index des corpus qui servent ce jeu, dans l'ordre du registre. */
 export function relationsReadersForPrint(printKey: string): RelationsReader[] {
-  const game = parsePrintKey(printKey)?.game;
+  const game = parsePrintKey(parseNumberedPrintRef(printKey).printKey)?.game;
   if (!game) return [];
   const packs = new Set<string>();
   for (const mdl of PROVIDER_MODULES) {
@@ -69,8 +74,26 @@ export function relationsReadersForPrint(printKey: string): RelationsReader[] {
   return [...packs].flatMap((pack) => openCardRelations(pack) ?? []);
 }
 
-const setOf = (printKey: string) =>
-  catalogueSetFromPrintKey(printKey) ?? parsePrintKey(printKey)?.set ?? null;
+/**
+ * Le tirage tel que l'index le range : marqué de sa langue quand elle a sa
+ * propre numérotation **et** que la même clé nomme une autre carte ailleurs.
+ */
+export function relationPrintRef(
+  printKey: string,
+  numberingLanguage: string | null,
+  readers: readonly RelationsReader[] = relationsReadersForPrint(printKey),
+): string {
+  if (!numberingLanguage) return printKey;
+  const ref = numberedPrintRef(printKey, numberingLanguage);
+  return readers.some((reader) => reader.has(ref)) ? ref : printKey;
+}
+
+const setOf = (print: string) => {
+  const { printKey } = parseNumberedPrintRef(print);
+  return (
+    catalogueSetFromPrintKey(printKey) ?? parsePrintKey(printKey)?.set ?? null
+  );
+};
 
 /** Tirages de tous ces groupes à la fois, corpus par corpus. */
 const membersIn = (
@@ -82,7 +105,7 @@ const membersIn = (
 const catalogueOrder = (readers: readonly RelationsReader[]) =>
   readers.length > 1
     ? (a: StoredMember, b: StoredMember) =>
-        comparePrintKeys(a.printKey, b.printKey)
+        compareNumberedPrints(a.printKey, b.printKey)
     : (a: StoredMember, b: StoredMember) => a.position - b.position;
 
 /** Regroupe des tirages par carte, dans l'ordre du catalogue. */
@@ -148,7 +171,7 @@ export function readPrintRelations(
     }
   }
   const ownSet = setOf(printKey);
-  const versions = [...siblings.keys()].sort(comparePrintKeys);
+  const versions = [...siblings.keys()].sort(compareNumberedPrints);
   for (const kind of ["variants", "reprints"] as const) {
     rows.push({
       id: kind,

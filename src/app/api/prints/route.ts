@@ -111,6 +111,7 @@ export async function GET(req: NextRequest) {
         async (key) => {
           try {
             return await lookupPrintCandidate(key, type, {
+              language: searchParams.get("language"),
               signal: req.signal,
             });
           } catch (error) {

@@ -4,7 +4,11 @@ import { assertCardRelations } from "@/providers/shared/cardCatalogue/relationsS
 import type { CardRelations } from "@/types/cardRelations";
 
 import type { TcgdexCardFact } from "./cardFacts";
-import { officialDecks, tournamentDecks } from "./cardRelations";
+import {
+  mergeCataloguePrints,
+  officialDecks,
+  tournamentDecks,
+} from "./cardRelations";
 import {
   buildPokemonRelations,
   type PokemonRelationsInput,
@@ -348,5 +352,50 @@ describe("Pokémon visibles sur l'illustration", () => {
       cameos: [{ ...cameo, printKey: "pokemon:base1-69" }],
     });
     expect(relations.links!.some(({ kind }) => kind === "shows")).toBe(false);
+  });
+});
+
+describe("numéro partagé avec le Japon (ADR-062)", () => {
+  const row = (id: string, name: string) => ({
+    printKey: `pokemon:${id}`,
+    providerId: id,
+    setId: id.split("-")[0]!,
+    localId: id.split("-")[1]!,
+    name,
+  });
+  const catalogue = mergeCataloguePrints({
+    en: [row("sv10-001", "Ethan's Pinsir")],
+    fr: [row("sv10-001", "Scarabrute de Luth")],
+    ja: [row("sv10-001", "クヌギダマ"), row("s4a-001", "モクロー")],
+  });
+
+  it("garde deux tirages, et marque seulement la clé partagée", () => {
+    expect(catalogue.map(({ printKey, names }) => [printKey, names])).toEqual([
+      ["pokemon:sv10-001", { en: "Ethan's Pinsir", fr: "Scarabrute de Luth" }],
+      ["pokemon:sv10-001@ja", { ja: "クヌギダマ" }],
+      ["pokemon:s4a-001", { ja: "モクロー" }],
+    ]);
+  });
+
+  it("lit la fiche de sa langue : chacun son personnage", () => {
+    const facts = (...cards: TcgdexCardFact[]) => ({
+      version: 1 as const,
+      observedAt,
+      cards,
+    });
+    const relations = build([], {
+      catalogue,
+      facts: {
+        en: facts(fact("sv10-001", "Ethan's Pinsir", { dexId: [127] })),
+        ja: facts(
+          fact("sv10-001", "クヌギダマ", { dexId: [204] }),
+          fact("s4a-001", "モクロー", { dexId: [722] }),
+        ),
+      },
+    });
+    expect(charactersOf(relations, "sv10-001")).toContain("dex-127 source");
+    expect(charactersOf(relations, "sv10-001@ja")).toEqual(["dex-204 source"]);
+    expect(charactersOf(relations, "s4a-001")).toEqual(["dex-722 source"]);
+    expect(cardOf(relations, "sv10-001@ja")[0]!.proof.url).toContain("/ja/");
   });
 });

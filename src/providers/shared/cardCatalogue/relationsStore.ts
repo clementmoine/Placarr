@@ -4,7 +4,7 @@
  */
 import type { DatabaseSync } from "node:sqlite";
 
-import { comparePrintKeys } from "@/core/identify/printKey";
+import { compareNumberedPrints } from "@/core/identify/localeNumbering";
 import { packRelationsDb } from "@/lib/packPaths";
 import {
   createSqliteIndexHandle,
@@ -210,7 +210,7 @@ export function writeCardRelations(
       );
       const insertPrint = db.prepare("INSERT INTO prints VALUES (?, ?, ?)");
       const printIds = new Map<string, number>();
-      for (const print of [...allPrints].sort(comparePrintKeys)) {
+      for (const print of [...allPrints].sort(compareNumberedPrints)) {
         printIds.set(print, printIds.size + 1);
         insertPrint.run(printIds.size, print, cardOf.get(print)?.key ?? null);
       }
@@ -334,6 +334,7 @@ export type StoredGroup = RelationRef & {
   proof: RelationProof;
 };
 export type StoredMember = {
+  /** Tirage déclaré, voir {@link RelationGroup.prints}. */
   printKey: string;
   /** Rang du tirage dans l'ordre du catalogue de ce corpus. */
   position: number;
@@ -361,6 +362,7 @@ export type StoredDeck = {
 };
 
 export type RelationsReader = {
+  has: (print: string) => boolean;
   cardOf: (printKey: string) => string | null;
   groupsOf: (printKey: string) => StoredGroup[];
   group: (ref: RelationRef) => StoredGroup | null;
@@ -395,6 +397,9 @@ const labelOf = (json: string) => JSON.parse(json) as LocalizedText;
 
 export function relationsReader(db: DatabaseSync): RelationsReader {
   return {
+    has: (print) =>
+      db.prepare("SELECT 1 FROM prints WHERE print_key = ?").get(print) !==
+      undefined,
     cardOf: (printKey) => {
       const row = db
         .prepare("SELECT card_key AS card FROM prints WHERE print_key = ?")

@@ -22,6 +22,8 @@ export type ItemWithMetadata = Omit<
   coverCartridgeKey?: string | null;
   coverIsDisc?: boolean;
   automaticCoverUrl?: string | null;
+  /** Langue à numérotation propre (ADR-062) — voir `PresentedItem`. */
+  numberingLanguage?: string | null;
   /** Present when API canonical title differs from the user-entered stored name. */
   storedName?: string;
   /** External reference-catalog URL when a provider declares one for this item. */

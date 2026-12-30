@@ -29,6 +29,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { PillTabs } from "@/components/admin/PillTabs";
+import { numberingLanguage } from "@/core/identify/localeNumbering";
 import { intlLocale } from "@/core/locale/intl";
 import { getEffectPack } from "@/core/render/foil";
 import {
@@ -104,7 +105,11 @@ function Picture({ src, alt }: { src: string; alt: string }) {
 /** Une carte sur le banc : cadre réglable, masque calculé, masques connus. */
 function MaskBench({ pack, card }: { pack: string; card: CatalogueCardRow }) {
   const { t, locale } = useLocale();
-  const info = usePrintVariant(card.printKey, SHELF_TYPE);
+  const info = usePrintVariant(
+    card.printKey,
+    SHELF_TYPE,
+    numberingLanguage(cataloguePackInfo(pack)?.ownNumberingLocales, card.lang),
+  );
   useSyncExternalStore(subscribeEffectsReady, effectsRegistered, () => false);
   useEffect(() => void ensureEffects(), []);
 

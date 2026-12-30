@@ -103,6 +103,8 @@ interface ItemCardProps extends Item {
   coverFaceFit?: CartridgeFaceFit;
   coverCartridgeKey?: string | null;
   coverIsDisc?: boolean;
+  /** Langue à numérotation propre (voir `presentItem`). */
+  numberingLanguage?: string | null;
 }
 
 function itemCardPropsEqual(prev: ItemCardProps, next: ItemCardProps): boolean {
@@ -128,6 +130,7 @@ function itemCardPropsEqual(prev: ItemCardProps, next: ItemCardProps): boolean {
     prev.metadataRefreshStartedAt === next.metadataRefreshStartedAt &&
     prev.variant === next.variant &&
     prev.printKey === next.printKey &&
+    prev.numberingLanguage === next.numberingLanguage &&
     prev.presence === next.presence &&
     prev.absenceReason === next.absenceReason &&
     prev.absenceRecipient === next.absenceRecipient &&
@@ -188,7 +191,11 @@ function ItemCardInner(props: ItemCardProps) {
    * its cards' behalf, which is how the shelf grid ended up being the only
    * place a foil print looked foil.
    */
-  const printVariant = usePrintVariant(props.printKey, shelfType);
+  const printVariant = usePrintVariant(
+    props.printKey,
+    shelfType,
+    props.numberingLanguage,
+  );
   // Re-render when packs land so resolveCss / card backs pick up recipes.
   const effectsReady = useSyncExternalStore(
     subscribeEffectsReady,

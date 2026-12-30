@@ -20,6 +20,7 @@ import {
   readCardsWithFacets,
   readDeckCards,
   readPrintRelations,
+  relationPrintRef,
 } from "./cardRelations";
 
 const proof: RelationProof = {
@@ -193,5 +194,40 @@ describe("readCardsWithFacets", () => {
     expect(keys(amber)).toEqual(["g:s1-1", "g:s1-2"]);
     expect(keys(amber, { kind: "trait", key: "queen" })).toEqual(["g:s1-1"]);
     expect(keys()).toBeUndefined();
+  });
+});
+
+describe("un numéro qui nomme deux cartes selon la langue (ADR-062)", () => {
+  beforeEach(() => {
+    writeCardRelations("double", [
+      {
+        groups: [
+          group("card", "anna", ["g:s1-1"]),
+          group("card", "olaf", ["g:s1-1@ja", "g:s1-3@ja", "g:s2-3"]),
+          group("card", "sven", ["g:s1-9"]),
+          group("character", "anna", ["g:s1-1", "g:s1-9"]),
+        ],
+      },
+    ]);
+    db.close();
+    db = new DatabaseSync(path.join(root, "double", "relations.sqlite"), {
+      readOnly: true,
+    });
+    readers = [relationsReader(db)];
+  });
+
+  it("lit la carte de la langue demandée", () => {
+    expect(relationPrintRef("g:s1-1", "ja", readers)).toBe("g:s1-1@ja");
+    expect(relationPrintRef("g:s1-1", null, readers)).toBe("g:s1-1");
+    // Clé que seule cette langue porte : rien à distinguer.
+    expect(relationPrintRef("g:s1-9", "ja", readers)).toBe("g:s1-9");
+  });
+
+  it("ne mêle pas les liens des deux cartes", () => {
+    expect(shape("g:s1-1")).toEqual({ "character:anna": [["g:s1-9"]] });
+    expect(shape("g:s1-1@ja")).toEqual({
+      variants: [["g:s1-3@ja"]],
+      reprints: [["g:s2-3"]],
+    });
   });
 });

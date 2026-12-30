@@ -50,6 +50,11 @@ export type RelationRef = { kind: string; key: string };
  */
 export type RelationGroup = RelationRef & {
   label: LocalizedText;
+  /**
+   * `printKey` des tirages. Quand la même clé nomme une autre carte dans une
+   * langue à numérotation propre (ADR-062), celle-ci s'écrit
+   * `numberedPrintRef(printKey, langue)`.
+   */
   prints: readonly string[];
   proof: RelationProof;
 };
@@ -110,6 +115,8 @@ export type ProviderCardRelations = {
 
 export type RelatedPrintDto = {
   printKey: string;
+  /** Langue du tirage quand sa clé nomme une autre carte ailleurs, sinon `null`. */
+  language: string | null;
   title: string;
   reference: string;
   setLabel: string | null;

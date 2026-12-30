@@ -29,6 +29,11 @@ export type GroupableCopy = {
    */
   printKey?: string | null;
   setCode?: string | null;
+  /**
+   * The copy's language when the game numbers it on its own (ADR-062): the same
+   * number then names another card. Stamped by the server (`presentItem`).
+   */
+  numberingLanguage?: string | null;
 };
 
 export type CopyGroup<T> = {
@@ -54,6 +59,7 @@ export type CopyGroup<T> = {
  * For TCG items with a `printKey`, identity is the checklist cell
  * ({@link checklistSetOwnedKey}: set + printKey + finish). Sharing a
  * metadata row must not stack S1 with S5 of the same collector number.
+ * Languages share that cell, except one that numbers its cards on its own.
  *
  * Non-print items keep `metadataId` + variant. A copy with neither printKey
  * nor metadata falls back to its own id.
@@ -61,7 +67,8 @@ export type CopyGroup<T> = {
 export function copyGroupKey(copy: GroupableCopy): string {
   const printKey = copy.printKey?.trim();
   if (printKey) {
-    return `print:${checklistSetOwnedKey(copy.setCode, printKey, copy.variant)}`;
+    const key = `print:${checklistSetOwnedKey(copy.setCode, printKey, copy.variant)}`;
+    return copy.numberingLanguage ? `${key}@${copy.numberingLanguage}` : key;
   }
   if (!copy.metadataId) return `item:${copy.id}`;
   const variant = copy.variant?.trim().toLowerCase() ?? "";

@@ -8,6 +8,14 @@ vi.mock("@/core/catalog/cardRelations", () => ({
   readPrintRelations: vi.fn(),
   readCardsWithFacets: vi.fn(),
   readDeckCards: vi.fn(),
+  relationsReadersForPrint: () => [],
+  // `g:2-1` nomme une autre carte en japonais.
+  relationPrintRef: (printKey: string, language: string | null) =>
+    printKey === "g:2-1" && language ? `${printKey}@${language}` : printKey,
+}));
+vi.mock("@/core/catalog/printLanguagePricing", () => ({
+  copyLanguageGroup: (_printKey: string, language?: string | null) =>
+    language === "ja" ? "ja" : null,
 }));
 const lookup = vi.hoisted(() => vi.fn());
 vi.mock("@/core/identify/printSearch", () => ({
@@ -35,12 +43,17 @@ const row = (id: string, ...cards: string[][]) => ({
   linkLabel: null,
   cards: cards.map((prints) => ({ prints, proof })),
 });
-const item = (printKey: string, presence = "owned") => ({
+const item = (
+  printKey: string,
+  presence = "owned",
+  language: string | null = null,
+) => ({
   id: printKey,
   slug: printKey.replace(":", "-"),
   name: printKey,
   printKey,
   presence,
+  language,
   shelf: { id: "s", slug: "cartes", name: "Cartes" },
 });
 const input = { printKey: "g:1-1", type: "tcg", userId: "u", limit: 2 };
@@ -75,6 +88,44 @@ describe("loadPrintRelations", () => {
     expect(lookup).toHaveBeenCalledTimes(2);
   });
 
+  it("ne prend pas pour possédée la carte du même numéro dans l'autre langue", async () => {
+    vi.mocked(readPrintRelations).mockReturnValue({
+      rows: [row("elsa", ["g:2-1"], ["g:2-1@ja"])],
+      facets: [],
+      decks: [],
+    });
+    findMany.mockResolvedValue([item("g:2-1", "owned", "ja")]);
+
+    const out = await loadPrintRelations({ ...input, language: "ja" });
+    expect(
+      out.rows[0]!.prints.map(({ printKey, language, owned }) => [
+        printKey,
+        language,
+        Boolean(owned),
+      ]),
+    ).toEqual([
+      ["g:2-1", "ja", true],
+      ["g:2-1", null, false],
+    ]);
+    // Chaque carte est relue dans sa langue, pas dans celle de la fiche.
+    expect(
+      lookup.mock.calls.map(([key, , opts]) => [key, opts.language]),
+    ).toEqual([
+      ["g:2-1", "ja"],
+      ["g:2-1", null],
+    ]);
+  });
+
+  it("lit les liens de la carte dans sa langue", async () => {
+    vi.mocked(readPrintRelations).mockReturnValue({
+      rows: [],
+      facets: [],
+      decks: [],
+    });
+    await loadPrintRelations({ ...input, printKey: "g:2-1", language: "ja" });
+    expect(readPrintRelations).toHaveBeenCalledWith("g:2-1@ja", []);
+  });
+
   it("ne rend que la rangée demandée", async () => {
     vi.mocked(readPrintRelations).mockReturnValue({
       rows: [row("elsa", ["g:1-2"]), row("anna", ["g:1-3"])],
@@ -90,7 +141,7 @@ describe("loadPrintRelations", () => {
     const facets = [{ kind: "ink", key: "amber" }];
     const { rows } = await loadPrintRelations({ ...input, facets });
     expect(rows).toHaveLength(1);
-    expect(readCardsWithFacets).toHaveBeenCalledWith("g:1-1", facets);
+    expect(readCardsWithFacets).toHaveBeenCalledWith("g:1-1", facets, []);
     expect(readPrintRelations).not.toHaveBeenCalled();
   });
 });

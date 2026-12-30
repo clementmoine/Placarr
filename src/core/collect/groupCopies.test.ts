@@ -95,6 +95,16 @@ describe("copyGroupKey", () => {
       ),
     );
   });
+
+  it("keeps a language with its own numbering apart, others together", () => {
+    // Same number, another card (ADR-062). The server says which language.
+    const print = { printKey: "game:1-1", setCode: "1" };
+    const own = copy({ id: "a", ...print, numberingLanguage: "ja" });
+    const shared = copy({ id: "b", ...print, numberingLanguage: null });
+    const legacy = copy({ id: "c", ...print });
+    expect(copyGroupKey(own)).not.toBe(copyGroupKey(shared));
+    expect(copyGroupKey(shared)).toBe(copyGroupKey(legacy));
+  });
 });
 
 describe("groupCopies", () => {

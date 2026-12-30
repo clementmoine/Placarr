@@ -12,6 +12,10 @@ import {
   crosswalkNumberKey,
   crosswalkTitlesAgree,
 } from "@/providers/shared/setCrosswalk/learnSetCrosswalk";
+import {
+  numberedPrintRef,
+  parseNumberedPrintRef,
+} from "@/core/identify/localeNumbering";
 import type { CardRelations } from "@/types/cardRelations";
 
 import { POKEMON_PACK_ID } from "../paths";
@@ -21,9 +25,14 @@ import {
   type CardFactLanguage,
   type TcgdexCardFacts,
 } from "./cardFacts";
-import { listTcgdexRowsForLanguage, tcgdexSetNames } from "./indexStore";
+import {
+  listTcgdexRowsForLanguage,
+  tcgdexSetNames,
+  type TcgdexSearchRow,
+} from "./indexStore";
 import {
   buildPokemonRelations,
+  printNumberedIn,
   type MeasuredReprint,
   type PokemonDeckInput,
   type PokemonRelationPrint,
@@ -132,21 +141,36 @@ export function tournamentDecks(
   );
 }
 
-/** Tirages du catalogue, un seul par `printKey`, titres par langue. */
-function cataloguePrints(): DeckPrint[] {
+type CatalogueRow = Pick<
+  TcgdexSearchRow,
+  "printKey" | "providerId" | "setId" | "localId" | "name"
+>;
+
+/**
+ * Un tirage par carte, titres par langue. La clé que le japonais partage avec
+ * une autre carte (ADR-062) donne deux tirages, le sien marqué de sa langue.
+ */
+export function mergeCataloguePrints(
+  rows: Partial<Record<CardFactLanguage, readonly CatalogueRow[]>>,
+): DeckPrint[] {
   const prints = new Map<string, DeckPrint>();
   for (const lang of CARD_FACT_LANGUAGES) {
-    for (const row of listTcgdexRowsForLanguage(lang)) {
-      const { printKey, providerId, setId, localId } = row;
-      const print = prints.get(printKey) ?? {
-        printKey,
+    for (const { printKey, providerId, setId, localId, name } of rows[lang] ??
+      []) {
+      const known = prints.get(printKey);
+      const ref =
+        known && !printNumberedIn(known, lang)
+          ? numberedPrintRef(printKey, lang)
+          : printKey;
+      const print = prints.get(ref) ?? {
+        printKey: ref,
         providerId,
         setId,
         localId,
         names: {},
       };
-      print.names[lang] = row.name;
-      prints.set(printKey, print);
+      print.names[lang] = name;
+      prints.set(ref, print);
     }
   }
   return [...prints.values()];
@@ -185,8 +209,19 @@ export function loadPokemonRelations(): CardRelations | null {
     const known = readTcgdexCardFacts(lang);
     if (known) facts[lang] = known;
   }
-  const prints = cataloguePrints();
-  if (!facts.en || !prints.length) return null;
+  const catalogue = mergeCataloguePrints(
+    Object.fromEntries(
+      CARD_FACT_LANGUAGES.map((lang) => [
+        lang,
+        listTcgdexRowsForLanguage(lang),
+      ]),
+    ),
+  );
+  if (!facts.en || !catalogue.length) return null;
+  // Decks, apparitions et TCG Live citent la numérotation occidentale.
+  const prints = catalogue.filter(
+    ({ printKey }) => !parseNumberedPrintRef(printKey).language,
+  );
   const crosswalk = readSetCrosswalk(
     POKEMON_PACK_ID,
     POKEMONTCG_CROSSWALK_SOURCE,
@@ -209,7 +244,7 @@ export function loadPokemonRelations(): CardRelations | null {
   const cameos = readPokemonCameos();
   return buildPokemonRelations({
     facts,
-    catalogue: prints,
+    catalogue,
     reprints: measuredReprints(prints),
     cameos: matchCameoPrints(
       cameos?.cards ?? [],

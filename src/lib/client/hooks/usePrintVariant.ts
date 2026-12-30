@@ -89,14 +89,18 @@ export type PrintVariantInfo = {
  * type rather than one per card — see `printVariantStore`. That is why this can
  * be called from a tile: it used to be too expensive to, which is how five
  * lists of cards ended up drawing foils as plain.
+ *
+ * `numberingLanguage` is the copy's own (`presentItem`), set only when that
+ * language numbers its cards apart: without it the answer is another card's.
  */
 export function usePrintVariant(
   printKey: string | null | undefined,
   shelfType: string | null | undefined,
+  numberingLanguage?: string | null,
 ): PrintVariantInfo | null {
   const snapshot = useCallback(
-    () => peekPrintVariant(printKey, shelfType),
-    [printKey, shelfType],
+    () => peekPrintVariant(printKey, shelfType, numberingLanguage),
+    [printKey, shelfType, numberingLanguage],
   );
   const info = useSyncExternalStore(
     subscribeToPrintVariants,
@@ -107,8 +111,8 @@ export function usePrintVariant(
   );
 
   useEffect(() => {
-    requestPrintVariant(printKey, shelfType);
-  }, [printKey, shelfType]);
+    requestPrintVariant(printKey, shelfType, numberingLanguage);
+  }, [printKey, shelfType, numberingLanguage]);
 
   return info;
 }

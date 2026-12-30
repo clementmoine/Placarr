@@ -89,6 +89,8 @@ export type PlayroomSample = {
   name: string;
   variant: string | null;
   printKey: string | null;
+  /** Langue à numérotation propre (voir `presentItem`). */
+  numberingLanguage?: string | null;
   shelfType: string | null;
   imageUrl: string | null;
   /** Catalogue / collection masks — prefer these so Unity does not wait. */
@@ -313,7 +315,11 @@ function useAdaptedPrint(
 
   useEffect(() => {
     for (const sample of resolvePool) {
-      requestPrintVariant(sample.printKey, sample.shelfType);
+      requestPrintVariant(
+        sample.printKey,
+        sample.shelfType,
+        sample.numberingLanguage,
+      );
     }
   }, [resolvePool]);
 
@@ -322,7 +328,11 @@ function useAdaptedPrint(
     () =>
       resolvePool
         .map((sample) => {
-          const info = peekPrintVariant(sample.printKey, sample.shelfType);
+          const info = peekPrintVariant(
+            sample.printKey,
+            sample.shelfType,
+            sample.numberingLanguage,
+          );
           if (!info && !sample.foilMaskUrl) return `${sample.id}:?`;
           const varnish = info?.varnishType ?? sample.varnishType ?? "";
           const foil = info?.foilMaskUrl || sample.foilMaskUrl ? 1 : 0;
@@ -338,7 +348,11 @@ function useAdaptedPrint(
     void snapshotKey;
     let best: { print: AdaptedPrint; score: number } | null = null;
     for (const sample of resolvePool) {
-      const info = peekPrintVariant(sample.printKey, sample.shelfType);
+      const info = peekPrintVariant(
+        sample.printKey,
+        sample.shelfType,
+        sample.numberingLanguage,
+      );
       const resolved = variantRendering(
         sample.variant,
         printInfoFromSample(sample, info),

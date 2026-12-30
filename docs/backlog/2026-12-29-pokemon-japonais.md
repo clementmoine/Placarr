@@ -195,13 +195,11 @@ La liste officielle, lue avant le refus, compte 23 664 cartes de 2006 à la sér
       propre numérotation. Même dépendance à la Sync que le point précédent.
 - [x] **Banc d'essai des masques** (30 décembre) : `MaskBench` transmet la langue quand elle a sa propre numérotation.
 - [x] **ADR-062** : sa ligne « Reste », qui n'était plus vraie, est corrigée (30 décembre).
-- [ ] **Clore les trois points cochés ci-dessus** (30 décembre) : tests ciblés, types et lint passés ; la suite complète
-      n'est pas encore relue, et ni les rangées de la fiche ni le banc d'essai des masques n'ont été ouverts dans l'app.
-- [ ] **Commit** : rien de ce chantier n'est commité (tuiles séparées, face et foil, liens, « possédée », banc
-      d'essai). `present.ts` et `printRelations.ts` importent `core/catalog/printLanguagePricing.ts`, du chantier des
-      prix japonais, pas commité non plus : le commiter avant, ou avec.
-- [ ] **À regarder dans l'app** : la langue y est transmise, mais ces écrans n'ont pas été ouverts avec une carte
-      japonaise : fenêtre « Modifier l'objet » (finitions proposées), atelier foil de l'admin, et tuile d'un
-      exemplaire japonais sans image propre une fois sa face chargée (la bonne demande part, la face n'a pas été vue).
+- [x] **Regardé dans l'app** (30 décembre, base de test et index des liens reconstruit à part), avec `sv10-001` puis
+      `sv10-070` en japonais et en français : rangées de la fiche, « possédée » dans les deux sens, tuile japonaise
+      sans image propre, banc d'essai des masques, fenêtre « Modifier l'objet » (pas de choix de finition pour la
+      japonaise, un choix pour la française).
+- [ ] **Atelier foil de l'admin** : il s'ouvre, mais n'a pris aucun exemplaire japonais comme modèle pendant l'essai ;
+      la transmission de la langue n'y est donc vérifiée que par les types.
 - [ ] **Question de fond, pour le propriétaire** : une clé distincte pour le tirage japonais réglerait ces points d'un
       coup, mais change l'identité des cartes et des exemplaires. Non tranché dans l'ADR-062.

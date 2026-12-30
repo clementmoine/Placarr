@@ -182,7 +182,11 @@ export default function ItemDetailsPage() {
    * A foil copy is drawn with the holographic layers; a plain one is not. The
    * provider says which finishes carry an effect and supplies the masks.
    */
-  const printVariant = usePrintVariant(item?.printKey, item?.shelf?.type);
+  const printVariant = usePrintVariant(
+    item?.printKey,
+    item?.shelf?.type,
+    item?.numberingLanguage,
+  );
   /**
    * Pack backs / resolveCss live on the effect registry. ItemCard warms it for
    * the grid; the fiche must too — otherwise promo / S1 (no stamped set back)

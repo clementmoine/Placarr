@@ -53,9 +53,17 @@ const MAX_BATCH_KEYS = 120;
 /** Bumped when print faces keep the key's dots (`/prints/badge-nr.br.002-en/…`). */
 const PRINT_VARIANT_CACHE_VERSION = 61;
 
-/** `type` is part of the key: it decides which providers are even asked. */
-function cacheKey(printKey: string, type: string): string {
-  return `v${PRINT_VARIANT_CACHE_VERSION}|${type}|${printKey}`;
+/**
+ * `type` is part of the key: it decides which providers are even asked. So is
+ * the language when the game numbers it on its own (`numberingLanguage`,
+ * ADR-062): the same print key then names another card.
+ */
+function cacheKey(
+  printKey: string,
+  type: string,
+  language: string | null | undefined,
+): string {
+  return `v${PRINT_VARIANT_CACHE_VERSION}|${type}|${language ?? ""}|${printKey}`;
 }
 
 /** Resolved answers, `null` for "asked, and this print is unknown". */
@@ -63,7 +71,10 @@ const resolved = new Map<string, PrintVariantInfo | null>();
 /** Asked for but not back yet, so a second card does not ask again. */
 const asked = new Set<string>();
 /** Waiting to go out, grouped the way the request groups them. */
-const queued = new Map<string, Set<string>>();
+const queued = new Map<
+  string,
+  { type: string; language: string | null; printKeys: Set<string> }
+>();
 const listeners = new Set<() => void>();
 let flushScheduled = false;
 
@@ -85,9 +96,10 @@ export function subscribeToPrintVariants(listener: () => void): () => void {
 export function peekPrintVariant(
   printKey: string | null | undefined,
   type: string | null | undefined,
+  language?: string | null,
 ): PrintVariantInfo | null {
   if (!printKey || !type) return null;
-  return resolved.get(cacheKey(printKey, type)) ?? null;
+  return resolved.get(cacheKey(printKey, type, language)) ?? null;
 }
 
 function chunk<T>(values: T[], size: number): T[][] {
@@ -98,8 +110,13 @@ function chunk<T>(values: T[], size: number): T[][] {
   return chunks;
 }
 
-async function fetchBatch(type: string, printKeys: string[]): Promise<void> {
+async function fetchBatch(
+  type: string,
+  language: string | null,
+  printKeys: string[],
+): Promise<void> {
   const query = new URLSearchParams({ printKeys: printKeys.join(","), type });
+  if (language) query.set("language", language);
   let candidates: Record<string, PrintVariantInfo> = {};
   try {
     const response = await fetch(`/api/prints?${query}`);
@@ -114,7 +131,7 @@ async function fetchBatch(type: string, printKeys: string[]): Promise<void> {
   }
 
   for (const printKey of printKeys) {
-    const key = cacheKey(printKey, type);
+    const key = cacheKey(printKey, type, language);
     // Recorded even when absent: an unknown print asked for once should not be
     // asked for again on every list that happens to show it.
     resolved.set(key, candidates[printKey] ?? null);
@@ -124,12 +141,12 @@ async function fetchBatch(type: string, printKeys: string[]): Promise<void> {
 
 function flush() {
   flushScheduled = false;
-  const batches = [...queued.entries()];
+  const batches = [...queued.values()];
   queued.clear();
 
-  for (const [type, printKeys] of batches) {
+  for (const { type, language, printKeys } of batches) {
     for (const keys of chunk([...printKeys], MAX_BATCH_KEYS)) {
-      void fetchBatch(type, keys).then(announce);
+      void fetchBatch(type, language, keys).then(announce);
     }
   }
 }
@@ -146,15 +163,21 @@ function scheduleFlush() {
 export function requestPrintVariant(
   printKey: string | null | undefined,
   type: string | null | undefined,
+  language?: string | null,
 ): void {
   if (!printKey || !type) return;
-  const key = cacheKey(printKey, type);
+  const key = cacheKey(printKey, type, language);
   if (resolved.has(key) || asked.has(key)) return;
 
   asked.add(key);
-  const forType = queued.get(type) ?? new Set<string>();
-  forType.add(printKey);
-  queued.set(type, forType);
+  const batchKey = `${type}|${language ?? ""}`;
+  const batch = queued.get(batchKey) ?? {
+    type,
+    language: language ?? null,
+    printKeys: new Set<string>(),
+  };
+  batch.printKeys.add(printKey);
+  queued.set(batchKey, batch);
   scheduleFlush();
 }
 

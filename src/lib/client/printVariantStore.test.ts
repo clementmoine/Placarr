@@ -7,7 +7,7 @@ import {
   subscribeToPrintVariants,
 } from "@/lib/client/printVariantStore";
 
-type Call = { printKeys: string[]; type: string };
+type Call = { printKeys: string[]; type: string; language: string | null };
 
 function recordFetch(answers: Record<string, unknown> = {}): { calls: Call[] } {
   const calls: Call[] = [];
@@ -18,6 +18,7 @@ function recordFetch(answers: Record<string, unknown> = {}): { calls: Call[] } {
       calls.push({
         printKeys: (params.get("printKeys") ?? "").split(","),
         type: params.get("type") ?? "",
+        language: params.get("language"),
       });
       return {
         ok: true,
@@ -73,6 +74,23 @@ describe("printVariantStore", () => {
 
     expect(calls).toHaveLength(2);
     expect(calls.map((call) => call.type).sort()).toEqual(["books", "tcg"]);
+  });
+
+  it("asks apart for a language that numbers its cards on its own", async () => {
+    // Same number, another card (ADR-062): one answer must not serve both.
+    const { calls } = recordFetch({ "jeu:1-1": { finishes: ["normal"] } });
+
+    requestPrintVariant("jeu:1-1", "tcg");
+    requestPrintVariant("jeu:1-1", "tcg", null);
+    requestPrintVariant("jeu:1-1", "tcg", "ja");
+    expect(peekPrintVariant("jeu:1-1", "tcg", "ja")).toBeNull();
+    await settle();
+
+    expect(calls).toEqual([
+      { printKeys: ["jeu:1-1"], type: "tcg", language: null },
+      { printKeys: ["jeu:1-1"], type: "tcg", language: "ja" },
+    ]);
+    expect(peekPrintVariant("jeu:1-1", "tcg", "ja")).not.toBeNull();
   });
 
   it("chunks below the ceiling the API silently truncates at", async () => {

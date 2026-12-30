@@ -148,6 +148,7 @@ export function TcgEffectsPanel({ locale }: { locale: string }) {
         name: item.name,
         variant: item.variant ?? null,
         printKey: item.printKey ?? null,
+        numberingLanguage: item.numberingLanguage ?? null,
         shelfType: item.shelf?.type ?? null,
         imageUrl: item.imageUrl ?? null,
       }));

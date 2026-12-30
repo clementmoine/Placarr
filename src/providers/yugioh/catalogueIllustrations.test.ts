@@ -14,6 +14,7 @@ vi.mock("./foil/syncFoilMasks", () => ({
   catalogueFoilPrints: () => h.prints,
 }));
 
+import { attachCatalogueFaceFiles } from "@/lib/admin/catalogueCardFaces";
 import { foilPackDir, packSyncedSourcePath } from "@/lib/packPaths";
 
 import {
@@ -82,15 +83,33 @@ describe("illustration Master Duel sur la fiche", () => {
         source: "masterduel",
         url: "/assets/yugioh/textures/illust/100.webp",
         shown: false,
-        borrowedFrom: "yugioh:set-fr001",
+        supplemental: true,
       },
     ]);
     // basename → artKind illustration : jamais la face par défaut.
     expect(stampFaceArtMetaFromBasename(faces[0]!.file).artKind).toBe(
       "illustration",
     );
-    // borrowedFrom posé → exclue des faces possédées.
-    expect(faces[0]!.borrowedFrom).toBe("yugioh:set-fr001");
+    // Le dessin est celui de cette carte : rien n'est emprunté.
+    expect(faces[0]!.borrowedFrom).toBeUndefined();
+  });
+
+  it("la fiche montre l'illustration sans la compter comme une face", () => {
+    const [card] = attachCatalogueFaceFiles("yugioh", [
+      {
+        printKey: "yugioh:set-fr001",
+        set: "set",
+        card: "fr001",
+        lang: "fr",
+        artUrl: "",
+        hasFoil: false,
+        label: "",
+        kind: "face",
+      },
+    ]);
+    expect(card!.faceFiles?.map((f) => f.source)).toEqual(["masterduel"]);
+    expect(card!.faceCount).toBe(0);
+    expect(card!.faceCountAllLangs).toBe(0);
   });
 
   it("ne donne rien pour un tirage sans dessin", () => {

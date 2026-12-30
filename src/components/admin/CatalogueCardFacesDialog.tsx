@@ -124,6 +124,11 @@ function FaceThumb({ face, fr }: { face: CatalogueFaceFile; fr: boolean }) {
             {face.borrowedFrom}
           </span>
         ) : null}
+        {face.supplemental ? (
+          <span className="truncate text-muted-foreground">
+            {fr ? "image en plus" : "extra image"}
+          </span>
+        ) : null}
         <span className="truncate text-muted-foreground/80" title={face.file}>
           {face.file}
         </span>

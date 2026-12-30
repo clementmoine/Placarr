@@ -154,6 +154,8 @@ export type CatalogueFaceFile = {
    * for context, never counted as one of this card's faces.
    */
   borrowedFrom?: string;
+  /** Image « en plus » de cette carte (`supplementalFaces`), pas une face. */
+  supplemental?: boolean;
 };
 
 /** Disk folder under `cards/{lang}/{set}/` — includes printKey grouping (`20-p1`). */

@@ -433,7 +433,7 @@ export function attachCatalogueFaceFiles(
       }) ?? []),
     ];
     const tileLang = row.lang.toLowerCase();
-    const owned = faceFiles.filter((f) => !f.borrowedFrom);
+    const owned = faceFiles.filter((f) => !f.borrowedFrom && !f.supplemental);
     const rectos = owned.filter((f) => f.role !== "back");
     return {
       ...row,

@@ -122,7 +122,7 @@ export type CataloguePackServerHooks = {
   foldCardsIndex?: (index: CardsIndexV1) => CardsIndexV1;
   /**
    * Faces « en plus » que le pack contribue à une carte (illustrations du jeu,
-   * etc.) : non possédées (elles portent `borrowedFrom`), montrées pour
+   * etc.) : non possédées (elles portent `supplemental`), montrées pour
    * contexte, jamais la face, ne comblent pas une carte sans image. Vide ou
    * absent : le pack n'en ajoute pas.
    */

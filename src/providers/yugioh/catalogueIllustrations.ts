@@ -51,7 +51,7 @@ export function clearMasterDuelIllustrationCache(): void {
 
 /**
  * Face « en plus » d'un tirage : le dessin Master Duel de sa carte, en
- * illustration sourcée. Vide si la carte n'a pas de dessin. `borrowedFrom` la
+ * illustration sourcée. Vide si la carte n'a pas de dessin. `supplemental` la
  * tient hors des faces possédées (jamais la face, ne comble pas la carte).
  */
 export function masterDuelSupplementalFaces(row: {
@@ -69,7 +69,7 @@ export function masterDuelSupplementalFaces(row: {
       source: "masterduel",
       url: `/assets/${YUGIOH_PACK_ID}/${illustArt(konamiId)}`,
       shown: false,
-      borrowedFrom: row.printKey,
+      supplemental: true,
     },
   ];
 }

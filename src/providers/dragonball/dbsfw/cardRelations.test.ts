@@ -78,6 +78,30 @@ describe("buildDbsFwRelations", () => {
     expect(find("character", "son-goku-gt")).toEqual([]);
   });
 
+  it("range une fiche japonaise sous le nom du catalogue, sans ses traits", () => {
+    const { groups } = buildDbsFwRelations({
+      prints: [print("fp", "093")],
+      titles: [{ printKey: "dbsfw:fp-093", lang: "ja", fullName: "Kefla" }],
+      facts: {
+        capturedAt: "2026-12-30T00:00:00.000Z",
+        cards: {
+          "FP-093": detail("FP-093", "ケフラ", {
+            color: "Blue",
+            specialTraits: ["サイヤ人/第6宇宙"],
+            lang: "ja",
+          }),
+        },
+      },
+    });
+    expect(groups.map((group) => [group.kind, group.key])).toEqual([
+      ["card", "fp-093"],
+      ["character", "kefla"],
+      ["color", "blue"],
+      ["type", "battle"],
+    ]);
+    expect(groups[0]!.proof.url).toContain("/fw/jp/");
+  });
+
   it("sépare les duos et les traits, entités décodées", () => {
     expect(find("character", "piccolo")[0]!.prints).toEqual(["dbsfw:fb02-010"]);
     expect(find("trait", "frieza-s-army")[0]!.label.en).toBe("Frieza's Army");

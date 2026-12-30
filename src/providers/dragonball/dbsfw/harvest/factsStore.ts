@@ -4,9 +4,9 @@
  * `data/dragonball/fw/facts.json` porte ce que la liste de cartes ne dit pas :
  * rareté, type, couleur, coût, puissance, traits et le texte de la carte —
  * **1 919 fiches** relevées le 2026-08-19 sur les 1 927 numéros distincts du
- * pack. Les huit restants (`E-91`, `E-92`, `FP-022`, `FP-023`, `FP-082` à
- * `FP-085`) répondent 200 avec un gabarit vide : l'éditeur n'a rien publié
- * dessus, ce n'est pas une récolte ratée.
+ * pack. Une carte jamais sortie hors du Japon (`E-91`, `FP-084`…) répond 200
+ * avec un gabarit vide sur le site anglais : sa fiche est lue sur le site
+ * japonais et porte `lang: "ja"`.
  *
  * Module séparé du récolteur exprès : celui-ci tire le client HTTP, alors que
  * lire le fichier n'a besoin que de `fs`.

@@ -101,15 +101,19 @@ export function buildDbsFwRelations({
     const number = `${print.setCode}-${print.number}`;
     const key = number.toLowerCase();
     const detail = facts.cards[number.toUpperCase()];
+    // Une fiche en japonais ne rejoint les autres que par le nom du catalogue.
+    const japanese = detail?.lang === "ja";
     const name = decodeHtmlLine(
-      detail?.name ?? titleOf.get(print.printKey) ?? number.toUpperCase(),
+      (japanese ? null : detail?.name) ??
+        titleOf.get(print.printKey) ??
+        number.toUpperCase(),
     );
     const proof: RelationProof = {
       provider: "dbsfw",
       basis: "source",
       observedAt: facts.capturedAt,
       confidence: 0.95,
-      url: dbsFwCardDetailUrl(number.toUpperCase()),
+      url: dbsFwCardDetailUrl(number.toUpperCase(), japanese ? "jp" : "en"),
     };
     const join = (kind: string, groupKey: string, label: LocalizedText) =>
       groups.join({ kind, key: groupKey, label }, print.printKey, proof);
@@ -117,7 +121,7 @@ export function buildDbsFwRelations({
     join(CARD_GROUP, key, { en: name });
     if (!detail) continue;
     const characters = CHARACTER_TYPES.has(detail.cardType ?? "")
-      ? slashList(detail.name)
+      ? slashList(japanese ? name : detail.name)
       : [];
     for (const character of characters) {
       join(CHARACTER_GROUP, slugify(character), { en: character });
@@ -128,7 +132,8 @@ export function buildDbsFwRelations({
     if (detail.cardType && FRENCH[detail.cardType]) {
       join("type", slugify(detail.cardType), rulesLabel(detail.cardType));
     }
-    for (const trait of new Set(detail.specialTraits.flatMap(slashList))) {
+    const traits = japanese ? [] : detail.specialTraits.flatMap(slashList);
+    for (const trait of new Set(traits)) {
       // La page glisse ses avis d'errata sous les traits.
       if (/\berrata\b/i.test(trait)) continue;
       join("trait", slugify(trait), { en: trait });

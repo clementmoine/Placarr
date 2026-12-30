@@ -29,6 +29,8 @@ export type DbsFwCardDetail = {
   comboPower: string | null;
   specialTraits: string[];
   skills: string[];
+  /** Posé quand la fiche n'existe qu'en japonais : nom, traits et texte le sont. */
+  lang?: "ja";
 };
 
 /** What the walk reads of a parsed node (text, element, root). */
@@ -95,6 +97,32 @@ const LABELS = new Set([
  */
 const CARD_NO_RE = /^[A-Z]{1,4}(?:\d{2})?-\d{2,3}[A-Za-z0-9_]*$/;
 
+/** Les mêmes libellés sur la fiche japonaise. */
+const JAPANESE_LABELS: Record<string, string> = {
+  カードタイプ: "Card type",
+  色: "Color",
+  コスト: "Cost",
+  指定コスト: "Specified cost",
+  パワー: "Power",
+  コンボパワー: "Combo power",
+  特徴: "Special Traits",
+  スキル: "Skills",
+  BACKを表示する: "Show the BACK",
+  FRONTを表示する: "Show the FRONT",
+  入手情報: "Where to get it",
+  収録商品: "Products",
+  カードリスト: "CARDS",
+};
+
+/** Mots de règle, à ranger avec ceux des fiches anglaises. */
+const JAPANESE_COLORS: Record<string, string> = {
+  赤: "Red",
+  青: "Blue",
+  緑: "Green",
+  黄: "Yellow",
+  黒: "Black",
+};
+
 /** Values following a label, until the next label. */
 function valuesAfter(nodes: readonly string[], label: string): string[] {
   const at = nodes.indexOf(label);
@@ -131,7 +159,11 @@ export function joinSpecifiedCost(values: readonly string[]): string | null {
 }
 
 export function parseDbsFwCardDetail(html: string): DbsFwCardDetail | null {
-  const nodes = textNodes(html);
+  const printed = textNodes(html);
+  const japanese = printed.includes("カードタイプ");
+  const nodes = japanese
+    ? printed.map((node) => JAPANESE_LABELS[node] ?? node)
+    : printed;
   // The <title> starts with the number too — anchor on the node that *is* it.
   const cardNumber = nodes.find((n) => CARD_NO_RE.test(n));
   if (!cardNumber) return null;
@@ -147,12 +179,19 @@ export function parseDbsFwCardDetail(html: string): DbsFwCardDetail | null {
   const name = nodes.slice(at + 1).find((n) => !LABELS.has(n) && n !== rarity);
 
   const traits = valuesAfter(nodes, "Special Traits");
+  const color = first(valuesAfter(nodes, "Color"));
   return {
     cardNumber,
     rarity,
     name: name ?? null,
     cardType: first(valuesAfter(nodes, "Card type")),
-    color: first(valuesAfter(nodes, "Color")),
+    color:
+      japanese && color
+        ? color
+            .split("/")
+            .map((word) => JAPANESE_COLORS[word.trim()] ?? word)
+            .join("/")
+        : color,
     cost: first(valuesAfter(nodes, "Cost")),
     specifiedCost: joinSpecifiedCost(valuesAfter(nodes, "Specified cost")),
     power: valuesAfter(nodes, "Power").filter((v) => v !== "-"),
@@ -161,6 +200,7 @@ export function parseDbsFwCardDetail(html: string): DbsFwCardDetail | null {
     // lone `-` means *no trait*, not a trait named `-` (les cartes marqueur).
     specialTraits: [...new Set(traits)].filter((v) => v !== "-"),
     skills: valuesAfter(nodes, "Skills"),
+    ...(japanese ? { lang: "ja" as const } : {}),
   };
 }
 

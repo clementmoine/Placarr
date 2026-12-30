@@ -20,6 +20,8 @@ const rawLog = createLog();
 export const DBS_FW_PACK_ID = "dragonball/fw";
 export const DBS_FW_FACTS_FILE = "facts.json";
 const DEFAULT_DELAY_MS = 400;
+/** Dossier du site japonais, qui porte les cartes jamais sorties ailleurs. */
+const JAPANESE_LOCALE = "jp";
 
 export type DbsFwFactsFile = {
   version: 1;
@@ -128,7 +130,10 @@ export async function scrapeDbsFwCardDetails(
 
   const held = opts.force ? null : loadDbsFwFacts(opts.root);
   const cards: Record<string, DbsFwCardDetail> = { ...(held?.cards ?? {}) };
-  if (held) numbers = numbers.filter((n) => !cards[n]);
+  // Une fiche tenue en japonais est redemandée : l'anglaise a pu paraître.
+  if (held) {
+    numbers = numbers.filter((n) => !cards[n] || cards[n].lang === "ja");
+  }
   if (opts.limit && opts.limit > 0) numbers = numbers.slice(0, opts.limit);
 
   const dest = dbsFwFactsPath(opts.root);
@@ -154,7 +159,17 @@ export async function scrapeDbsFwCardDetails(
         dbsFwCardDetailUrl(number, locale),
         delayMs,
       );
-      const card = html ? parseDbsFwCardDetail(html) : null;
+      let card = html ? parseDbsFwCardDetail(html) : null;
+      // Réponse vide, et non panne : la carte n'a pas de fiche dans ce site.
+      if (!card && html && locale !== JAPANESE_LOCALE) {
+        if (cards[number]) continue;
+        if (delayMs > 0) await sleep(delayMs);
+        const japanese = await fetchDetail(
+          dbsFwCardDetailUrl(number, JAPANESE_LOCALE),
+          delayMs,
+        );
+        card = japanese ? parseDbsFwCardDetail(japanese) : null;
+      }
       if (!card) {
         failed += 1;
         continue;

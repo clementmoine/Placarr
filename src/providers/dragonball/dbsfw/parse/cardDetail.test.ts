@@ -120,6 +120,31 @@ describe("parseDbsFwCardDetail", () => {
     expect(card?.specialTraits).toEqual([]);
   });
 
+  it("lit une fiche japonaise avec les mots de règle anglais", () => {
+    // Relevé le 30 décembre 2026 sur `FP-093` et `FB01-001`.
+    const card = parseDbsFwCardDetail(`<body><p>FP-093</p><p>PR</p>
+<h1>ケフラ</h1><dt>カードタイプ</dt><dd>BATTLE</dd><dt>色</dt><dd>青</dd>
+<dt>コスト</dt><dd>5</dd><dt>指定コスト</dt><dd>U</dd>
+<dt>パワー</dt><dd>35000</dd><dt>コンボパワー</dt><dd>5000</dd>
+<dt>特徴</dt><dd>サイヤ人/第6宇宙</dd><dt>スキル</dt><dd>【登場時】カード1枚を引く。</dd>
+<h2>入手情報</h2><p>Vジャンプ</p></body>`);
+    expect(card).toEqual({
+      cardNumber: "FP-093",
+      rarity: "PR",
+      name: "ケフラ",
+      cardType: "BATTLE",
+      color: "Blue",
+      cost: "5",
+      specifiedCost: "U",
+      power: ["35000"],
+      comboPower: "5000",
+      specialTraits: ["サイヤ人/第6宇宙"],
+      skills: ["【登場時】カード1枚を引く。"],
+      lang: "ja",
+    });
+    expect(parseDbsFwCardDetail(BATTLE)).not.toHaveProperty("lang");
+  });
+
   it("returns null rather than a shell when there is no card number", () => {
     expect(parseDbsFwCardDetail("<html><body>404</body></html>")).toBeNull();
   });

@@ -309,6 +309,11 @@ Plan : [backlog/2026-12-28-modele-masques-tous-jeux.md](backlog/2026-12-28-model
       par minute, pas les 7 de la documentation. Les 4 411 adresses d'annonces passent en premier (un à deux jours).
 - [x] Premier passage contrôlé dans le vrai worker (30 décembre) : tranches enchaînées, copies relues.
 - [x] Relance automatique : une fois tout envoyé, la tâche dort et relit les catalogues chaque jour.
+- [ ] Contrôler les copies publiées en retard, à partir du 5 janvier 2027. Le 30 décembre, 324 images de Suruga-ya
+      annoncées réussies restaient en 404 plus d'une heure après ; elles repartent le 31 au soir et la relecture
+      insiste quatre jours. À regarder dans Sources → Archivage des sources, « Refus par site » : le motif « copie
+      jamais publiée par Archive.org » doit rester rare. Sinon, chercher la cause avant de renvoyer (statut de la
+      capture, index CDX) et revoir la durée estimée.
 - [ ] Pages d'annonces eBay : refusées au robot d'Archive.org (403). Leurs images passent. À garder sur le NAS.
 - [ ] Éditeurs et grandes bases (Scryfall, TCGdex, Bandai…) : pas envoyés, à décider plus tard.
 - [ ] Les citations affichées sur les fiches ne basculent pas encore vers la copie quand la page est morte.

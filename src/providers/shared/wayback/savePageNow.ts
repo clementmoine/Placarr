@@ -1,9 +1,10 @@
 /**
  * Client de l'API « Save Page Now 2 » d'Archive.org (compte requis).
  * Limites du compte (documentation du 22 juillet 2026) : 7 captures par
- * minute, 5 Go par jour, 5 captures par jour pour une même adresse. Le nombre
- * de captures simultanées n'y est pas dit (3 relevées le 30 décembre 2026) : le
- * dépasser rend un 429, donc on demande les places libres avant d'envoyer.
+ * minute, 5 Go par jour, 5 captures par jour pour une même adresse. En vrai, le
+ * compte n'en a que 3 par minute (compteur remis à zéro à chaque minute, relevé
+ * le 30 décembre 2026) : les dépasser rend un 429, donc on demande les places
+ * libres avant d'envoyer.
  *
  * Les clés ne quittent jamais l'en-tête : aucune erreur d'ici ne les cite.
  */
@@ -31,7 +32,7 @@ export type CaptureState =
   | { status: "failed"; reason: string };
 
 export type SavePageNow = {
-  /** Captures que le compte peut encore ouvrir ; `null` : pas de réponse. */
+  /** Captures encore permises cette minute ; `null` : pas de réponse. */
   freeSlots(signal?: AbortSignal): Promise<number | null>;
   submit(url: string, signal?: AbortSignal): Promise<SaveOutcome>;
   /** État des captures ; une capture absente de la réponse est `pending`. */

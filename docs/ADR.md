@@ -2401,7 +2401,8 @@ symbole du client>" }`. L'extraction n'écrit jamais une valeur sans
   1. Une sorte de job, `webArchive`, avance par tranches de cinq minutes et se remet en file. Elle passe après
      tout le reste (rang 4, une à la fois). L'admin la lance et l'arrête (onglet Sources). Le menu d'activité la
      montre sans la compter, et « Tout annuler » n'y touche pas : elle dure des semaines. Avant chaque envoi elle
-     demande au compte ses places libres (trois captures simultanées relevées) : les dépasser vaut un 429.
+     demande au compte ses places libres : trois par minute relevées, pas les sept de la documentation, et les
+     dépasser vaut un 429.
   2. Les adresses viennent des listes de la Sync, des `catalog.sqlite` et de `curated/`. La base de la collection
      n'est jamais lue. Une adresse locale, avec compte, port ou paramètre qui ressemble à une clé ne part pas.
   3. L'ordre et les exclusions sont déclarés par les providers (`ProviderInfo.archiveSites`) : annonces, puis

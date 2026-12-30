@@ -29,7 +29,7 @@ const POLL_INTERVAL_MS = 10_000;
 const TICK_MS = 1_000;
 /** Garde-fou ; la vraie limite est celle du compte (`freeSlots`). */
 const MAX_IN_FLIGHT = 5;
-/** Compte plein : les places se libèrent en quelques secondes. */
+/** Compte plein : ses places reviennent toutes à la minute suivante. */
 const SLOT_RECHECK_MS = 5_000;
 const SLICE_MS = 5 * 60_000;
 /** Une capture dure deux minutes au plus : on l'attend en fin de tranche. */

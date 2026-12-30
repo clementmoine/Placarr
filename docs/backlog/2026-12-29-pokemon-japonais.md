@@ -4,7 +4,7 @@ Demande du propriétaire : compléter le japonais, avec les masques et les foils
 
 **État** : code écrit et testé. Sync lancée le 29 décembre avec l'accord du propriétaire, finie à 18 h 39.
 Séries, finitions et masques commités et poussés (`73ea4327`). Les prix, faits le 30 décembre,
-sont commités à part ; la séparation des numéros communs ne l'est pas encore.
+sont commités à part (`f625b184`), comme la séparation des numéros communs (`a691ecfd`).
 
 ## Séries
 
@@ -113,7 +113,7 @@ Règles :
 
 ## Prix (2026-12-30)
 
-**État** : en place, rien de commité. Les prix sont arrivés avec la Sync Pokémon automatique du 30 décembre,
+**État** : en place et commité (`f625b184`). Les prix sont arrivés avec la Sync Pokémon automatique du 30 décembre,
 finie à 10 h 59.
 
 TCGplayer Japon donne un prix de marché par produit et par finition, dans la réponse que la Sync lit déjà pour

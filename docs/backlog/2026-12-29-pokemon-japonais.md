@@ -190,7 +190,7 @@ La liste officielle, lue avant le refus, compte 23 664 cartes de 2006 à la sér
       (`relationPrintRef`). Reconstruit à part sur les vraies données : 252 tirages séparés, aucun tirage ni deck
       perdu ; `sv10-001` donne Pomdepik en japonais, Scarabrute en français. Treize cartes japonaises à clé propre
       (`xy3.ja-100`, `mee.ja-001`…) ne prennent plus la fiche de la carte occidentale de même identifiant.
-      **Effectif à la prochaine Sync Pokémon complète** : l'index en place date d'avant et mêle encore les deux.
+      L'index en place les sépare depuis la Sync (252 tirages marqués, contrôlé le 30 décembre).
 - [x] **« Possédée » dans ces mêmes rangées** (30 décembre) : l'exemplaire est compté dans sa langue quand elle a sa
       propre numérotation. Même dépendance à la Sync que le point précédent.
 - [x] **Banc d'essai des masques** (30 décembre) : `MaskBench` transmet la langue quand elle a sa propre numérotation.
@@ -201,5 +201,8 @@ La liste officielle, lue avant le refus, compte 23 664 cartes de 2006 à la sér
       japonaise, un choix pour la française).
 - [ ] **Atelier foil de l'admin** : il s'ouvre, mais n'a pris aucun exemplaire japonais comme modèle pendant l'essai ;
       la transmission de la langue n'y est donc vérifiée que par les types.
+      Au même endroit (`TcgEffectsPanel`, `ownedKeys`), un modèle du catalogue est écarté dès qu'un exemplaire possédé
+      a le même `printKey` et la même finition, sans regarder la langue : un exemplaire japonais peut donc écarter la
+      carte occidentale du même numéro. Lu dans le code, pas reproduit ; ne touche que l'atelier.
 - [ ] **Question de fond, pour le propriétaire** : une clé distincte pour le tirage japonais réglerait ces points d'un
       coup, mais change l'identité des cartes et des exemplaires. Non tranché dans l'ADR-062.

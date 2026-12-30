@@ -95,11 +95,27 @@ describe("menu des tâches — archivage des sources", () => {
     h.findManyJobs.mockResolvedValue([]);
   });
 
-  it("montre une seule ligne, au même id d'une tranche à l'autre", async () => {
+  it("montre une seule ligne en tête, au même id d'une tranche à l'autre", async () => {
     h.findFirstJob.mockResolvedValueOnce({ createdAt: new Date() });
+    h.findManyJobs.mockImplementation(async (query: JobQuery) =>
+      query.where.OR?.[0]?.kind?.in
+        ? [
+            {
+              id: "sync",
+              kind: "catalogProviderSync",
+              status: "pending",
+              payload: { providerId: "launchbox" },
+              createdAt: new Date(),
+              lockedAt: null,
+            },
+          ]
+        : [],
+    );
     expect(await listBackgroundJobsForUser("u1")).toMatchObject([
       { id: "webArchive", kind: "webArchive", standing: true },
+      { id: "sync" },
     ]);
+    h.findManyJobs.mockResolvedValue([]);
     expect(await listBackgroundJobsForUser("u1")).toEqual([]);
   });
 

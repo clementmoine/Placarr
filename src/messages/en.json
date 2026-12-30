@@ -169,6 +169,7 @@
     "kindFoil": "Sync",
     "kindApkStore": "APK store",
     "kindProviderSync": "Catalogue sync",
+    "kindWebArchive": "Wayback Machine · ongoing, in small batches",
     "propagated": "{count} shelf item(s) updated",
     "propagatedToast": "{count} shelf item(s) updated",
     "foilAdmin": "Admin · render",

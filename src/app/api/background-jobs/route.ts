@@ -19,7 +19,7 @@ export async function GET(_req: NextRequest) {
   try {
     const jobs = await listBackgroundJobsForUser(auth.user.id);
     return NextResponse.json({
-      count: jobs.length,
+      count: jobs.filter((job) => !job.standing).length,
       jobs: jobs.map((job) => ({
         ...job,
         startedAt: job.startedAt.toISOString(),

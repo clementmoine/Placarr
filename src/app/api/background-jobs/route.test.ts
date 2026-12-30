@@ -54,6 +54,19 @@ describe("GET /api/background-jobs", () => {
     expect(h.listBackgroundJobsForUser).toHaveBeenCalledWith("u1");
   });
 
+  it("montre une tâche au long cours sans la compter comme une activité", async () => {
+    h.listBackgroundJobsForUser.mockResolvedValue([
+      { id: "webArchive", standing: true, startedAt: new Date() },
+    ]);
+    const res = await GET(
+      new NextRequest("http://localhost/api/background-jobs"),
+    );
+    expect(await res.json()).toMatchObject({
+      count: 0,
+      jobs: [{ id: "webArchive" }],
+    });
+  });
+
   it("returns empty list for guests", async () => {
     h.authReturn = { user: { id: "g1", role: "guest" } } as unknown;
 

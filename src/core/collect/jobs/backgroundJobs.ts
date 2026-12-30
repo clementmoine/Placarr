@@ -12,6 +12,7 @@ import {
   BACKGROUND_WORK_STATUS,
   cancelBackgroundWorkJobById,
   cancelBackgroundWorkJobsForUser,
+  cancelBackgroundWorkJobsOfKind,
   cancelOpenCatalogueJobsVisibleToUser,
 } from "@/core/collect/jobs/workQueue";
 import {
@@ -39,7 +40,8 @@ export type BackgroundJobKind =
   | "priceRefresh"
   | "foilExtract"
   | "apkStoreFetch"
-  | "catalogProviderSync";
+  | "catalogProviderSync"
+  | "webArchive";
 
 export type BackgroundJobRow = {
   id: string;
@@ -65,6 +67,11 @@ export type BackgroundJobRow = {
    * show « propagé N » even when the worker completed between polls.
    */
   done?: boolean;
+  /**
+   * Tâche de fond de plusieurs semaines : montrée, mais ni comptée comme une
+   * activité à attendre, ni arrêtée par « Tout annuler ».
+   */
+  standing?: boolean;
   shelf: {
     id: string;
     name: string;
@@ -348,6 +355,35 @@ async function listCatalogueExtractJobsForUser(
   });
 }
 
+/** L'archivage des sources : une seule ligne, d'une tranche à l'autre. */
+async function listWebArchiveJob(userId: string): Promise<BackgroundJobRow[]> {
+  const job = await prisma.backgroundWorkJob.findFirst({
+    where: {
+      kind: BACKGROUND_WORK_KIND.webArchive,
+      status: {
+        in: [BACKGROUND_WORK_STATUS.pending, BACKGROUND_WORK_STATUS.running],
+      },
+      OR: [{ userId }, { userId: null }],
+    },
+    select: { createdAt: true },
+  });
+  if (!job) return [];
+  return [
+    {
+      // Chaque tranche est un nouveau job : la sorte est le seul id stable.
+      id: BACKGROUND_WORK_KIND.webArchive,
+      name: BACKGROUND_WORK_KIND.webArchive,
+      slug: null,
+      kind: "webArchive",
+      startedAt: job.createdAt,
+      cancellable: true,
+      standing: true,
+      href: "/admin?tab=providers",
+      shelf: null,
+    },
+  ];
+}
+
 export async function listBackgroundJobsForUser(
   userId: string,
 ): Promise<BackgroundJobRow[]> {
@@ -371,16 +407,22 @@ export async function listBackgroundJobsForUser(
   const foilJobs = await listCatalogueExtractJobsForUser(userId);
   const catalogJobs = await listCatalogIndexJobsForUser(userId);
 
-  return [...foilJobs, ...catalogJobs, ...metadataJobs, ...priceJobs].slice(
-    0,
-    50,
-  );
+  return [
+    ...[...foilJobs, ...catalogJobs, ...metadataJobs, ...priceJobs].slice(
+      0,
+      50,
+    ),
+    ...(await listWebArchiveJob(userId)),
+  ];
 }
 
 export async function cancelBackgroundJobForUser(
   userId: string,
   id: string,
 ): Promise<boolean> {
+  if (id === BACKGROUND_WORK_KIND.webArchive) {
+    return (await cancelBackgroundWorkJobsOfKind(id)) > 0;
+  }
   const item = await prisma.item.findFirst({
     where: { id, userId },
     select: { id: true },
@@ -405,7 +447,10 @@ export async function cancelAllBackgroundJobsForUser(
     catalogSyncKinds(),
   );
   // Remaining work rows stamped with this user (price / metadata queue…).
-  const workCancelled = await cancelBackgroundWorkJobsForUser(userId);
+  // L'archivage dure des semaines et s'arrête à part, sur sa propre ligne.
+  const workCancelled = await cancelBackgroundWorkJobsForUser(userId, [
+    BACKGROUND_WORK_KIND.webArchive,
+  ]);
 
   const inMemoryIds = getInMemoryMetadataRefreshItemIds();
   const items = await prisma.item.findMany({

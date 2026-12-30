@@ -20,9 +20,11 @@ let store: ArchiveStore;
 function fakeClient(over: {
   save?: (url: string) => SaveOutcome;
   state?: (url: string) => CaptureState;
+  freeSlots?: () => number | null;
 }) {
   const submitted: { url: string; at: number }[] = [];
   const client: SavePageNow = {
+    freeSlots: async () => (over.freeSlots ? over.freeSlots() : 3),
     async submit(url) {
       submitted.push({ url, at: clock });
       return over.save?.(url) ?? { status: "accepted", jobId: `job:${url}` };
@@ -90,6 +92,23 @@ describe("runArchiveSlice", () => {
       copyUrl: `https://web.archive.org/web/20261230120000/${IMAGE}`,
       reason: null,
     });
+  });
+
+  it("attend une place libre au lieu de buter sur la limite du compte", async () => {
+    queue(IMAGE);
+    const start = clock;
+    const { client, submitted } = fakeClient({
+      freeSlots: () => (clock - start < 12_000 ? 0 : 1),
+    });
+    expect((await run(client)).archived).toBe(1);
+    expect(submitted).toHaveLength(1);
+    expect(submitted[0]!.at - start).toBeGreaterThanOrEqual(12_000);
+  });
+
+  it("envoie quand même si le compte ne dit pas ses places", async () => {
+    queue(IMAGE);
+    const { client } = fakeClient({ freeSlots: () => null });
+    expect((await run(client)).archived).toBe(1);
   });
 
   it("ne note pas une copie que la relecture dément", async () => {

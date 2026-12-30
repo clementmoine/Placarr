@@ -213,6 +213,7 @@ async function cancelOpenJobs(options: {
   itemId?: string;
   kind?: BackgroundWorkKind;
   userId?: string;
+  exceptKinds?: readonly BackgroundWorkKind[];
   /**
    * Narrow the sweep to jobs whose payload matches, e.g. one pack's extract.
    *
@@ -231,6 +232,9 @@ async function cancelOpenJobs(options: {
   if (options.itemId) where.itemId = options.itemId;
   if (options.kind) where.kind = options.kind;
   if (options.userId) where.userId = options.userId;
+  if (options.exceptKinds?.length) {
+    where.kind = { notIn: [...options.exceptKinds] };
+  }
   if (options.payloadMatch) {
     where.payload = {
       path: options.payloadMatch.path,
@@ -358,8 +362,9 @@ export async function cancelBackgroundWorkJobsOfKind(
 
 export async function cancelBackgroundWorkJobsForUser(
   userId: string,
+  exceptKinds: readonly BackgroundWorkKind[] = [],
 ): Promise<number> {
-  return wakeAfterCancel(await cancelOpenJobs({ userId }));
+  return wakeAfterCancel(await cancelOpenJobs({ userId, exceptKinds }));
 }
 
 /**

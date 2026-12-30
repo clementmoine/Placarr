@@ -13,7 +13,8 @@ export type BackgroundJob = {
     | "priceRefresh"
     | "foilExtract"
     | "apkStoreFetch"
-    | "catalogProviderSync";
+    | "catalogProviderSync"
+    | "webArchive";
   startedAt: string;
   cancellable: boolean;
   foilTarget?: CatalogueExtractTarget | null;
@@ -23,6 +24,8 @@ export type BackgroundJob = {
   propagatedItemCount?: number;
   /** Brief post-completion Sync row so admin can read « propagé N ». */
   done?: boolean;
+  /** Tâche de fond de plusieurs semaines : montrée, pas comptée. */
+  standing?: boolean;
   shelf: {
     id: string;
     name: string;
@@ -32,6 +35,7 @@ export type BackgroundJob = {
 };
 
 export type BackgroundJobsPayload = {
+  /** Activités à attendre : sans les tâches `standing`. */
   count: number;
   jobs: BackgroundJob[];
 };
@@ -76,7 +80,10 @@ export function upsertBackgroundJobInCache(
               index === existingIndex ? { ...entry, ...job } : entry,
             )
           : [job, ...jobs];
-      return { count: nextJobs.length, jobs: nextJobs };
+      return {
+        count: nextJobs.filter((entry) => !entry.standing).length,
+        jobs: nextJobs,
+      };
     },
   );
 }

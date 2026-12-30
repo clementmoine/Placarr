@@ -63,6 +63,36 @@ describe("runMaskLab", () => {
     expect(cut.mock.lastCall?.[3]).toBe("object");
   });
 
+  it("fait relire le détourage sur la carte entière, à la demande", async () => {
+    cut.mockClear();
+    const correct = vi.fn(async (_card: Buffer, subject: Uint8Array) =>
+      subject.map((value) => 255 - value),
+    );
+    const openCorrector = vi.fn(async () => ({
+      correct,
+      close: async () => {},
+    }));
+    const lab = (corrected: boolean, depicts?: "object") =>
+      runMaskLab({
+        face,
+        layout: { window, depicts },
+        existing: [],
+        corrected,
+        open,
+        openCorrector,
+      });
+    const first = await lab(false);
+    expect(openCorrector).not.toHaveBeenCalled();
+    const second = await lab(true);
+    expect(second.mask).not.toBe(first.mask);
+    expect(correct.mock.lastCall?.[0]).toHaveLength(width * height * 3);
+    await lab(true);
+    expect(correct).toHaveBeenCalledTimes(1);
+    // Il n'a pas appris les objets.
+    await lab(true, "object");
+    expect(correct).toHaveBeenCalledTimes(1);
+  });
+
   it("n'ouvre pas le modèle quand la mise en page suffit", async () => {
     open.mockClear();
     await runMaskLab({

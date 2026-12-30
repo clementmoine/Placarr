@@ -8,6 +8,10 @@ import sharp from "sharp";
 import { runWithConcurrency } from "@/lib/async";
 import { createTtlCache } from "@/lib/cache";
 import { fileMtimeMs } from "@/lib/fs/dirs";
+import {
+  type CardCorrector,
+  openCardCorrector,
+} from "@/providers/shared/cardFoilMask/cardCorrector";
 import { readWindow } from "@/providers/shared/cardFoilMask/cardSubjects";
 import {
   foilMask,
@@ -35,29 +39,26 @@ const IDLE_CLOSE_MS = 2 * 60_000;
 const subjects = createTtlCache<Uint8Array>({ ttlMs: 30 * 60_000, max: 24 });
 
 let cutter: Promise<SubjectCutter> | null = null;
+let corrector: Promise<CardCorrector> | null = null;
 let closing: ReturnType<typeof setTimeout> | undefined;
 
 async function closeCutter(): Promise<void> {
-  const open = cutter;
+  const open = [cutter, corrector];
   cutter = null;
-  await (await open?.catch(() => null))?.close();
+  corrector = null;
+  for (const model of open) await (await model?.catch(() => null))?.close();
 }
 
-async function subjectOf(
-  face: string,
-  { window, depicts }: MaskLayout,
-  open: () => Promise<SubjectCutter>,
+/** Garde le résultat, et ferme les modèles restés sans travail. */
+async function computed(
+  key: string,
+  compute: () => Promise<Uint8Array>,
 ): Promise<Uint8Array> {
-  const key = [face, fileMtimeMs(face), ...window, depicts].join("|");
   const known = subjects.get(key);
   if (known) return known;
   clearTimeout(closing);
   try {
-    const picture = await readWindow(face, window);
-    cutter ??= open();
-    const subject = await (
-      await cutter
-    ).cut(picture, window[2] - window[0], window[3] - window[1], depicts);
+    const subject = await compute();
     subjects.set(key, subject);
     return subject;
   } catch (error) {
@@ -67,6 +68,42 @@ async function subjectOf(
     closing = setTimeout(() => void closeCutter(), IDLE_CLOSE_MS);
     closing.unref?.();
   }
+}
+
+const subjectKey = (face: string, { window, depicts }: MaskLayout) =>
+  [face, fileMtimeMs(face), ...window, depicts].join("|");
+
+const WHOLE_CARD = [0, 0, MASK_FRAME.width, MASK_FRAME.height] as const;
+
+async function correctedSubjectOf(
+  face: string,
+  layout: MaskLayout,
+  subject: Uint8Array,
+  open: () => Promise<CardCorrector>,
+): Promise<Uint8Array> {
+  return computed(`${subjectKey(face, layout)}|corrected`, async () => {
+    const card = await readWindow(face, WHOLE_CARD);
+    corrector ??= open();
+    return (await corrector).correct(card, subject, layout.window);
+  });
+}
+
+async function subjectOf(
+  face: string,
+  layout: MaskLayout,
+  open: () => Promise<SubjectCutter>,
+): Promise<Uint8Array> {
+  const { window, depicts } = layout;
+  return computed(subjectKey(face, layout), async () => {
+    const picture = await readWindow(face, window);
+    cutter ??= open();
+    return (await cutter).cut(
+      picture,
+      window[2] - window[0],
+      window[3] - window[1],
+      depicts,
+    );
+  });
 }
 
 /** Cartes lues pour mesurer un cadre : au-delà, la série n'apprend plus rien. */
@@ -181,12 +218,25 @@ export async function runMaskLab(opts: {
   existing: readonly (string | null)[];
   /** Cartes de la même série, quand le pack ne déclare pas ce qu'il imprime. */
   series?: readonly string[];
+  /** Faire relire le détourage par le modèle qui voit la carte entière. */
+  corrected?: boolean;
   open?: () => Promise<SubjectCutter>;
+  openCorrector?: () => Promise<CardCorrector>;
 }): Promise<MaskLabResult> {
   const { face, layout, existing, series } = opts;
-  const subject = needsSubject(layout)
+  const first = needsSubject(layout)
     ? await subjectOf(face, layout, opts.open ?? openSubjectCutter)
     : null;
+  // Ce modèle n'a appris que des personnages.
+  const subject =
+    first && opts.corrected && !layout.depicts
+      ? await correctedSubjectOf(
+          face,
+          layout,
+          first,
+          opts.openCorrector ?? openCardCorrector,
+        )
+      : first;
   const printed =
     subject && series ? await printedOn(face, series, layout.window) : null;
   const mask = foilMask(layout, subject ?? [], printed);

@@ -68,6 +68,34 @@ function regions(lit: Uint8Array, width: number, value: 0 | 1): number[][] {
   return found;
 }
 
+/** Un symbole de coin pris à tort : petit devant le sujet, et près du bord de la carte. */
+const CRUMB_PART = 0.05;
+const CRUMB_EDGE = 0.15;
+
+/** Retire de la carte entière les petites taches isolées près de son bord. */
+export function dropEdgeCrumbs(
+  mask: Uint8Array,
+  width: number,
+  height: number,
+): Uint8Array {
+  // Le bord adouci part avec sa tache.
+  const lit = mask.map((value) => (value > 0 ? 1 : 0));
+  const parts = regions(lit, width, 1);
+  const largest = parts.reduce((most, { length }) => Math.max(most, length), 0);
+  const kept = Uint8Array.from(mask);
+  for (const part of parts) {
+    if (part.length >= CRUMB_PART * largest) continue;
+    let [x, y] = [0, 0];
+    for (const i of part) {
+      x += (i % width) / (width * part.length);
+      y += Math.floor(i / width) / (height * part.length);
+    }
+    if (Math.min(x, 1 - x, y, 1 - y) >= CRUMB_EDGE) continue;
+    for (const i of part) kept[i] = 0;
+  }
+  return kept;
+}
+
 /**
  * Sujet détouré, 255 dessus, bord adouci ; vide si le modèle n'est pas sûr.
  * `held` à `null` : l'illustration montre un objet, rien n'est tenu.

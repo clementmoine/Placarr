@@ -1118,6 +1118,11 @@
         "subject": "The character",
         "body": "Around the artwork"
       },
+      "cut": "Cut-out",
+      "cuts": {
+        "window": "Current",
+        "corrected": "Corrected (new model)"
+      },
       "layout": "Declared frame",
       "measuring": "Reading the frame from this set's cards…",
       "measured": "Frame read from {count} cards of this set.",

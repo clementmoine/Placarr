@@ -4,29 +4,17 @@
  * personnage, `cardReader.ts` donne un second avis. Une dizaine de secondes par carte sur
  * la puce graphique : l'appelant garde ses résultats.
  */
-import { createHash } from "node:crypto";
-import {
-  createReadStream,
-  createWriteStream,
-  existsSync,
-  mkdirSync,
-  renameSync,
-  rmSync,
-  statSync,
-} from "node:fs";
 import path from "node:path";
-import type { Readable } from "node:stream";
-import { pipeline } from "node:stream/promises";
 
-import type { InferenceSession, Tensor as OrtTensor } from "onnxruntime-node";
+import type { Tensor as OrtTensor } from "onnxruntime-node";
 import sharp from "sharp";
 
-import { httpGet } from "@/lib/http/httpClient";
 import { modelsDir } from "@/lib/runtimeData";
 import { runServerOrtExclusive } from "@/lib/server/ortExclusive";
 
 import { agree, readCard } from "./cardReader";
 import type { MaskLayout } from "./foilMask";
+import { ensureModelFile, type ModelFile, openSession } from "./modelFile";
 import SUBJECT_MODEL from "./subjectModel.json";
 import { subjectShape, SURE_SCORE, type WordMask } from "./subjectShape";
 
@@ -42,38 +30,6 @@ const MASK_SIDE = 288;
 const TOKENS = 32;
 const TOKEN_SIZE = 256;
 
-type ModelFile = { file: string; bytes: number; sha256: string };
-
-async function sha256Of(file: string): Promise<string> {
-  const hash = createHash("sha256");
-  await pipeline(createReadStream(file), hash);
-  return hash.digest("hex");
-}
-
-/** Fichier du modèle, téléchargé une fois et vérifié avant d'être gardé. */
-async function ensureFile(
-  dir: string,
-  { file: url, bytes, sha256 }: ModelFile,
-  signal?: AbortSignal,
-): Promise<string> {
-  const file = path.join(dir, path.basename(url));
-  if (existsSync(file) && statSync(file).size === bytes) return file;
-  const partial = `${file}.partial`;
-  mkdirSync(dir, { recursive: true });
-  const { data } = await httpGet<Readable>(url, {
-    responseType: "stream",
-    timeout: 120_000,
-    signal,
-  });
-  await pipeline(data, createWriteStream(partial), { signal });
-  if ((await sha256Of(partial)) !== sha256) {
-    rmSync(partial, { force: true });
-    throw new Error(`empreinte inattendue pour ${path.basename(url)}`);
-  }
-  renameSync(partial, file);
-  return file;
-}
-
 export type SubjectCutter = {
   /** 255 sur le sujet, à la taille de l'image reçue (RVB brut). */
   cut(
@@ -84,23 +40,6 @@ export type SubjectCutter = {
   ): Promise<Uint8Array>;
   close(): Promise<void>;
 };
-
-async function openSession(file: string): Promise<InferenceSession> {
-  const { InferenceSession } = await import("onnxruntime-node");
-  try {
-    return await InferenceSession.create(file, {
-      executionProviders: ["webgpu", "cpu"],
-      intraOpNumThreads: 2,
-      logSeverityLevel: 3,
-    });
-  } catch {
-    // Pas de puce graphique, dans un conteneur par exemple.
-    return InferenceSession.create(file, {
-      intraOpNumThreads: 4,
-      enableCpuMemArena: false,
-    });
-  }
-}
 
 const sigmoid = (value: number) => 1 / (1 + Math.exp(-value));
 
@@ -141,7 +80,11 @@ export async function openSubjectCutter(
   opts: { dir?: string; signal?: AbortSignal } = {},
 ): Promise<SubjectCutter> {
   const fileOf = (version: string, model: ModelFile) =>
-    ensureFile(opts.dir ?? path.join(modelsDir(), version), model, opts.signal);
+    ensureModelFile(
+      opts.dir ?? path.join(modelsDir(), version),
+      model,
+      opts.signal,
+    );
   const {
     version,
     vision: visionModel,

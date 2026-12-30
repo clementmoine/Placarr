@@ -26,6 +26,17 @@
     "bytes": 95418403,
     "sha256": "cca398056fbaf95c645f4d3bd72abc6e839d4e79f222efb57cacb0456e1aee0e"
   },
+  "corrector": {
+    "note": "Corrige une première silhouette sur la carte entière, quand la zone du dessin n'est pas connue. Banc d'essai seulement : il ne change pas CUT_VERSION.",
+    "version": "card-silhouettes-2",
+    "name": "Silhouettes de cartes, correction",
+    "url": "https://github.com/clementmoine/Placarr/releases/tag/card-silhouettes-2",
+    "license": "MIT (BiRefNet_lite)",
+    "licenseUrl": "https://github.com/clementmoine/Placarr/releases/download/card-silhouettes-2/LICENSE-BiRefNet.txt",
+    "file": "https://github.com/clementmoine/Placarr/releases/download/card-silhouettes-2/card-silhouettes-2.onnx",
+    "bytes": 128024200,
+    "sha256": "967c8495ad93255da554679652fb66e103d774ad5cac3f13bc8fe23f416188fe"
+  },
   "wordsNote": "Mots demandés au modèle, déjà passés par son encodeur de texte (text_q8f16.onnx, 411 Mo, inutile ensuite) : début, mot, fin, 256 flottants 32 bits chacun, en base64.",
   "words": {
     "subject": {

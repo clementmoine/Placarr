@@ -63,6 +63,8 @@ const WHOLE_CARD: MaskLayout = {
 };
 const ZONES = ["background", "subject", "body"] as const;
 type Zone = (typeof ZONES)[number];
+const CUTS = ["window", "corrected"] as const;
+type Cut = (typeof CUTS)[number];
 const EDGES = ["left", "top", "right", "bottom"] as const;
 
 async function getJson<T>(url: string, init?: RequestInit): Promise<T> {
@@ -143,6 +145,7 @@ function MaskBench({ pack, card }: { pack: string; card: CatalogueCardRow }) {
   const materials = (effectPack?.listMaterials() ?? []).filter(
     (name) => !finishes.includes(name),
   );
+  const [cut, setCut] = useState<Cut>("window");
   const [picked, setPicked] = useState<string | null>(null);
   const finish = picked ?? finishes[0] ?? materials[0] ?? null;
   const material = finish && !finishes.includes(finish) ? finish : null;
@@ -171,6 +174,7 @@ function MaskBench({ pack, card }: { pack: string; card: CatalogueCardRow }) {
           body: JSON.stringify({
             face: card.artUrl,
             layout,
+            corrected: cut === "corrected",
             existing: existing.map(({ url }) => url),
             // Un cadre mesuré : ce qui est imprimé dessus se lit aussi sur la série.
             series: layouts[0]?.cards
@@ -229,6 +233,20 @@ function MaskBench({ pack, card }: { pack: string; card: CatalogueCardRow }) {
               }))}
             />
           </div>
+          {zone !== "body" && !layout.depicts ? (
+            <div className="space-y-1.5">
+              <Label>{t("admin.maskLab.cut")}</Label>
+              <PillTabs
+                label={t("admin.maskLab.cut")}
+                value={cut}
+                onChange={setCut}
+                options={CUTS.map((value) => ({
+                  value,
+                  label: t(`admin.maskLab.cuts.${value}`),
+                }))}
+              />
+            </div>
+          ) : null}
           {measuring || layouts[0]?.cards ? (
             <p className="text-sm text-muted-foreground">
               {measuring

@@ -64,6 +64,8 @@ const bodySchema = z.object({
   series: z
     .object({ set: requiredText("set is required"), lang: z.string() })
     .optional(),
+  /** Faire relire le détourage par le modèle qui voit la carte entière. */
+  corrected: z.boolean().default(false),
   layout: z.object({
     zone: z.enum(["subject", "body"]).optional(),
     window: z
@@ -92,6 +94,7 @@ export async function POST(req: Request) {
     await runMaskLab({
       face,
       layout: body.layout,
+      corrected: body.corrected,
       existing: body.existing.map(resolveAssetUrlFile),
       series: body.series
         ? await seriesFaces(access.pack, body.series.set, body.series.lang)

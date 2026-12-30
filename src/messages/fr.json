@@ -1118,6 +1118,11 @@
         "subject": "Le personnage",
         "body": "Hors illustration"
       },
+      "cut": "Détourage",
+      "cuts": {
+        "window": "Actuel",
+        "corrected": "Corrigé (nouveau modèle)"
+      },
       "layout": "Cadre déclaré",
       "measuring": "Lecture du cadre sur les cartes de la série…",
       "measured": "Cadre lu sur {count} cartes de la série.",

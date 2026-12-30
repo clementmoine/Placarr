@@ -1,8 +1,10 @@
+import path from "node:path";
+
 import { createLocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 
-import { narutoUltraSourcePath, NARUTO_ULTRA_PACK_ID } from "../pack";
+import { narutoUltraCuratedDir, NARUTO_ULTRA_PACK_ID } from "../pack";
 import { NARUTO_ULTRA_SET_CODE, ultraChallengePrintKey } from "../printKey";
-import { readJsonFileIfExists } from "@/lib/fs/jsonFile";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 export type UltraChecklistCard = {
   printed: string;
@@ -13,7 +15,7 @@ export type UltraChecklistCard = {
 type Checklist = {
   source: string;
   url: string;
-  ingest: string;
+  observed: string;
   cards: UltraChecklistCard[];
 };
 
@@ -23,18 +25,11 @@ const CHECKLIST_FILE = "laststicker-checklist.json";
 export const ULTRA_TITLE_LANG = "fr";
 
 export function ultraChecklistPath(): string {
-  return narutoUltraSourcePath(CHECKLIST_FILE);
+  return path.join(narutoUltraCuratedDir(), "sources", CHECKLIST_FILE);
 }
 
 export function readUltraChecklist(): Checklist {
-  return (
-    readJsonFileIfExists<Checklist>(ultraChecklistPath()) ?? {
-      source: "",
-      url: "",
-      ingest: "",
-      cards: [],
-    }
-  );
+  return readJsonFile<Checklist>(ultraChecklistPath());
 }
 
 export type UltraLedgerBuildReport = {

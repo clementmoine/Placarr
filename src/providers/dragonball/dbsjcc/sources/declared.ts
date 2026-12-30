@@ -512,36 +512,3 @@ export const CARDDASS_FR_PACKSHOTS: readonly PressPackshotRow[] = [
     note: "Tbox08.jpg — Bandai FR tin 2008. Scout also has Tin-boxDB.jpg (same line, not dual-ingested).",
   },
 ];
-
-/** Starters montrés par l'article de presse 3101. */
-export const MANGA_SANCTUARY_PACKSHOTS: readonly PressPackshotRow[] = [
-  {
-    slug: "part1-starter-1190",
-    setCode: "part1",
-    kind: "deck",
-    lang: "fr",
-    title: "Série 1 — Starter Super Saiyans",
-    host: "manga-sanctuary",
-    url: "https://www.manga-sanctuary.com/IMAGES_NEWS/Image/Dragon%20Ball%20CG%20Starter%20super%20saiyans%20Serie%201.JPG",
-    staging: "staging/press/part1-starter-super-saiyans.jpg",
-    referer:
-      "https://www.manga-sanctuary.com/news/3101/dragon-ball-cartes-a-jouer-et-a-collectionner.html",
-    ingest: true,
-    mint: false,
-  },
-  {
-    slug: "part1-starter-ennemis",
-    setCode: "part1",
-    kind: "deck",
-    lang: "fr",
-    title: "Série 1 — Starter Ennemis",
-    host: "manga-sanctuary",
-    url: "https://www.manga-sanctuary.com/IMAGES_NEWS/Image/Dragon%20Ball%20CG%20Starter%20ennemis%20Serie%201.JPG",
-    staging: "staging/press/part1-starter-ennemis.jpg",
-    referer:
-      "https://www.manga-sanctuary.com/news/3101/dragon-ball-cartes-a-jouer-et-a-collectionner.html",
-    ingest: true,
-    mint: true,
-    mintSiblingSlug: "part1-starter-1190",
-  },
-];

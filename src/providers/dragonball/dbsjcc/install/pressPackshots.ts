@@ -1,7 +1,7 @@
 /**
  * Packshots presse / retail FR → starters & boosters JCC.
  *
- * Ledger `data/dragonball/jcc/sources/press-packshots.json` : download staging, copy
+ * Ledger `curated/sources/press-packshots.json` : download staging, copy
  * `art.<host>.*`, `face.json`, rename SKU, mint 2ᵉ starters manquants.
  */
 import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
@@ -24,14 +24,11 @@ import {
   persistSealedProductsIndexDoc,
 } from "@/providers/shared/sealedProducts/persistProductsIndex";
 
-import { DBS_JCC_PACK_ID, dbsJccSourcePath } from "../pack";
-import {
-  CARDDASS_FR_PACKSHOTS,
-  MANGA_SANCTUARY_PACKSHOTS,
-} from "../sources/declared";
-import { readJsonFileIfExists, writeJsonFile } from "@/lib/fs/jsonFile";
+import { DBS_JCC_PACK_ID, dbsJccCuratedDir } from "../pack";
+import { CARDDASS_FR_PACKSHOTS } from "../sources/declared";
+import { readJsonFile, writeJsonFile } from "@/lib/fs/jsonFile";
 
-/** One packshot, as written by the press / carddass.fr dig (`data/…/sources/`). */
+/** One packshot, as written by the press / carddass.fr dig. */
 export type PressPackshotRow = {
   slug: string;
   kind: string;
@@ -62,15 +59,13 @@ export type PressPackshotLedger = {
 };
 
 /**
- * Images choisies à la main sur douze sites : aucune étape ne les réécrit.
- * Sans ce fichier, restent les starters de l'article de presse.
+ * Images choisies à la main sur douze sites : aucune étape ne les réécrit,
+ * d'où la liste versionnée (docs/backlog/2026-12-27-audit-data-rejouable.md).
  */
 export function pressPackshots(): readonly PressPackshotRow[] {
-  return (
-    readJsonFileIfExists<PressPackshotLedger>(
-      dbsJccSourcePath("press-packshots.json"),
-    )?.products ?? MANGA_SANCTUARY_PACKSHOTS
-  );
+  return readJsonFile<PressPackshotLedger>(
+    path.join(dbsJccCuratedDir(), "sources", "press-packshots.json"),
+  ).products;
 }
 
 export function pressIngestPackshots(): PressPackshotRow[] {

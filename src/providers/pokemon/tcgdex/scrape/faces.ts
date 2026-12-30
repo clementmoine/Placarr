@@ -132,12 +132,16 @@ export type McdnGalleryAliasLedger = {
   aliases?: Readonly<Record<string, string>>;
 };
 
-function curatedAliasPath(): string {
-  return pokemonSourcePath("mcdn-gallery.json");
+/** Le code `30TH` n'est écrit sur aucune page lue : liste versionnée. */
+function mcdnGalleryLedgerPath(): string {
+  return path.join(
+    process.cwd(),
+    "src/providers/pokemon/tcgdex/curated/sources/mcdn-gallery.json",
+  );
 }
 
 export function loadMcdnGalleryAliases(
-  filePath = curatedAliasPath(),
+  filePath = mcdnGalleryLedgerPath(),
 ): Readonly<Record<string, string>> {
   try {
     const raw = readJsonFile<McdnGalleryAliasLedger>(filePath);
@@ -1059,10 +1063,6 @@ export type McdnFillReport = {
   skipped: number;
   failed: number;
 };
-
-function mcdnGalleryLedgerPath(): string {
-  return pokemonSourcePath("mcdn-gallery.json");
-}
 
 export function loadMcdnGalleryLedger(
   filePath = mcdnGalleryLedgerPath(),

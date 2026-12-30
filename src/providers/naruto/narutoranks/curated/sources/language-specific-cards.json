@@ -1,0 +1,14 @@
+{
+  "observed": "2026-08-22",
+  "note": "Texte lu sur les scans, carte par carte. Seules les lignes qui donnent un titre FR hors set de base, ou un titre italien, servent au catalogue.",
+  "languageSpecific": [
+    {"number": "0002", "en": "GROUP 7", "fr": "GROUPE 7", "it": "GRUPPO 7"},
+    {"number": "0003", "en": "GROUP 7", "fr": "GROUPE 7", "it": "GRUPPO 7"},
+    {"number": "0068", "en": "Second Exam Survivors", "fr": "SECOND EXAMEN DES SURVIVANTS", "it": "SOPRAVVISSUTI AL SECONDO ESAME"},
+    {"number": "0066", "en": "KONOHAMARU'S GROUP", "fr": "GROUPE DE KONOHAMARU", "it": "IL GRUPPO DI KONOHAMARU"},
+    {"setCode": "ns", "number": "0003", "en": "Guy", "fr": "Gaï"},
+    {"setCode": "ff", "number": "0001", "en": "Guy - Kakashi", "fr": "Gaï - Kakashi"},
+    {"setCode": "ff", "number": "0002", "en": "Naruto - Fox Spirit", "fr": "DEMON-RENARD", "it": "VOLPE A 9 CODE"},
+    {"setCode": "sd", "number": "0005", "en": "Fourth Hokage", "fr": "HOKAGE LE 4E"}
+  ]
+}

@@ -1,16 +1,21 @@
 /**
  * Data Carddass face ledgers — thin JSON wrappers + host helpers.
- * Digs stay curated; crawl ledgers live under `data/naruto/data-carddass/sources/`.
+ * Listings noted by hand (eBay, Mercari) are in `curated/sources/`; crawl
+ * ledgers live under `data/naruto/data-carddass/sources/`.
  */
 
 import { existsSync } from "node:fs";
+import path from "node:path";
 
-import { narutoDataCarddassSourcePath } from "../pack";
+import {
+  narutoDataCarddassCuratedDir,
+  narutoDataCarddassSourcePath,
+} from "../pack";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 
 /*
- * Lignes telles qu'écrites par les étapes Sync de chaque hôte (data/ seul,
- * pas de copie curated) : `printedRef` = numéro imprimé relevé sur l'annonce,
+ * Lignes telles qu'écrites par les étapes Sync de chaque hôte, ou relevées à
+ * la main pour eBay et Mercari : `printedRef` = numéro imprimé relevé sur l'annonce,
  * `printed` = numéro lu sur la page officielle / boutique.
  */
 type FaceRowBase = {
@@ -35,17 +40,15 @@ export type TvTokyoFaceRow = FaceRowBase & {
   skill?: string | null;
 };
 
-type EbayFaceRow = FaceRowBase & {
+/** Annonce relevée ; sans `imageId`, elle n'atteste que le numéro et le nom. */
+type EbayListingRow = {
   printedRef: string;
-  url: string;
+  title: string;
+  listing: string;
   imageId?: string;
-  listing?: string;
-  listingUrl?: string;
-  staging?: string;
-  lang?: string;
-  seller?: string;
-  set?: string;
 };
+
+type EbayFaceRow = EbayListingRow & { imageId: string; url: string };
 
 type MercariFaceRow = FaceRowBase & {
   printedRef: string;
@@ -67,6 +70,16 @@ function loadSyncedFacesLedger<Row>(fileName: string): FacesLedger<Row> {
   const p = narutoDataCarddassSourcePath(fileName);
   if (!existsSync(p)) return { faces: [] };
   return readJsonFile<FacesLedger<Row>>(p);
+}
+
+/** Listes versionnées : relevés à la main qu'aucune étape ne refait. */
+export function dataCarddassCuratedSourcePath(fileName: string): string {
+  return path.join(narutoDataCarddassCuratedDir(), "sources", fileName);
+}
+
+function loadCuratedFaces<Row>(fileName: string): Row[] {
+  return readJsonFile<FacesLedger<Row>>(dataCarddassCuratedSourcePath(fileName))
+    .faces;
 }
 
 // ─── Chitoroshop (synced) ──────────────────────────────────────────────────
@@ -107,9 +120,20 @@ export function dataCarddassEbayListingImageFull(url: string): string {
   return url.replace(/\/s-l\d+\.(webp|jpe?g)$/i, "/s-l1600.$1");
 }
 
+/** Toutes les annonces, y compris celles dont la photo a été refusée. */
+export function dataCarddassEbayListings(): EbayListingRow[] {
+  return loadCuratedFaces<EbayListingRow>("ebay.json");
+}
+
 export function dataCarddassEbayIngestFaces(): DataCarddassEbayFace[] {
-  return loadSyncedFacesLedger<EbayFaceRow>("ebay.json").faces.filter(
-    (row) => row.ingest,
+  return dataCarddassEbayListings().flatMap((row) =>
+    row.imageId
+      ? {
+          ...row,
+          imageId: row.imageId,
+          url: `https://i.ebayimg.com/images/g/${row.imageId}/s-l1600.webp`,
+        }
+      : [],
   );
 }
 
@@ -118,12 +142,10 @@ export function dataCarddassEbayIngestFaces(): DataCarddassEbayFace[] {
 export type DataCarddassMercariFace = MercariFaceRow;
 
 export function dataCarddassMercariIngestFaces(): DataCarddassMercariFace[] {
-  return loadSyncedFacesLedger<MercariFaceRow>("mercari.json").faces.filter(
-    (row) => {
-      if (!row.ingest) return false;
-      const hasCurated = "curated" in row && typeof row.curated === "string";
-      const hasUrl = typeof row.url === "string" && row.url.length > 0;
-      return hasCurated || hasUrl;
-    },
-  );
+  return loadCuratedFaces<MercariFaceRow>("mercari.json").filter((row) => {
+    if (!row.ingest) return false;
+    const hasCurated = "curated" in row && typeof row.curated === "string";
+    const hasUrl = typeof row.url === "string" && row.url.length > 0;
+    return hasCurated || hasUrl;
+  });
 }

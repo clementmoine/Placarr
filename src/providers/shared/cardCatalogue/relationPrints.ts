@@ -88,17 +88,23 @@ export function readSourceLedger<T>(packId: string, file: string): T | null {
   return readJsonFileIfExists<T>(packSyncedSourcePath(packId, file)) ?? null;
 }
 
-/** Page et date déclarées en tête d'un relevé. */
+type SourceHeader = {
+  url?: string;
+  wayback?: string;
+  observed?: string;
+  harvestedAt?: string;
+};
+
+/** Page et date déclarées en tête d'un relevé de `data/<pack>/sources/`. */
 export function readSourcePage(
   packId: string,
   file: string,
 ): SourcePage | null {
-  const ledger = readSourceLedger<{
-    url?: string;
-    wayback?: string;
-    observed?: string;
-    harvestedAt?: string;
-  }>(packId, file);
+  return sourcePageOf(readSourceLedger<SourceHeader>(packId, file));
+}
+
+/** Même lecture, pour un relevé déjà chargé (liste `curated/`). */
+export function sourcePageOf(ledger: SourceHeader | null): SourcePage | null {
   const url = ledger?.wayback ?? ledger?.url;
   const read = Date.parse(ledger?.observed ?? ledger?.harvestedAt ?? "");
   return url && !Number.isNaN(read)

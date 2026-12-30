@@ -57,6 +57,7 @@ import {
 } from "../parse/catalogues";
 import {
   dataCarddassChitoroshopIngestFaces,
+  dataCarddassCuratedSourcePath,
   dataCarddassEbayIngestFaces,
   dataCarddassEbayListingImageFull,
   dataCarddassFrilIngestFaces,
@@ -95,8 +96,9 @@ export function dataCarddassChitoroshopContentHash(): string {
 }
 
 export function dataCarddassEbayContentHash(): string {
-  // Ledger under dataRoot `sources/` (same as Suruga listings).
-  return hashCatalogArtefactBytes(syncedSourceBytes("ebay.json"));
+  return hashCatalogArtefactBytes(
+    readFileSync(dataCarddassCuratedSourcePath("ebay.json")),
+  );
 }
 
 export function dataCarddassSurugaContentHash(): string {
@@ -263,8 +265,6 @@ export async function installDataCarddassEbayFaces(
     return { written: [], skipped: ["ledger-fresh"], failed: [] };
   }
 
-  const packRoot =
-    options.packRoot ?? path.join(dataRoot(), NARUTO_DATA_CARDDASS_PACK_ID);
   const written: string[] = [];
   const skipped: string[] = [];
   const failed: string[] = [];
@@ -281,7 +281,7 @@ export async function installDataCarddassEbayFaces(
       failed.push(row.printedRef);
       continue;
     }
-    const lang = (row.lang || LANG).toLowerCase();
+    const lang = LANG;
     const cardDir = packCardDir(NARUTO_DATA_CARDDASS_PACK_ID, {
       set: parsed.set,
       lang,
@@ -301,11 +301,6 @@ export async function installDataCarddassEbayFaces(
     if (!buf) {
       failed.push(key);
       continue;
-    }
-    if (row.staging) {
-      const staging = path.join(packRoot, row.staging);
-      mkdirSync(path.dirname(staging), { recursive: true });
-      writeFileSync(staging, buf);
     }
     const art = writeHostArt(cardDir, "ebay", buf);
     assets.push({ printKey, lang, art, sourceUrl: row.url });

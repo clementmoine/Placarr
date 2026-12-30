@@ -25,6 +25,10 @@ import {
 } from "../narutocarddass/scrape/hinokunian";
 
 import {
+  dataCarddassCuratedSourcePath,
+  dataCarddassEbayListings,
+} from "@/providers/naruto/narutodatacarddass/sources/faces";
+import {
   dataCarddassChecklistPath,
   readDataCarddassChecklist,
   type DataCarddassChecklistCard,
@@ -51,7 +55,6 @@ import {
 import { mergeSurugaHtmlIntoListingsTsv } from "@/providers/naruto/narutodatacarddass/pipeline/surugaPaste";
 import {
   NARUTO_DATA_CARDDASS_PACK_ID,
-  narutoDataCarddassSourcePath,
   narutoDataCarddassSyncedSourcePath,
 } from "@/providers/naruto/narutodatacarddass/pack";
 import {
@@ -187,6 +190,39 @@ export function naoYoshiSeesaaLedgerPath(): string {
   return narutoDataCarddassSyncedSourcePath(LEDGER_FILE);
 }
 
+/**
+ * Articles que le site refuse (403) et sans copie Wayback lisible : relevés
+ * quand ils répondaient encore. Ils complètent une lecture, sans la remplacer.
+ */
+function curatedNaoYoshiLedger(): Pick<
+  NaoYoshiSeesaaLedger,
+  "articles" | "rows"
+> {
+  const { articles } = readJsonFile<{ articles: Record<string, string[][]> }>(
+    dataCarddassCuratedSourcePath(LEDGER_FILE),
+  );
+  const known = NAO_YOSHI_SEESAA_ARTICLES.filter(({ id }) => articles[id]);
+  return {
+    articles: known.map(({ path: page, id, cabinet, label }) => ({
+      id,
+      cabinet,
+      label,
+      url: `${NAO_YOSHI_SEESAA_ORIGIN}${page}`,
+      rows: articles[id]!.length,
+    })),
+    rows: known.flatMap(({ id, cabinet }) =>
+      articles[id]!.map(([printed, nameJa, barcodeData, rarity]) => ({
+        printed: printed!,
+        nameJa: nameJa!,
+        rarity: rarity ?? null,
+        barcodeData: barcodeData || null,
+        cabinet,
+        articleId: id,
+      })),
+    ),
+  };
+}
+
 export function readNaoYoshiSeesaaLedger(): NaoYoshiSeesaaLedger | null {
   const p = naoYoshiSeesaaLedgerPath();
   if (!existsSync(p)) return null;
@@ -262,10 +298,11 @@ export async function harvestNaoYoshiSeesaa(
   const previous = readNaoYoshiSeesaaLedger();
   if (allRows.length === 0) {
     reportSyncGap("nao-yoshi Seesaa", "aucun article lisible");
-    if (previous) return previous;
   }
+  const curated = curatedNaoYoshiLedger();
   // Un article muet ne retire pas les lignes déjà relevées.
   const merged = mergeNaoYoshiSeesaaRows([
+    ...curated.rows,
     ...allRows,
     ...(previous?.rows ?? []),
   ]);
@@ -273,9 +310,16 @@ export async function harvestNaoYoshiSeesaa(
     source: "nao-yoshi.seesaa.net",
     sourceId: "nao-yoshi-seesaa",
     origin: NAO_YOSHI_SEESAA_ORIGIN,
-    harvestedAt: new Date().toISOString(),
+    // Rien de lu aujourd'hui : la date reste celle de la dernière lecture.
+    harvestedAt:
+      (allRows.length ? null : previous?.harvestedAt) ??
+      new Date().toISOString(),
     articles: mergeListRows(
-      previous?.articles,
+      mergeListRows(
+        curated.articles,
+        previous?.articles ?? [],
+        (article) => article.id,
+      ),
       articleMeta,
       (article) => article.id,
     ),
@@ -683,33 +727,25 @@ function readPreviousChecklist(outPath: string): {
 export function writeOfficialDataCarddassChecklist(opts?: {
   stagingRoot?: string;
   outPath?: string;
-  ebaySeedPath?: string;
 }): OfficialChecklistAssembly & { outPath: string } {
-  let ebaySeed: OfficialChecklistAssembly["cards"] = [];
-  // Synced eBay faces ledger (data/…/sources/, ab86fb92 — no longer curated).
-  const ebayPath =
-    opts?.ebaySeedPath ?? narutoDataCarddassSourcePath("ebay.json");
-  if (existsSync(ebayPath)) {
-    const ebay = readJsonFile<{
-      faces?: Array<{ printedRef: string; title?: string }>;
-    }>(ebayPath);
-    ebaySeed = (ebay.faces ?? [])
-      .map((face): DataCarddassChecklistCard | null => {
-        const printed = normalizeOfficialPrinted(face.printedRef);
-        if (!printed) return null;
-        const parsed = parseDataCarddassPrinted(printed);
-        if (!parsed) return null;
-        return {
+  // Annonces relevées à la main : seules à nommer une centaine de cartes.
+  const ebaySeed = dataCarddassEbayListings().flatMap(
+    (face): DataCarddassChecklistCard[] => {
+      const printed = normalizeOfficialPrinted(face.printedRef);
+      const parsed = printed ? parseDataCarddassPrinted(printed) : null;
+      if (!parsed) return [];
+      return [
+        {
           printed: parsed.printed,
           set: parsed.set,
           number: parsed.number,
-          name: face.title ?? printed,
+          name: face.title,
           nameJa: null,
           note: "ebay mikanshop seed",
-        } satisfies DataCarddassChecklistCard;
-      })
-      .filter((row): row is DataCarddassChecklistCard => row != null);
-  }
+        },
+      ];
+    },
+  );
 
   const outPath =
     opts?.outPath ??

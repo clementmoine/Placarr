@@ -1,7 +1,13 @@
+import path from "node:path";
+
 import { createLocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 
 import { ninjaRanksPrintKey } from "../printKey";
-import { narutoRanksSourcePath, NARUTO_RANKS_PACK_ID } from "../pack";
+import {
+  narutoRanksCuratedDir,
+  narutoRanksSourcePath,
+  NARUTO_RANKS_PACK_ID,
+} from "../pack";
 import {
   INKWORKS_CHECKLIST_FILE,
   SUPPLEMENTAL_PROMOS_FILE,
@@ -9,7 +15,7 @@ import {
   type InkworksChecklistCard,
   type SupplementalChecklist,
 } from "../sources/lists";
-import { readJsonFileIfExists } from "@/lib/fs/jsonFile";
+import { readJsonFile, readJsonFileIfExists } from "@/lib/fs/jsonFile";
 
 export type { InkworksChecklistCard };
 
@@ -107,17 +113,11 @@ export function buildNinjaRanksFromLedgers(
 const EUROPEAN_NS_FILE = "european-ns-checklist.json";
 
 export function europeanNsChecklistPath(): string {
-  return narutoRanksSourcePath(EUROPEAN_NS_FILE);
+  return path.join(narutoRanksCuratedDir(), "sources", EUROPEAN_NS_FILE);
 }
 
 export function readEuropeanNsChecklist(): EuropeanNsChecklist {
-  return (
-    readJsonFileIfExists<EuropeanNsChecklist>(europeanNsChecklistPath()) ?? {
-      source: "",
-      notUs: true,
-      cards: [],
-    }
-  );
+  return readJsonFile<EuropeanNsChecklist>(europeanNsChecklistPath());
 }
 
 /** NS1–6 : insert EU, absent de la checklist Inkworks US. */

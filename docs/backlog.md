@@ -228,9 +228,8 @@ Plan : [backlog/2026-12-28-modele-masques-tous-jeux.md](backlog/2026-12-28-model
 5. ~~**Ménage** des anciens fichiers (environ 7 Go : ancien rangement Lorcana, paquets Magic Arena, copies
    décompressées de Teaching, Tutorial et TCG+, 103 PDF Pokémon en double)~~ : **tout est gardé**, décision du
    propriétaire le 29 décembre. Ne pas le reproposer.
-6. **Remettre dans `curated/`** dix listes faites à la main (environ 270 Ko) et trois articles nao-yoshi (32 Ko).
-   Vérifié le 29 décembre : le code les lit, elles ne sont que dans `data/` et l'historique git, et la Sync ne
-   sait pas les refaire. Ne pas les supprimer. Conseillé : oui.
+6. ~~Remettre dans `curated/` les listes faites à la main~~ : accordé et fait le 30 décembre, neuf listes et
+   trois articles nao-yoshi ([détail](backlog/2026-12-27-audit-data-rejouable.md)). Fril n'est pas gardé.
 7. ~~Promos Lorcana de l'éditeur~~ : accordées le 28 décembre (ADR-064).
 8. ~~Yu-Gi-Oh!, scan d'un autre tirage~~ : gardé et marqué « art emprunté » (29 décembre, 319 faces).
 9. ~~Dragon Ball Super Divers~~ : le propriétaire veut la recherche, voir « P3 — Ensuite ».
@@ -238,6 +237,12 @@ Plan : [backlog/2026-12-28-modele-masques-tous-jeux.md](backlog/2026-12-28-model
 11. **Photos utiles, si tu as les cartes** : une holo `hgss2` et `hgss4`, une reverse Aquapolis ou
     Skyridge, une McDonald's 2021 brillante (n° 1, 2, 4, 10, 12, 20, 25), une holo de kit NB, XY ou SL,
     un vitrail Magic SLD 501 à 536 en foil.
+
+### Archivage Wayback (30 décembre)
+
+- [ ] Archiver par lots les images, PDF et pages HTML qui alimentent les catalogues. À cadrer : Archive.org
+      refuse les demandes anonymes, il faut un compte
+      ([note](backlog/2026-12-30-archivage-wayback.md)).
 
 ## Ordre de priorité précédent (10 décembre)
 

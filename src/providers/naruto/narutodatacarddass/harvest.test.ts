@@ -1,13 +1,20 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   assembleOfficialDataCarddassChecklist,
+  harvestNaoYoshiSeesaa,
   mergeChecklistWithPrevious,
   writeOfficialDataCarddassChecklist,
 } from "./harvest";
+
+const httpGet = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/http/httpClient", async (original) => ({
+  ...(await original<object>()),
+  httpGet,
+}));
 
 const card = (printed: string, name: string, note?: string) => {
   const [prefix, number] = printed.split("-");
@@ -163,34 +170,45 @@ describe("assembleOfficialDataCarddassChecklist — hinokunian", () => {
   });
 });
 
-describe("writeOfficialDataCarddassChecklist — eBay seed", () => {
-  it("reads the synced eBay faces ledger (data/…/sources/ebay.json)", () => {
-    // ab86fb92 moved ebay.json from curated/ to data/; the seed kept reading
-    // curated/sources/ebay.json and silently dropped 145 cards.
-    const root = mkdtempSync(path.join(tmpdir(), "dcd-ebay-"));
-    const prev = process.env.PLACARR_DATA_DIR;
-    process.env.PLACARR_DATA_DIR = path.join(root, "data");
-    try {
-      const sources = path.join(
-        root,
-        "data",
-        "naruto",
-        "data-carddass",
-        "sources",
-      );
-      mkdirSync(sources, { recursive: true });
-      writeFileSync(
-        path.join(sources, "ebay.json"),
-        JSON.stringify({ faces: [{ printedRef: "NX-990", title: "ナルト" }] }),
-      );
-      const out = writeOfficialDataCarddassChecklist({
-        stagingRoot: path.join(root, "staging"),
-        outPath: path.join(root, "out.json"),
-      });
-      expect(out.cards.map((c) => c.printed)).toContain("NX-990");
-    } finally {
-      if (prev === undefined) delete process.env.PLACARR_DATA_DIR;
-      else process.env.PLACARR_DATA_DIR = prev;
-    }
+describe("relevés faits à la main, sans data/", () => {
+  let root = "";
+  beforeEach(() => {
+    root = mkdtempSync(path.join(tmpdir(), "dcd-main-"));
+    vi.stubEnv("PLACARR_DATA_DIR", path.join(root, "data"));
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  it("les annonces eBay nomment des cartes, même sans photo retenue", () => {
+    const out = writeOfficialDataCarddassChecklist({
+      stagingRoot: path.join(root, "staging"),
+      outPath: path.join(root, "out.json"),
+    });
+    const printed = out.cards.map((c) => c.printed);
+    expect(printed).toContain("NX-002");
+    // Annonce sans `imageId` : la carte n'existe que par elle.
+    expect(printed).toContain("DN-21T");
+  });
+
+  it("les trois articles refusés par le site restent au relevé", async () => {
+    httpGet.mockRejectedValue(new Error("403"));
+    const ledger = await harvestNaoYoshiSeesaa();
+    expect(ledger.articles.map((a) => [a.id, a.rows])).toEqual([
+      ["387082531", 112],
+      ["387083386", 178],
+      ["387083772", 251],
+    ]);
+    expect(ledger.rows).toHaveLength(541);
+    expect(ledger.rows.find((r) => r.printed === "NF-003")).toEqual({
+      printed: "NF-003",
+      nameJa: "うずまきナルト",
+      rarity: null,
+      barcodeData: "NF5PX4963",
+      cabinet: "nf",
+      articleId: "387083386",
+    });
   });
 });

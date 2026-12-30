@@ -23,5 +23,3 @@ export function dbsJccCuratedDir(): string {
 const synced = definePackSyncedSources(DBS_JCC_PACK_ID);
 /** Write target under `dataRoot()`. */
 export const dbsJccSyncedSourcePath = synced.syncedSourcePath;
-/** Read path — dataRoot first, then repo `cwd/data` fallback. */
-export const dbsJccSourcePath = synced.sourcePath;

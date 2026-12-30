@@ -1,14 +1,16 @@
+import path from "node:path";
+
 import { packCardDir } from "@/lib/packPaths";
 import type { LocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 import { createPrintInstallBatch } from "@/providers/shared/cardCatalogue/printInstallBatch";
 
 import { NARUTO_CARDGAME_PACK_ID } from "../pack";
-import { narutoCardgameSourcePath } from "../syncedSources";
+import { narutoCardgameCuratedDir } from "../curatedPaths";
 import {
   NARUTO_CARDGAME_PREVIEW_SET,
   narutoCardgamePrintKey,
 } from "../printKey";
-import { readJsonFileIfExists } from "@/lib/fs/jsonFile";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const CDN = "https://www.naruto-cardgame.com";
 const ART_NAME = "art.bandai.webp";
@@ -35,9 +37,14 @@ type GalleryLedger = {
 };
 
 function loadLedger(): GalleryLedger {
-  const file = narutoCardgameSourcePath("bandai-welcome-gallery.json");
-  // Transcription à la main, sans source qui l'écrive : absente, rien à poser.
-  return readJsonFileIfExists<GalleryLedger>(file) ?? { cards: [] };
+  // Noms lus à l'œil : la page officielle ne publie que les images.
+  return readJsonFile<GalleryLedger>(
+    path.join(
+      narutoCardgameCuratedDir(),
+      "sources",
+      "bandai-welcome-gallery.json",
+    ),
+  );
 }
 
 function faceUrl(langFolder: "en" | "jp", gallery: string): string {

@@ -1,11 +1,13 @@
+import path from "node:path";
+
 import {
   createLocalPrintsIndex,
   type LocalPrintsIndex,
 } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 
 import { ninjaRanksPrintKey } from "../printKey";
-import { narutoRanksSourcePath, NARUTO_RANKS_PACK_ID } from "../pack";
-import { readJsonFileIfExists } from "@/lib/fs/jsonFile";
+import { narutoRanksCuratedDir, NARUTO_RANKS_PACK_ID } from "../pack";
+import { readJsonFile } from "@/lib/fs/jsonFile";
 
 /** Locales EU hors EN : noms partagés = titre Inkworks, sauf attestation. */
 export const NINJA_RANKS_SHARED_TITLE_LANGS = ["fr", "it"] as const;
@@ -19,7 +21,6 @@ export type FrenchTitleEntry = {
 export type FrenchTitlesLedger = {
   source: string;
   observed: string;
-  ingest: string;
   lang: string;
   note: string;
   missing: { number: string; nameEn: string; why: string }[];
@@ -40,25 +41,15 @@ const LANGUAGE_SPECIFIC_FILE = "language-specific-cards.json";
 const SET_CODE = "nr";
 
 export function frenchTitlesLedgerPath(): string {
-  return narutoRanksSourcePath(LEDGER_FILE);
+  return path.join(narutoRanksCuratedDir(), "sources", LEDGER_FILE);
 }
 
 export function languageSpecificCardsPath(): string {
-  return narutoRanksSourcePath(LANGUAGE_SPECIFIC_FILE);
+  return path.join(narutoRanksCuratedDir(), "sources", LANGUAGE_SPECIFIC_FILE);
 }
 
 export function readFrenchTitlesLedger(): FrenchTitlesLedger {
-  return (
-    readJsonFileIfExists<FrenchTitlesLedger>(frenchTitlesLedgerPath()) ?? {
-      source: "",
-      observed: "",
-      ingest: "",
-      lang: "fr",
-      note: "",
-      missing: [],
-      cards: [],
-    }
-  );
+  return readJsonFile<FrenchTitlesLedger>(frenchTitlesLedgerPath());
 }
 
 function readLanguageSpecificTitles(): Array<{
@@ -67,7 +58,7 @@ function readLanguageSpecificTitles(): Array<{
   lang: string;
   name: string;
 }> {
-  const ledger = readJsonFileIfExists<LanguageSpecificLedger>(
+  const ledger = readJsonFile<LanguageSpecificLedger>(
     languageSpecificCardsPath(),
   );
   const out: Array<{
@@ -76,7 +67,7 @@ function readLanguageSpecificTitles(): Array<{
     lang: string;
     name: string;
   }> = [];
-  for (const row of ledger?.languageSpecific ?? []) {
+  for (const row of ledger.languageSpecific) {
     const setCode = (row.setCode ?? SET_CODE).trim().toLowerCase() || SET_CODE;
     const number = row.number.trim().toLowerCase();
     /*
@@ -147,7 +138,7 @@ export function buildFrenchNinjaRanksTitles(
       setCode: card.setCode,
       number: card.number,
       cardType: card.setCode,
-      sourceUrl: `data/naruto/ninja-ranks/sources/${LANGUAGE_SPECIFIC_FILE}`,
+      sourceUrl: `curated/sources/${LANGUAGE_SPECIFIC_FILE}`,
       titles: [{ lang: card.lang, fullName: card.name, rarity: null }],
     });
   }

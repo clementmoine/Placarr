@@ -388,5 +388,33 @@ Archive était hors ligne le 27 décembre. **Non tranché**, à réessayer.
 3. ygocards.fr : étape activée par la session Yu-Gi-Oh! ; les images absentes (404) sont
    retenues 30 jours. Vérifié sur la Sync du 27 décembre : 38 absences
    retenues, 0 échec.
-4. Décision du propriétaire sur les dix listes, et sur les images uniques
-   d'annonces (Suruga-ya, eBay, Mercari, Fril), qui peuvent disparaître des sites.
+4. Images uniques d'annonces (eBay, Mercari, Suruga-ya, Fril), qui peuvent
+   disparaître des sites : voir
+   [l'archivage Wayback](2026-12-30-archivage-wayback.md).
+5. **Scellés Lorcana du site officiel** : pendant l'étape `products`, 105 lignes
+   sortent de l'index puis y sont remises par la même étape. Une coupure à ce
+   moment les laisserait absentes jusqu'à la Sync suivante. Les scellés CardNexus
+   n'ont plus ce défaut (`6df9488b`).
+
+### Listes faites à la main : versionnées le 30 décembre
+
+Accord du propriétaire. Neuf listes et les trois articles nao-yoshi refusés par le
+site sont dans `curated/sources/` de leur provider, environ 135 Ko, et le code les
+lit là. Mêmes données que `data/`, comparées ligne à ligne. `fril` n'est pas gardé :
+ses deux cartes ont une autre image.
+
+La liste eBay est plus longue que prévu : 268 images, plus 98 annonces dont la photo
+a été refusée mais qui sont seules à nommer leur carte.
+
+Les anciennes copies restent dans `data/<pack>/sources/` ; plus rien ne les lit,
+sauf `nao-yoshi-seesaa`, que la Sync complète.
+
+### Contrôles du 30 décembre
+
+- **Masters** : 371 produits, dont les 50 de CardNexus, alors que la Sync du
+  30 décembre s'est arrêtée en route (2 h 44). Liens refaits le 28 décembre.
+- **Lorcana** : 375 produits, les 126 de CardNexus présents (deux sont fondus avec
+  la ligne d'une autre source).
+- **Yu-Gi-Oh!, Magic, One Piece** : Sync terminées dans la nuit.
+- **Fiches Atari** : la garde des hôtes d'images (`nextImageRemoteHosts`) passe.
+- **Pas fini** : la Sync Masters et 27 autres Sync attendent un worker.

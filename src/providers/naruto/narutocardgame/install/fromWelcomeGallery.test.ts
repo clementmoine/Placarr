@@ -6,7 +6,7 @@ import { createLocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPr
 import { packCardDir } from "@/lib/packPaths";
 
 import { NARUTO_CARDGAME_PACK_ID } from "../pack";
-import { narutoCardgameSourcePath } from "../syncedSources";
+import { narutoCardgameCuratedDir } from "../curatedPaths";
 import { installNarutoCardgameWelcomeGallery } from "./fromWelcomeGallery";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 
@@ -14,7 +14,13 @@ describe("naruto cardgame welcome gallery", () => {
   it("ships a curated ledger of 12 SAMPLE characters", () => {
     const ledger = readJsonFile<{
       cards: { number: string; nameEn: string }[];
-    }>(narutoCardgameSourcePath("bandai-welcome-gallery.json"));
+    }>(
+      path.join(
+        narutoCardgameCuratedDir(),
+        "sources",
+        "bandai-welcome-gallery.json",
+      ),
+    );
     expect(ledger.cards).toHaveLength(12);
     expect(ledger.cards[0]).toMatchObject({
       number: "g01",

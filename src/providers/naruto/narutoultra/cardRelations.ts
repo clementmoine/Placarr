@@ -8,8 +8,8 @@
 import {
   nameCards,
   readCataloguePrints,
-  readSourcePage,
   relatePrints,
+  sourcePageOf,
   type CataloguePrint,
   type SourcePage,
 } from "@/providers/shared/cardCatalogue/relationPrints";
@@ -18,6 +18,7 @@ import { createNarutoCharacters } from "@/providers/naruto/shared/characterNames
 import type { CardRelations } from "@/types/cardRelations";
 
 import { NARUTO_ULTRA_PACK_ID, NARUTO_ULTRA_PROVIDER_ID } from "./pack";
+import { readUltraChecklist } from "./pipeline/ledgers";
 
 export function buildUltraRelations({
   prints,
@@ -46,10 +47,7 @@ export function buildUltraRelations({
 
 export function loadUltraRelations(): CardRelations | null {
   const prints = readCataloguePrints(NARUTO_ULTRA_PACK_ID);
-  const page = readSourcePage(
-    NARUTO_ULTRA_PACK_ID,
-    "laststicker-checklist.json",
-  );
+  const page = sourcePageOf(readUltraChecklist());
   if (!prints.length || !page) return null;
   return buildUltraRelations({
     prints,

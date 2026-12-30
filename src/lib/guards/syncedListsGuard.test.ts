@@ -13,22 +13,13 @@ const SRC = path.join(process.cwd(), "src");
 const PROVIDERS = path.join(SRC, "providers");
 
 /**
- * Listes sans étape qui les refasse, en attente d'une décision du
- * propriétaire (docs/backlog/2026-12-27-audit-data-rejouable.md, classe D).
- * Leur absence dégrade le catalogue sans arrêter la Sync. Ne rien ajouter ici
- * pour faire passer la garde : écrire l'étape.
+ * Listes sans étape qui les refasse, que le propriétaire a choisi de ne pas
+ * versionner (docs/backlog/2026-12-27-audit-data-rejouable.md, classe D) : ses
+ * deux cartes ont une autre image. Ne rien ajouter ici pour faire passer la
+ * garde : écrire l'étape.
  */
-const AWAITING_DECISION: Record<string, readonly string[]> = {
-  "dragonball/dbsjcc": ["press-packshots.json"],
-  "naruto/narutocardgame": ["bandai-welcome-gallery.json"],
-  "naruto/narutodatacarddass": ["ebay.json", "fril.json", "mercari.json"],
-  "naruto/narutoranks": [
-    "european-ns-checklist.json",
-    "french-titles.json",
-    "language-specific-cards.json",
-  ],
-  "naruto/narutoultra": ["laststicker-checklist.json"],
-  pokemon: ["mcdn-gallery.json"],
+const NOT_KEPT: Record<string, readonly string[]> = {
+  "naruto/narutodatacarddass": ["fril.json"],
 };
 
 const LIST_NAME = /"(\w[\w.-]*\.(?:json|tsv|csv))"/g;
@@ -188,7 +179,7 @@ describe("listes de data/<pack>/sources", () => {
   it.each(packs())(
     "$root : chaque liste lue a une étape qui l'écrit",
     (pack) => {
-      expect(unwrittenLists(pack)).toEqual(AWAITING_DECISION[pack.root] ?? []);
+      expect(unwrittenLists(pack)).toEqual(NOT_KEPT[pack.root] ?? []);
     },
   );
 });

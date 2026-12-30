@@ -343,6 +343,8 @@ export interface ProviderInfo {
   mappingProbeConfigHint?: string;
   /** Public website linked from the admin provider matrix. */
   websiteUrl?: string;
+  /** Sites que cette source cite, et quand les archiver (ADR-068). */
+  archiveSites?: ArchiveSites;
   /** API key / developer console URL linked from admin health cards. */
   apiKeyDashboardUrl?: string;
   /**
@@ -363,6 +365,23 @@ export interface ProviderInfo {
    */
   catalogLifecycle?: ProviderCatalogLifecycle;
 }
+
+/**
+ * Place d'un site dans l'archivage des sources. Un site que personne ne
+ * déclare passe entre `first` et `last`. Une entrée sans point (`amazon`) vaut
+ * pour toutes les extensions du nom ; avec un point, pour l'hôte et ses
+ * sous-domaines.
+ */
+export type ArchiveSites = {
+  /** Annonces : disparaissent en quelques semaines. */
+  first?: readonly string[];
+  /** Boutiques et cotes. */
+  last?: readonly string[];
+  /** Éditeurs et grandes bases, stables : pas pour l'instant. */
+  later?: readonly string[];
+  /** Jamais : accord qui ne couvre pas une copie publique, site qui nous a bannis. */
+  never?: readonly string[];
+};
 
 export type ProviderSupplyMode = "api_live" | "scrape_cache" | "local_catalog";
 

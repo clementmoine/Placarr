@@ -53,6 +53,10 @@ const built = createEmptyLocalTcgProvider({
     printFacts: (row) => yugiohNeuronPrintFacts(row),
     syncHint: "Catalogue Sync (admin)",
     websiteUrl: "https://www.db.yugioh-card.com/yugiohdb/",
+    archiveSites: {
+      later: ["ygoprodeck.com", "yugioh-card.com"],
+      never: ["scanflip.fr", "lerepairedudragon.fr", "konami", "konami.net"],
+    },
     notes:
       "Yu-Gi-Oh! TCG → `data/yugioh/`. YGOPRODeck (EN+FR names, images) + ScanFlip FR (codes LDD-F…). Fullset.fr libellés FR set (pack_documents). Konami Neuron sans API publique.",
   },

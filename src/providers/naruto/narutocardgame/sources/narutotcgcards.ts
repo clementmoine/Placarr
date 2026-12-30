@@ -52,7 +52,7 @@ export async function harvestNarutoTcgCards(
   const listing = await stagedPage(
     path.join(dir, "listing.html"),
     fetchPage(narutoTcgCardsListingUrl()),
-    opts,
+    { ...opts, sourceUrl: narutoTcgCardsListingUrl() },
   );
   if (listing.fetched) fetched += 1;
   const slugs = listing.text
@@ -64,7 +64,7 @@ export async function harvestNarutoTcgCards(
     const page = await stagedPage(
       path.join(dir, "details", `${slug}.html`),
       fetchPage(narutoTcgCardsDetailUrl(slug)),
-      opts,
+      { ...opts, sourceUrl: narutoTcgCardsDetailUrl(slug) },
     );
     if (page.fetched) fetched += 1;
     if (page.text != null) details += 1;

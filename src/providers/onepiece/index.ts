@@ -37,6 +37,7 @@ const built = createEmptyLocalTcgProvider({
     catalogLifecycle: "living",
     syncHint: "Catalogue Sync (admin)",
     websiteUrl: "https://en.onepiece-cardgame.com/cardlist/",
+    archiveSites: { later: ["onepiece-cardgame.com", "bandai-tcg-plus.com"] },
     formatReference: formatOnepieceReference,
     probePrintKey: "onepiece:op17-001",
     borrowFaceAcrossLocales: true,

@@ -24,6 +24,7 @@ import {
   type CardDiskId,
 } from "@/lib/packAssetUrls";
 import { assetsPackBackUrl, assetsSetBackUrl } from "@/lib/packPaths";
+import type { ArchiveSites } from "@/types/providerRegistry";
 import { enumerateSetPrints } from "@/providers/shared/cardCatalogue/setPrints";
 import { distinctPrintLanguages } from "@/providers/shared/cardCatalogue/languages";
 import {
@@ -83,6 +84,7 @@ export type LocalTcgLineSpec = {
   /** Ce que dit le health-check si la base n'est pas encore là. */
   syncHint: string;
   websiteUrl?: string;
+  archiveSites?: ArchiveSites;
   /**
    * Affiche la référence collectionneur. Le 3ᵉ argument (grouping) est
    * optionnel — les lignes Bandai / promo Lorcana le passent. Le 4ᵉ
@@ -600,6 +602,7 @@ export function createLocalTcgLine(spec: LocalTcgLineSpec): LocalTcgLine {
       canonical: false,
       defaultLanguage: spec.defaultLanguage,
       ...(spec.websiteUrl ? { websiteUrl: spec.websiteUrl } : {}),
+      ...(spec.archiveSites ? { archiveSites: spec.archiveSites } : {}),
       notes: spec.notes,
     },
     evidence: {

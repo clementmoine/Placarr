@@ -1018,7 +1018,7 @@ async function fetchHtml(
   const page = await stagedPage(
     dest,
     () => fetchHtmlPage(url, { timeoutMs: 30_000, minLength: 400 }),
-    { force, minLength: 400 },
+    { force, minLength: 400, sourceUrl: url },
   );
   return page.text;
 }

@@ -48,6 +48,7 @@ const built = createEmptyLocalTcgProvider({
     catalogLifecycle: "living",
     syncHint: "Catalogue Sync (admin)",
     websiteUrl: "https://www.narutocards.ca/",
+    archiveSites: { never: ["kayouofficial.com"] },
     formatReference: formatKayouReference,
     setLabel: kayouSetLabelFromLedger,
     setSortKey: kayouSetSortKey,

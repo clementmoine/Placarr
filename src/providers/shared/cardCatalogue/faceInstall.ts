@@ -25,6 +25,7 @@ import { httpGet } from "@/lib/http/httpClient";
 import { imageExtFromBytes } from "@/lib/media/imageBytes";
 import { softRetryNull } from "@/lib/http/softRetry";
 import { SAFARI_USER_AGENT } from "@/lib/http/userAgents";
+import { readFromArchive } from "@/providers/shared/wayback/archivedCopy";
 
 /** UA navigateur partagé pour les téléchargements de faces. */
 export const CARD_FACE_UA = SAFARI_USER_AGENT;
@@ -53,12 +54,18 @@ export type DownloadCardFaceOptions = {
   probe?: boolean;
 };
 
-/** Télécharge les octets d'une face. `null` = échec ou trop petit. */
+/**
+ * Télécharge les octets d'une face. Origine muette : la copie archivée relue,
+ * si le registre en a une (ADR-068). `null` = échec ou trop petit.
+ */
 export async function downloadCardFaceBytes(
   url: string,
   opts: DownloadCardFaceOptions = {},
 ): Promise<Buffer | null> {
-  return softRetryNull(async () => {
+  const usable = (buf: Buffer) =>
+    (!opts.requireImage || imageExtFromBytes(buf, { gif: true }) != null) &&
+    buf.byteLength >= (opts.minBytes ?? 800);
+  const live = await softRetryNull(async () => {
     const res = await httpGet<ArrayBuffer>(url, {
       headers: {
         "User-Agent": CARD_FACE_UA,
@@ -74,11 +81,11 @@ export async function downloadCardFaceBytes(
       validateStatus: (s) => s === 200,
     });
     const buf = Buffer.from(res.data as ArrayBuffer);
-    if (opts.requireImage && !imageExtFromBytes(buf, { gif: true })) {
-      return null;
-    }
-    return buf.byteLength >= (opts.minBytes ?? 800) ? buf : null;
+    return usable(buf) ? buf : null;
   });
+  if (live) return live;
+  const copy = await readFromArchive(url);
+  return copy && usable(copy.bytes) ? copy.bytes : null;
 }
 
 export type InstallCardFaceOptions = {

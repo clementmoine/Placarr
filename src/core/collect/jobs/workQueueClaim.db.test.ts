@@ -265,6 +265,20 @@ describe.skipIf(!hasEnv("DATABASE_URL"))("ordre de prise de la file", () => {
     ]);
   });
 
+  it("l'archivage passe après tout le reste, une tranche à la fois", async () => {
+    await seed([
+      { id: "a0", kind: K.webArchive, status: "pending", age: 0 },
+      { id: "a1", kind: K.webArchive, status: "pending", age: 1 },
+      { id: "x", kind: K.catalogueExtract, status: "pending", age: 2 },
+      { id: "s", kind: K.catalogProviderSync, status: "pending", age: 3 },
+    ]);
+    const taken: (string | undefined)[] = [];
+    for (let i = 0; i < 4; i += 1) {
+      taken.push((await claimNextBackgroundWorkJob("test"))?.id);
+    }
+    expect(taken).toEqual(["s", "x", "a0", undefined]);
+  });
+
   it("une métadonnée en attente bloque même hors du pool qui prend", async () => {
     const jobs: Job[] = [
       { id: "m", kind: K.metadataRefresh, status: "pending", age: 1 },

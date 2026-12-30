@@ -2389,3 +2389,34 @@ symbole du client>" }`. L'extraction n'écrit jamais une valeur sans
   `catalogueCardPrices.test.ts`, `disownedOffers.test.ts`.
 - **Alternatives écartées** : renommer les clés japonaises déjà en place (cartes possédées et faces à
   migrer) ; prendre le prix demandé quand il n'y a pas de vente (ce n'est pas un prix constaté).
+
+## ADR-068 : Les sources du catalogue sont archivées sur la Wayback Machine, et relues quand elles meurent
+
+- **Date** : 2026-12-30
+- **Statut** : Accepté
+- **Contexte** : une annonce disparaît en quelques semaines, un petit site en quelques années. Sur 25 adresses
+  du catalogue tirées au sort, une seule avait déjà une copie. L'archivage anonyme est refusé (429) ; un compte
+  gratuit permet 7 captures par minute et 5 Go par jour.
+- **Décision** :
+  1. Une sorte de job, `webArchive`, avance par tranches de cinq minutes et se remet en file. Elle passe après
+     tout le reste (rang 4, une à la fois). L'admin la lance et l'arrête (onglet Providers).
+  2. Les adresses viennent des listes de la Sync, des `catalog.sqlite` et de `curated/`. La base de la collection
+     n'est jamais lue. Une adresse locale, avec compte, port ou paramètre qui ressemble à une clé ne part pas.
+  3. L'ordre et les exclusions sont déclarés par les providers (`ProviderInfo.archiveSites`) : annonces, puis
+     petits sites (tout site non déclaré), puis boutiques ; dans chaque famille, images, PDF, pages, autres
+     fichiers. Les éditeurs et grandes bases stables attendent. ScanFlip, le Repaire du Dragon, Kayou et Konami
+     sont exclus : leur accord ne parle pas d'une copie publique.
+  4. Le registre `data/wayback/archive.sqlite` garde pour chaque adresse la date et le lien de la copie, ou le
+     motif du refus. Une copie n'y est notée qu'après relecture : une image doit être une image, une page ne doit
+     pas être une page de blocage ni l'accueil du site.
+  5. Après cinq refus d'un site sans aucune copie, ses autres adresses attendent trente jours.
+  6. Quand l'origine ne répond plus, la Sync lit la copie du registre : faces (`downloadCardFaceBytes`), pages
+     gardées (`stagedPage`, option `sourceUrl`) et documents (`harvestPackDocuments`). Jamais pour un prix : une
+     vieille cote passerait pour celle du jour.
+- **Conséquences** : pas de migration ; le registre perdu se refait, Archive.org rendant la copie existante au
+  lieu d'en faire une autre. eBay refuse les pages d'annonces au robot (403) mais laisse passer ses images.
+  Tests : `archivePolicy.test.ts`, `archiveHarvest.test.ts`, `archiveRun.test.ts`, `archivedCopy.test.ts`,
+  `savePageNow.test.ts`, `archiveSites.test.ts`, `workQueueClaim.db.test.ts`.
+- **Alternatives écartées** : une table Postgres (une migration pour des données qui se refont) ; un secours
+  posé dans le client HTTP commun (il servirait aussi les prix et cacherait les vraies absences) ; suivre les
+  liens sortants des pages (volume sans rapport avec nos sources).

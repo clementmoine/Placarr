@@ -1,11 +1,24 @@
 # Archiver sur Wayback tout ce qui alimente les catalogues (30 décembre 2026)
 
-**État : à cadrer, rien de codé.** Demande du propriétaire : archiver par lots, sur
+**État : construit (ADR-068), pas encore lancé.** Demande du propriétaire : archiver par lots, sur
 la Wayback Machine, tout ce qui sert à remplir nos catalogues — images, PDF, pages
 HTML et autres fichiers sources. Une annonce eBay ou Mercari disparaît ; sa copie
 archivée garde la donnée et son lien.
 
-## Ce qui est connu
+## Essai réel du 30 décembre
+
+| Envoyé                    | Résultat                                        |
+| ------------------------- | ----------------------------------------------- |
+| 2 images eBay             | archivées et relues                             |
+| 1 image, 1 page Mercari   | archivées et relues                             |
+| 1 image Suruga-ya         | archivée et relue                               |
+| 1 image Fril              | archivée ; relue à la main une minute plus tard |
+| 3 pages eBay (fr, fr, it) | refusées, 403 au robot (`error:no-request`)     |
+
+Récolte sur les vraies données : 775 fichiers lus en 27 s, 188 276 adresses à envoyer (4 411 d'annonces,
+135 321 de petits sites, 48 544 de boutiques) et 1 272 copies déjà citées, reprises telles quelles.
+
+## Ce qui était connu avant
 
 - **Rien n'est encore archivé** pour les cinq images essayées (deux eBay, deux
   Mercari, une Fril). Les cinq répondent encore en direct.
@@ -16,7 +29,7 @@ archivée garde la donnée et son lien.
   chercher et relire une copie (`src/providers/shared/wayback/`).
 - Suruga-ya : pas essayé, aucune adresse d'image complète trouvée.
 
-## À décider ou à vérifier
+## Ce qui était à décider (réglé dans l'ADR-068)
 
 1. **Le compte.** Archive.org propose une API d'archivage avec un compte gratuit et
    des clés. Limites et conditions à lire dans sa documentation. Le compte et les
@@ -25,7 +38,7 @@ archivée garde la donnée et son lien.
    déjà archivées et les images officielles stables.
 3. **Les sites qui refusent le robot d'archive**, à noter source par source.
 
-## Forme proposée
+## Forme retenue
 
 - Une tâche de fond dans le worker, lancée depuis l'admin : lots étalés, reprise,
   quota partagé (`src/lib/http/quotaBlock.ts`).

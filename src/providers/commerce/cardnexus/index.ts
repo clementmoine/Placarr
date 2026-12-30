@@ -161,6 +161,7 @@ export const cardnexusModule: ProviderModule = {
     minRequestIntervalMs: CARDNEXUS_MIN_INTERVAL_MS,
     coverUrlHost: "img.cardnexus.com",
     websiteUrl: "https://cardnexus.com/",
+    archiveSites: { last: ["cardnexus.com"] },
     apiKeyDashboardUrl: "https://cardnexus.com/settings/api-keys",
     notes: `Cotes marketplace EUR + visuels shelf/Sync + SKUs Cardmarket/TCGPlayer pour ${supportedPrintGames().join(", ")} (+ forks JA pokemon-japan / ygo-ocg). Match printKey → expansion + collector number. Scellés : densify Sync (prix/image) via listSealed* → products index (sans GTIN inventés). Clé ${CARDNEXUS_API_KEY_ENV} (docs.cardnexus.com).`,
   },

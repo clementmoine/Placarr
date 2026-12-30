@@ -1231,6 +1231,37 @@
       "foil": "Foil",
       "search": "Chercher un foil",
       "noMatch": "Aucun foil de ce nom"
+    },
+    "webArchive": {
+      "title": "Archivage des sources",
+      "description": "Copie sur la Wayback Machine les images, PDF et pages citées par les catalogues : annonces d'abord, puis petits sites et boutiques. Rien de votre collection n'est envoyé.",
+      "run": "Lancer",
+      "stop": "Arrêter",
+      "running": "En cours",
+      "pending": "Prochaine tranche en attente",
+      "queued": "Archivage lancé",
+      "stopped": "Archivage arrêté",
+      "failed": "L'archivage n'a pas répondu : {error}",
+      "unavailable": "État de l'archivage indisponible",
+      "missingKeys": "Clés Archive.org absentes du fichier .env (ARCHIVE_ORG_ACCESS_KEY et ARCHIVE_ORG_SECRET_KEY).",
+      "never": "Aucune adresse relevée pour l’instant.",
+      "last": "Dernière copie relue le {date}.",
+      "refusals": "Refus par site",
+      "count": {
+        "pending": "À envoyer",
+        "inProgress": "En cours",
+        "archived": "Archivées et relues",
+        "refused": "Refusées"
+      },
+      "column": {
+        "host": "Site",
+        "reason": "Motif",
+        "count": "Adresses"
+      },
+      "reason": {
+        "blocked": "Le site bloque Archive.org",
+        "gone": "Page disparue"
+      }
     }
   },
   "home": {

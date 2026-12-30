@@ -29,6 +29,8 @@ export const BACKGROUND_WORK_KIND = {
   titleIdfRebuild: "titleIdfRebuild",
   /** Audit des sources sur des objets réels, relancé depuis l'admin. */
   providerItemAudit: "providerItemAudit",
+  /** Archivage des sources du catalogue, par tranches (ADR-068). */
+  webArchive: "webArchive",
 } as const;
 
 export type BackgroundWorkKind =
@@ -48,6 +50,7 @@ export const INTERACTIVE_WORKER_KINDS: readonly BackgroundWorkKind[] = [
   BACKGROUND_WORK_KIND.catalogProviderSync,
   BACKGROUND_WORK_KIND.titleIdfRebuild,
   BACKGROUND_WORK_KIND.providerItemAudit,
+  BACKGROUND_WORK_KIND.webArchive,
 ];
 
 /** Local index / catalog crawl — dedicated process (`pnpm worker:catalog`). */
@@ -115,6 +118,8 @@ const CLAIM_RULES = {
   [BACKGROUND_WORK_KIND.titleIdfRebuild]: { rank: 2, maxRunning: 1 },
   // Des centaines d'appels réseau : le dernier servi, un seul à la fois.
   [BACKGROUND_WORK_KIND.providerItemAudit]: { rank: 3, maxRunning: 1 },
+  // Des semaines de petites tranches : tout le reste passe devant.
+  [BACKGROUND_WORK_KIND.webArchive]: { rank: 4, maxRunning: 1 },
 } satisfies Record<BackgroundWorkKind, ClaimRule>;
 
 const CLAIM_RULES_SQL = claimRulesSql(CLAIM_RULES, BACKGROUND_WORK_STATUS);
@@ -342,6 +347,13 @@ export async function cancelBackgroundWorkJobById(
     },
   });
   return (await wakeAfterCancel(result.count)) > 0;
+}
+
+/** Arrête une sorte de job : l'en cours s'interrompt, l'en attente part. */
+export async function cancelBackgroundWorkJobsOfKind(
+  kind: BackgroundWorkKind,
+): Promise<number> {
+  return wakeAfterCancel(await cancelOpenJobs({ kind }));
 }
 
 export async function cancelBackgroundWorkJobsForUser(

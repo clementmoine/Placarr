@@ -148,6 +148,9 @@ export const lorcanatcgModule = defineProvider({
     canonical: false,
     defaultLanguage: "fr",
     websiteUrl: "https://cards.disneylorcana.com/",
+    archiveSites: {
+      later: ["disneylorcana.com", "ravensburger", "ravensburger-group.com"],
+    },
     notes:
       "Owner catalogue Lorcana (picker + check-list + scellés) → `data/lorcana/catalog.sqlite` + foil. Repli distant LorcanaJSON tant que Sync n'a pas peuplé l'index. `lorcanajson` = enrich metadata / masques API seulement. Sync : Catalogue Extract. Produits scellés : lorcards.fr + `www.disneylorcana.com`. Dump app/Unity = cette source.",
   },

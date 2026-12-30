@@ -20,6 +20,7 @@ import {
 } from "@/lib/dev/mappingRawKeys";
 import { parsePrintKey } from "@/core/identify/printKey";
 import type { MetadataResult } from "@/types/metadataProvider";
+import type { ArchiveSites } from "@/types/providerRegistry";
 import type {
   MetadataAdapterContext,
   PrintCandidate,
@@ -35,6 +36,7 @@ export type DbsCatalogModuleSpec = {
   printGame: string;
   defaultLanguage: "fr" | "en" | "unknown";
   websiteUrl: string;
+  archiveSites?: ArchiveSites;
   notes: string;
   /** Suffixe du message health si la base manque (Catalogue Sync). */
   syncHint: string;
@@ -78,6 +80,7 @@ export function createDbsCatalogModule(
     printGame,
     defaultLanguage,
     websiteUrl,
+    archiveSites,
     notes,
     syncHint,
     probePrintKey,
@@ -109,6 +112,7 @@ export function createDbsCatalogModule(
       canonical: false,
       defaultLanguage,
       websiteUrl,
+      archiveSites,
       notes,
     },
     catalog,

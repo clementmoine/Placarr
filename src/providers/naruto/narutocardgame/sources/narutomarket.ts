@@ -97,7 +97,7 @@ export async function harvestNarutoMarketCards(
   const listing = await stagedPage(
     path.join(dir, "listing.html"),
     fetchPage(narutoMarketListingUrl(locale)),
-    opts,
+    { ...opts, sourceUrl: narutoMarketListingUrl(locale) },
   );
   if (listing.fetched) fetched += 1;
   const slugs = listing.text ? parseNarutoMarketListingSlugs(listing.text) : [];
@@ -107,7 +107,7 @@ export async function harvestNarutoMarketCards(
     const page = await stagedPage(
       path.join(dir, "details", `${slug}.html`),
       fetchPage(narutoMarketDetailUrl(slug, locale)),
-      opts,
+      { ...opts, sourceUrl: narutoMarketDetailUrl(slug, locale) },
     );
     if (page.fetched) fetched += 1;
     if (page.text != null) details += 1;

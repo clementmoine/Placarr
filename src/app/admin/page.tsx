@@ -12,6 +12,7 @@ import { MetadataRefreshPanel } from "@/components/admin/MetadataRefreshPanel";
 import { TitleIdfPanel } from "@/components/admin/TitleIdfPanel";
 import { UploadsOrphansPanel } from "@/components/admin/UploadsOrphansPanel";
 import { ProviderItemAuditPanel } from "@/components/admin/ProviderItemAuditPanel";
+import { WebArchivePanel } from "@/components/admin/WebArchivePanel";
 import { catalogueKindFromView } from "@/lib/admin/catalogueTarget";
 import { ShelfArtCatalogue } from "@/components/admin/ShelfArtCatalogue";
 import { GamesCataloguePanel } from "@/components/admin/GamesCataloguePanel";
@@ -164,6 +165,7 @@ function AdminDashboardComponent() {
               locale={locale}
             />
             <ProviderItemAuditPanel />
+            <WebArchivePanel />
           </TabsContent>
         </Tabs>
       </div>

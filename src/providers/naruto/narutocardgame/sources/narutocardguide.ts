@@ -46,7 +46,7 @@ export async function harvestNarutoCardGuide(
   const listing = await stagedPage(
     path.join(dir, "listing.html"),
     () => fetchHtmlPage(narutoCardGuideListingUrl(), { referer: REFERER }),
-    opts,
+    { ...opts, sourceUrl: narutoCardGuideListingUrl() },
   );
   const fetched = listing.fetched ? 1 : 0;
   const listed = listing.text

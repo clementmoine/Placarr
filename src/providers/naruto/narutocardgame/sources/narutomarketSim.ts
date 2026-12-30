@@ -59,7 +59,7 @@ export async function harvestNarutoMarketSim(
         fetchHtmlPage(narutoMarketSimPlayUrl(locale), {
           referer: "https://narutomarket.com/",
         }),
-      opts,
+      { ...opts, sourceUrl: narutoMarketSimPlayUrl(locale) },
     );
     const fetched = play.fetched ? 1 : 0;
     const listed = play.text ? parseNarutoMarketSimCards(play.text).length : 0;

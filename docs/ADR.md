@@ -2412,7 +2412,8 @@ symbole du client>" }`. L'extraction n'écrit jamais une valeur sans
      sont exclus : leur accord ne parle pas d'une copie publique.
   4. Le registre `data/wayback/archive.sqlite` garde pour chaque adresse la date et le lien de la copie, ou le
      motif du refus. Une copie n'y est notée qu'après relecture : une image doit être une image, une page ne doit
-     pas être une page de blocage ni l'accueil du site.
+     pas être une page de blocage ni l'accueil du site. Archive.org publie parfois la copie des heures après
+     l'avoir annoncée : la relecture insiste quatre jours avant de refuser.
   5. Après cinq refus d'un site sans aucune copie, ses autres adresses attendent trente jours.
   6. Quand l'origine ne répond plus, la Sync lit la copie du registre : faces (`downloadCardFaceBytes`), pages
      gardées (`stagedPage`, option `sourceUrl`) et documents (`harvestPackDocuments`). Jamais pour un prix : une

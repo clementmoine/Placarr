@@ -8,7 +8,11 @@ import {
   msUntilNextSlice,
   runArchiveSlice,
 } from "./archiveRun";
-import { createArchiveStore, type ArchiveStore } from "./archiveStore";
+import {
+  createArchiveStore,
+  NOT_YET_READABLE,
+  type ArchiveStore,
+} from "./archiveStore";
 import type { CaptureState, SaveOutcome, SavePageNow } from "./savePageNow";
 
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);
@@ -140,6 +144,51 @@ describe("runArchiveSlice", () => {
     clock += first.resumeInMs!;
     expect((await run(client)).archived).toBe(1);
     expect(submitted).toHaveLength(1);
+  });
+
+  it("attend plusieurs jours une copie publiée en retard", async () => {
+    queue(IMAGE);
+    const { client, submitted } = fakeClient({});
+    const start = clock;
+    const readCopy = async () => {
+      if (clock - start < 30 * 60 * 60_000) throw new Error("404");
+      return JPEG;
+    };
+    for (let i = 0; i < 8; i += 1) {
+      clock += (await run(client, { readCopy })).resumeInMs ?? 0;
+    }
+    expect(store.find(IMAGE)!.status).toBe("archived");
+    expect(submitted).toHaveLength(1);
+  });
+
+  it("renonce à une copie qui ne paraît jamais", async () => {
+    queue(IMAGE);
+    const { client } = fakeClient({});
+    const readCopy = async () => {
+      throw new Error("404");
+    };
+    const start = clock;
+    for (let i = 0; i < 8; i += 1) {
+      clock += (await run(client, { readCopy })).resumeInMs ?? 0;
+    }
+    expect(clock - start).toBeGreaterThan(4 * 24 * 60 * 60_000);
+    expect(store.find(IMAGE)).toMatchObject({
+      status: "refused",
+      reason: "copie jamais publiée par Archive.org",
+    });
+  });
+
+  it("redemande le lendemain une copie refusée trop tôt", () => {
+    const db = new DatabaseSync(":memory:");
+    const before = createArchiveStore(db, () => clock);
+    before.addTargets([targetOf(IMAGE)!, targetOf(PAGE)!]);
+    before.markRefused(before.find(IMAGE)!, NOT_YET_READABLE);
+    before.markRefused(before.find(PAGE)!, "error:not-found");
+    const after = createArchiveStore(db, () => clock);
+    expect(after.next()).toBeNull();
+    clock += 24 * 60 * 60_000;
+    expect(after.next()).toMatchObject({ url: IMAGE, attempts: 0 });
+    expect(after.find(PAGE)!.status).toBe("refused");
   });
 
   it("garde le motif d'un refus définitif sans réessayer", async () => {

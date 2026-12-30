@@ -44,11 +44,21 @@ export type ArchiveStore = ReturnType<typeof createArchiveStore>;
 const DAY_MS = 86_400_000;
 /** Archive.org oublie l'état d'une capture après environ une heure. */
 const SENT_EXPIRES_MS = 50 * 60_000;
-const MAX_ATTEMPTS = 3;
 /** Attente avant de réessayer, selon le nombre d'essais déjà faits. */
 const RETRY_DELAYS_MS = [60 * 60_000, DAY_MS] as const;
-/** Une copie annoncée est parfois servie quelques minutes plus tard. */
-const REREAD_DELAYS_MS = [5 * 60_000, 60 * 60_000] as const;
+/**
+ * Une copie annoncée n'est parfois publiée que des heures plus tard (relevé le
+ * 30 décembre 2026 : absente après une heure, servie le soir même).
+ */
+const REREAD_DELAYS_MS = [
+  5 * 60_000,
+  60 * 60_000,
+  6 * 60 * 60_000,
+  DAY_MS,
+  3 * DAY_MS,
+] as const;
+export const NOT_YET_READABLE = "copie pas encore lisible";
+const NEVER_PUBLISHED = "copie jamais publiée par Archive.org";
 /** Tant de refus du site sans une seule copie : on n'insiste pas. */
 const HOST_REFUSALS_LIMIT = 5;
 const HOST_REFUSAL_MEMORY_MS = 30 * DAY_MS;
@@ -93,6 +103,12 @@ export function createArchiveStore(
   now: () => number = Date.now,
 ) {
   createTables(db);
+  // Refus prononcés trop tôt, avant les délais ci-dessus : à redemander.
+  // Archive.org rend la copie existante si elle a paru entre-temps.
+  db.prepare(
+    `UPDATE copies SET status = 'pending', attempts = 0, next_at = updated_at + ?
+     WHERE status = 'refused' AND reason = ?`,
+  ).run(DAY_MS, NOT_YET_READABLE);
   const addTarget = db.prepare(`
     INSERT INTO copies (url, host, kind, priority, status, updated_at)
     VALUES (?, ?, ?, ?, 'pending', ?) ON CONFLICT (url) DO NOTHING`);
@@ -244,15 +260,18 @@ export function createArchiveStore(
         reason,
       });
     },
-    /** Échec passager : réessayé plus tard, refusé après trois essais. */
+    /** Échec passager : réessayé plus tard, refusé au bout des délais. */
     markFailed(row: ArchiveRow, reason: string): void {
       const attempts = row.attempts + 1;
-      if (attempts >= MAX_ATTEMPTS) {
-        this.markRefused(row, reason);
-        return;
-      }
       const rereading = row.status === "saved";
       const delays = rereading ? REREAD_DELAYS_MS : RETRY_DELAYS_MS;
+      if (attempts > delays.length) {
+        this.markRefused(
+          row,
+          reason === NOT_YET_READABLE ? NEVER_PUBLISHED : reason,
+        );
+        return;
+      }
       update(
         row,
         {

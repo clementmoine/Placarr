@@ -16,6 +16,7 @@ import type { ArchiveSites } from "@/types/providerRegistry";
 import { harvestCatalogueUrls } from "./archiveHarvest";
 import { createArchivePolicy } from "./archivePolicy";
 import {
+  NOT_YET_READABLE,
   openArchiveStore,
   type ArchiveRow,
   type ArchiveStore,
@@ -122,7 +123,7 @@ export async function runArchiveSlice({
     } catch (error) {
       if (isAbortError(error)) throw error;
       throwIfJobAborted(signal);
-      store.markFailed(row, "copie pas encore lisible");
+      store.markFailed(row, NOT_YET_READABLE);
     }
   }
 

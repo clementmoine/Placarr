@@ -20,7 +20,6 @@ import { sleep } from "@/lib/async";
 
 export const HATATOY_ORIGIN = "https://hatatoy.shop";
 /** ColorMe CDN for this shop (PA01424/345). */
-export const HATATOY_IMAGE_ORIGIN = "https://img07.shop-pro.jp/PA01424/345";
 export const HATATOY_CATEGORY = {
   cbid: 2849233,
   csid: 31,
@@ -40,7 +39,8 @@ export type HatatoyFaceRow = {
   setHint: string | null;
   pid: string;
   productUrl: string;
-  url: string;
+  /** `null` : la boutique n'a pas de photo, seul le titre sert. */
+  url: string | null;
   title: string;
   /** Japanese card name with brand / DB / number / rarity stripped. */
   titleJa: string | null;
@@ -68,10 +68,6 @@ export function decodeHatatoyHtml(bytes: Uint8Array): string {
 export function preferHatatoyFullImage(src: string): string {
   const bare = stripQuery(src.trim());
   return bare.replace(/_th\.(jpe?g|png|webp)$/i, ".$1");
-}
-
-export function hatatoyFullImageUrl(pid: string): string {
-  return `${HATATOY_IMAGE_ORIGIN}/product/${pid}.jpg`;
 }
 
 export function hatatoyProductUrl(pid: string): string {
@@ -199,7 +195,7 @@ export function facesFromHatatoyListings(
     seen.add(parsed.number);
     const url = product.thumbUrl
       ? preferHatatoyFullImage(product.thumbUrl)
-      : hatatoyFullImageUrl(product.pid);
+      : null;
     faces.push({
       printed: parsed.printed,
       number: parsed.number,

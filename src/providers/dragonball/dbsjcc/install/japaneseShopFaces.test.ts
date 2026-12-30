@@ -73,3 +73,55 @@ it("adds the source title to a match and mints only with a known set", async () 
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+it("garde le titre d'un produit sans photo, sans rien télécharger", async () => {
+  const root = mkdtempSync(path.join(tmpdir(), "jcc-shop-nophoto-"));
+  vi.stubEnv("PLACARR_DATA_DIR", root);
+  const index = createLocalPrintsIndex("dragonball/jcc");
+
+  try {
+    index.writePrints([
+      {
+        printKey: "dbsjcc:part1-d0127",
+        setCode: "part1",
+        number: "d0127",
+        cardType: "part1",
+        titles: [{ lang: "fr", fullName: "Boule de cristal" }],
+      },
+    ]);
+    const ledgerPath = path.join(root, "shop.json");
+    writeFileSync(
+      ledgerPath,
+      JSON.stringify({
+        faces: [
+          {
+            printed: "D-127",
+            number: "d0127",
+            setHint: "part1",
+            productUrl: "https://example.test/127",
+            url: null,
+          },
+        ],
+      }),
+    );
+
+    const report = await installDbsJccJapaneseShopFaces(
+      index,
+      {},
+      {
+        ledgerPath,
+        source: "hatatoy",
+        referer: "https://example.test/",
+        titleLanguage: "ja",
+        title: () => "五星球",
+      },
+    );
+
+    expect(report).toMatchObject({ matched: 1, titles: 1, faces: 0 });
+    expect(report.skipped).toEqual([]);
+  } finally {
+    index.resetCache();
+    vi.unstubAllEnvs();
+    rmSync(root, { recursive: true, force: true });
+  }
+});

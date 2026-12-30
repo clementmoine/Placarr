@@ -24,7 +24,8 @@ type JapaneseShopFace = {
   number: string;
   setHint: string | null;
   productUrl: string;
-  url: string;
+  /** `null` : pas de photo chez la boutique, le titre reste utile. */
+  url: string | null;
   ingest?: boolean;
 };
 
@@ -128,7 +129,7 @@ export async function installDbsJccJapaneseShopFaces<
       });
     }
 
-    if (opts.downloadFaces === false) continue;
+    if (opts.downloadFaces === false || !row.url) continue;
 
     const destDir = packCardDir(DBS_JCC_PACK_ID, {
       set: setCode,

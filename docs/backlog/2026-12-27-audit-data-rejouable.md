@@ -412,10 +412,15 @@ sauf `nao-yoshi-seesaa`, que la Sync complète.
 **Contrôle en vraie Sync.** JCC Dragon Ball : fait le 30 décembre, 56 images de produits
 posées, aucun échec, comme avant.
 
-- [ ] Naruto (Card Game, Ninja Ranks, Ultra, Data Carddass) et Pokémon : Sync en file, à contrôler.
-- [ ] JCC Dragon Ball, boutique Hatatoy : 20 images sur 71 demandées répondent 404 sur
-      `img07.shop-pro.jp`. Cartes concernées et cause non cherchées. L'adresse est fabriquée
-      depuis le numéro du produit (`harvest/hatatoy.ts`), à comparer avec celle de la page.
+- [x] Pokémon, Ninja Ranks et Ultra Challenge : Sync passées le 30 décembre après la pose, mêmes comptes
+      qu'avant (Ranks 108 tirages et 81 titres localisés, Ultra 100 tirages).
+- [x] Naruto Card Game et Data Carddass : contrôlés le 30 décembre à 14 h. Card Game inchangé (241 tirages).
+      Data Carddass relit les articles nao-yoshi : 880 références au lieu de 339, 215 noms au lieu
+      de 0, 751 raretés au lieu de 311 ; ses 268 images eBay sont de nouveau suivies, contre une.
+- [x] JCC Dragon Ball, boutique Hatatoy : 20 images en 404. La boutique n'a pas de photo pour ces
+      produits et le code inventait une adresse. Corrigé le 30 décembre : seul leur titre japonais est
+      gardé. Les 37 autres cartes sans image ont un numéro porté par plusieurs tirages.
+- [ ] Hatatoy : 51 images déjà sur le disque sont retéléchargées à chaque Sync, cause non cherchée.
 
 ### Contrôles du 30 décembre
 

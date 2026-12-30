@@ -11,7 +11,6 @@ import {
   extractPrintedFromHatatoyTitle,
   extractSetHintFromHatatoyTitle,
   facesFromHatatoyListings,
-  hatatoyFullImageUrl,
   matchHatatoyToDbsjccPrint,
   parseHatatoyCategoryListing,
   preferHatatoyFullImage,
@@ -97,7 +96,7 @@ describe("parseHatatoyCategoryListing", () => {
   });
 });
 
-describe("preferHatatoyFullImage / hatatoyFullImageUrl", () => {
+describe("preferHatatoyFullImage", () => {
   it("strips _th and query from CDN thumbs", () => {
     expect(
       preferHatatoyFullImage(
@@ -105,12 +104,23 @@ describe("preferHatatoyFullImage / hatatoyFullImageUrl", () => {
       ),
     ).toBe("https://img07.shop-pro.jp/PA01424/345/product/172757160.jpg");
   });
+});
 
-  it("builds the full-size photo URL from pid", () => {
-    expect(hatatoyFullImageUrl("172757160")).toBe(
-      "https://img07.shop-pro.jp/PA01424/345/product/172757160.jpg",
-    );
-    expect(hatatoyFullImageUrl("172757160")).not.toContain("_th");
+describe("produit sans photo", () => {
+  it("garde le titre japonais et n'invente pas d'adresse d'image", () => {
+    const products = parseHatatoyCategoryListing(`
+<div class="category_title">バンダイ ドラゴンボール</div>
+<table class="list"><tr>
+  <td><a href="?pid=172758276"><img src="https://img.shop-pro.jp/tmpl_img/24/noimg200.gif" /></a></td>
+  <td><div class="name"><a href="?pid=172758276">バンダイ ドラゴンボール DB1 D-127 五星球 ☆0 ノーマル</a></div></td>
+</tr></table>`);
+    expect(facesFromHatatoyListings(products)).toEqual([
+      expect.objectContaining({
+        number: "d0127",
+        titleJa: "五星球",
+        url: null,
+      }),
+    ]);
   });
 });
 

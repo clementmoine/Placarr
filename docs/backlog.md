@@ -113,26 +113,25 @@ Autres points de récolte :
 
 Détail et comptes : [applications Kayou, Bandai et Ninja Cards](backlog/2026-12-27-app-kayou-bandai.md).
 
-**Série de Syncs en cours** (lancée le 29 à 23 h 53)
+**Série de Syncs du 29 décembre à 23 h 53** : finie le 30 à 14 h 07, sans échec
 
 - [x] Masters : finie le 30 à 12 h 15, au sixième départ (le worker se recharge dès qu'un fichier de `src/` ou
       `scripts/` change, et plusieurs sessions codaient). 8 698 tirages, 371 produits, 4 105 contenus, 8 685 titres
       EN et 7 506 FR (77 de plus, repris de dbscards), aucune face en échec.
-- [ ] Laisser passer les Syncs en attente : 23 à 12 h 37 (Leclerc, Pokémon, Naruto…). Fusion World, Lamincards,
-      JCC, Heroes et Bleach sont finies.
+- [x] Scellés Pokémon recomptés le 30 à 14 h : 420 produits, dont 414 avec leur contenu.
+- Les Leclerc et des Naruto reviennent seuls dans la file, six fois au plus : c'est la reprise prévue quand un
+  site bloque (Coleka ici), pas une boucle.
 - [ ] Pour une nuit de Syncs, lancer `pnpm dev` depuis Terminal ou VS Code : le 30 à 2 h 44, l'application
       Claude s'est mise à jour seule et a fermé celui qu'elle avait lancé.
-- [ ] Après la Sync Pokémon, recompter les 420 fiches de scellés.
 
-**À coder** (accord du propriétaire le 30 décembre, une fois les Syncs finies)
+**Codé le 30 décembre**, à voir après une Sync Fusion World et une Sync Masters lancées depuis l'admin
 
-- [ ] Masters : garder les cartes déjà attestées d'un lot connu quand dbscards en affiche moins. Le deck
-      `SD21` est passé de 20 cartes, le nombre déclaré, à 15.
-- [ ] Masters : ajouter au catalogue les 12 cartes « Championship 2019 Warrior » (`MC-010` à `MC-021`), citées
-      par un produit mais absentes.
-- [ ] Fusion World : lire en japonais la fiche des cartes sans version anglaise. Huit échouent à chaque
-      Sync (`E-91`, `E-92`, `FP-022`, `FP-023`, `FP-084`, `FP-085`, `FP-093`, `FP-094`) : `cardDetails.ts` les
-      demande au site anglais, où la fiche est vide. Vérifié sur `E-91` et `FP-022`.
+- [ ] Fusion World : les 8 cartes sans fiche anglaise (`E-91`, `E-92`, `FP-022`, `FP-023`, `FP-084`, `FP-085`,
+      `FP-093`, `FP-094`) sont lues sur le site japonais. Attendu : 2 350 fiches sur 2 350.
+- [ ] Masters : 22 Merit Cards ajoutées (`MC-001` à `MC-022`), dont les 12 « Championship 2019 Warrior » citées
+      par leur sachet. Attendu : plus aucun contenu sans carte au catalogue (12 le 30 décembre).
+- [ ] Masters : un deck garde les cartes déjà lues quand dbscards en montre moins. `SD21` avait toujours ses
+      19 cartes validées ; `TB1-003` complète les 20. Attendu : 20 cartes.
 
 **À trancher sur preuve**
 
@@ -230,7 +229,7 @@ Plan : [backlog/2026-12-28-modele-masques-tous-jeux.md](backlog/2026-12-28-model
 - [ ] Prix faux : 112 objets, dont 110 promos CardNexus ; 11 promos Lorcana cotées à la carte de même
       numéro (decks-liens, audit-lorcana). Scellés CardNexus au prix du plus bas annonceur.
 - [ ] Scar `10-21-p3` et Jasmine `10-26-p3` à « Réinitialiser » ; image de `26/P2` EN.
-- [ ] Vérifier le retour des 420 scellés Pokémon.
+- [x] Retour des 420 scellés Pokémon vérifié le 30 décembre.
 - [ ] Lorcana : double arbre de faces, 5 scellés curés absents, `set_code` à unifier.
 - [ ] 2 481 tirages Pokémon absents de l'index de liens, cause inconnue (liens-base).
 

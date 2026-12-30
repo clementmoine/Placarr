@@ -409,6 +409,14 @@ a été refusée mais qui sont seules à nommer leur carte.
 Les anciennes copies restent dans `data/<pack>/sources/` ; plus rien ne les lit,
 sauf `nao-yoshi-seesaa`, que la Sync complète.
 
+**Contrôle en vraie Sync.** JCC Dragon Ball : fait le 30 décembre, 56 images de produits
+posées, aucun échec, comme avant.
+
+- [ ] Naruto (Card Game, Ninja Ranks, Ultra, Data Carddass) et Pokémon : Sync en file, à contrôler.
+- [ ] JCC Dragon Ball, boutique Hatatoy : 20 images sur 71 demandées répondent 404 sur
+      `img07.shop-pro.jp`. Cartes concernées et cause non cherchées. L'adresse est fabriquée
+      depuis le numéro du produit (`harvest/hatatoy.ts`), à comparer avec celle de la page.
+
 ### Contrôles du 30 décembre
 
 - **Masters** : 371 produits, dont les 50 de CardNexus, alors que la Sync du
@@ -417,4 +425,4 @@ sauf `nao-yoshi-seesaa`, que la Sync complète.
   la ligne d'une autre source).
 - **Yu-Gi-Oh!, Magic, One Piece** : Sync terminées dans la nuit.
 - **Fiches Atari** : la garde des hôtes d'images (`nextImageRemoteHosts`) passe.
-- **Pas fini** : la Sync Masters et 27 autres Sync attendent un worker.
+- **Pas fini à midi** : la Sync Masters et les suivantes, reprises depuis par le worker.

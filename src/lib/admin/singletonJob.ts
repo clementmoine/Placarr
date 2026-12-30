@@ -27,6 +27,23 @@ export async function openSingletonJob(
   });
 }
 
+/** Motif d'échec du dernier job fini de cette sorte, `null` s'il a réussi. */
+export async function lastSingletonJobError(
+  kind: BackgroundWorkKind,
+): Promise<string | null> {
+  const last = await prisma.backgroundWorkJob.findFirst({
+    where: {
+      kind,
+      status: {
+        in: [BACKGROUND_WORK_STATUS.completed, BACKGROUND_WORK_STATUS.failed],
+      },
+    },
+    orderBy: { finishedAt: "desc" },
+    select: { status: true, error: true },
+  });
+  return last?.status === BACKGROUND_WORK_STATUS.failed ? last.error : null;
+}
+
 /** Met le job en file en remplaçant celui qui attendait déjà. */
 export async function enqueueSingletonJob(
   kind: BackgroundWorkKind,

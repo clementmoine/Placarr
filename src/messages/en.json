@@ -1231,6 +1231,37 @@
       "foil": "Foil",
       "search": "Search a foil",
       "noMatch": "No foil by that name"
+    },
+    "webArchive": {
+      "title": "Source archiving",
+      "description": "Copies the images, PDFs and pages cited by the catalogues to the Wayback Machine: listings first, then small sites and shops. Nothing from your collection is sent.",
+      "run": "Start",
+      "stop": "Stop",
+      "running": "Running",
+      "pending": "Next batch waiting",
+      "queued": "Archiving started",
+      "stopped": "Archiving stopped",
+      "failed": "Archiving did not respond: {error}",
+      "unavailable": "Archiving status unavailable",
+      "missingKeys": "Archive.org keys missing from .env (ARCHIVE_ORG_ACCESS_KEY and ARCHIVE_ORG_SECRET_KEY).",
+      "never": "No address collected yet.",
+      "last": "Last copy checked on {date}.",
+      "refusals": "Refusals by site",
+      "count": {
+        "pending": "To send",
+        "inProgress": "In progress",
+        "archived": "Archived and checked",
+        "refused": "Refused"
+      },
+      "column": {
+        "host": "Site",
+        "reason": "Reason",
+        "count": "Addresses"
+      },
+      "reason": {
+        "blocked": "The site blocks Archive.org",
+        "gone": "Page gone"
+      }
     }
   },
   "home": {

@@ -912,6 +912,7 @@ export const tcgdexModule = defineProvider({
       catalog: ["assets.tcgdex.net"],
     },
     websiteUrl: "https://tcgdex.dev/",
+    archiveSites: { later: ["tcgdex.net", "pokemontcg.io", "pokemon.com"] },
     notes:
       "Harvest + enrich + prix Pokémon (API TCGdex, Cardmarket EUR). Pas de surface picker / check-list — owner = `pokemontcglive` (index local + repli distant). Foil Unity = pack Live, pas de masques first-party TCGdex.",
     referencePriceSource: true,

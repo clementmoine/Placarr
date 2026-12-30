@@ -40,6 +40,15 @@ const built = createEmptyLocalTcgProvider({
     catalogLifecycle: "living",
     syncHint: "Catalogue Sync (admin) — Scryfall all_cards",
     websiteUrl: "https://scryfall.com/",
+    archiveSites: {
+      last: ["tcgplayer.com", "cardmarket.com", "cardtrader.com"],
+      later: [
+        "scryfall.com",
+        "scryfall.io",
+        "daybreakgames.com",
+        "wizards.com",
+      ],
+    },
     notes:
       "Magic: The Gathering → `data/mtg/`. Moisson Scryfall `all_cards` — titres/faces **en** (original) + **fr**, plus exclusives hors EN/FR. Fullset.fr libellés FR set (pack_documents). Finishes sur le candidat, pas dans la printKey. Catalogue-only.",
     formatReference: formatMtgReference,

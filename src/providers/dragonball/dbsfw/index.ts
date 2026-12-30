@@ -87,6 +87,7 @@ export const dbsfwModule = createDbsCatalogModule({
   printGame: DBS_FW_GAME,
   defaultLanguage: "en",
   websiteUrl: "https://www.dbs-cardgame.com/fw/en/cardlist/",
+  archiveSites: { later: ["dbs-cardgame.com"] },
   notes:
     "Fusion World (fw/en cardlist, pas de locale FR) → `data/dragonball/fw/`. Faces Bandai (SAMPLE). Dos sleeve placeholder Masters. Sync : Catalogue Extract (admin / worker).",
   syncHint: "Catalogue Sync (admin)",

@@ -50,6 +50,7 @@ export const wikidataModule = defineProvider({
     supplyMode: "api_live",
     canonical: true,
     websiteUrl: "https://www.wikidata.org/",
+    archiveSites: { later: ["wikidata.org", "wikimedia.org", "wikipedia.org"] },
     shelfArtOrigins: COMMONS_SHELF_ART_ORIGINS,
     coverUrlHost: "commons.wikimedia.org",
     // Politique des robots de Wikimedia : un client qui se nomme, sinon 429.

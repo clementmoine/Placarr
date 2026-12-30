@@ -32,6 +32,7 @@ export const fullsetModule = defineProvider({
     rateLimited: true,
     mappingProbeRetry: true,
     websiteUrl: "https://full-set.net/",
+    archiveSites: { last: ["full-set.net", "fullset.fr"] },
     notes:
       "Full sets rétro FR : jeux + consoles/accessoires (cote médiane eBay, rareté). Pas d'EAN ni de jaquette propre — facts uniquement.",
   },

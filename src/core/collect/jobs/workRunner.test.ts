@@ -15,10 +15,15 @@ const h = vi.hoisted(() => ({
   catalogModuleForLegacyWorkKind: vi.fn(),
   rebuildTokenCorpusIndex: vi.fn(),
   runProviderItemAudit: vi.fn(),
+  runArchiveJob: vi.fn(),
 }));
 
 vi.mock("@/core/catalog/catalog", () => ({
   catalogModuleForLegacyWorkKind: h.catalogModuleForLegacyWorkKind,
+  PROVIDER_MODULES: [
+    { info: { archiveSites: { first: ["annonces.example"] } } },
+    { info: {} },
+  ],
 }));
 
 vi.mock("@/core/collect/jobs/workQueue", () => ({
@@ -28,6 +33,7 @@ vi.mock("@/core/collect/jobs/workQueue", () => ({
     catalogueExtract: "foilExtract",
     titleIdfRebuild: "titleIdfRebuild",
     providerItemAudit: "providerItemAudit",
+    webArchive: "webArchive",
   },
   enqueueBackgroundWorkJob: h.enqueueBackgroundWorkJob,
   isBackgroundWorkJobCancelled: h.isBackgroundWorkJobCancelled,
@@ -36,6 +42,10 @@ vi.mock("@/core/collect/jobs/workQueue", () => ({
 
 vi.mock("@/core/catalog/providerItemAudit", () => ({
   runProviderItemAudit: h.runProviderItemAudit,
+}));
+
+vi.mock("@/providers/shared/wayback/archiveRun", () => ({
+  runArchiveJob: h.runArchiveJob,
 }));
 
 vi.mock("@/core/enrich/titles/tokenCorpusRebuild", () => ({
@@ -434,6 +444,43 @@ describe("executeBackgroundWorkJob", () => {
     } as unknown as BackgroundWorkJobRow);
 
     expect(h.runProviderItemAudit).toHaveBeenCalledTimes(1);
+  });
+
+  describe("archivage des sources", () => {
+    const job = {
+      id: "job-archive",
+      kind: "webArchive",
+      payload: {},
+      userId: "admin-1",
+    } as unknown as BackgroundWorkJobRow;
+    const slice = { sent: 2, archived: 2, refused: 0 };
+
+    it("remet la tranche suivante en file, à l'heure dite", async () => {
+      h.enqueueBackgroundWorkJob.mockClear();
+      h.isBackgroundWorkJobCancelled.mockResolvedValue(false);
+      h.runArchiveJob.mockResolvedValue({ ...slice, resumeInMs: 900_000 });
+      const before = Date.now();
+      await executeBackgroundWorkJob(job);
+      expect(h.runArchiveJob.mock.calls[0]![0]).toEqual([
+        { first: ["annonces.example"] },
+      ]);
+      expect(h.enqueueBackgroundWorkJob).toHaveBeenCalledTimes(1);
+      const [next] = h.enqueueBackgroundWorkJob.mock.calls[0]!;
+      expect(next).toMatchObject({ kind: "webArchive", userId: "admin-1" });
+      expect(next.runAfter.getTime()).toBeGreaterThanOrEqual(before + 900_000);
+    });
+
+    it("s'arrête quand tout est fait ou quand le job est annulé", async () => {
+      h.enqueueBackgroundWorkJob.mockClear();
+      h.isBackgroundWorkJobCancelled.mockResolvedValue(false);
+      h.runArchiveJob.mockResolvedValue({ ...slice, resumeInMs: null });
+      await executeBackgroundWorkJob(job);
+      h.isBackgroundWorkJobCancelled.mockResolvedValue(true);
+      h.runArchiveJob.mockResolvedValue({ ...slice, resumeInMs: 0 });
+      await executeBackgroundWorkJob(job);
+      expect(h.enqueueBackgroundWorkJob).not.toHaveBeenCalled();
+      h.isBackgroundWorkJobCancelled.mockResolvedValue(false);
+    });
   });
 
   it("reconstruit l'index IDF des titres", async () => {

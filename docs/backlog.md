@@ -304,9 +304,13 @@ Plan : [backlog/2026-12-28-modele-masques-tous-jeux.md](backlog/2026-12-28-model
 
 ### Archivage Wayback (30 décembre)
 
-- [ ] Archiver par lots les images, PDF et pages HTML qui alimentent les catalogues. À cadrer : Archive.org
-      refuse les demandes anonymes, il faut un compte
-      ([note](backlog/2026-12-30-archivage-wayback.md)).
+- [x] Tâche de fond, panneau admin (Providers → Archivage des sources), registre et relecture de la copie quand
+      l'origine est morte (ADR-068, [note](backlog/2026-12-30-archivage-wayback.md)).
+- [ ] Lancer l'archivage depuis l'admin : 188 276 adresses, environ 19 jours au rythme permis par le compte.
+- [ ] Le relancer après l'ajout de nouvelles sources : une fois tout envoyé, la tâche s'arrête.
+- [ ] Pages d'annonces eBay : refusées au robot d'Archive.org (403). Leurs images passent. À garder sur le NAS.
+- [ ] Éditeurs et grandes bases (Scryfall, TCGdex, Bandai…) : pas envoyés, à décider plus tard.
+- [ ] Les citations affichées sur les fiches ne basculent pas encore vers la copie quand la page est morte.
 
 ### Motifs de foil Pokémon maison : dose et lisibilité (30 décembre)
 

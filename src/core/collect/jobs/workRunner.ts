@@ -64,6 +64,7 @@ const rawLog = createLog();
 const priceRefreshLog = createLog("PriceRefresh");
 const titleIdfLog = createLog("TitleIdf");
 const providerAuditLog = createLog("ProviderAudit");
+const webArchiveLog = createLog("WebArchive");
 const pricesLog = createLog("Prices");
 const seriesBarcodesLog = createLog("SeriesBarcodes");
 
@@ -484,6 +485,11 @@ export async function executeBackgroundWorkJob(
     return;
   }
 
+  if (job.kind === BACKGROUND_WORK_KIND.webArchive) {
+    await executeWebArchiveJob(job, options);
+    return;
+  }
+
   // Le registre ne se charge que pour une Sync (ou une sorte inconnue).
   const { catalogSyncPayloadOf } =
     await import("@/core/collect/jobs/legacyCatalogKinds");
@@ -705,6 +711,40 @@ async function executeProviderItemAuditJob(
       providerAuditLog.info(
         `${report.items} objets, ${report.rows.length} appels, ${report.summary.length} sources`,
       );
+    });
+  } finally {
+    stopHeartbeat();
+  }
+}
+
+/** Une tranche d'archivage, puis la suivante en file s'il reste à faire. */
+async function executeWebArchiveJob(
+  job: BackgroundWorkJobRow,
+  options?: ExecuteBackgroundWorkOptions,
+): Promise<void> {
+  const stopHeartbeat = startLockHeartbeat(job.id);
+  try {
+    await runJobCancellable(job, options, async (signal) => {
+      const { runArchiveJob } =
+        await import("@/providers/shared/wayback/archiveRun");
+      const { PROVIDER_MODULES } = await import("@/core/catalog/catalog");
+      const slice = await runArchiveJob(
+        PROVIDER_MODULES.flatMap(({ info }) => info.archiveSites ?? []),
+        { signal, onProgress: (line) => webArchiveLog.info(line) },
+      );
+      webArchiveLog.info(
+        `${slice.sent} envoyées, ${slice.archived} archivées, ${slice.refused} refusées`,
+      );
+      if (slice.resumeInMs == null) return;
+      // Arrêté pendant la tranche : ne pas se remettre en file.
+      throwIfJobAborted(signal);
+      if (await isBackgroundWorkJobCancelled(job.id)) return;
+      await enqueueBackgroundWorkJob({
+        kind: BACKGROUND_WORK_KIND.webArchive,
+        payload: {},
+        userId: job.userId,
+        runAfter: new Date(Date.now() + slice.resumeInMs),
+      });
     });
   } finally {
     stopHeartbeat();

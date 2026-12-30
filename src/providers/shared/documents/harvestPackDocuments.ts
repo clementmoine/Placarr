@@ -18,10 +18,12 @@ import {
   type CuratedPackDocument,
   type PackDocumentEntry,
 } from "@/lib/admin/packDocuments";
+import { isAbortError } from "@/lib/http/abort";
 import { httpGet } from "@/lib/http/httpClient";
 import { packDataDir, packDocumentsDir } from "@/lib/packPaths";
 import { dataRoot } from "@/lib/runtimeData";
 import { createLog } from "@/lib/log";
+import { readFromArchive } from "@/providers/shared/wayback/archivedCopy";
 
 const documentsLog = createLog("documents");
 
@@ -262,7 +264,14 @@ export async function harvestPackDocuments(
           : null;
       if (!bytes) {
         const fetchUrl = wayback || directDownloadUrl(url);
-        bytes = await fetchBytes(fetchUrl, signal);
+        try {
+          bytes = await fetchBytes(fetchUrl, signal);
+        } catch (error) {
+          if (isAbortError(error)) throw error;
+          // Origine morte : la copie archivée relue, si le registre en a une.
+          bytes = (await readFromArchive(url, signal))?.bytes ?? null;
+          if (!bytes) throw error;
+        }
       }
       const sniffedKind = sniffDocumentExt(bytes);
       if (missingLocal && expectPdf && sniffedKind !== "pdf") {

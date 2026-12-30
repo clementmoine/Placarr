@@ -69,7 +69,7 @@ export async function harvestNarutoNindo(
     const listing = await stagedPage(
       path.join(dir, "listing.html"),
       fetchPage(narutoNindoListingUrl(locale)),
-      opts,
+      { ...opts, sourceUrl: narutoNindoListingUrl(locale) },
     );
     if (listing.fetched) fetched += 1;
     let slugs = listing.text ? parseNarutoNindoListingSlugs(listing.text) : [];
@@ -82,7 +82,7 @@ export async function harvestNarutoNindo(
       const page = await stagedPage(
         path.join(dir, "details", `${slug}.html`),
         fetchPage(narutoNindoDetailUrl(slug, locale)),
-        opts,
+        { ...opts, sourceUrl: narutoNindoDetailUrl(slug, locale) },
       );
       if (page.fetched) fetched += 1;
       if (page.text != null) details += 1;

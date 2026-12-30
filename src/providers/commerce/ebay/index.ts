@@ -222,6 +222,7 @@ export const ebayModule = defineProvider({
     imageScoreAdjustment: -280,
     isSecondary: true,
     websiteUrl: "https://www.ebay.fr/",
+    archiveSites: { first: ["ebay", "ebayimg.com"] },
     sourceAliases: ["PicClick", "picclick"],
     marketplaceSearchPriceSource: true,
     evidenceOnlyPriceRefresh: true,

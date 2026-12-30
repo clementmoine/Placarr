@@ -21,14 +21,14 @@ fiches Atari), puis 3 379 tests relancés après les trois derniers correctifs ;
 | ------------------------------------------------------ | ------------------------------------------------------------------------------ | ------------------------------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | Pokémon                                                | branchés (TCG Live, FR et EN)                                                  | branchés                             | FR, EN, JA                       | aucun masque officiel avant 2011 ni en japonais : 3 786 tirages au moins à calculer ; 3 textures absentes (`smbsp` 2, `bw5` 1) |
 | Lorcana                                                | branchés, FR 3 351 et EN 3 433 cartes                                          | branchés                             | complètes au catalogue           | lire l'allemand et l'italien, que LorcanaJSON publie ; 19 promos de l'éditeur (accord)                                         |
-| Fusion World                                           | branchés, 1 055 cartes par langue                                              | branchés                             | EN, JA                           | une Sync : 1 852 parallèles et des Leaders corrigés dans le code, pas dans `data/`                                             |
+| Fusion World                                           | branchés, 1 055 cartes par langue                                              | branchés                             | EN, JA                           | Syncs faites les 28 et 30 décembre ; 8 fiches japonaises à lire (voir plus bas)                                                |
 | Magic                                                  | branchés, 4 004 tirages posés le 28 décembre                                   | reflet maison                        | complètes                        | contrôler dans l'app ; 1 289 tirages au masque connu mais au cadre non géré, dont 414 arts étendus                             |
 | Yu-Gi-Oh!                                              | n'existent pas chez Konami ; zones par rareté calculées                        | Shine et Royal                       | EN complètes, FR : 51 sans image | une cote par rareté ; 533 monstres animés utilisables comme silhouettes, avec un tri                                           |
 | Dragon Ball Masters                                    | aucun dans les applications ouvertes                                           | aucun                                | FR, EN                           | rien : Sync contrôlée le 28 (7 429 cartes FR, 371 scellés)                                                                     |
 | Dragon Ball Heroes                                     | aucun trouvé                                                                   | aucun trouvé                         | JA                               | Sync : +6 682 cartes officielles                                                                                               |
-| One Piece                                              | aucun dans les applications ; 117 DON!! mesurées sur le PDF officiel           | reflet maison sur les DON!!          | FR, EN, JA                       | une Sync pour Teaching et TCG+                                                                                                 |
+| One Piece                                              | aucun dans les applications ; 117 DON!! mesurées sur le PDF officiel           | reflet maison sur les DON!!          | FR, EN, JA                       | rien : Sync faite le 28 (124 faces Teaching, 26 promos TCG+)                                                                   |
 | Naruto Kayou                                           | aucun dans la partie lisible                                                   | lenticulaire maison                  | 1 159 officielles                | rien : le reste est protégé                                                                                                    |
-| Naruto Mythos                                          | aucun ; 2 couples normale / holo dans le guide officiel                        | foil par rareté décrit dans le guide | FR 395, EN 251                   | brancher les 2 couples ; compter `R`, `SP`, chibi, Shinobi et POP comme brillantes                                             |
+| Naruto Mythos                                          | aucun ; 2 couples normale / holo dans le guide officiel                        | foil par rareté décrit dans le guide | FR 395, EN 251                   | 101 autres communes et peu communes de la série 1, par le modèle ; galerie officielle en 401                                   |
 | Naruto Carddass, CCG, Bleach, Leclerc, Lamincards, JCC | aucun, [recherche faite le 28](backlog/2026-12-28-sources-foil-autres-jeux.md) | finitions par rareté, sans zone      | branchées                        | Bleach : ajouter la finition des 80 cartes françaises ; le reste au modèle                                                     |
 
 Ordre des Syncs, une à la fois : Dragon Ball Masters, Yu-Gi-Oh!, Pokémon, Fusion World, One Piece,
@@ -109,6 +109,36 @@ Autres points de récolte :
 - [ ] `docs/one_piece_tcg.md` (tableau de la partie 2) et `docs/backlog/2026-12-27-masques-yugioh.md`
       (compte des faces absentes, `dl13`) à corriger.
 
+### Syncs et applications Bandai : ce qui reste (30 décembre, 12 h)
+
+Détail et comptes : [applications Kayou, Bandai et Ninja Cards](backlog/2026-12-27-app-kayou-bandai.md).
+
+**Série de Syncs en cours** (lancée le 29 à 23 h 53)
+
+- [x] Masters : finie le 30 à 12 h 15, au sixième départ (le worker se recharge dès qu'un fichier de `src/` ou
+      `scripts/` change, et plusieurs sessions codaient). 8 698 tirages, 371 produits, 4 105 contenus, 8 685 titres
+      EN et 7 506 FR (77 de plus, repris de dbscards), aucune face en échec.
+- [ ] Laisser passer les Syncs en attente : 23 à 12 h 37 (Leclerc, Pokémon, Naruto…). Fusion World, Lamincards,
+      JCC, Heroes et Bleach sont finies.
+- [ ] Pour une nuit de Syncs, lancer `pnpm dev` depuis Terminal ou VS Code : le 30 à 2 h 44, l'application
+      Claude s'est mise à jour seule et a fermé celui qu'elle avait lancé.
+- [ ] Après la Sync Pokémon, recompter les 420 fiches de scellés.
+
+**À coder** (accord du propriétaire le 30 décembre, une fois les Syncs finies)
+
+- [ ] Masters : garder les cartes déjà attestées d'un lot connu quand dbscards en affiche moins. Le deck
+      `SD21` est passé de 20 cartes, le nombre déclaré, à 15.
+- [ ] Masters : ajouter au catalogue les 12 cartes « Championship 2019 Warrior » (`MC-010` à `MC-021`), citées
+      par un produit mais absentes.
+- [ ] Fusion World : lire en japonais la fiche des cartes sans version anglaise. Huit échouent à chaque
+      Sync (`E-91`, `E-92`, `FP-022`, `FP-023`, `FP-084`, `FP-085`, `FP-093`, `FP-094`) : `cardDetails.ts` les
+      demande au site anglais, où la fiche est vide. Vérifié sur `E-91` et `FP-022`.
+
+**À trancher sur preuve**
+
+- [ ] One Piece : cinq images TCG+ non rattachées, faute de preuve du tirage montré : `P-040` et `P-137` (EN),
+      `P-108` (deux images) et `ST10-006` (FR).
+
 ### Yu-Gi-Oh! : ce qui reste (30 décembre, 12 h)
 
 Sync finie le 30 à 2 h 28 et contrôlée. Détail : [applications Master Duel et Neuron](backlog/2026-12-27-app-yugioh.md).
@@ -149,6 +179,9 @@ Plan : [backlog/2026-12-28-modele-masques-tous-jeux.md](backlog/2026-12-28-model
 - [ ] Banc d'essai : ce qui est imprimé sur le dessin est détouré à sa forme (`printedShape`) quand toute la série
       le porte. Une pastille qui change selon la carte (élément des Naruto CCG) reste brillante. Essayé et écarté :
       chercher un groupe de cartes qui la partage ; cela mange aussi les décors communs à plusieurs cartes.
+- [ ] Naruto Mythos : étendre aux 101 autres communes et peu communes de la série 1 la règle lue sur les 2
+      couples du guide (décor, titre et cadres brillent, personnage mat). Naruto 009 « holo » vu dans l'app
+      le 30 décembre.
 - [ ] Admin : le filtre « foil » de Naruto Mythos reste éteint (`hasFoilEffects: false`), alors que
       `mythos:ks1-0009` a désormais son masque officiel.
 - [x] **Test commun à tous les jeux : un masque officiel n'est jamais remplacé**

@@ -12,21 +12,39 @@ numériques seulement. Les deux applications d'apprentissage Bandai contiennent 
 revanche des **faces officielles sans mention SAMPLE**, branchées dans la Sync avec BANDAI TCG+.
 Ce que chaque application télécharge après l'installation est relevé dans « Couverture ».
 
-## Reste ouvert au 28 décembre 2026
+## Reste ouvert au 30 décembre 2026
 
-- [x] Masters : liste FR complète (7 765 cartes, le nombre attendu), quatre copies Arena effacées, 115 images
-      Tutorial en place (106 rectos, 9 versos).
-- [ ] Masters : relancer la Sync, annulée le 28 décembre à 11 h 41 à 89 % des faces (14 389 sur 16 114).
-      Elle doit ramener les produits de 321 à 371 : les 50 de CardNexus reviennent en fin de Sync, ou dès le
-      début avec `scelles-gardes-pendant-sync.patch`. Contenus : 3 999 à cet instant, 4 013 au moins attendus.
-- [ ] Masters : images deckplanet, 9 081 rectos EN au moment de l'arrêt (8 741 à 10 h 45), 82 mis à part
-      parce qu'ils montrent un autre tirage. Recompter les Leaders inversés après la Sync.
-- [ ] One Piece : première Sync avec Teaching (62 EN, 62 JA) et TCG+ (24 EN, 3 JA, 2 FR).
-- [ ] Fusion World : Sync après correction (1 852 parallèles d'un autre tirage, Leaders inversés).
+Compté le 30 décembre à 10 h 30, dans les index et sur le disque.
+
+- [x] Masters : Sync du 28 décembre allée au bout (12 h 59). 8 698 tirages, 371 produits. Les 8 685 titres
+      EN et 7 429 FR ont tous une image. Rectos deckplanet : 9 141 EN ; Tutorial : 106 ; TCG+ : 694 EN, 410 FR.
+- [x] Masters, contenus : 3 999 lignes. Le repère « 4 013 au moins » n'était pas un minimum : dbscards
+      n'affiche qu'une quinzaine de cartes par produit et en change d'une lecture à l'autre (251 lignes
+      parties, 262 arrivées depuis l'index d'octobre).
+- [x] One Piece : Teaching posé (62 EN, 62 JA). Promos TCG+ : 22 EN, 4 JA, 0 FR. Non rattachées faute de
+      preuve que l'image montre le bon tirage : `P-040` et `P-137` en EN, `P-108` (deux images) et
+      `ST10-006` en FR. Sans image : les 262 DON!! EN et 262 FR, dont la copie japonaise a été retirée.
+- [x] Fusion World : Sync du 28 décembre à 23 h 30. 4 835 tirages, tous avec une image (4 819 EN,
+      3 440 JA) ; image dbscards d'un autre tirage refusée pour 1 034 d'entre eux (960 EN, 74 JA).
+- [ ] **Série de Sync lancée le 29 décembre à 23 h 53**, coupée le 30 à 2 h 44 : l'application Claude, d'où
+      `pnpm dev` était lancé, s'est mise à jour seule et a fermé ses programmes. Relancée à 10 h 45.
+      Masters finie à 12 h 15 (371 produits, 4 105 contenus, 7 506 titres FR) ; 23 en attente à 12 h 37.
+- [x] Naruto Mythos 009 vu dans l'application le 30 décembre : versions « Normale » (sans reflet) et
+      « Holofoil », où la bande de reflet éclaire le décor et laisse le personnage mat.
+- [ ] Fusion World : 8 fiches détaillées sur 2 350 échouent à chaque Sync (`E-91`, `E-92`, `FP-022`, `FP-023`,
+      `FP-084`, `FP-085`, `FP-093`, `FP-094`). Ces cartes n'ont pas de version anglaise et `cardDetails.ts` lit
+      le site anglais, où la fiche est vide ; la
+      [fiche japonaise](https://www.dbs-cardgame.com/fw/jp/cardlist/detail.php?card_no=E-91) est remplie
+      (vérifié sur `E-91` et `FP-022`).
+- [ ] Masters : un lot connu perd des cartes quand dbscards en affiche moins. `SD21` est passé de 20 cartes,
+      le nombre déclaré, à 15 ; [sa page](https://www.dbscards.fr/products/decks/sd21-starter-deck-ultimate-awakened-power)
+      n'en montre plus que 15 le 30 décembre. À corriger : garder les cartes déjà attestées d'un lot connu.
+- [ ] Masters : 12 cartes « Championship 2019 Warrior » (`MC-010` à `MC-021`) sont citées par un produit
+      mais absentes du catalogue.
 - [ ] Pokémon : recompter les fiches produit après une Sync lancée après 17 h 20 (1 relue sur 420).
 - [ ] `apksigner` dans l'image Docker, sinon ces applications ne seront pas lues sur le NAS.
 - [ ] Corriger le tableau de la partie 2 de `docs/one_piece_tcg.md` : renvoyer à sa partie 4c.
-- [ ] Décider du sort des fichiers de travail des applications (environ 5,6 Go dans `data/`).
+- [x] Fichiers de travail des applications (environ 5,6 Go dans `data/`) : gardés, décision du 29 décembre.
 
 ## Résumé
 
@@ -135,7 +153,8 @@ Pièges relevés :
 
 - **Téléchargement branché** (101 et 116 Mo), avec l'accord du propriétaire du 27 décembre 2026.
   Masters Tutorial a été téléchargé par la Sync du 28 décembre à 0 h 03, signature contrôlée ;
-  ses 115 images sont posées (106 rectos, 9 versos). ONE PIECE Teaching attend sa première Sync.
+  ses 115 images sont posées (106 rectos, 9 versos). ONE PIECE Teaching est posé depuis la Sync du
+  28 décembre (62 EN, 62 JA).
 - La Sync reprend elle-même les deux applications à l'adresse stable d'APKPure et contrôle leur
   signature. Le fichier reste en place : il n'est repris que si une version plus récente sort,
   et relu une fois par mois.

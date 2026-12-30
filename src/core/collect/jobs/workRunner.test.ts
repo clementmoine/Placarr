@@ -470,11 +470,8 @@ describe("executeBackgroundWorkJob", () => {
       expect(next.runAfter.getTime()).toBeGreaterThanOrEqual(before + 900_000);
     });
 
-    it("s'arrête quand tout est fait ou quand le job est annulé", async () => {
+    it("ne se remet pas en file quand le job est annulé", async () => {
       h.enqueueBackgroundWorkJob.mockClear();
-      h.isBackgroundWorkJobCancelled.mockResolvedValue(false);
-      h.runArchiveJob.mockResolvedValue({ ...slice, resumeInMs: null });
-      await executeBackgroundWorkJob(job);
       h.isBackgroundWorkJobCancelled.mockResolvedValue(true);
       h.runArchiveJob.mockResolvedValue({ ...slice, resumeInMs: 0 });
       await executeBackgroundWorkJob(job);

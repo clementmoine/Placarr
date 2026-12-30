@@ -309,7 +309,7 @@ Plan : [backlog/2026-12-28-modele-masques-tous-jeux.md](backlog/2026-12-28-model
 - [ ] Laisser tourner l'archivage, lancé le 30 décembre : 188 276 adresses, environ 45 à 50 jours : le compte n'a que 3 captures
       par minute, pas les 7 de la documentation. Les 4 411 adresses d'annonces passent en premier (un à deux jours).
 - [x] Premier passage contrôlé dans le vrai worker (30 décembre) : tranches enchaînées, copies relues.
-- [ ] Le relancer après l'ajout de nouvelles sources : une fois tout envoyé, la tâche s'arrête.
+- [x] Relance automatique : une fois tout envoyé, la tâche dort et relit les catalogues chaque jour.
 - [ ] Pages d'annonces eBay : refusées au robot d'Archive.org (403). Leurs images passent. À garder sur le NAS.
 - [ ] Éditeurs et grandes bases (Scryfall, TCGdex, Bandai…) : pas envoyés, à décider plus tard.
 - [ ] Les citations affichées sur les fiches ne basculent pas encore vers la copie quand la page est morte.

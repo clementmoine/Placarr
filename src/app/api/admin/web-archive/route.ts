@@ -30,7 +30,7 @@ export async function GET() {
   });
 }
 
-/** Lance l'archivage ; il se poursuit par tranches jusqu'au bout. */
+/** Lance l'archivage ; il se poursuit par tranches jusqu'à l'arrêt. */
 export async function POST() {
   const auth = await requireAdmin();
   if (auth instanceof NextResponse) return auth;

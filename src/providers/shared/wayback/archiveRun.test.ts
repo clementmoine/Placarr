@@ -3,7 +3,11 @@ import { DatabaseSync } from "node:sqlite";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createArchivePolicy, knownCopyOf } from "./archivePolicy";
-import { ArchiveKeysError, runArchiveSlice } from "./archiveRun";
+import {
+  ArchiveKeysError,
+  msUntilNextSlice,
+  runArchiveSlice,
+} from "./archiveRun";
 import { createArchiveStore, type ArchiveStore } from "./archiveStore";
 import type { CaptureState, SaveOutcome, SavePageNow } from "./savePageNow";
 
@@ -257,5 +261,33 @@ describe("runArchiveSlice", () => {
     const { client, submitted } = fakeClient({});
     await run(client);
     expect(submitted).toHaveLength(0);
+  });
+});
+
+describe("msUntilNextSlice", () => {
+  const HOUR = 60 * 60_000;
+  const harvestedAt = 1_800_000_000_000;
+
+  it("dort jusqu'à la relecture quotidienne quand tout est envoyé", () => {
+    const now = harvestedAt + 5 * HOUR;
+    expect(msUntilNextSlice(null, harvestedAt, now)).toBe(19 * HOUR);
+  });
+
+  it("n'attend pas un site en pause trente jours pour relire les catalogues", () => {
+    expect(msUntilNextSlice(720 * HOUR, harvestedAt, harvestedAt)).toBe(
+      24 * HOUR,
+    );
+  });
+
+  it("garde le délai du travail en cours s'il est plus court", () => {
+    expect(msUntilNextSlice(0, harvestedAt, harvestedAt)).toBe(0);
+    expect(msUntilNextSlice(HOUR, harvestedAt, harvestedAt)).toBe(HOUR);
+  });
+
+  it("relit tout de suite une récolte absente ou échue", () => {
+    expect(msUntilNextSlice(null, 0, harvestedAt)).toBe(0);
+    expect(msUntilNextSlice(null, harvestedAt, harvestedAt + 24 * HOUR)).toBe(
+      0,
+    );
   });
 });

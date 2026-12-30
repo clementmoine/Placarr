@@ -717,7 +717,7 @@ async function executeProviderItemAuditJob(
   }
 }
 
-/** Une tranche d'archivage, puis la suivante en file s'il reste à faire. */
+/** Une tranche d'archivage, puis la suivante en file, jusqu'à l'arrêt. */
 async function executeWebArchiveJob(
   job: BackgroundWorkJobRow,
   options?: ExecuteBackgroundWorkOptions,
@@ -735,7 +735,6 @@ async function executeWebArchiveJob(
       webArchiveLog.info(
         `${slice.sent} envoyées, ${slice.archived} archivées, ${slice.refused} refusées`,
       );
-      if (slice.resumeInMs == null) return;
       // Arrêté pendant la tranche : ne pas se remettre en file.
       throwIfJobAborted(signal);
       if (await isBackgroundWorkJobCancelled(job.id)) return;

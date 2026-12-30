@@ -407,12 +407,13 @@ export async function listBackgroundJobsForUser(
   const foilJobs = await listCatalogueExtractJobsForUser(userId);
   const catalogJobs = await listCatalogIndexJobsForUser(userId);
 
+  // En tête : sous cinquante objets, la ligne serait introuvable.
   return [
+    ...(await listWebArchiveJob(userId)),
     ...[...foilJobs, ...catalogJobs, ...metadataJobs, ...priceJobs].slice(
       0,
       50,
     ),
-    ...(await listWebArchiveJob(userId)),
   ];
 }
 

@@ -2399,7 +2399,7 @@ symbole du client>" }`. L'extraction n'écrit jamais une valeur sans
   gratuit permet 7 captures par minute et 5 Go par jour.
 - **Décision** :
   1. Une sorte de job, `webArchive`, avance par tranches de cinq minutes et se remet en file. Elle passe après
-     tout le reste (rang 4, une à la fois). L'admin la lance et l'arrête (onglet Providers).
+     tout le reste (rang 4, une à la fois). L'admin la lance et l'arrête (onglet Sources).
   2. Les adresses viennent des listes de la Sync, des `catalog.sqlite` et de `curated/`. La base de la collection
      n'est jamais lue. Une adresse locale, avec compte, port ou paramètre qui ressemble à une clé ne part pas.
   3. L'ordre et les exclusions sont déclarés par les providers (`ProviderInfo.archiveSites`) : annonces, puis

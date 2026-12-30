@@ -27,6 +27,7 @@ import type {
 } from "./parseProducts";
 import { tcgCardsCategoryRole } from "./sites";
 import { foldMarks } from "@/lib/text/fold";
+import { refineSealedKind } from "@/providers/shared/sealedProducts/kinds";
 
 /**
  * Smallest Bandai booster series in the local catalogues is 119 (Masters
@@ -360,5 +361,38 @@ export function completeProductContainsPrints(
     ...product,
     containsPrints: withSlugs,
     containsPrintsIsPreview: declared != null && withSlugs.length < declared,
+  };
+}
+
+const printLinkKey = (link: DbscardsProductPrintLink) =>
+  (link.ref ?? link.slug).toLowerCase();
+
+/**
+ * A deck is one fixed list, but its fiche shows about 15 tiles and rotates
+ * them: SD21 (20 cards) went back to 15 between two Syncs. While the declared
+ * count stands, cards read earlier stay. More cards than declared means the
+ * two readings describe different lists — the fresh one wins alone. Lottery
+ * packs are left out: there the declared count is the pool, not the pack.
+ */
+export function keepKnownDeckPrints(
+  product: DbscardsProductPage,
+  known: DbscardsProductPage | undefined,
+): DbscardsProductPage {
+  const declared = product.declaredCardCount;
+  if (!known || declared == null || known.declaredCardCount !== declared) {
+    return product;
+  }
+  if (product.containsPrints.length >= declared) return product;
+  if (refineSealedKind(product) !== "deck") return product;
+  const read = new Set(product.containsPrints.map(printLinkKey));
+  const containsPrints = [
+    ...product.containsPrints,
+    ...known.containsPrints.filter((link) => !read.has(printLinkKey(link))),
+  ];
+  if (containsPrints.length > declared) return product;
+  return {
+    ...product,
+    containsPrints,
+    containsPrintsIsPreview: containsPrints.length < declared,
   };
 }

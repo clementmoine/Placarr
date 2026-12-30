@@ -1703,15 +1703,16 @@
       ]
     },
     "sd21-starter-deck-ultimate-awakened-power": {
-      "source": "staging dbscards-products + catalog join",
-      "verifiedAt": "2026-09-13",
-      "notes": "19 printKeys / declared 20.",
+      "source": "https://www.dbscards.fr/products/decks/sd21-starter-deck-ultimate-awakened-power",
+      "verifiedAt": "2026-10-20",
+      "notes": "20 printKeys / declared 20. TB1-003 lu sur la fiche le 2026-10-20 (réédition https://www.dbscards.fr/cards/tb1-003-c-sd21-ultimate-awakened-power-son-goku-pilier-de-lunivers-7).",
       "behavior": "known_bundle",
       "randomPoolScope": "none",
       "contentsKnown": true,
       "containsPrintsIsPreview": false,
       "declaredCardCount": 20,
       "guaranteedPrintKeys": [
+        "dbscg:tb1-003",
         "dbscg:db2-131",
         "dbscg:eb1-37",
         "dbscg:db2-136",

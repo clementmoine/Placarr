@@ -332,7 +332,7 @@ export async function scrapeDbsCgCardlist(
     allCards.push(...tokens);
     const after = new Set(allCards.map((c) => c.printKey)).size;
     rawLog.info(
-      `── jetons dbscards : +${after - before} print(s) TK (${tokens.length} titre(s) FR/EN)`,
+      `── jetons et Merit Cards dbscards : +${after - before} print(s) (${tokens.length} titre(s) FR/EN)`,
     );
   }
 
@@ -462,7 +462,7 @@ export function mergeDbscardsFrNamesIntoCatalog(): {
 }
 
 /**
- * Ajoute les jetons dbscards (TK) à un index déjà écrit, sans re-scraper
+ * Ajoute les jetons et Merit Cards dbscards à un index déjà écrit, sans re-scraper
  * Bandai. Utile après un sync cardlist antérieur à ce merge.
  */
 export function mergeDbscardsTokensIntoCatalog(): {

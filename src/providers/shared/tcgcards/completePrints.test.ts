@@ -10,6 +10,7 @@ import {
   extractProductSeriesCodes,
   resolveProductCatalogSeries,
   setCodeVariants,
+  keepKnownDeckPrints,
   unionContainsPrints,
   type DbscardsCatalogIndex,
   type DbscardsCatalogPrint,
@@ -437,5 +438,56 @@ describe("unionContainsPrints", () => {
     );
     expect(merged.map((row) => row.ref)).toEqual(["fs10-01", "fs10-01-p1"]);
     expect(merged[0]?.slug).toBe("fs10-01-giblet");
+  });
+});
+
+describe("keepKnownDeckPrints", () => {
+  const links = (...refs: string[]) =>
+    refs.map((ref) => ({
+      slug: `${ref}-carte`,
+      path: `/cards/${ref}-carte`,
+      ref,
+      sku: null,
+      name: ref,
+    }));
+  const deck = (refs: string[], over = {}) =>
+    product({
+      slug: "sd21-starter-deck-ultimate-awakened-power",
+      category: "decks",
+      declaredCardCount: 4,
+      containsPrints: links(...refs),
+      containsPrintsIsPreview: true,
+      ...over,
+    });
+  const refs = (page: { containsPrints: { ref: string | null }[] }) =>
+    page.containsPrints.map((link) => link.ref);
+
+  it("garde les cartes lues plus tôt quand l'aperçu en montre moins", () => {
+    const page = keepKnownDeckPrints(
+      deck(["sd21-01", "tb1-079"]),
+      deck(["sd21-01", "tb1-003", "db1-023"]),
+    );
+    expect(refs(page)).toEqual(["sd21-01", "tb1-079", "tb1-003", "db1-023"]);
+    expect(page.containsPrintsIsPreview).toBe(false);
+  });
+
+  it("s'en tient à la lecture fraîche quand les deux listes diffèrent", () => {
+    const fresh = deck(["a-01", "a-02", "a-03"]);
+    // Plus de cartes que le deck n'en déclare.
+    expect(keepKnownDeckPrints(fresh, deck(["b-01", "b-02"]))).toBe(fresh);
+    // Le nombre déclaré a changé.
+    expect(
+      keepKnownDeckPrints(fresh, deck(["b-01"], { declaredCardCount: 5 })),
+    ).toBe(fresh);
+    expect(keepKnownDeckPrints(fresh, undefined)).toBe(fresh);
+  });
+
+  it("n'accumule pas les tuiles d'un sachet à tirage", () => {
+    const pack = {
+      slug: "premium-pack-pp08-bt17-ultimate-squad",
+      category: "special-packs",
+    };
+    const fresh = deck(["bt17-001"], pack);
+    expect(keepKnownDeckPrints(fresh, deck(["bt17-017"], pack))).toBe(fresh);
   });
 });

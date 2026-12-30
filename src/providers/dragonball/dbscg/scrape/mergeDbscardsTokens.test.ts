@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { DbscardsIndexEntry } from "@/providers/shared/tcgcards/list";
 
 import {
-  normalizeDbscardsTkRef,
+  normalizeDbscardsOffListRef,
   tokenCardsFromDbscardsEntries,
 } from "./mergeDbscardsTokens";
 
@@ -26,12 +26,13 @@ function tile(
   };
 }
 
-describe("normalizeDbscardsTkRef", () => {
+describe("normalizeDbscardsOffListRef", () => {
   it("pad à 3 chiffres (tk-01 → TK-001, tk-11 → TK-011)", () => {
-    expect(normalizeDbscardsTkRef("tk-01")).toBe("TK-001");
-    expect(normalizeDbscardsTkRef("TK-010")).toBe("TK-010");
-    expect(normalizeDbscardsTkRef("tk-11")).toBe("TK-011");
-    expect(normalizeDbscardsTkRef("BT1-001")).toBeNull();
+    expect(normalizeDbscardsOffListRef("tk-01")).toBe("TK-001");
+    expect(normalizeDbscardsOffListRef("TK-010")).toBe("TK-010");
+    expect(normalizeDbscardsOffListRef("tk-11")).toBe("TK-011");
+    expect(normalizeDbscardsOffListRef("mc-010")).toBe("MC-010");
+    expect(normalizeDbscardsOffListRef("BT1-001")).toBeNull();
   });
 });
 
@@ -71,5 +72,30 @@ describe("tokenCardsFromDbscardsEntries", () => {
     ]);
     expect(cards[0]?.cardType).toBe("JETON");
     expect(cards[1]?.imageUrl).toContain("shadow.webp");
+  });
+
+  it("ajoute les Merit Cards de tournoi, que Bandai ne liste pas", () => {
+    const [card, ...rest] = tokenCardsFromDbscardsEntries(
+      [],
+      [
+        tile({
+          ref: "mc-010",
+          slug: "en-mc-010-dbscg-championship-2019-warrior-universe-1",
+          name: "DBSCG Championship 2019 Warrior (Universe 1)",
+          lang: "en",
+          imageFront: "https://static.dbscards.fr/cards/en/mc/mc-010.webp",
+        }),
+      ],
+    );
+    expect(rest).toEqual([]);
+    expect(card).toMatchObject({
+      printKey: "dbscg:mc-010",
+      cardNumber: "MC-010",
+      lang: "en",
+      setName: "Merit Cards",
+      rarity: null,
+      sourceUrl:
+        "https://www.dbscards.fr/cards/en-mc-010-dbscg-championship-2019-warrior-universe-1",
+    });
   });
 });

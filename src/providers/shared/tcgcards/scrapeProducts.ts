@@ -35,6 +35,7 @@ import {
 import { loadDbscardsCatalogIndex } from "./catalogIndex";
 import {
   completeProductContainsPrints,
+  keepKnownDeckPrints,
   type DbscardsCatalogIndex,
 } from "./completePrints";
 import {
@@ -391,6 +392,11 @@ export async function scrapeDbscardsProducts(opts: {
   if (capped.length > 0) {
     opts.onProgress?.(`fiches produit : ${capped.length} à lire`);
   }
+  const knownProducts = new Map(
+    knownRows<DbscardsProductPage>(opts.packId, stagingFolder, "products").map(
+      (row) => [row.path, row],
+    ),
+  );
   let done = 0;
   for (const row of capped) {
     done += 1;
@@ -422,7 +428,9 @@ export async function scrapeDbscardsProducts(opts: {
         if (completed.containsPrints.length > parsed.containsPrints.length) {
           catalogCompleted += 1;
         }
-        products.push(completed);
+        products.push(
+          keepKnownDeckPrints(completed, knownProducts.get(row.path)),
+        );
       }
     } catch (error) {
       (isOutage(error) ? brokenFiches : goneFiches).add(row.path);
@@ -434,11 +442,9 @@ export async function scrapeDbscardsProducts(opts: {
 
   if (brokenFiches.size > 0) {
     products.push(
-      ...knownRows<DbscardsProductPage>(
-        opts.packId,
-        stagingFolder,
-        "products",
-      ).filter((row) => brokenFiches.has(row.path)),
+      ...[...knownProducts.values()].filter((row) =>
+        brokenFiches.has(row.path),
+      ),
     );
   }
   const incomplete = brokenListings.size > 0 || brokenFiches.size > 0;

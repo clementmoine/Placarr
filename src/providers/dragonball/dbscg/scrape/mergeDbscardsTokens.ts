@@ -1,10 +1,11 @@
 /**
- * Jetons Masters (TK-###) absents du cardlist Bandai — comblés depuis
- * `dbscards-{fr,en}.json` déjà moissonné.
+ * Jetons (TK-###) et Merit Cards (MC-###) Masters absents du cardlist Bandai —
+ * comblés depuis `dbscards-{fr,en}.json` déjà moissonné.
  *
  * Bandai n'expose aucune série « Jeton » dans `category_exp` ; dbscards porte
  * TK-01… (Jeton Ombre, …) avec faces. Sans ce merge, le catalogue ignore les
- * jetons physiques que le joueur a en main.
+ * jetons physiques que le joueur a en main. Les Merit Cards, remises en
+ * tournoi, manquaient de même alors que leur sachet les cite.
  */
 import { existsSync } from "node:fs";
 
@@ -22,17 +23,40 @@ import { readJsonFile } from "@/lib/fs/jsonFile";
 
 const DBSCARDS_ORIGIN = "https://www.dbscards.fr";
 
-/** `tk-01` / `TK-010` / `tk-11` → `TK-001` / `TK-010` / `TK-011`. */
-export function normalizeDbscardsTkRef(
+type OffListFamily = Pick<DbsParsedCard, "rarity"> & {
+  fr: Pick<DbsParsedCard, "setName" | "cardType">;
+  en: Pick<DbsParsedCard, "setName" | "cardType">;
+};
+
+/** Familles que dbscards numérote et que Bandai ne liste pas. */
+const OFF_LIST_FAMILIES: Readonly<Record<string, OffListFamily>> = {
+  tk: {
+    rarity: "Token",
+    fr: { setName: "Jetons", cardType: "JETON" },
+    en: { setName: "Tokens", cardType: "TOKEN" },
+  },
+  // Sorties en anglais seulement : pas de nom français à leur prêter.
+  mc: {
+    rarity: null,
+    fr: { setName: "Merit Cards", cardType: "MERIT CARD" },
+    en: { setName: "Merit Cards", cardType: "MERIT CARD" },
+  },
+};
+
+/** `tk-01` / `TK-010` / `mc-010` → `TK-001` / `TK-010` / `MC-010`. */
+export function normalizeDbscardsOffListRef(
   raw: string | null | undefined,
 ): string | null {
   const trimmed = raw?.trim();
   if (!trimmed) return null;
-  const match = /^tk-0*(\d+)$/i.exec(trimmed);
-  if (!match) return null;
-  const n = Number.parseInt(match[1]!, 10);
+  const match = /^([a-z]+)-0*(\d+)$/i.exec(trimmed);
+  const family = match?.[1]!.toLowerCase();
+  if (!match || !family || !Object.hasOwn(OFF_LIST_FAMILIES, family)) {
+    return null;
+  }
+  const n = Number.parseInt(match[2]!, 10);
   if (!Number.isFinite(n) || n <= 0) return null;
-  return formatDbsCollectorNumber("tk", String(n).padStart(3, "0"));
+  return formatDbsCollectorNumber(family, String(n).padStart(3, "0"));
 }
 
 function isPreferableTokenTitle(name: string): boolean {
@@ -80,7 +104,7 @@ function pickBetter(
 }
 
 /**
- * Une fiche Bandai-shaped par numéro TK, titres FR+EN, faces dbscards.
+ * Une fiche Bandai-shaped par numéro, titres FR+EN, faces dbscards.
  */
 export function tokenCardsFromDbscardsEntries(
   fr: readonly DbscardsIndexEntry[],
@@ -89,7 +113,7 @@ export function tokenCardsFromDbscardsEntries(
   const buckets = new Map<string, TokenBucket>();
 
   const ingest = (entry: DbscardsIndexEntry, lang: "fr" | "en") => {
-    const printed = normalizeDbscardsTkRef(entry.ref);
+    const printed = normalizeDbscardsOffListRef(entry.ref);
     if (!printed) return;
     const printKey = dbsPrintKey(printed);
     if (!printKey) return;
@@ -107,7 +131,8 @@ export function tokenCardsFromDbscardsEntries(
     a.printed.localeCompare(b.printed, "en"),
   )) {
     const parsed = parseDbsCollectorNumber(bucket.printed);
-    if (!parsed) continue;
+    const family = parsed && OFF_LIST_FAMILIES[parsed.set];
+    if (!family) continue;
     const fr = bucket.fr;
     const en = bucket.en;
     const source = fr ?? en ?? null;
@@ -124,9 +149,9 @@ export function tokenCardsFromDbscardsEntries(
         lang: "fr",
         name: fr.name,
         awakenedName: null,
-        setName: "Jetons",
-        rarity: "Token",
-        cardType: "JETON",
+        setName: family.fr.setName,
+        rarity: family.rarity,
+        cardType: family.fr.cardType,
         color: null,
         character: null,
         power: null,
@@ -145,9 +170,9 @@ export function tokenCardsFromDbscardsEntries(
         lang: "en",
         name: en.name,
         awakenedName: null,
-        setName: "Tokens",
-        rarity: "Token",
-        cardType: "TOKEN",
+        setName: family.en.setName,
+        rarity: family.rarity,
+        cardType: family.en.cardType,
         color: null,
         character: null,
         power: null,
@@ -160,7 +185,7 @@ export function tokenCardsFromDbscardsEntries(
   return out;
 }
 
-/** Charge les index locaux et renvoie les jetons à fusionner. */
+/** Charge les index locaux et renvoie les cartes à fusionner. */
 export function loadDbscardsTokenCards(
   packId = DBS_CG_PACK_ID,
 ): DbsParsedCard[] {

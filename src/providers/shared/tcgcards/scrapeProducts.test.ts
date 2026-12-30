@@ -26,11 +26,15 @@ vi.mock("./parseProducts", async (original) => ({
         image: null,
         detailArchived: true,
       })),
-  parseDbscardsProductPage: (_: string, at: string, category: string) => ({
+  parseDbscardsProductPage: (html: string, at: string, category: string) => ({
     path: at,
+    slug: path.basename(at),
     category,
     image: null,
-    containsPrints: [{ slug: `carte-de-${path.basename(at)}` }],
+    declaredCardCount: 2,
+    containsPrints: [
+      { slug: /tuile-\w+/.exec(html)?.[0] ?? `carte-de-${path.basename(at)}` },
+    ],
   }),
 }));
 vi.mock("./completePrints", async (original) => ({
@@ -145,6 +149,24 @@ describe("scrapeDbscardsProducts — site qui tombe", () => {
     expect(done.incomplete).toBeUndefined();
     expect(kept("products")).toEqual(["b1", "d1"]);
     expect(nextSync()).toBe(true);
+  });
+
+  it("garde les cartes d'un deck dont l'aperçu a tourné", async () => {
+    await firstCrawl();
+    site = (url) => (/\/(b1|d1)$/.test(url) ? pad("tuile-neuve") : full(url));
+    await crawl();
+    const { products } = JSON.parse(
+      readFileSync(
+        path.join(tcgCardsProductsDurableDir(PACK, FOLDER), "products.json"),
+        "utf8",
+      ),
+    ) as { products: { slug: string; containsPrints: { slug: string }[] }[] };
+    const cards = (slug: string) =>
+      products
+        .find((row) => row.slug === slug)
+        ?.containsPrints.map((link) => link.slug);
+    expect(cards("d1")).toEqual(["tuile-neuve", "carte-de-d1"]);
+    expect(cards("b1")).toEqual(["tuile-neuve"]);
   });
 
   it("relit une liste notée fraîche dont les fiches manquent", async () => {

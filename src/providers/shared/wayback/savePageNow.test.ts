@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const http = vi.hoisted(() => ({ post: vi.fn() }));
-vi.mock("@/lib/http/httpClient", () => ({ httpPost: http.post }));
+const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
+vi.mock("@/lib/http/httpClient", () => ({
+  httpGet: http.get,
+  httpPost: http.post,
+}));
 
 import { createSavePageNow } from "./savePageNow";
 
@@ -65,6 +68,15 @@ describe("createSavePageNow", () => {
     expect(
       JSON.stringify(await createSavePageNow().submit(URL_A)),
     ).not.toContain("secret");
+  });
+
+  it.each([
+    [{ status: 200, data: { processing: 0, available: 3 } }, 3],
+    [{ status: 200, data: { processing: 3, available: 0 } }, 0],
+    [{ status: 503, data: "<html>" }, null],
+  ])("lit les places libres du compte %j", async (response, free) => {
+    http.get.mockResolvedValue(response);
+    expect(await createSavePageNow().freeSlots()).toBe(free);
   });
 
   it("lit l'état de plusieurs captures", async () => {

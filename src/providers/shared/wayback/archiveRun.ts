@@ -27,7 +27,10 @@ import { createSavePageNow, type SavePageNow } from "./savePageNow";
 const SUBMIT_INTERVAL_MS = 9_000;
 const POLL_INTERVAL_MS = 10_000;
 const TICK_MS = 1_000;
+/** Garde-fou ; la vraie limite est celle du compte (`freeSlots`). */
 const MAX_IN_FLIGHT = 5;
+/** Compte plein : les places se libèrent en quelques secondes. */
+const SLOT_RECHECK_MS = 5_000;
 const SLICE_MS = 5 * 60_000;
 /** Une capture dure deux minutes au plus : on l'attend en fin de tranche. */
 const DRAIN_MS = 150_000;
@@ -130,7 +133,7 @@ export async function runArchiveSlice({
     quota.mark(retryAfterMs, reason);
     onProgress(`pause de ${Math.round(retryAfterMs / 60_000)} min : ${reason}`);
   };
-  let lastSubmitAt = Number.NEGATIVE_INFINITY;
+  let nextSubmitAt = Number.NEGATIVE_INFINITY;
   let lastPollAt = Number.NEGATIVE_INFINITY;
 
   for (;;) {
@@ -164,14 +167,14 @@ export async function runArchiveSlice({
     if (!inFlight.length && !accepting) break;
     if (elapsed >= sliceMs + DRAIN_MS) break;
 
-    if (
-      accepting &&
-      inFlight.length < MAX_IN_FLIGHT &&
-      now() - lastSubmitAt >= SUBMIT_INTERVAL_MS
-    ) {
+    if (accepting && inFlight.length < MAX_IN_FLIGHT && now() >= nextSubmitAt) {
       const row = store.next();
       if (row) {
-        lastSubmitAt = now();
+        if ((await client.freeSlots(signal)) === 0) {
+          nextSubmitAt = now() + SLOT_RECHECK_MS;
+          continue;
+        }
+        nextSubmitAt = now() + SUBMIT_INTERVAL_MS;
         const outcome = await client.submit(row.url, signal);
         if (outcome.status === "unauthorized") throw new ArchiveKeysError();
         if (outcome.status === "accepted") {

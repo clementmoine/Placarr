@@ -1,13 +1,15 @@
 /**
  * Client de l'API « Save Page Now 2 » d'Archive.org (compte requis).
  * Limites du compte (documentation du 22 juillet 2026) : 7 captures par
- * minute, 5 Go par jour, 5 captures par jour pour une même adresse.
+ * minute, 5 Go par jour, 5 captures par jour pour une même adresse. Le nombre
+ * de captures simultanées n'y est pas dit (3 relevées le 30 décembre 2026) : le
+ * dépasser rend un 429, donc on demande les places libres avant d'envoyer.
  *
  * Les clés ne quittent jamais l'en-tête : aucune erreur d'ici ne les cite.
  */
 import { hasEnv, readEnv } from "@/lib/env";
 import { isAbortError } from "@/lib/http/abort";
-import { httpPost } from "@/lib/http/httpClient";
+import { httpGet, httpPost } from "@/lib/http/httpClient";
 
 const SAVE_URL = "https://web.archive.org/save";
 /** Une copie plus jeune que cela suffit : pas de nouvelle capture. */
@@ -29,6 +31,8 @@ export type CaptureState =
   | { status: "failed"; reason: string };
 
 export type SavePageNow = {
+  /** Captures que le compte peut encore ouvrir ; `null` : pas de réponse. */
+  freeSlots(signal?: AbortSignal): Promise<number | null>;
   submit(url: string, signal?: AbortSignal): Promise<SaveOutcome>;
   /** État des captures ; une capture absente de la réponse est `pending`. */
   states(
@@ -96,6 +100,26 @@ export function createSavePageNow(): SavePageNow {
     });
 
   return {
+    async freeSlots(signal) {
+      try {
+        const res = await httpGet<{ available?: unknown }>(
+          // Paramètre demandé par la documentation, contre leur cache.
+          `${SAVE_URL}/status/user?_t=${Date.now()}`,
+          {
+            headers: headers(),
+            timeout: REQUEST_TIMEOUT_MS,
+            signal,
+            validateStatus: () => true,
+          },
+        );
+        const free = res.status === 200 ? res.data?.available : null;
+        return typeof free === "number" ? free : null;
+      } catch (error) {
+        if (isAbortError(error)) throw error;
+        return null;
+      }
+    },
+
     async submit(url, signal) {
       if (!savePageNowConfigured()) return { status: "unauthorized" };
       try {

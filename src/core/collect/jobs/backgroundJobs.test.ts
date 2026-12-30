@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
   findManyJobs: vi.fn(),
+  findFirstJob: vi.fn(async (): Promise<unknown> => null),
   updateMany: vi.fn(async () => ({ count: 2 })),
 }));
 
@@ -10,6 +11,7 @@ vi.mock("@/lib/db/prisma", () => ({
     item: { findMany: vi.fn(async () => []) },
     backgroundWorkJob: {
       findMany: h.findManyJobs,
+      findFirst: h.findFirstJob,
       updateMany: h.updateMany,
     },
   },
@@ -25,6 +27,7 @@ vi.mock("@/core/collect/jobs/metadataRefreshSession", () => ({
 
 import {
   cancelAllBackgroundJobsForUser,
+  cancelBackgroundJobForUser,
   listBackgroundJobsForUser,
 } from "./backgroundJobs";
 
@@ -80,6 +83,42 @@ describe("menu des tâches — Sync catalogue", () => {
       expect.objectContaining({
         where: expect.objectContaining({
           kind: { in: expect.arrayContaining(STORED_KINDS) },
+        }),
+      }),
+    );
+  });
+});
+
+describe("menu des tâches — archivage des sources", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    h.findManyJobs.mockResolvedValue([]);
+  });
+
+  it("montre une seule ligne, au même id d'une tranche à l'autre", async () => {
+    h.findFirstJob.mockResolvedValueOnce({ createdAt: new Date() });
+    expect(await listBackgroundJobsForUser("u1")).toMatchObject([
+      { id: "webArchive", kind: "webArchive", standing: true },
+    ]);
+    expect(await listBackgroundJobsForUser("u1")).toEqual([]);
+  });
+
+  it("s'arrête depuis sa ligne", async () => {
+    expect(await cancelBackgroundJobForUser("u1", "webArchive")).toBe(true);
+    expect(h.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ kind: "webArchive" }),
+      }),
+    );
+  });
+
+  it("« Tout annuler » n'y touche pas", async () => {
+    await cancelAllBackgroundJobsForUser("u1");
+    expect(h.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          userId: "u1",
+          kind: { notIn: ["webArchive"] },
         }),
       }),
     );

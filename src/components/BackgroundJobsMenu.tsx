@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Loader2, X } from "lucide-react";
+import { Archive, Loader2, X } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -35,6 +35,7 @@ function jobKindLabel(job: BackgroundJob, t: (key: string) => string): string {
   if (job.kind === "apkStoreFetch") return t("backgroundJobs.kindApkStore");
   if (job.kind === "catalogProviderSync")
     return t("backgroundJobs.kindProviderSync");
+  if (job.kind === "webArchive") return t("backgroundJobs.kindWebArchive");
   return t("backgroundJobs.kindEnrich");
 }
 
@@ -58,6 +59,10 @@ function jobSubtitle(job: BackgroundJob, t: (key: string) => string): string {
     return job.done ? propagated : `${kind} · ${propagated}`;
   }
   return kind;
+}
+
+function jobName(job: BackgroundJob, t: (key: string) => string): string {
+  return job.kind === "webArchive" ? t("admin.webArchive.title") : job.name;
 }
 
 /** Prefer server deep-link; fall back for older payloads / item jobs. */
@@ -113,10 +118,11 @@ export function BackgroundJobsMenu() {
   if (isGuest) return null;
 
   const jobs = backgroundJobsForMenu(data?.jobs ?? []);
-  const activeCount = jobs.filter((job) => !job.done).length;
+  const activeCount = jobs.filter((job) => !job.done && !job.standing).length;
   const hasDoneOnly = activeCount === 0 && jobs.some((job) => job.done);
   const isBusy = activeCount > 0 || cancelAll.isPending || cancelOne.isPending;
-  const visible = isBusy || hasDoneOnly;
+  const hasStanding = jobs.some((job) => job.standing);
+  const visible = isBusy || hasDoneOnly || hasStanding;
 
   if (!visible) return null;
 
@@ -132,10 +138,14 @@ export function BackgroundJobsMenu() {
           )}
           aria-label={t("backgroundJobs.title")}
         >
-          <Loader2
-            className={cn("size-4", isBusy && "animate-spin")}
-            aria-hidden
-          />
+          {isBusy || hasDoneOnly ? (
+            <Loader2
+              className={cn("size-4", isBusy && "animate-spin")}
+              aria-hidden
+            />
+          ) : (
+            <Archive className="size-4" aria-hidden />
+          )}
           {activeCount > 0 && (
             <span className="absolute -top-0.5 -right-0.5 flex size-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">
               {activeCount > 9 ? "9+" : activeCount}
@@ -186,6 +196,8 @@ export function BackgroundJobsMenu() {
                     className="mt-0.5 size-4 shrink-0 rounded-full bg-primary/20"
                     aria-hidden
                   />
+                ) : job.standing ? (
+                  <Archive className="mt-0.5 size-4 shrink-0 text-primary" />
                 ) : (
                   <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-primary" />
                 )}
@@ -195,10 +207,12 @@ export function BackgroundJobsMenu() {
                       href={href}
                       className="block truncate text-sm font-semibold hover:text-primary"
                     >
-                      {job.name}
+                      {jobName(job, t)}
                     </Link>
                   ) : (
-                    <p className="truncate text-sm font-semibold">{job.name}</p>
+                    <p className="truncate text-sm font-semibold">
+                      {jobName(job, t)}
+                    </p>
                   )}
                   <p className="truncate text-xs text-muted-foreground">
                     {jobSubtitle(job, t)}

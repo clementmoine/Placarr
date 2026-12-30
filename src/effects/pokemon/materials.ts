@@ -219,6 +219,10 @@ function baseMaterialFor(name: string): FoilMaterial | null {
     const base = baseMaterialFor(house.base);
     if (!base) return null;
     const m = { ...base, textures: { ...base.textures, ...house.textures } };
+    if (house.mask) {
+      const plate = m.textures._CardWhitePlateMask;
+      m.textures._CardWhitePlateMask = { ...plate, ...house.mask };
+    }
     BASE_MATERIALS.set(name, m);
     return m;
   }

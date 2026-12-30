@@ -7,7 +7,10 @@ import {
   type HouseHoloShaderId,
 } from "@/core/render/holoShadersHouse";
 import { HOLO_SHADER_IDS } from "@/core/render/holoShaderIds";
-import { MOTIF_IDS } from "@/core/render/motifTile";
+import { MOTIF_IDS, type MotifId } from "@/core/render/motifTile";
+
+/** Motifs des cartes qui brillent partout, sauf l'illustration. */
+const UNDER_TEXT: readonly MotifId[] = ["bursts", "bigGlitter"];
 
 describe("holoShadersHouse", () => {
   it("names every look after itself", () => {
@@ -37,7 +40,7 @@ describe("holoShadersHouse", () => {
 
   it("garde les motifs lisibles sur une image claire", () => {
     // Un éclaircissement seul efface les formes sur un fond déjà clair.
-    for (const id of MOTIF_IDS) {
+    for (const id of MOTIF_IDS.filter((id) => !UNDER_TEXT.includes(id))) {
       expect(houseHoloShader(id).mixBlendMode, id).toBe("hard-light");
     }
   });
@@ -132,4 +135,11 @@ describe("holoShadersHouse", () => {
       }
     }
   });
+});
+
+it("laisse l'encre noire opaque quand le foil passe sous le texte", () => {
+  // `overlay` garde le noir de la carte ; `hard-light` peint par-dessus.
+  for (const id of UNDER_TEXT) {
+    expect(houseHoloShader(id).mixBlendMode, id).toBe("overlay");
+  }
 });

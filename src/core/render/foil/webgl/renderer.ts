@@ -5,6 +5,7 @@ import {
 } from "@/core/render/foil/cache";
 import { neutralCubeTexture, uploadCubeTexture } from "./cubeTexture";
 import { compositeOptionalOverlay } from "./layerComposite";
+import { dosedMaskBitmap } from "./maskDose";
 import {
   astcFormatConstant,
   compressedLevelSize,
@@ -1011,8 +1012,14 @@ export function createWebglFoilRenderer(
       );
     }
     if (destroyed) return;
-    const prepared =
+    let prepared =
       role === "foilMask" ? await recoverFoilMaskRgb(image) : image;
+    if (role === "foilMask" && binding?.dose !== undefined) {
+      const ink = binding.opaqueInk
+        ? await fetchImageBitmap(surfaces.artUrl)
+        : null;
+      prepared = await dosedMaskBitmap(prepared, binding.dose, ink);
+    }
     if (destroyed) return;
     sizesBySlot.set(slot, [prepared.width, prepared.height]);
     texturesBySlot.set(

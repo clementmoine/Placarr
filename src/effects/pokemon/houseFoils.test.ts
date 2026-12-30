@@ -91,3 +91,24 @@ it("rend chaque motif de reverse avec son dessin, en WebGL comme en CSS", () => 
     expect(houseFoil(name!)!.samples.length).toBeGreaterThan(0);
   }
 });
+
+it("dose les motifs qui couvraient la carte, et ceux-là seulement", () => {
+  const mask = (name: string) =>
+    paperMaterial(name)!.textures._CardWhitePlateMask!;
+  const dosed = listHouseFoilNames().filter((name) => mask(name).dose);
+  expect(dosed).toEqual([
+    "Fireworks",
+    "Pinwheel",
+    "BigGlitter",
+    "Sequin",
+    "AcidWash",
+    "Disco",
+  ]);
+  // Le foil qui passe sous le texte laisse l'encre opaque.
+  expect(dosed.filter((name) => mask(name).opaqueInk)).toEqual([
+    "Fireworks",
+    "BigGlitter",
+  ]);
+  // Le shader du client garde son masque tel quel.
+  expect(mask("Celebrations")).toEqual({ role: "foilMask", srgb: true });
+});

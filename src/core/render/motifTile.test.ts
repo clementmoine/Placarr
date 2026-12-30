@@ -145,6 +145,9 @@ describe("motifs de foil", () => {
     const cells = runs.reduce((sum, { length }) => sum + length, 0);
     expect(cells).toBe(80 * 80);
     expect(cells / runs.length).toBeGreaterThan(4);
+    // Joints à peine visibles : pleins, ils font une grille noire sur la carte.
+    const seams = /stroke='#000'[^>]*opacity='([\d.]+)'/.exec(svg);
+    expect(Number(seams![1])).toBeLessThan(0.4);
   });
 
   it("sequin : des sequins percés d'un carré et des bâtonnets penchés du même côté", () => {

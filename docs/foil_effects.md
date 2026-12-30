@@ -66,6 +66,18 @@ et `Disco`, au catalogue de foils seulement. Un motif ne reprend jamais le nom d
 rendu Lorcana (`holoShaderIds.ts`) : c'est ce dernier qui s'afficherait. Tailles et formes sont mesurées
 sur des photos de vraies cartes (`docs/backlog/2026-12-26-motifs-foil-pokemon.md`).
 
+**Dose du masque (2026-12-30) :** `mask.dose` d'une finition maison. Un masque du
+client dit où le foil brille _et combien_ ; les nôtres, blancs ou noirs, ne disent que
+où. À pleine force, `Celebrations` remplace la carte au lieu de la teinter : texte
+illisible, illustration cachée. La dose est la médiane, en lumière, des plaques holo de
+TCG Live : 0,53 (829 cartes, 107 séries ; ses reverses sont à 0,31). C'est un plafond :
+une plaque officielle déjà grise n'est pas dosée deux fois. `mask.opaqueInk` éteint le
+foil sous l'encre noire quand il passe sous le texte (`Fireworks`, `BigGlitter`), comme
+sur les vraies cartes ; en CSS, `overlay` joue ce rôle. Calcul :
+`core/render/foil/webgl/maskDose.ts`. Dosées : `Fireworks`, `Pinwheel`, `BigGlitter`,
+`Sequin`, `AcidWash`, `Disco`. Pas encore : `EnergySymbols`, `EnergyCosmos`,
+`PokeBalls`, `PokeBallsDeep`, `SquareConfetti`.
+
 **Holos d'avant 2011 (2026-12-26) :** motifs du client (`Galaxy`, `Cosmos`) et
 masques de la communauté, posés par la Sync. Le catalogue leur joint la feuille
 CSS par `simeyStyleForPattern` : sans `finishSheets`, le rendu CSS reste plat

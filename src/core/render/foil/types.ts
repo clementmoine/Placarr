@@ -71,6 +71,13 @@ export type FoilTextureBinding = {
    */
   srgb?: boolean;
   /**
+   * Masque de foil d'une finition sans plaque officielle : part de lumière que
+   * le foil prend à la carte, au plus. Les plaques du client portent la leur.
+   */
+  dose?: number;
+  /** Avec `dose` : l'encre noire de la face reste opaque, sans foil. */
+  opaqueInk?: boolean;
+  /**
    * WebGL2 `TEXTURE_2D_ARRAY` layers (several client layers in one unit). When set,
    * the renderer uploads each entry as one array slice; `file` / `role` on
    * the parent binding are ignored.

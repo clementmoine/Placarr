@@ -130,6 +130,9 @@ const BETWEEN_OF: Partial<Record<MotifId, string>> = {
   acidWash: "#1c1c1c",
 };
 
+/** Foils sous le texte : en lumière dure ils peindraient par-dessus l'encre. */
+const UNDER_TEXT: readonly MotifId[] = ["bursts", "bigGlitter"];
+
 /**
  * Bande irisée qui se répète sans raccord : d'un coin à l'autre, un bord du
  * carreau à l'autre vaut exactement la moitié du dégradé, d'où les 50 %.
@@ -139,7 +142,8 @@ const MOTIF_BAND =
 
 /**
  * Motif multiplié par une bande irisée. En lumière dure, les formes ressortent
- * aussi sur une image claire ; un simple éclaircissement les y effaçait.
+ * aussi sur une image claire ; un simple éclaircissement les y effaçait. Sous du
+ * texte, l'incrustation : elle garde noire l'encre de la carte.
  */
 const motifShader = (id: MotifId): HoloShader => ({
   id,
@@ -148,7 +152,7 @@ const motifShader = (id: MotifId): HoloShader => ({
   backgroundSize: "100% 100%, 300% 300%",
   backgroundPosition: "center, var(--combined) center",
   backgroundBlendMode: "multiply, normal",
-  mixBlendMode: "hard-light",
+  mixBlendMode: UNDER_TEXT.includes(id) ? "overlay" : "hard-light",
   opacity: 0.6,
   pointerFalloff: false,
   filter: `brightness(${lit(1.05, 0.35)})`,

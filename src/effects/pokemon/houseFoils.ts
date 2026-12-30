@@ -12,6 +12,8 @@ export type HouseFoil = {
   base: string;
   /** Motifs remplacés, par emplacement du shader. */
   textures: Readonly<Record<string, FoilTextureBinding>>;
+  /** Force du masque en WebGL ; absent : le masque tel quel. */
+  mask?: Pick<FoilTextureBinding, "dose" | "opaqueInk">;
   /** Rendu CSS, dans les rendus maison du moteur. */
   css: HouseHoloShaderId;
   /** Cartes d'exemple du catalogue de foils : absentes de TCG Live, donc nommées. */
@@ -52,10 +54,26 @@ const tiled = (file: string): FoilTextureBinding => ({
 
 export const motifTexture = (id: MotifId) => `house_motif_${id}.webp`;
 
+/**
+ * Nos masques disent où le foil brille, en tout ou rien ; ceux du client disent
+ * aussi combien. À pleine force, le shader remplace la carte au lieu de la
+ * teinter. Médiane des plaques holo de TCG Live (829 cartes, 107 séries).
+ */
+const CLIENT_DOSE = 0.53;
+/** Foil sous l'illustration. */
+const OVER_ART: HouseFoil["mask"] = { dose: CLIENT_DOSE };
+/** Foil sous le texte : l'encre noire l'arrête, comme sur la carte imprimée. */
+const UNDER_TEXT: HouseFoil["mask"] = { dose: CLIENT_DOSE, opaqueInk: true };
+
 /** Motif d'une reverse : le shader des confettis allume chaque forme à son tour. */
-const motif = (id: MotifId, samples: HouseFoil["samples"]): HouseFoil => ({
+const motif = (
+  id: MotifId,
+  samples: HouseFoil["samples"],
+  mask?: HouseFoil["mask"],
+): HouseFoil => ({
   base: "Celebrations",
   textures: { _TexDots: tiled(motifTexture(id)) },
+  ...(mask ? { mask } : {}),
   css: id,
   samples,
 });
@@ -134,10 +152,14 @@ const HOUSE_FOILS: Readonly<Record<string, HouseFoil>> = {
     ],
   },
   // Reverses à motif, une série chacune ou presque.
-  Fireworks: motif("bursts", [
-    reverse("en/lc/078", "lc-pokemon", "Grimer · Legendary Collection n°78"),
-    reverse("en/lc/086", "lc-pokemon", "Pikachu · Legendary Collection n°86"),
-  ]),
+  Fireworks: motif(
+    "bursts",
+    [
+      reverse("en/lc/078", "lc-pokemon", "Grimer · Legendary Collection n°78"),
+      reverse("en/lc/086", "lc-pokemon", "Pikachu · Legendary Collection n°86"),
+    ],
+    UNDER_TEXT,
+  ),
   EnergySymbols: motif("emblems", [
     reverse("en/ex5/031", null, "Claydol · Hidden Legends n°31"),
     reverse("en/ex5/047", null, "Sealeo · Hidden Legends n°47"),
@@ -146,9 +168,11 @@ const HOUSE_FOILS: Readonly<Record<string, HouseFoil>> = {
     reverse("en/ex6/079", null, "Shellder · FireRed & LeafGreen n°79"),
     reverse("en/ex7/070", null, "Psyduck · Team Rocket Returns n°70"),
   ]),
-  Pinwheel: motif("pinwheels", [
-    reverse("en/ex8/065", null, "Makuhita · Deoxys n°65"),
-  ]),
+  Pinwheel: motif(
+    "pinwheels",
+    [reverse("en/ex8/065", null, "Makuhita · Deoxys n°65")],
+    OVER_ART,
+  ),
   PokeBalls: motif("balls", [
     reverse("en/ex9/044", null, "Cacnea · Emerald n°44"),
     reverse("en/ex9/062", null, "Rhyhorn · Emerald n°62"),
@@ -158,42 +182,58 @@ const HOUSE_FOILS: Readonly<Record<string, HouseFoil>> = {
     reverse("en/ex10/064", null, "Oddish · Unseen Forces n°64"),
   ]),
   // Vus sur des cartes que le catalogue n'a pas, ou pas sous leur propre numéro.
-  BigGlitter: motif("bigGlitter", [
-    reverse(
-      "en/ecard2/h21",
-      "ecard-jumbo",
-      "Scizor · Aquapolis H21, motif de la carte géante 7/12",
-    ),
-  ]),
-  Sequin: motif("sequins", [
-    {
-      imageUrl: "/assets/pokemon/cards/en/sm3-5/028/art.webp",
-      maskUrl: `/assets/pokemon/textures/${soldMask("sm3.5-28")}`,
-      label: "Pikachu · Légendes Brillantes n° 28",
-    },
-    // Celle-ci a une holo chez le client : son image et son masque.
-    {
-      imageUrl: "/assets/pokemon/cards/en/smbsp/086/art.webp",
-      maskUrl: "/assets/pokemon/cards/en/smbsp/086/mask.webp",
-      label: "Pikachu · Promo General Mills SM86",
-    },
-  ]),
-  AcidWash: motif("acidWash", [
-    sample(
-      "en/ex16/103",
-      "Énergie Plante · Power Keepers n°103, motif des énergies de Ligue 2006",
-    ),
-  ]),
-  Disco: motif("disco", [
-    sample(
-      "en/base1/004",
-      "Charizard · Set de Base, motif des essais d'impression",
-    ),
-    sample(
-      "en/base1/003",
-      "Chansey · Set de Base, motif des essais d'impression",
-    ),
-  ]),
+  BigGlitter: motif(
+    "bigGlitter",
+    [
+      reverse(
+        "en/ecard2/h21",
+        "ecard-jumbo",
+        "Scizor · Aquapolis H21, motif de la carte géante 7/12",
+      ),
+    ],
+    UNDER_TEXT,
+  ),
+  Sequin: motif(
+    "sequins",
+    [
+      {
+        imageUrl: "/assets/pokemon/cards/en/sm3-5/028/art.webp",
+        maskUrl: `/assets/pokemon/textures/${soldMask("sm3.5-28")}`,
+        label: "Pikachu · Légendes Brillantes n° 28",
+      },
+      // Celle-ci a une holo chez le client : son image et son masque.
+      {
+        imageUrl: "/assets/pokemon/cards/en/smbsp/086/art.webp",
+        maskUrl: "/assets/pokemon/cards/en/smbsp/086/mask.webp",
+        label: "Pikachu · Promo General Mills SM86",
+      },
+    ],
+    OVER_ART,
+  ),
+  AcidWash: motif(
+    "acidWash",
+    [
+      sample(
+        "en/ex16/103",
+        "Énergie Plante · Power Keepers n°103, motif des énergies de Ligue 2006",
+      ),
+    ],
+    OVER_ART,
+  ),
+  Disco: motif(
+    "disco",
+    [
+      sample(
+        "en/base1/004",
+        "Charizard · Set de Base, motif des essais d'impression",
+      ),
+      sample(
+        "en/base1/003",
+        "Chansey · Set de Base, motif des essais d'impression",
+      ),
+    ],
+    OVER_ART,
+  ),
 };
 
 export function listHouseFoilNames(): string[] {

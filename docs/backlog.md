@@ -271,6 +271,9 @@ Plan : [backlog/2026-12-28-modele-masques-tous-jeux.md](backlog/2026-12-28-model
 - [ ] Cartes sans image : [causes et sources](backlog/2026-12-29-images-manquantes.md). Pokémon fait le
       29 décembre (799 images) : **reste 12 françaises** sans source propre. Yu-Gi-Oh! (51 FR) et Naruto
       Carddass (15 JA, 2 FR) : aucune source trouvée.
+- [ ] Pokémon japonais : [séries, foils, prix et restes](backlog/2026-12-29-pokemon-japonais.md). 293 séries au
+      catalogue. **Reste** : séries d'avant 2011 sans source, 98 cartes sans image, 1 210 brillantes sans foil,
+      trois écrans à regarder, et décider d'une clé distincte pour les tirages japonais.
 - [ ] Applications étudiées sans rien à récolter :
       [Magic Arena](backlog/2026-12-27-app-magic-arena.md) (36 vitraux en suspens),
       [Kayou et Bandai](backlog/2026-12-27-app-kayou-bandai.md),
@@ -293,7 +296,8 @@ Plan : [backlog/2026-12-28-modele-masques-tous-jeux.md](backlog/2026-12-28-model
 7. ~~Promos Lorcana de l'éditeur~~ : accordées le 28 décembre (ADR-064).
 8. ~~Yu-Gi-Oh!, scan d'un autre tirage~~ : gardé et marqué « art emprunté » (29 décembre, 319 faces).
 9. ~~Dragon Ball Super Divers~~ : le propriétaire veut la recherche, voir « P3 — Ensuite ».
-10. ~~Séries japonaises Pokémon~~ : accordées le 29 décembre, avec masques et foils ; en cours.
+10. ~~Séries japonaises Pokémon~~ : accordées et faites le 29 décembre, avec masques et foils (voir la ligne
+    « Pokémon japonais » ci-dessus).
 11. **Photos utiles, si tu as les cartes** : une holo `hgss2` et `hgss4`, une reverse Aquapolis ou
     Skyridge, une McDonald's 2021 brillante (n° 1, 2, 4, 10, 12, 20, 25), une holo de kit NB, XY ou SL,
     un vitrail Magic SLD 501 à 536 en foil.
@@ -303,6 +307,28 @@ Plan : [backlog/2026-12-28-modele-masques-tous-jeux.md](backlog/2026-12-28-model
 - [ ] Archiver par lots les images, PDF et pages HTML qui alimentent les catalogues. À cadrer : Archive.org
       refuse les demandes anonymes, il faut un compte
       ([note](backlog/2026-12-30-archivage-wayback.md)).
+
+### Motifs de foil Pokémon maison : dose et lisibilité (30 décembre)
+
+Six finitions dessinées par nous étaient trop fortes : `Fireworks`, `Pinwheel`, `BigGlitter`, `Sequin`,
+`AcidWash` et `Disco`. Cause commune : nos masques sont blancs ou noirs, alors que ceux du client portent
+aussi la dose du foil en gris. Corrigé et commité le 30 décembre
+([explication](foil_effects.md), « Dose du masque »).
+
+- [x] Suite complète du 30 décembre : 12 768 tests passés, deux échecs, tous deux verts une fois relancés.
+      L'un était un délai dépassé (`blindnessGuard`, Mac saturé), l'autre mes deux fichiers neufs inconnus de
+      git (`untrackedSourceGuard`), déclarés depuis par `git add -N`.
+- [x] Six finitions revues dans l'admin le 30 décembre : texte lisible, dessin visible, `BigGlitter` net en grand.
+- [x] `pnpm lint` échouait sur `.github/modernize/`, posé par un outil externe et ignoré par git : dossier exclu
+      dans `eslint.config.mjs` et `.prettierignore` le 30 décembre.
+- [ ] Faire valider les six par le propriétaire (Admin, Catalogue, Pokémon, Rendu).
+- [ ] À décider : appliquer la même dose à `EnergySymbols`, `EnergyCosmos`, `PokeBalls`, `PokeBallsDeep` et
+      `SquareConfetti`. Leurs masques sont aussi à pleine force, mais personne ne les a signalées : laissées
+      telles quelles. Comparer d'abord avec des photos de vraies cartes.
+- [ ] Affiner la dose : 0,53 est la médiane des holos officielles (829 cartes), appliquée aux six. Celle des
+      reverses est plus basse, 0,31 (656 cartes) : voir si `Fireworks`, une reverse, doit la prendre.
+- [ ] `AcidWash` : le quadrillage noir est très atténué, mais une trame fine reste visible de près dans la grille
+      de l'admin. La comparer avec une vraie carte.
 
 ## Ordre de priorité précédent (10 décembre)
 

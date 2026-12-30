@@ -180,11 +180,12 @@ function strokes(
   paths: readonly string[],
   width: number,
   cap = "round",
+  opacity = 1,
 ): string {
   return paths
     .map(
       (d, i) =>
-        `<path stroke='${colors[i]}' stroke-width='${width}' stroke-linecap='${cap}' fill='none' d='${d}'/>`,
+        `<path stroke='${colors[i]}' stroke-width='${width}' stroke-linecap='${cap}'${opacity < 1 ? ` opacity='${opacity}'` : ""} fill='none' d='${d}'/>`,
     )
     .join("");
 }
@@ -224,6 +225,8 @@ function disco(random: () => number, colors: readonly string[]): string {
 
 /** Petits carrés d'une carte, d'un bord à l'autre. */
 const ACID_CELLS = 80;
+/** Joints des carrés : pleins, ils dessinent une grille que la carte n'a pas. */
+const ACID_SEAM_OPACITY = 0.25;
 
 /**
  * Acid wash : de petits carrés dont la couleur suit un relief doux, comme les
@@ -270,7 +273,7 @@ function acidWash(
     (_, i) => `M0 ${i}h${cells}M${i} 0v${cells}`,
   ).join("");
   // Tracé en carrés, agrandi d'un coup : des milliers de nombres restent courts.
-  return `<g transform='scale(${CARD.width / cells})'><g transform='translate(0 .5)'>${strokes(colors, paths, 1, "butt")}</g>${strokes([background], [seams], 0.2, "butt")}</g>`;
+  return `<g transform='scale(${CARD.width / cells})'><g transform='translate(0 .5)'>${strokes(colors, paths, 1, "butt")}</g>${strokes([background], [seams], 0.2, "butt", ACID_SEAM_OPACITY)}</g>`;
 }
 
 /** Écart le plus court entre deux points d'un carreau qui se répète. */

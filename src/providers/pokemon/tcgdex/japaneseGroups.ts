@@ -38,12 +38,17 @@ export type JapaneseGroup = {
   groupId: number;
   /** Produit de base de chaque carte, par `localId`. */
   products: ReadonlyMap<string, TcgplayerGroupCard>;
+  /**
+   * `localId` que plusieurs produits de même titre se partagent (cartes
+   * tamponnées) : la finition leur est commune, le prix non.
+   */
+  sharedNumbers: ReadonlySet<string>;
 };
 
 type Candidate = {
   set: JapaneseSet;
   group: TcgplayerGroup;
-  pairs: { localId: string; title: string; product: TcgplayerGroupCard }[];
+  pairs: ({ localId: string; title: string } & BaseProduct)[];
   sameCode: boolean;
   /** Mêmes numéros exactement, sortie la même semaine. */
   sameList: boolean;
@@ -64,11 +69,11 @@ const titleKey = (product: TcgplayerGroupCard) =>
 const isBase = (product: TcgplayerGroupCard) =>
   !/\([^)]*\)/.test(product.title);
 
+type BaseProduct = { product: TcgplayerGroupCard; shared: boolean };
+
 /** Une seule carte de base par numéro, sinon le numéro ne dit rien. */
-function baseProducts(
-  group: TcgplayerGroup,
-): Map<string, TcgplayerGroupCard | null> {
-  const out = new Map<string, TcgplayerGroupCard | null>();
+function baseProducts(group: TcgplayerGroup): Map<string, BaseProduct | null> {
+  const out = new Map<string, BaseProduct | null>();
   const byNumber = Map.groupBy(group.cards, ({ number }) =>
     crosswalkNumberKey(number),
   );
@@ -76,7 +81,10 @@ function baseProducts(
     const bases = products.filter(isBase);
     const [first, ...others] = bases.length > 0 ? bases : products;
     const same = others.every((other) => titleKey(other) === titleKey(first!));
-    out.set(number, same ? first! : null);
+    out.set(
+      number,
+      same ? { product: first!, shared: others.length > 0 } : null,
+    );
   }
   return out;
 }
@@ -101,8 +109,8 @@ function candidates(
       if (!sameCode && !(gap <= MAX_RELEASE_GAP_MS)) return [];
       const pairs = set.cards.flatMap((card) => {
         const key = crosswalkNumberKey(card.localId);
-        const product = products.get(key);
-        return product === undefined ? [] : [{ ...card, product }];
+        const base = products.get(key);
+        return base === undefined ? [] : [{ card, base }];
       });
       const smaller = Math.min(set.cards.length, products.size);
       if (pairs.length < smaller * MIN_NUMBER_SHARE) return [];
@@ -115,8 +123,8 @@ function candidates(
             gap <= SAME_DAY_MS &&
             pairs.length === set.cards.length &&
             pairs.length === products.size,
-          pairs: pairs.flatMap((pair) =>
-            pair.product ? [{ ...pair, product: pair.product }] : [],
+          pairs: pairs.flatMap(({ card, base }) =>
+            base ? [{ ...card, ...base }] : [],
           ),
         },
       ];
@@ -199,6 +207,9 @@ export function matchJapaneseGroups(
       groupId: best.group.groupId,
       products: new Map(
         best.pairs.map(({ localId, product }) => [localId, product]),
+      ),
+      sharedNumbers: new Set(
+        best.pairs.flatMap(({ localId, shared }) => (shared ? [localId] : [])),
       ),
     });
   }

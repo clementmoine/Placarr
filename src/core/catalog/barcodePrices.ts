@@ -16,6 +16,7 @@ import {
   listAffinities,
   orderByAffinity,
 } from "./providerAffinity";
+import { quotesPrintLanguage } from "./printLanguagePricing";
 import { PROVIDER_MODULES } from "./registry";
 import type {
   BarcodeLookupType,
@@ -80,7 +81,7 @@ export async function collectRefreshBarcodePriceOffers(
     if (ctx.evidenceOnly && !module.info.evidenceOnlyPriceRefresh) {
       return false;
     }
-    return true;
+    return quotesPrintLanguage(module, ctx.printKey, ctx.language);
   });
   const affinityScopes = [
     affinityScopeType(ctx.shelfType),

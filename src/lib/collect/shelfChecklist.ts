@@ -11,6 +11,7 @@
  * ne sont pas la même collection — et un pourcentage qui les mêlerait ne
  * voudrait rien dire.
  */
+import { quotesPrintLanguage } from "@/core/catalog/printLanguagePricing";
 import { PROVIDER_MODULES } from "@/core/catalog/registry";
 import { parsePrintKey } from "@/core/identify/printKey";
 import {
@@ -328,11 +329,13 @@ export async function resolveChecklistCatalogueIds(input: {
 function checklistPriceContext(
   shelfType: MediaType,
   printKey: string,
+  language: string | null,
   evidenceOnly: boolean,
 ) {
   return {
     shelfType,
     printKey,
+    language,
     evidenceOnly,
     barcodes: [] as string[],
     cleanedBarcode: "",
@@ -351,6 +354,7 @@ function checklistPriceContext(
 async function priceMissing(
   shelfType: MediaType,
   printKeys: readonly string[],
+  language: string | null,
 ): Promise<Map<string, number>> {
   const prices = new Map<string, number>();
   const pricers = PROVIDER_MODULES.filter(
@@ -371,7 +375,7 @@ async function priceMissing(
   for (const pack of pricers) {
     try {
       await pack.refreshBarcodePriceOffers!(
-        checklistPriceContext(shelfType, seed, false),
+        checklistPriceContext(shelfType, seed, language, false),
       );
     } catch {
       /* un pack muet n'empêche pas les autres de répondre */
@@ -381,9 +385,10 @@ async function priceMissing(
   for (const printKey of printKeys) {
     const observations: PriceObservation[] = [];
     for (const pack of pricers) {
+      if (!quotesPrintLanguage(pack, printKey, language)) continue;
       try {
         const offers = await pack.refreshBarcodePriceOffers!(
-          checklistPriceContext(shelfType, printKey, true),
+          checklistPriceContext(shelfType, printKey, language, true),
         );
         for (const offer of offers ?? []) {
           if (typeof offer.priceCents !== "number" || offer.priceCents <= 0) {
@@ -688,7 +693,7 @@ export async function buildChecklistForShelf(input: {
     const allKeys = [
       ...new Set(set.cards.map((row) => row.printKey.trim()).filter(Boolean)),
     ];
-    const prices = await priceMissing(input.shelfType, allKeys);
+    const prices = await priceMissing(input.shelfType, allKeys, language);
     /*
       Filtre check-list → une seule langue. Sinon les langues **des cartes**
       de l'extension (pas tous les scellés du monde : un booster DE pour une

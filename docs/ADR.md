@@ -2239,9 +2239,9 @@ symbole du client>" }`. L'extraction n'écrit jamais une valeur sans
      entre langues et le rapprochement avec TCG Live.
   3. Une carte japonaise ne prend jamais une carte TCG Live.
 - **Conséquences** : une carte japonaise sans face propre reste sans image, ce qui est
-  honnête. La Sync retire elle-même les lignes croisées. **Reste** : `printKey` est
-  toujours commun, donc les liens entre cartes d'un exemplaire japonais de ces 252
-  clés parlent de la carte occidentale ; prix non contrôlés. Gardes : `localeNumbering.test.ts`,
+  honnête. La Sync retire elle-même les lignes croisées. `printKey` reste commun : depuis le
+  30 décembre 2026, les prix (ADR-067) et les liens entre cartes (`numberedPrintRef`, effectif à la
+  prochaine Sync Pokémon complète) tiennent compte de la langue. Gardes : `localeNumbering.test.ts`,
   `resolveEffect.test.ts`, `catalogueCardFaces.test.ts`, `resolvePrintFace.test.ts`,
   `indexStore.printAssets.test.ts`.
 - **Alternatives écartées** : retirer les images japonaises (elles sont justes) ;
@@ -2367,3 +2367,25 @@ symbole du client>" }`. L'extraction n'écrit jamais une valeur sans
   `syncJapaneseFoils.test.ts`, `reprintFoils.test.ts`.
 - **Alternatives écartées** : croire le code de TCGplayer (interverti sur certains decks) ; prendre le masque
   anglais tel quel (ses réserves suivent le texte anglais).
+
+## ADR-067 : Un prix ne passe pas d'une langue à l'autre quand le numéro n'est pas partagé
+
+- **Date** : 2026-12-30
+- **Statut** : Accepté
+- **Contexte** : les prix se cherchaient par `printKey`, sans la langue de l'exemplaire. Or `pokemon:sv10-001`
+  nomme une carte en japonais et une autre en français (ADR-062) : la première prenait le prix de la seconde.
+- **Décision** :
+  1. Une source de prix peut déclarer ses langues (`ProviderInfo.pricedPrintLanguages`). Elle ne répond alors
+     que pour elles.
+  2. Une langue à numérotation propre (`ownNumberingLocales`) n'est cotée que par une source qui la déclare.
+     Les autres langues gardent leurs prix communs, comme avant.
+  3. La règle tient en une fonction (`core/catalog/printLanguagePricing.ts`), appliquée à la fiche, à
+     l'étagère (médiane comprise), à la check-list et au catalogue. Une offre déjà enregistrée qui ne la
+     respecte plus est retirée au rafraîchissement suivant.
+  4. Le prix japonais est le prix de marché TCGplayer, relevé par la Sync avec sa date et son lien. Un cas
+     ambigu ou sans vente reste vide.
+- **Conséquences** : `Item.language` suit l'objet jusqu'aux sources de prix (`MatchContext.language`). Tests :
+  `printLanguagePricing.test.ts`, `japanesePrices.test.ts`, `japaneseFinishes.test.ts`,
+  `catalogueCardPrices.test.ts`, `disownedOffers.test.ts`.
+- **Alternatives écartées** : renommer les clés japonaises déjà en place (cartes possédées et faces à
+  migrer) ; prendre le prix demandé quand il n'y a pas de vente (ce n'est pas un prix constaté).

@@ -370,6 +370,7 @@ export async function executePriceRefreshJob(
         shelfType: payload.shelfType,
         shelfName: payload.shelfName,
         printKey: payload.printKey,
+        language: payload.language,
       };
 
   const controller = new AbortController();

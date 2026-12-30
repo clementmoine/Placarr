@@ -24,6 +24,8 @@ export type PrintKeyPriceRow = {
   priceCents: number | null;
   productName: string;
   sourceUrl?: string;
+  /** Date du relevé, quand la source est un registre écrit par la Sync. */
+  observedAt?: string;
 };
 
 export type CreatePrintKeyPriceModuleSpec<TCard> = {
@@ -37,6 +39,8 @@ export type CreatePrintKeyPriceModuleSpec<TCard> = {
   referencePriceSource?: boolean;
   /** Ignore les printKeys d'un autre jeu (ex. `pokemon` pour TCGdex). */
   printGame?: string;
+  /** Seules langues imprimées cotées (`ProviderInfo.pricedPrintLanguages`). */
+  pricedPrintLanguages?: readonly string[];
   /**
    * Déclare que `refreshBarcodePriceOffers` honore `evidenceOnly` (rejoue le
    * cache ProviderEvidence, aucun HTTP sur miss).
@@ -135,6 +139,7 @@ export function offersFromPriceRows(
         currency,
         productName: row.productName,
         ...(row.sourceUrl ? { sourceUrl: row.sourceUrl } : {}),
+        ...(row.observedAt ? { observedAt: new Date(row.observedAt) } : {}),
         metadataScoped: true,
       },
     })),
@@ -144,7 +149,12 @@ export function offersFromPriceRows(
 export function createPrintKeyPriceRefresh<TCard>(
   spec: Pick<
     CreatePrintKeyPriceModuleSpec<TCard>,
-    "priceSource" | "currency" | "printGame" | "fetchCard" | "priceRows"
+    | "priceSource"
+    | "currency"
+    | "printGame"
+    | "pricedPrintLanguages"
+    | "fetchCard"
+    | "priceRows"
   >,
 ): (ctx: BarcodePriceRefreshContext) => Promise<PriceOfferInput[]> {
   return async (ctx) => {
@@ -152,6 +162,12 @@ export function createPrintKeyPriceRefresh<TCard>(
     const printKey = printKeyFromPriceContext(ctx);
     if (!printKey) return [];
     if (spec.printGame && parsePrintKey(printKey)?.game !== spec.printGame) {
+      return [];
+    }
+    if (
+      spec.pricedPrintLanguages &&
+      !spec.pricedPrintLanguages.includes(ctx.language ?? "")
+    ) {
       return [];
     }
     const card = await spec.fetchCard(printKey, {
@@ -196,6 +212,9 @@ export function createPrintKeyPriceModule<TCard>(
       ...(spec.referencePriceSource ? { referencePriceSource: true } : {}),
       ...(spec.evidenceOnlyPriceRefresh
         ? { evidenceOnlyPriceRefresh: true }
+        : {}),
+      ...(spec.pricedPrintLanguages
+        ? { pricedPrintLanguages: spec.pricedPrintLanguages }
         : {}),
       // Map offer.source (`pkmcards`) → module id for affinity / evidence chips.
       ...(priceSourceAlias.length > 0

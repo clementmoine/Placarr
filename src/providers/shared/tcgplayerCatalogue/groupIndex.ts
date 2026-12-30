@@ -186,32 +186,61 @@ export async function refreshTcgplayerGroupIndex(opts: {
   return { ...index, fetched, failed };
 }
 
-type TcgplayerPriceRow = { productId: number; subTypeName?: string };
+type TcgplayerPriceRow = {
+  productId: number;
+  subTypeName?: string;
+  marketPrice?: number | null;
+};
 
-/** Finitions vendues par produit (`Normal`, `Holofoil`, `Reverse Holofoil`). */
-export function groupTcgplayerFinishes(
+/** Ce qu'un produit vend sous une finition (`Normal`, `1st Edition Holofoil`). */
+export type TcgplayerListing = {
+  productId: number;
+  listing: string;
+  /** Prix de marché en centimes de dollar ; `null` sans vente récente. */
+  marketCents: number | null;
+};
+
+/** Les prix demandés (`low`, `mid`) ne remplacent pas un prix de marché absent. */
+export function parseTcgplayerListings(
   rows: readonly TcgplayerPriceRow[],
-): Map<number, string[]> {
-  const out = new Map<number, string[]>();
-  for (const row of rows) {
-    const finish = row.subTypeName?.trim();
-    if (!finish) continue;
-    out.set(row.productId, [...(out.get(row.productId) ?? []), finish]);
-  }
-  return out;
+): TcgplayerListing[] {
+  return rows.flatMap(({ productId, subTypeName, marketPrice }) => {
+    const listing = subTypeName?.trim();
+    if (!listing) return [];
+    const cents = Math.round((marketPrice ?? 0) * 100);
+    return [{ productId, listing, marketCents: cents > 0 ? cents : null }];
+  });
 }
 
-export async function fetchTcgplayerGroupFinishes(opts: {
+/** Finitions et prix d'une série, en une requête. */
+export async function fetchTcgplayerGroupListings(opts: {
   categoryId: number;
   groupId: number;
   signal?: AbortSignal;
-}): Promise<Map<number, string[]>> {
-  return groupTcgplayerFinishes(
+}): Promise<TcgplayerListing[]> {
+  return parseTcgplayerListings(
     await fetchResults<TcgplayerPriceRow>(
       `${EXPORT_ORIGIN}/${opts.categoryId}/${opts.groupId}/prices`,
       opts.signal,
     ),
   );
+}
+
+/** Finitions vendues par produit (`Normal`, `Holofoil`, `Reverse Holofoil`). */
+export function groupTcgplayerFinishes(
+  rows: readonly Pick<TcgplayerListing, "productId" | "listing">[],
+): Map<number, string[]> {
+  const out = new Map<number, string[]>();
+  for (const { productId, listing } of rows) {
+    out.set(productId, [...(out.get(productId) ?? []), listing]);
+  }
+  return out;
+}
+
+export async function fetchTcgplayerGroupFinishes(
+  opts: Parameters<typeof fetchTcgplayerGroupListings>[0],
+): Promise<Map<number, string[]>> {
+  return groupTcgplayerFinishes(await fetchTcgplayerGroupListings(opts));
 }
 
 export function tcgplayerProductUrl(productId: number | string): string {

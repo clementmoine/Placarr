@@ -55,6 +55,8 @@ export type ItemPricesContext = {
   shelfName: string;
   /** Print identity for barcode-less TCG items. */
   printKey?: string | null;
+  /** Langue imprimée de l'exemplaire (`Item.language`). */
+  language?: string | null;
 };
 
 const inFlightPriceRefresh = new Map<string, Promise<BarcodePricesResult>>();
@@ -159,6 +161,7 @@ function refreshBarcodeInput(
     releaseDate: context.metadataReleaseDate,
     externalIds: context.metadataExternalIds ?? undefined,
     providerProductUrls: priceRefreshProviderProductUrls(context),
+    language: context.language,
     ...(signal ? { signal } : {}),
   };
 }
@@ -185,6 +188,7 @@ function refreshItemInput(
       context.printKey?.trim() ||
       context.metadataExternalIds?.printKey?.trim() ||
       null,
+    language: context.language,
     ...(signal ? { signal } : {}),
   };
 }
@@ -382,6 +386,7 @@ function toPriceRefreshPayload(
     shelfType: context.shelfType,
     shelfName: context.shelfName,
     printKey: context.printKey,
+    language: context.language,
     force: options?.force,
   };
 }
@@ -559,6 +564,7 @@ export function itemPricesContextFromRecord(item: {
   name: string;
   barcode?: string | null;
   printKey?: string | null;
+  language?: string | null;
   metadataId?: string | null;
   metadataRefreshStartedAt?: Date | string | null;
   metadata?: {
@@ -579,6 +585,7 @@ export function itemPricesContextFromRecord(item: {
     name: item.name,
     barcode: item.barcode,
     printKey: item.printKey?.trim() || externalIds.printKey?.trim() || null,
+    language: item.language ?? null,
     metadataId: item.metadataId,
     metadataTitle: item.metadata?.title,
     metadataAliases: item.metadata?.aliases,
@@ -663,6 +670,7 @@ export function itemPricesContextFromPresentedShelfItem(
     name: string;
     barcode?: string | null;
     printKey?: string | null;
+    language?: string | null;
     metadataId?: string | null;
     metadataRefreshStartedAt?: Date | string | null;
     metadata?: MetadataResult | null;
@@ -693,6 +701,7 @@ export function itemPricesContextFromPresentedShelfItem(
     name: item.name,
     barcode: item.barcode,
     printKey,
+    language: item.language ?? null,
     metadataId: item.metadataId,
     metadataTitle: item.metadata?.title,
     metadataAliases: aliases?.length ? JSON.stringify(aliases) : null,
@@ -716,6 +725,7 @@ type ListItemPriceRecord = {
   barcode?: string | null;
   name: string;
   printKey?: string | null;
+  language?: string | null;
   metadataId?: string | null;
   metadata?: {
     title?: string | null;
@@ -747,6 +757,7 @@ export async function summarizeListItemPrices(
         metadataTitle?: string | null;
         aliases?: string[] | null;
         printKey?: string | null;
+        language?: string | null;
       }>;
     }
   >();
@@ -771,6 +782,7 @@ export async function summarizeListItemPrices(
       metadataTitle: item.metadata?.title ?? null,
       aliases,
       printKey: item.printKey ?? null,
+      language: item.language ?? null,
     });
     byShelf.set(key, group);
   }

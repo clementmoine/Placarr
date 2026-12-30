@@ -34,7 +34,10 @@ import {
   isLocaleSpecificFace,
   loadLocaleSpecificFaces,
 } from "@/lib/admin/localeSpecificFaces";
-import { catalogueCardPriceQuoteByPrintKey } from "@/lib/admin/catalogueCardPrices";
+import {
+  catalogueCardPriceQuoteByPrintKey,
+  type CatalogueCardPriceQuote,
+} from "@/lib/admin/catalogueCardPrices";
 import {
   overscanFilterPage,
   overscanFilterPageAsync,
@@ -106,6 +109,11 @@ export type CatalogueCardRow = {
   lenticularCropProfile?: string;
   /** Cardmarket / *cards.fr EUR cents when a reference pricer knows this print. */
   priceCents?: number | null;
+  /** Prix converti d'une autre devise : affiché avec `~`. */
+  priceConverted?: boolean;
+  priceSource?: string | null;
+  priceUrl?: string | null;
+  priceObservedAt?: string | null;
   /**
    * Thirty-day Cardmarket move (EUR cents, signed) when the *cards.fr dump
    * quotes one — null = unknown, not « flat ».
@@ -836,7 +844,6 @@ async function listMissingPriceCataloguePage(
   limit: number,
   preferLang?: string | null,
 ): Promise<ListCatalogueCardsResult | null> {
-  const corpus = catalogueCorpusPack(input.pack);
   /*
     Probe SQL path once — packs without a page helper fall through to
     materialize. Keep counting matches past the first filled window so the
@@ -870,12 +877,8 @@ async function listMissingPriceCataloguePage(
         preferLang,
       });
       if (!page) return { rows: [], total: 0 };
-      const keys = [
-        ...new Set(page.rows.filter(isFaceRow).map((row) => row.printKey)),
-      ];
-      const priceByKey = await catalogueCardPriceQuoteByPrintKey(corpus, keys);
       return {
-        rows: page.rows.map((row) => attachPriceQuote(row, priceByKey)),
+        rows: await withPriceQuotes(input.pack, page.rows),
         total: page.total,
       };
     },
@@ -1019,20 +1022,12 @@ async function listSqlPagedCatalogueCards(
     if (offset === 0) {
       cards = withCatalogueBackRows(input.pack, cards);
     }
-    const corpus = catalogueCorpusPack(input.pack);
-    const pageKeys = [
-      ...new Set(cards.filter(isFaceRow).map((row) => row.printKey)),
-    ];
-    const priceByKey = await catalogueCardPriceQuoteByPrintKey(
-      corpus,
-      pageKeys,
-    );
     return {
       pack: input.pack,
       total: overscan.total,
       offset,
       limit,
-      cards: cards.map((row) => attachPriceQuote(row, priceByKey)),
+      cards: await withPriceQuotes(input.pack, cards),
       availableLocales,
     };
   }
@@ -1049,17 +1044,12 @@ async function listSqlPagedCatalogueCards(
     cards = withCatalogueBackRows(input.pack, cards);
   }
 
-  const corpus = catalogueCorpusPack(input.pack);
-  const pageKeys = [
-    ...new Set(cards.filter(isFaceRow).map((row) => row.printKey)),
-  ];
-  const priceByKey = await catalogueCardPriceQuoteByPrintKey(corpus, pageKeys);
   return {
     pack: input.pack,
     total: page.total,
     offset,
     limit,
-    cards: cards.map((row) => attachPriceQuote(row, priceByKey)),
+    cards: await withPriceQuotes(input.pack, cards),
     availableLocales,
   };
 }
@@ -1160,7 +1150,6 @@ export async function listCatalogueCards(
     });
   }
 
-  const corpus = catalogueCorpusPack(input.pack);
   if (input.missingPriceOnly) {
     /*
       Rows are already in memory on the materialize path — quote in chunks and
@@ -1173,15 +1162,8 @@ export async function listCatalogueCards(
       chunk: 200,
       fetchPage: async (scanned, chunk) => {
         const slice = rows.slice(scanned, scanned + chunk);
-        const keys = [
-          ...new Set(slice.filter(isFaceRow).map((row) => row.printKey)),
-        ];
-        const priceByKey = await catalogueCardPriceQuoteByPrintKey(
-          corpus,
-          keys,
-        );
         return {
-          rows: slice.map((row) => attachPriceQuote(row, priceByKey)),
+          rows: await withPriceQuotes(input.pack, slice),
           total: rows.length,
         };
       },
@@ -1205,30 +1187,50 @@ export async function listCatalogueCards(
   }
 
   const page = rows.slice(offset, offset + limit);
-  const pageKeys = [
-    ...new Set(page.filter(isFaceRow).map((row) => row.printKey)),
-  ];
-  const priceByKey = await catalogueCardPriceQuoteByPrintKey(corpus, pageKeys);
   return {
     pack: input.pack,
     total: rows.length,
     offset,
     limit,
-    cards: page.map((row) => attachPriceQuote(row, priceByKey)),
+    cards: await withPriceQuotes(input.pack, page),
     availableLocales,
   };
 }
 
+/**
+ * Cote les lignes d'une page. Une langue à numérotation propre est cotée à
+ * part : son numéro nomme une autre carte (ADR-062).
+ */
+async function withPriceQuotes(
+  pack: string,
+  rows: readonly CatalogueCardRow[],
+): Promise<CatalogueCardRow[]> {
+  const ownNumbering = cataloguePackInfo(pack)?.ownNumberingLocales;
+  const languageOf = (row: CatalogueCardRow) =>
+    ownNumbering?.includes(row.lang) ? row.lang : null;
+  const keysByLanguage = new Map<string | null, Set<string>>();
+  for (const row of rows) {
+    if (!isFaceRow(row)) continue;
+    const keys = keysByLanguage.get(languageOf(row)) ?? new Set();
+    keysByLanguage.set(languageOf(row), keys.add(row.printKey));
+  }
+  const corpus = catalogueCorpusPack(pack);
+  const quotes = new Map<
+    string | null,
+    ReadonlyMap<string, CatalogueCardPriceQuote>
+  >();
+  for (const [language, keys] of keysByLanguage) {
+    quotes.set(
+      language,
+      await catalogueCardPriceQuoteByPrintKey(corpus, [...keys], language),
+    );
+  }
+  return rows.map((row) => attachPriceQuote(row, quotes.get(languageOf(row))));
+}
+
 function attachPriceQuote(
   row: CatalogueCardRow,
-  priceByKey: ReadonlyMap<
-    string,
-    {
-      priceCents: number;
-      priceDeltaCents?: number | null;
-      shopItemId?: string | null;
-    }
-  >,
+  priceByKey: ReadonlyMap<string, CatalogueCardPriceQuote> | undefined,
 ): CatalogueCardRow {
   if (!isFaceRow(row)) {
     return {
@@ -1238,11 +1240,15 @@ function attachPriceQuote(
       shopItemId: null,
     };
   }
-  const quote = priceByKey.get(row.printKey);
+  const quote = priceByKey?.get(row.printKey);
   const cents = quote?.priceCents;
   return {
     ...row,
     priceCents: cents != null && cents > 0 ? cents : null,
+    priceConverted: quote?.priceConverted === true,
+    priceSource: quote?.priceSource ?? null,
+    priceUrl: quote?.priceUrl ?? null,
+    priceObservedAt: quote?.priceObservedAt ?? null,
     priceDeltaCents:
       quote?.priceDeltaCents != null && Number.isFinite(quote.priceDeltaCents)
         ? quote.priceDeltaCents

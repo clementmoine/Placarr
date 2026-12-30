@@ -90,6 +90,8 @@ export type RefreshBarcodePricesInput = {
   providerProductUrls?: readonly ProviderProductUrlRef[];
   /** Print identity for barcode-less objects when known alongside a barcode. */
   printKey?: string | null;
+  /** Langue imprimée de l'exemplaire (`Item.language`). */
+  language?: string | null;
   /** Abort in-flight marketplace scrapes (worker job timeout). */
   signal?: AbortSignal;
 };
@@ -109,6 +111,8 @@ export type RefreshItemPricesInput = {
   providerProductUrls?: readonly ProviderProductUrlRef[];
   /** Print identity for barcode-less TCG items. */
   printKey?: string | null;
+  /** Langue imprimée de l'exemplaire (`Item.language`). */
+  language?: string | null;
   /** Abort in-flight marketplace scrapes (worker job timeout). */
   signal?: AbortSignal;
 };

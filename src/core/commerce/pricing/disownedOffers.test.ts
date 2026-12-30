@@ -88,6 +88,30 @@ describe("offre gardée désavouée par sa source", () => {
     ]);
   });
 
+  // Exemplaire passé du français au japonais : même numéro, autre carte.
+  it("part quand la source ne cote pas la langue de l'exemplaire", async () => {
+    disowns.mockReturnValue(false);
+    const own = {
+      info: { id: "proprietaire", types: ["tcg"], capabilities: [] },
+      printGames: ["jeu"],
+      catalog: { hubPacks: [{ id: "jeu", ownNumberingLocales: ["ja"] }] },
+    } as unknown as ProviderModule;
+    PROVIDER_MODULES.push(own);
+    try {
+      prismaMock.item.findUnique.mockResolvedValue({
+        name: "Carte",
+        printKey: "jeu:1-21",
+        language: "ja",
+        barcode: null,
+        shelf: { name: "Cartes" },
+      });
+      await refresh();
+      expect(written()).toEqual([["autre-source", 300]]);
+    } finally {
+      PROVIDER_MODULES.splice(PROVIDER_MODULES.indexOf(own), 1);
+    }
+  });
+
   it("part même quand le rafraîchissement ne rapporte rien", async () => {
     disowns.mockReturnValue(true);
     await refresh();

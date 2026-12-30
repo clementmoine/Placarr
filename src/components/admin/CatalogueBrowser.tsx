@@ -207,6 +207,17 @@ function formatCardPriceCents(
   return formatEuroCents(cents, fr ? "fr-FR" : "en-GB");
 }
 
+/** Source et date du prix, en infobulle. */
+function priceOrigin(
+  card: Pick<CatalogueCardRow, "priceSource" | "priceObservedAt">,
+  fr: boolean,
+): string | undefined {
+  const date = card.priceObservedAt
+    ? new Date(card.priceObservedAt).toLocaleDateString(fr ? "fr-FR" : "en-GB")
+    : null;
+  return [card.priceSource, date].filter(Boolean).join(" · ") || undefined;
+}
+
 /** Signed 30-day move — compact `↑0,25 €` / `↓0,25 €`, null when unknown. */
 function formatCardPriceDeltaCents(
   deltaCents: number | null | undefined,
@@ -561,7 +572,20 @@ export function CatalogueBrowser({
                   ) : null}
                   {priceLabel ? (
                     <span className="ml-1 tabular-nums text-foreground/80">
-                      · {priceLabel}
+                      · {card.priceConverted ? "~" : ""}
+                      {card.priceUrl ? (
+                        <a
+                          href={card.priceUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="underline-offset-2 hover:underline"
+                          title={priceOrigin(card, fr)}
+                        >
+                          {priceLabel}
+                        </a>
+                      ) : (
+                        <span title={priceOrigin(card, fr)}>{priceLabel}</span>
+                      )}
                       {deltaLabel ? (
                         <span
                           className={

@@ -556,6 +556,25 @@ describe("refreshItemPricesFromContext", () => {
   });
 });
 
+describe("langue de l'exemplaire", () => {
+  it("suit l'objet jusqu'aux sources de prix", async () => {
+    h.refreshItemPrices.mockResolvedValue({ priceObservations: [] });
+    await refreshItemPricesFromContext(
+      itemPricesContextFromRecord({
+        id: "ja-1",
+        name: "モクロー",
+        printKey: "jeu:1-1",
+        language: "ja",
+        shelf: { type: "tcg", name: "Cartes" },
+      }),
+      { force: true },
+    );
+    expect(h.refreshItemPrices).toHaveBeenCalledWith(
+      expect.objectContaining({ printKey: "jeu:1-1", language: "ja" }),
+    );
+  });
+});
+
 describe("summarizeListItemPrices", () => {
   afterEach(() => {
     vi.clearAllMocks();

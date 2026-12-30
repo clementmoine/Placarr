@@ -8,6 +8,10 @@ import {
   collectRefreshBarcodePriceOffers,
   priceProviderTokenFromOffers,
 } from "@/core/catalog/barcodePrices";
+import {
+  copyLanguageGroup,
+  quotesPrintLanguage,
+} from "@/core/catalog/printLanguagePricing";
 import { PROVIDER_MODULES } from "@/core/catalog/registry";
 import { canonicalProviderIdForSource } from "@/core/catalog/sourceTraits";
 import { recordPriceAffinityFromOffers } from "@/core/catalog/providerAffinity";
@@ -293,6 +297,8 @@ export async function summarizeShelfItemPrices(
     /** Soft aliases (filtered before title-match validation). */
     aliases?: string[] | null;
     printKey?: string | null;
+    /** Langue imprimée de l'exemplaire (`Item.language`). */
+    language?: string | null;
   }>,
   shelfName?: string | null,
 ): Promise<Map<string, ShelfItemPriceFields>> {
@@ -470,12 +476,17 @@ export function resetPrintKeyEstimateCacheForTests(): void {
   printKeyEstimateCache.clear();
 }
 
-async function estimatedCentsForPrintKey(input: {
+type PrintEstimateInput = {
   shelfType: string;
   printKey: string;
   name: string;
-}): Promise<number | null> {
-  const cacheKey = `${input.shelfType}\0${input.printKey}\0${input.name.trim()}`;
+  language: string | null;
+};
+
+async function estimatedCentsForPrintKey(
+  input: PrintEstimateInput,
+): Promise<number | null> {
+  const cacheKey = `${input.shelfType}\0${input.printKey}\0${input.language ?? ""}\0${input.name.trim()}`;
   const cached = printKeyEstimateCache.get(cacheKey);
   if (cached !== undefined) return cached;
   const estimated = (await fetchEstimatedCentsForPrintKey(input)) ?? null;
@@ -487,15 +498,14 @@ async function estimatedCentsForPrintKey(input: {
   return estimated;
 }
 
-async function fetchEstimatedCentsForPrintKey(input: {
-  shelfType: string;
-  printKey: string;
-  name: string;
-}): Promise<number | null> {
+async function fetchEstimatedCentsForPrintKey(
+  input: PrintEstimateInput,
+): Promise<number | null> {
   const name = input.name.trim();
   const offers = await collectRefreshBarcodePriceOffers({
     shelfType: input.shelfType,
     printKey: input.printKey,
+    language: input.language,
     evidenceOnly: true,
     barcodes: [],
     cleanedBarcode: "",
@@ -579,22 +589,37 @@ function writeShelfPriceEstimated(
  * Après les cotes evidence-only : cartes encore sans aucun montant → médiane
  * des pairs déjà cotés sur l'étagère (`~`). Aligne la grille / total avec la
  * checklist (approximation), sans rareté catalogue ici (référence globale).
+ * Une langue à numérotation propre n'emprunte rien aux autres.
  */
 function fillShelfPeerMedianEstimates(
   result: Map<string, ShelfItemPriceFields>,
-  items: Array<{ id: string; printKey?: string | null }>,
+  items: Array<{
+    id: string;
+    printKey?: string | null;
+    language?: string | null;
+  }>,
 ): void {
-  const reference: { priceCents: number; rarity?: null }[] = [];
+  const references = new Map<
+    string | null,
+    { priceCents: number; rarity?: null }[]
+  >();
+  const groupOf = (item: (typeof items)[number]) =>
+    copyLanguageGroup(item.printKey, item.language);
   for (const item of items) {
     const cents = shelfItemDisplayCents(result.get(item.id));
-    if (cents != null) reference.push({ priceCents: cents });
+    if (cents == null) continue;
+    const group = groupOf(item);
+    const reference = references.get(group) ?? [];
+    reference.push({ priceCents: cents });
+    references.set(group, reference);
   }
-  if (reference.length === 0) return;
 
   for (const item of items) {
     if (shelfItemDisplayCents(result.get(item.id)) != null) continue;
     // Print shelves only — barcode products keep empty rather than inventing.
     if (!item.printKey?.trim()) continue;
+    const reference = references.get(groupOf(item));
+    if (!reference) continue;
     const imputed = imputePriceCents({ reference });
     if (imputed == null) continue;
     writeShelfPriceEstimated(result, item.id, imputed);
@@ -608,6 +633,7 @@ async function fillShelfPrintKeyEstimates(
     name?: string | null;
     metadataTitle?: string | null;
     printKey?: string | null;
+    language?: string | null;
   }>,
   shelfType: string,
 ): Promise<void> {
@@ -632,6 +658,7 @@ async function fillShelfPrintKeyEstimates(
           shelfType,
           printKey,
           name,
+          language: item.language?.trim().toLowerCase() || null,
         });
         if (estimated == null) return;
         writeShelfPriceEstimated(result, item.id, estimated);
@@ -788,12 +815,13 @@ export async function persistBarcodePrices(params: {
 }
 
 /**
- * Offres gardées que leur propre source reconnaît comme celles d'une autre
- * carte (ADR-061). Un contrôle qui échoue ne désavoue rien.
+ * Offres gardées d'une autre carte : leur source le reconnaît (ADR-061), ou ne
+ * cote pas la langue de l'exemplaire (ADR-067). Un contrôle qui échoue ne désavoue rien.
  */
 async function disownedOfferIds(
   scope: { itemId: string; metadataId?: string },
   printKey: string | null | undefined,
+  language: string | null | undefined,
 ): Promise<Set<string>> {
   const disowned = new Set<string>();
   const key = printKey?.trim();
@@ -814,7 +842,11 @@ async function disownedOfferIds(
       (module) => module.info.id === providerId,
     );
     try {
-      if (await provider?.disownsStoredPriceOffer?.(offer, { printKey: key })) {
+      if (
+        provider &&
+        (!quotesPrintLanguage(provider, key, language) ||
+          (await provider.disownsStoredPriceOffer?.(offer, { printKey: key })))
+      ) {
         disowned.add(id);
         pricesLog.info(
           `Offre ${offer.source} retirée de ${key}, autre carte : ${offer.sourceUrl ?? "sans adresse"}`,
@@ -854,6 +886,7 @@ export async function persistItemPrices(params: {
       barcode: true,
       name: true,
       printKey: true,
+      language: true,
       shelf: { select: { name: true } },
     },
   });
@@ -870,7 +903,11 @@ export async function persistItemPrices(params: {
     ),
   );
 
-  const disowned = await disownedOfferIds(scope, item?.printKey);
+  const disowned = await disownedOfferIds(
+    scope,
+    item?.printKey,
+    item?.language,
+  );
 
   if (incoming.length === 0 && disowned.size === 0) {
     return (
@@ -938,6 +975,7 @@ export async function refreshBarcodePrices(
     externalIds,
     providerProductUrls = [],
     printKey,
+    language,
   } = input;
 
   const cached = await prisma.barcodeCache.findUnique({
@@ -963,6 +1001,7 @@ export async function refreshBarcodePrices(
     providerProductUrls,
     regionHints: rawNamesList,
     printKey: printKey?.trim() || externalIds?.printKey?.trim() || null,
+    language,
   });
   const priceOffers = await collectRefreshBarcodePriceOffers(
     toBarcodePriceRefreshContext(match, {
@@ -1009,6 +1048,7 @@ export async function refreshItemPrices(
     metadataId,
     providerProductUrls = [],
     printKey,
+    language,
   } = input;
 
   pricesLog.debug(
@@ -1027,6 +1067,7 @@ export async function refreshItemPrices(
     externalIds,
     providerProductUrls,
     printKey: printKey?.trim() || externalIds?.printKey?.trim() || null,
+    language,
   });
   const priceOffers = await collectRefreshBarcodePriceOffers(
     toBarcodePriceRefreshContext(match, {

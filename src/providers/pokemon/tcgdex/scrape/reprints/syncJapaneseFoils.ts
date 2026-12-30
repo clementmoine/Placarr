@@ -1,9 +1,9 @@
 /**
- * Étape de Sync : finitions et foils des cartes japonaises. TCG Live n'a pas de
+ * Étape de Sync : finitions, prix et foils des cartes japonaises. TCG Live n'a pas de
  * japonais ; quand la même illustration y existe, la carte reprend le foil et le
  * masque officiels de ce tirage international, qui est nommé dans l'index.
  *
- * La finition vient de la vente (TCGplayer Japon), jamais du tirage repris. Sans
+ * La finition et le prix viennent de la vente (TCGplayer Japon), jamais du tirage repris. Sans
  * illustration sûre, ou si le tirage international est mat, la carte garde sa
  * finition sans foil, et l'index dit pourquoi.
  */
@@ -31,8 +31,9 @@ import {
 } from "../../disk/paperCardDisk";
 import { printKeyFromTcgdexIds } from "../../fetch";
 import { tcgdexReleaseDates } from "../../indexStore";
-import { refreshJapaneseFinishes } from "../../japaneseFinishes";
+import { refreshJapaneseListings } from "../../japaneseFinishes";
 import { matchJapaneseGroups, tcgplayerTitle } from "../../japaneseGroups";
+import { japanesePrintPrices, writeJapanesePrices } from "../../japanesePrices";
 import {
   catalogueJapaneseSets,
   readJapaneseTcgplayerGroups,
@@ -191,12 +192,17 @@ export async function syncJapaneseFoils(
     signal?: AbortSignal;
     onProgress?: (message: string) => void;
   } = {},
-): Promise<{ finishes: number; foils: number; refused: number }> {
-  const report = { finishes: 0, foils: 0, refused: 0 };
+): Promise<{
+  prices: number;
+  finishes: number;
+  foils: number;
+  refused: number;
+}> {
+  const report = { prices: 0, finishes: 0, foils: 0, refused: 0 };
   const progress = opts.onProgress ?? (() => {});
   const groups = readJapaneseTcgplayerGroups();
-  if (groups.length === 0 || !existsSync(pokemonLiveDbPath())) {
-    progress("liste TCGplayer Japon ou données TCG Live absentes — sautée");
+  if (groups.length === 0) {
+    progress("liste TCGplayer Japon absente — sautée");
     return report;
   }
   const dates = tcgdexReleaseDates(LANG);
@@ -206,10 +212,19 @@ export async function syncJapaneseFoils(
   );
   const matches = matchJapaneseGroups(sets, groups);
   const wanted = new Set([...matches.values()].map(({ groupId }) => groupId));
-  const finishes = await refreshJapaneseFinishes({
+  const { finishes, prices } = await refreshJapaneseListings({
     groups: groups.filter(({ groupId }) => wanted.has(groupId)),
     signal: opts.signal,
   });
+  const priced = japanesePrintPrices(sets, matches, prices);
+  writeJapanesePrices(priced);
+  report.prices = Object.keys(priced).length;
+  progress(`cartes japonaises : ${report.prices} avec un prix de marché`);
+
+  if (!existsSync(pokemonLiveDbPath())) {
+    progress("données TCG Live absentes — foils sautés");
+    return report;
+  }
 
   const previous = readReprintFoils(LANG)?.prints ?? {};
   const prints: Record<string, ReprintFoilPrint> = opts.sets

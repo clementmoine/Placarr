@@ -441,6 +441,8 @@ export async function storeMetadata(
       metadataTitle: softTitle,
       aliases: softAliases,
       barcode: item?.barcode,
+      printKey: item?.printKey,
+      language: item?.language,
       platformKey: requestedPlatformKey,
       providerProductUrls: providerProductUrlsFromMetadataFacts(
         metadata.facts ?? parseMetadataFactsJson(storedMetadata.facts),

@@ -152,6 +152,7 @@ export type PriceRefreshJobPayload = {
   shelfType: string;
   shelfName: string;
   printKey?: string | null;
+  language?: string | null;
   force?: boolean;
 };
 

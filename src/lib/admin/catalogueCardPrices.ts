@@ -3,12 +3,19 @@
  * Lorcana.gg evidence, …) — same pricers as shelf checklist, disk / evidence
  * only (no live scrape storm on Catalogue page load).
  */
+import { quotesPrintLanguage } from "@/core/catalog/printLanguagePricing";
 import { PROVIDER_MODULES } from "@/core/catalog/registry";
 import { parsePrintKey } from "@/core/identify/printKey";
 import type { PriceOfferInput } from "@/core/enrich/evidence";
 import { cataloguePackServerHooks } from "@/core/catalog/cataloguePackHooksStore";
 import { catalogueColekaPriceQuoteByPrintKey } from "@/providers/shared/coleka/priceIndex";
 import type { DbscardsPriceCard } from "@/providers/shared/tcgcards/priceIndex";
+import {
+  DISPLAY_CURRENCY,
+  fetchCurrencyRate,
+  isDisplayCurrency,
+  normalizeCurrencyCode,
+} from "@/lib/money/convertCurrency";
 import type { MediaType } from "@/types/providerRegistry";
 import type {
   BarcodePriceRefreshContext,
@@ -35,6 +42,12 @@ export function cataloguePriceLookupKey(
 
 export type CatalogueCardPriceQuote = {
   priceCents: number;
+  /** Prix converti d'une autre devise : affiché avec `~`. */
+  priceConverted?: boolean;
+  priceSource?: string | null;
+  priceUrl?: string | null;
+  /** Date du prix, quand la source la donne. */
+  priceObservedAt?: string | null;
   priceDeltaCents?: number | null;
   shopItemId?: string | null;
 };
@@ -42,11 +55,13 @@ export type CatalogueCardPriceQuote = {
 function checklistPriceContext(
   shelfType: MediaType,
   printKey: string,
+  language: string | null,
   evidenceOnly: boolean,
 ): BarcodePriceRefreshContext {
   return {
     shelfType,
     printKey,
+    language,
     evidenceOnly,
     barcodes: [],
     cleanedBarcode: "",
@@ -107,7 +122,12 @@ function preferredOffer(
   );
 }
 
-function quoteFromOffer(offer: PriceOfferInput): CatalogueCardPriceQuote {
+/** Offre → cote en euros ; sans taux de change, pas de cote. */
+function quoteFromOffer(
+  offer: PriceOfferInput,
+  rate: number | null,
+): CatalogueCardPriceQuote | null {
+  if (rate == null) return null;
   const raw = offer.rawValue as DbscardsPriceCard | null | undefined;
   const priceDeltaCents =
     typeof raw?.priceDeltaCents === "number" &&
@@ -116,7 +136,13 @@ function quoteFromOffer(offer: PriceOfferInput): CatalogueCardPriceQuote {
       : null;
   const shopItemId = raw?.shopItemId?.trim() || null;
   return {
-    priceCents: offer.priceCents,
+    priceCents: Math.max(1, Math.round(offer.priceCents * rate)),
+    ...(isDisplayCurrency(offer.currency) ? {} : { priceConverted: true }),
+    ...(offer.source ? { priceSource: offer.source } : {}),
+    ...(offer.sourceUrl ? { priceUrl: offer.sourceUrl } : {}),
+    ...(offer.observedAt
+      ? { priceObservedAt: offer.observedAt.toISOString() }
+      : {}),
     ...(priceDeltaCents != null ? { priceDeltaCents } : {}),
     ...(shopItemId ? { shopItemId } : {}),
   };
@@ -124,10 +150,15 @@ function quoteFromOffer(offer: PriceOfferInput): CatalogueCardPriceQuote {
 
 /**
  * Bulk map printKey → quote (cents + optional 30j delta / shop itemId).
+ *
+ * `ownNumberingLanguage` : langue des lignes quand elle a sa propre
+ * numérotation. Le même numéro y est une autre carte, donc seules les sources
+ * qui cotent cette langue répondent.
  */
 export async function catalogueCardPriceQuoteByPrintKey(
   packId: string,
   printKeys: readonly string[],
+  ownNumberingLanguage: string | null = null,
 ): Promise<Map<string, CatalogueCardPriceQuote>> {
   const prices = new Map<string, CatalogueCardPriceQuote>();
   const unique = [...new Set(printKeys.map((k) => k.trim()).filter(Boolean))];
@@ -148,7 +179,17 @@ export async function catalogueCardPriceQuoteByPrintKey(
     }
   }
 
-  const pricers = referenceTcgPricers(games);
+  const pricers = referenceTcgPricers(games).filter((mod) =>
+    quotesPrintLanguage(mod, lookupKeys[0], ownNumberingLanguage),
+  );
+  /** Un taux par devise et par appel, demandé une fois pour toute la page. */
+  const rates = new Map<string, Promise<number | null>>();
+  const rateFor = (currency: string | null | undefined) => {
+    const code = normalizeCurrencyCode(currency);
+    const known = rates.get(code) ?? fetchCurrencyRate(code, DISPLAY_CURRENCY);
+    rates.set(code, known);
+    return known;
+  };
 
   /*
     Coleka-only packs (Bleach SCB, Lamincards, …) have no *cards.fr pricer.
@@ -159,7 +200,7 @@ export async function catalogueCardPriceQuoteByPrintKey(
     for (const pack of pricers) {
       try {
         await pack.refreshBarcodePriceOffers!(
-          checklistPriceContext("tcg", seed, false),
+          checklistPriceContext("tcg", seed, ownNumberingLanguage, false),
         );
       } catch {
         /* un pack muet n'empêche pas les autres */
@@ -176,15 +217,25 @@ export async function catalogueCardPriceQuoteByPrintKey(
           for (const pack of pricers) {
             try {
               const offers = await pack.refreshBarcodePriceOffers!(
-                checklistPriceContext("tcg", lookupKey, true),
+                checklistPriceContext(
+                  "tcg",
+                  lookupKey,
+                  ownNumberingLanguage,
+                  true,
+                ),
               );
               if (offers?.length) observations.push(...offers);
             } catch {
               /* ignore */
             }
           }
-          const offer = preferredOffer(observations);
-          if (offer) quoteByLookup.set(lookupKey, quoteFromOffer(offer));
+          const offer =
+            preferredOffer(
+              observations.filter((o) => isDisplayCurrency(o.currency)),
+            ) ?? preferredOffer(observations);
+          if (!offer) return;
+          const quote = quoteFromOffer(offer, await rateFor(offer.currency));
+          if (quote) quoteByLookup.set(lookupKey, quote);
         }),
       );
     }
@@ -194,6 +245,9 @@ export async function catalogueCardPriceQuoteByPrintKey(
       if (quote) prices.set(original, quote);
     }
   }
+
+  // Les registres Coleka sont indexés par numéro, sans langue.
+  if (ownNumberingLanguage) return prices;
 
   /* Coleka deals ledger — primary for Coleka-only packs; gap-fill otherwise. */
   const coleka = catalogueColekaPriceQuoteByPrintKey(packId);

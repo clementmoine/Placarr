@@ -3,7 +3,8 @@
 Demande du propriétaire : compléter le japonais, avec les masques et les foils.
 
 **État** : code écrit et testé. Sync lancée le 29 décembre avec l'accord du propriétaire, finie à 18 h 39.
-Rien de commité.
+Séries, finitions et masques commités et poussés (`73ea4327`). Les prix, faits le 30 décembre,
+sont commités à part ; la séparation des numéros communs ne l'est pas encore.
 
 ## Séries
 
@@ -110,6 +111,39 @@ Règles :
 - Une carte refusée garde sa finition, sans foil : `no-reprint` (illustration introuvable) ou
   `no-attested-foil` (carte trouvée, mais sans foil dans TCG Live).
 
+## Prix (2026-12-30)
+
+**État** : en place, rien de commité. Les prix sont arrivés avec la Sync Pokémon automatique du 30 décembre,
+finie à 10 h 59.
+
+TCGplayer Japon donne un prix de marché par produit et par finition, dans la réponse que la Sync lit déjà pour
+les finitions : aucune page de plus. Le relevé est refait à chaque Sync, au plus toutes les 20 heures. Il va dans
+`data/pokemon/sources/tcgplayer-prices.ja.json`, avec la date et le lien du produit pour chaque carte.
+
+| Cartes japonaises                                            |     Cartes |
+| ------------------------------------------------------------ | ---------: |
+| **Avec un prix** (271 séries sur 293)                        | **14 602** |
+| Produit connu, sans vente récente ou avec plusieurs éditions |      4 417 |
+| Produit connu, sans aucune ligne de vente                    |      2 180 |
+| Sans produit TCGplayer                                       |      1 584 |
+| Numéro partagé par plusieurs produits                        |         51 |
+| Total au catalogue                                           |     22 834 |
+
+`sv10` : 132 cartes sur 132. `s4a-ja` : 323 sur 326. Les 22 séries sans aucun prix sont surtout les premières
+(`pmcg1` à `pmcg6`, `neo1` à `neo4`, `vs1`) et des decks.
+
+Règles :
+
+- Seul le prix de marché compte. Sans vente récente, le prix reste vide : ni prix demandé, ni prix moyen.
+- Pas de prix quand la même finition existe en deux éditions (1re et illimitée), ni quand plusieurs produits
+  partagent le numéro : on ne sait pas lequel est le bon.
+- Le prix est en dollars. L'app affiche la conversion en euros avec `~` ; sans taux de change, rien.
+- `pokemon:sv10-001` est クヌギダマ en japonais et Scarabrute de Luth en français. Chaque carte n'est cotée que
+  par une source de sa langue (ADR-067).
+
+Vu dans l'app : `sv10-001` japonais ~0,12 €, français 0,02 € ; モクロー (`s4a-ja` 001)
+~0,17 €.
+
 ## Sources écartées
 
 | Source                      | Pourquoi                                                                                                    | État                     |
@@ -135,4 +169,39 @@ La liste officielle, lue avant le refus, compte 23 664 cartes de 2006 à la sér
 - [ ] Avant 2011 (`ADV2` à `ADV5`, `PCG10`, DP, Platine, L) : trouver une source de noms japonais. Pistes :
       réessayer le site officiel plus tard et lentement, ou un accord avec Scrydex. `DP1` n'est pas chez
       Scrydex.
-- [ ] Prix : les cartes japonaises n'en ont pas. TCGplayer Japon, déjà lu pour les finitions, en publie.
+- [ ] 98 cartes sans image, toutes dans les séries ajoutées : trouver leur face. Elles restent ajoutables.
+- [ ] 1 210 cartes brillantes sans foil : 682 dont l'illustration n'a pas été retrouvée dans TCG Live, 528
+      retrouvées mais sans foil dans le jeu. À reprendre si une autre source les atteste.
+- [x] Prix : code en place le 30 décembre (voir plus haut).
+- [x] Étagère : deux exemplaires du même numéro, l'un japonais, l'autre français, étaient empilés (« ×2 ») alors
+      que ce sont deux cartes différentes. Vu le 30 décembre avec `sv10-001`, corrigé le même jour : l'API pose
+      `numberingLanguage` sur l'exemplaire (`presentItem`) et `copyGroupKey` en tient compte. Français et
+      anglais restent ensemble.
+- [x] Tuile et fiche : `usePrintVariant` demandait `/api/prints?printKeys=…` sans langue ; un `sv10-001` japonais y
+      prenait la face et le foil français (Scarabrute). Corrigé le 30 décembre : `numberingLanguage` part avec la
+      demande et sépare le cache. Vu sur la fiche, avec et sans image propre, et sur la tuile avec image propre.
+
+### Numéros communs au japonais et à l'occidental (relevé le 30 décembre)
+
+252 clés nomment deux cartes (ADR-062). Restent, par ordre d'effet visible :
+
+- [x] **Liens entre cartes sur la fiche** (30 décembre) : l'index range à part la carte japonaise d'une clé partagée
+      (`pokemon:sv10-001@ja`, `numberedPrintRef`), à la construction (`mergeCataloguePrints`) et à la lecture
+      (`relationPrintRef`). Reconstruit à part sur les vraies données : 252 tirages séparés, aucun tirage ni deck
+      perdu ; `sv10-001` donne Pomdepik en japonais, Scarabrute en français. Treize cartes japonaises à clé propre
+      (`xy3.ja-100`, `mee.ja-001`…) ne prennent plus la fiche de la carte occidentale de même identifiant.
+      **Effectif à la prochaine Sync Pokémon complète** : l'index en place date d'avant et mêle encore les deux.
+- [x] **« Possédée » dans ces mêmes rangées** (30 décembre) : l'exemplaire est compté dans sa langue quand elle a sa
+      propre numérotation. Même dépendance à la Sync que le point précédent.
+- [x] **Banc d'essai des masques** (30 décembre) : `MaskBench` transmet la langue quand elle a sa propre numérotation.
+- [x] **ADR-062** : sa ligne « Reste », qui n'était plus vraie, est corrigée (30 décembre).
+- [ ] **Clore les trois points cochés ci-dessus** (30 décembre) : tests ciblés, types et lint passés ; la suite complète
+      n'est pas encore relue, et ni les rangées de la fiche ni le banc d'essai des masques n'ont été ouverts dans l'app.
+- [ ] **Commit** : rien de ce chantier n'est commité (tuiles séparées, face et foil, liens, « possédée », banc
+      d'essai). `present.ts` et `printRelations.ts` importent `core/catalog/printLanguagePricing.ts`, du chantier des
+      prix japonais, pas commité non plus : le commiter avant, ou avec.
+- [ ] **À regarder dans l'app** : la langue y est transmise, mais ces écrans n'ont pas été ouverts avec une carte
+      japonaise : fenêtre « Modifier l'objet » (finitions proposées), atelier foil de l'admin, et tuile d'un
+      exemplaire japonais sans image propre une fois sa face chargée (la bonne demande part, la face n'a pas été vue).
+- [ ] **Question de fond, pour le propriétaire** : une clé distincte pour le tirage japonais réglerait ces points d'un
+      coup, mais change l'identité des cartes et des exemplaires. Non tranché dans l'ADR-062.

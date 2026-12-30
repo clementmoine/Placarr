@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   groupTcgplayerFinishes,
+  parseTcgplayerListings,
   parseTcgplayerProducts,
   refreshTcgplayerGroupIndex,
   tcgplayerSetWitness,
@@ -103,10 +104,9 @@ describe("groupTcgplayerFinishes", () => {
   it("rassemble les finitions vendues de chaque produit", () => {
     expect(
       groupTcgplayerFinishes([
-        { productId: 1, subTypeName: "Normal" },
-        { productId: 2, subTypeName: "Holofoil" },
-        { productId: 1, subTypeName: "Reverse Holofoil" },
-        { productId: 3 },
+        { productId: 1, listing: "Normal" },
+        { productId: 2, listing: "Holofoil" },
+        { productId: 1, listing: "Reverse Holofoil" },
       ]),
     ).toEqual(
       new Map([
@@ -114,5 +114,31 @@ describe("groupTcgplayerFinishes", () => {
         [2, ["Holofoil"]],
       ]),
     );
+  });
+});
+
+describe("parseTcgplayerListings", () => {
+  it("lit le prix de marché, en centimes, et rien d'autre à sa place", () => {
+    const neverSold = {
+      productId: 3,
+      subTypeName: "Holofoil",
+      marketPrice: null,
+      midPrice: 24,
+    };
+    expect(
+      parseTcgplayerListings([
+        { productId: 1, subTypeName: "Normal", marketPrice: 0.13 },
+        { productId: 2, subTypeName: "Holofoil", marketPrice: 146.48 },
+        // Demandé mais jamais vendu : pas de cote, même si `midPrice` existe.
+        neverSold,
+        { productId: 4, subTypeName: "Normal", marketPrice: 0 },
+        { productId: 5, marketPrice: 3 },
+      ]),
+    ).toEqual([
+      { productId: 1, listing: "Normal", marketCents: 13 },
+      { productId: 2, listing: "Holofoil", marketCents: 14648 },
+      { productId: 3, listing: "Holofoil", marketCents: null },
+      { productId: 4, listing: "Normal", marketCents: null },
+    ]);
   });
 });

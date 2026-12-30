@@ -35,6 +35,8 @@ export type MatchContext = {
    * See `@/core/identify/printKey`.
    */
   printKey?: string | null;
+  /** Langue imprimée de l'exemplaire (`Item.language`), `null` si inconnue. */
+  language?: string | null;
   /** Primary display title. */
   primaryTitle: string;
   /**

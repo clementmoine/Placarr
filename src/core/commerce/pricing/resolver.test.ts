@@ -296,6 +296,31 @@ describe("summarizeShelfItemPrices", () => {
     expect(map.get("item-hole")?.priceNew ?? null).toBeNull();
   });
 
+  it("sépare un exemplaire japonais des autres : cote et médiane", async () => {
+    h.barcodeCache.findMany.mockResolvedValue([]);
+    h.priceOffer.findMany.mockResolvedValue([]);
+    h.collectRefreshBarcodePriceOffers.mockImplementation(
+      async ({ language }: { language?: string | null }) =>
+        language === "fr"
+          ? [{ source: "Cote FR", condition: "new", priceCents: 700 }]
+          : [],
+    );
+    const card = (id: string, printKey: string, language: string) => ({
+      id,
+      barcode: null,
+      name: "Carte",
+      printKey,
+      language,
+    });
+    const map = await summarizeShelfItemPrices("tcg", [
+      card("fr", "pokemon:sv10-001", "fr"),
+      card("ja", "pokemon:sv10-001", "ja"),
+    ]);
+    expect(map.get("fr")?.priceEstimated).toBe(700);
+    // Ni le prix du même numéro français, ni la médiane de l'étagère.
+    expect(map.get("ja")?.priceEstimated ?? null).toBeNull();
+  });
+
   it("skips printKey estimate fill when priceEstimated already present", async () => {
     h.barcodeCache.findMany.mockResolvedValue([]);
     h.priceOffer.findMany.mockResolvedValue([

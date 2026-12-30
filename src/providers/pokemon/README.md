@@ -2,10 +2,11 @@
 
 Registry ids stay flat; folders nest by franchise.
 
-| Folder                 | Registry id      | `supplyMode`    | Role                                                                                     |
-| ---------------------- | ---------------- | --------------- | ---------------------------------------------------------------------------------------- |
-| [`tcgdex/`](./tcgdex/) | `tcgdex`         | `api_live`      | Harvest + enrich + prix (pas de surface print)                                           |
-| [`live/`](./live/)     | `pokemontcglive` | `local_catalog` | **Catalogue owner** — picker / check-list / scellés + CDN / APK / foil → `data/pokemon/` |
+| Folder                           | Registry id      | `supplyMode`    | Role                                                                                     |
+| -------------------------------- | ---------------- | --------------- | ---------------------------------------------------------------------------------------- |
+| [`tcgdex/`](./tcgdex/)           | `tcgdex`         | `api_live`      | Harvest + enrich + prix (pas de surface print)                                           |
+| [`live/`](./live/)               | `pokemontcglive` | `local_catalog` | **Catalogue owner** — picker / check-list / scellés + CDN / APK / foil → `data/pokemon/` |
+| [`tcgplayerja/`](./tcgplayerja/) | `tcgplayerja`    | `scrape_cache`  | Prix des cartes japonaises, relevés par la Sync                                          |
 
 `pokemontcglive` declares `printGames: ["pokemon"]` ; both use `catalogLifecycle: "living"`.
 
@@ -27,6 +28,7 @@ Une face ne va que dans le dossier de sa propre langue (`cards/<lang>/…`). Un 
 - **Séries que TCGdex n'a pas encore (2026-12-25)** : `tcgdex/discoveredSets.ts` les ajoute seules à la Sync quand PokéCardex (FR) et TCGplayer (EN) les listent carte pour carte (ADR-059). Première : McDonald's 2026 (`m26`, 15 cartes). Si TCGdex la publie, `adoptPublishedTcgdexSet` garde l'identifiant et les numéros. Images : étapes PokéCardex (FR) et TCGplayer (EN) habituelles.
 - **Séries japonaises (2026-12-29)** : `tcgdex/japaneseSets.ts` ajoute à la Sync les séries que Limitless (`/cards/jp`) liste et que TCGplayer Japon (catégorie 85) connaît (ADR-066). Identifiant : code imprimé suivi de `-ja`. Les pages Limitless sont lues une par seconde et gardées dans `limitless-ja-sets.json`. Les abréviations TCGplayer de certains decks sont interverties (`svAL`, `svAW`, `svAM`) : le contenu tranche. Les faces arrivent par l'étape Limitless habituelle. TCGdex n'a pas ces cartes : leur fiche se lit au catalogue local. TCGdex annonce aussi des séries sans aucune carte (`S4a` : 190 annoncées, 0 donnée), que la liste d'ajout ne montre plus.
   - **Finitions et foils** : `scrape/reprints/syncJapaneseFoils.ts` prend la finition vendue, puis le foil du tirage TCG Live de même illustration. Le masque réunit l'anglais et le français quand ils diffèrent. La fiche dit « Foil repris de ».
+  - **Prix (2026-12-30)** : la même étape garde le prix de marché TCGplayer Japon (dollars) dans `tcgplayer-prices.ja.json`, lu par `tcgplayerja/`. Rien quand il n'y a pas de vente, quand deux éditions ont la même finition ou quand plusieurs produits partagent le numéro. `pricedPrintLanguages: ["ja"]` réserve cette source au japonais, et les autres sources ne cotent pas le japonais (ADR-067).
   - **Manquent** : les séries d'avant 2011. `pokemon-card.com` répond 403 depuis une lecture trop rapide (2026-12-29) : `recheck`, lentement. Bilan : `docs/backlog/2026-12-29-pokemon-japonais.md`.
 - **Foils absents de TCG Live (2026-12-26)** : pour les séries de `tcgdex/curated/set-foils.json` (promos McDonald's 2011 à 2024 et 2026), `scrape/reprints/` lit la finition vendue chez TCGplayer (tcgcsv.com), retrouve dans TCG Live la même carte (illustration, puis teinte du corps : Magnéti 2018 est Métal, un autre Magnéti au même dessin est Électrique), puis écrit `art.reconstructed.webp` (image nette de Live, numéro et logo repris des scans) et `mask.webp`. Le scan reste à côté.
   - **Masque**, dans l'ordre : celui que l'éditeur a dessiné pour cette illustration, même pour une autre version de la carte (`xyalt`, `smalt`, `svalt`, `*bsp`), tampon retiré ; sinon la mesure sur les scans où le foil se voit (`foilWindow.ts` : encre assombrie et grain des paillettes) ; sinon le masque mesuré pour une autre carte de même illustration (Kaiminus 2021 reprend 2016). `foil.maskFrom` dit lequel. Du masque officiel, seules les zones servent, à pleine force (ses gris dosent le foil du client).

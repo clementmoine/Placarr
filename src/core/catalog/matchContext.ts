@@ -49,6 +49,8 @@ export type BuildMatchContextInput = {
   barcodes?: Array<string | null | undefined>;
   /** Anchor for barcode-less objects (cards). See `@/core/identify/printKey`. */
   printKey?: string | null;
+  /** Langue imprimée de l'exemplaire (`Item.language`). */
+  language?: string | null;
   platformKey?: string | null;
   releaseDate?: string | null;
   externalIds?: Record<string, string | null | undefined>;
@@ -100,6 +102,7 @@ export function buildMatchContext(input: BuildMatchContextInput): MatchContext {
   return {
     barcodes,
     printKey: input.printKey?.trim() || null,
+    language: input.language?.trim().toLowerCase() || null,
     primaryTitle,
     titles,
     acceptanceTitles,

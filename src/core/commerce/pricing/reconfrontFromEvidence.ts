@@ -20,6 +20,9 @@ export type ReconfrontItemPricesInput = {
   metadataTitle?: string | null;
   aliases?: readonly string[] | null;
   barcode?: string | null;
+  printKey?: string | null;
+  /** Langue imprimée de l'exemplaire (`Item.language`). */
+  language?: string | null;
   platformKey?: string | null;
   providerProductUrls?: ProviderProductUrlRef[];
 };
@@ -58,6 +61,8 @@ export async function reconfrontItemPricesFromDurableEvidence(
     titles: bag,
     acceptanceTitles: bag,
     barcodes: barcode ? [barcode] : [],
+    printKey: input.printKey,
+    language: input.language,
     platformKey: input.platformKey,
     providerProductUrls: input.providerProductUrls,
   });

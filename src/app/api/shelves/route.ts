@@ -70,6 +70,7 @@ async function formatShelfWithItemPrices<
       metadataTitle: item.metadata?.title ?? null,
       aliases: metadataAliases(item.metadata?.aliases) ?? null,
       printKey: typeof item.printKey === "string" ? item.printKey : null,
+      language: typeof item.language === "string" ? item.language : null,
     })),
     shelf.name,
   );
@@ -98,6 +99,7 @@ async function formatShelfWithItemPrices<
             name: item.name,
             barcode: item.barcode,
             printKey: typeof item.printKey === "string" ? item.printKey : null,
+            language: typeof item.language === "string" ? item.language : null,
             metadataId: item.metadataId,
             metadataRefreshStartedAt:
               "metadataRefreshStartedAt" in item

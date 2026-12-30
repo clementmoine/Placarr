@@ -218,6 +218,7 @@ export async function GET(req: NextRequest) {
                   name: item.name,
                   barcode: item.barcode,
                   printKey: item.printKey,
+                  language: item.language,
                   metadataId: item.metadataId,
                   metadataRefreshStartedAt: item.metadataRefreshStartedAt,
                   metadata: presented.metadata as MetadataResult | null,

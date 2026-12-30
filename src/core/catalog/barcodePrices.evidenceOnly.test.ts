@@ -37,6 +37,20 @@ vi.mock("@/core/catalog/registry", () => ({
       refreshBarcodePriceOffers: (ctx: BarcodePriceRefreshContext) =>
         httpOnlyRefresh(ctx),
     },
+    {
+      info: { id: "ja-only", types: ["tcg"], pricedPrintLanguages: ["ja"] },
+      printGames: ["jeu"],
+      catalog: { hubPacks: [{ id: "jeu", ownNumberingLocales: ["ja"] }] },
+      refreshBarcodePriceOffers: async () => [
+        { source: "ja-only", condition: "new", priceCents: 13 },
+      ],
+    },
+    {
+      info: { id: "any-language", types: ["tcg"] },
+      refreshBarcodePriceOffers: async () => [
+        { source: "any-language", condition: "new", priceCents: 500 },
+      ],
+    },
   ] as unknown as ProviderModule[],
 }));
 
@@ -122,5 +136,20 @@ describe("collectRefreshBarcodePriceOffers — evidenceOnly", () => {
       expect.objectContaining({ evidenceOnly: true }),
     );
     expect(offers).toEqual([offer]);
+  });
+});
+
+describe("langue de l'exemplaire", () => {
+  const sources = async (language: string | null) =>
+    (
+      await collectRefreshBarcodePriceOffers(
+        refreshCtx({ shelfType: "tcg", printKey: "jeu:1-1", language }),
+      )
+    ).map((offer) => offer.source);
+
+  it("ne demande un prix japonais qu'aux sources qui cotent le japonais", async () => {
+    expect(await sources("ja")).toEqual(["ja-only"]);
+    expect(await sources("fr")).not.toContain("ja-only");
+    expect(await sources("fr")).toContain("any-language");
   });
 });

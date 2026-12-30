@@ -162,6 +162,7 @@ describe("provider mapping probes", () => {
         "senscritique",
         "smartoys",
         "tcgdex",
+        "tcgplayerja",
         "thegamesdb",
         "tokyogamestory",
         "vivlio",

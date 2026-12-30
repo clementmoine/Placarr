@@ -46,6 +46,7 @@ import { lorcastModule } from "@/providers/lorcana/lorcast";
 import { lorcanatcgModule } from "@/providers/lorcana/lorcanatcg";
 import { tcgdexModule } from "@/providers/pokemon/tcgdex";
 import { pkmmarketModule } from "@/providers/pokemon/pkmmarket";
+import { tcgplayerjaModule } from "@/providers/pokemon/tcgplayerja";
 import { pokemontcgliveModule } from "@/providers/pokemon/live";
 import { furetModule } from "@/providers/furet";
 import { geedieModule } from "@/providers/geedie";
@@ -194,6 +195,7 @@ export const PROVIDER_MODULES: ProviderModule[] = [
   mtgmarketModule,
   opemarketModule,
   pkmmarketModule,
+  tcgplayerjaModule,
   lormarketModule,
   ...leclercModules,
   lorcanaggModule,

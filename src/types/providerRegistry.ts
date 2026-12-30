@@ -84,6 +84,12 @@ export interface ProviderInfo {
    */
   evidenceOnlyPriceRefresh?: boolean;
   /**
+   * Langues imprimées que cette source cote, et elles seules. Absent : la source
+   * ne distingue pas les langues, et ne cote donc jamais un exemplaire d'une
+   * langue à numérotation propre (`CataloguePackInfo.ownNumberingLocales`).
+   */
+  pricedPrintLanguages?: readonly string[];
+  /**
    * Provider supplies authoritative time-to-beat / playtime facts for games.
    */
   timeToBeatSource?: boolean;

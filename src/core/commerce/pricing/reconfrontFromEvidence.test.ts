@@ -48,6 +48,21 @@ describe("reconfrontItemPricesFromDurableEvidence", () => {
     expect(persistItemPrices).not.toHaveBeenCalled();
   });
 
+  it("transmet le tirage et la langue de l'exemplaire", async () => {
+    collectRefreshBarcodePriceOffers.mockResolvedValueOnce([]);
+    await reconfrontItemPricesFromDurableEvidence({
+      itemId: "item-1",
+      metadataId: "meta-1",
+      shelfType: "tcg",
+      itemName: "モクロー",
+      printKey: "jeu:1-1",
+      language: "ja",
+    });
+    expect(collectRefreshBarcodePriceOffers).toHaveBeenCalledWith(
+      expect.objectContaining({ printKey: "jeu:1-1", language: "ja" }),
+    );
+  });
+
   it("persists offers unlocked by the soft alias bag", async () => {
     collectRefreshBarcodePriceOffers.mockResolvedValueOnce([
       {

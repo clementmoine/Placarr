@@ -5,7 +5,10 @@ import {
   matchesCataloguePrintedFilter,
   type CatalogueCardRow,
 } from "./catalogueCards";
-import { catalogueCardPriceCentsByPrintKey } from "./catalogueCardPrices";
+import {
+  catalogueCardPriceCentsByPrintKey,
+  catalogueCardPriceQuoteByPrintKey,
+} from "./catalogueCardPrices";
 import { registerCataloguePackHooksSource } from "@/core/catalog/cataloguePackHooksStore";
 import { hubHooks as pokemonHubHooks } from "@/providers/pokemon/tcgdex/catalogueHubHooks";
 
@@ -23,8 +26,41 @@ vi.mock("@/providers/shared/packOwner", () => ({
   }),
 }));
 
+const fetchCurrencyRate = vi.hoisted(() =>
+  vi.fn(async (from: string): Promise<number | null> =>
+    from === "EUR" ? 1 : 0.5,
+  ),
+);
+vi.mock("@/lib/money/convertCurrency", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/money/convertCurrency")>()),
+  fetchCurrencyRate,
+}));
+
 vi.mock("@/core/catalog/registry", () => ({
   PROVIDER_MODULES: [
+    {
+      info: {
+        id: "japonais",
+        types: ["tcg"],
+        referencePriceSource: true,
+        evidenceOnlyPriceRefresh: true,
+        pricedPrintLanguages: ["ja"],
+      },
+      printGames: ["pokemon"],
+      catalog: {
+        hubPacks: [{ id: "pokemon", ownNumberingLocales: ["ja"] }],
+      },
+      refreshBarcodePriceOffers: vi.fn(async () => [
+        {
+          source: "TCGplayer",
+          condition: "new",
+          priceCents: 150,
+          currency: "USD",
+          sourceUrl: "https://www.tcgplayer.com/product/1",
+          observedAt: new Date("2026-12-30T10:00:00.000Z"),
+        },
+      ]),
+    },
     {
       info: {
         id: "opemarket",
@@ -183,5 +219,32 @@ describe("catalogueCardPriceCentsByPrintKey", () => {
     expect(map.get("bleachscb:a-001")).toBeGreaterThan(0);
     // C-series often absent from deals ajax — honest gap, not a join miss.
     expect(map.has("bleachscb:c-001")).toBe(false);
+  });
+
+  it("cote un tirage japonais à part, converti et avec sa source", async () => {
+    const keys = ["pokemon:me05-001"];
+    const ja = await catalogueCardPriceQuoteByPrintKey("pokemon", keys, "ja");
+    expect(ja.get(keys[0]!)).toEqual({
+      priceCents: 75,
+      priceConverted: true,
+      priceSource: "TCGplayer",
+      priceUrl: "https://www.tcgplayer.com/product/1",
+      priceObservedAt: "2026-12-30T10:00:00.000Z",
+    });
+    // Le même numéro français garde son prix, sans le japonais.
+    const fr = await catalogueCardPriceCentsByPrintKey("pokemon", keys);
+    expect(fr.get(keys[0]!)).toBe(2);
+  });
+
+  it("reste vide quand le taux de change manque", async () => {
+    fetchCurrencyRate.mockClear().mockResolvedValueOnce(null);
+    const quotes = await catalogueCardPriceQuoteByPrintKey(
+      "pokemon",
+      ["pokemon:me05-001", "pokemon:me05-002"],
+      "ja",
+    );
+    expect(quotes.size).toBe(0);
+    // Un seul essai pour toute la page.
+    expect(fetchCurrencyRate).toHaveBeenCalledTimes(1);
   });
 });

@@ -129,9 +129,12 @@ Plan : [backlog/2026-12-28-modele-masques-tous-jeux.md](backlog/2026-12-28-model
 - [ ] **Modèle sur carte entière** (règle du propriétaire, 28 décembre : la carte entière en entrée, son
       masque entier en sortie). Quatorze plaques à la fois, tous les types officiels qui peuvent s'apprendre, plus le filigrane. Il s'aide du gabarit du jeu et d'un exemple de masque quand ils existent. Relancé à 17 h 10 pour la nuit. Il remplace les essais sur l'illustration seule
       et à sept couches, abandonnés.
-- [ ] **Kaggle : comparer deux entraînements** (Pokémon et Lorcana seuls, ou tous les jeux), jugés sur
-      Naruto Ninja Cards et DON!!, jamais appris. Paquet, code et marche à suivre dans `~/Placarr-kaggle/` ;
-      envoi en attente de l'accord du propriétaire.
+- [x] **Kaggle : entraînements longs** (29 décembre) : finis, aucun gain mesurable. Le juge Ninja Cards comptait le
+      bord de la carte ; corrigé. [Bilan](backlog/2026-12-28-modele-masques-tous-jeux.md).
+- [ ] **Brancher le modèle qui corrige** pour les jeux sans masque : à l'œil, il évite le texte et le cadre, où l'app
+      déborde. Publié (`card-silhouettes-2`) et branché au banc d'essai le 30 décembre.
+      Reste : réentraîner avec d'autres personnages d'anime (en cours le 30 décembre), puis la Sync, d'abord pour Bleach et CCG.
+      L'app reste meilleure quand la fenêtre du dessin est connue (Yu-Gi-Oh!, Magic).
 - [ ] Écrire la reprise du masque officiel quand la même illustration existe sur une autre carte (accord mesuré : 98 à 100 % en général).
 - [ ] Refaire l'épreuve du jeu caché avec ce modèle, en cachant Magic, puis Fusion World.
 - [ ] Le noter aussi sur les 28 couples Dragon Ball Heroes et les 2 de Naruto Mythos, à ne jamais

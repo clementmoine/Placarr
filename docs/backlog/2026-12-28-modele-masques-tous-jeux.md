@@ -459,3 +459,88 @@ Lue sur les deux couples du guide officiel, Naruto 009 et Tsunade 004, qui suive
   ([Model soups](https://arxiv.org/abs/2203.05482)). Attesté en classification, pas sur des masques : à mesurer.
 - **Partage des machines** : Kaggle fait les longs entraînements (deux recettes à la fois), le Mac prépare les
   cartes restantes puis essaie d'autres recettes. Dépôt du paquet par le propriétaire (navigateur limité à 10 Mo).
+
+## Bilan du long entraînement Kaggle (30 décembre)
+
+Terminé sans erreur en 4 h 44 (deux recettes, 14 000 cartes chacune). Silhouette du personnage, modèle qui
+corrige, avec le juge d'alors :
+
+| Jeu                        | App  | Départ | `greffe` | `greffe-net` |
+| -------------------------- | ---- | ------ | -------- | ------------ |
+| Ninja Cards, jamais appris | 84,7 | 84,3   | 83,0     | 82,7         |
+| Lorcana                    | 90,2 | 90,1   | 88,1     | 88,4         |
+| Fusion World               | 64,7 | 74,7   | 75,5     | 75,9         |
+| Pokémon                    | 90,5 | 91,5   | 91,5     | 91,5         |
+
+- **La durée n'apporte rien de mesurable** : ne pas prolonger cette recette. Le départ (`essais/fusion-depart.pt`,
+  moyenne de `complet` et `greffe`) est déjà sur le Mac. Les deux modèles
+  de Kaggle, téléchargés et notés sur le juge corrigé, restent derrière lui (Ninja 89,2 et 88,8 contre 90,2).
+- **Le juge Ninja Cards était faux** : le masque officiel allume aussi le bord de la carte. Sans 5 % du pourtour,
+  l'app passe de 84,6 à 90,6 et le départ de 84,3 à 90,3. Corrigé dans `code/corrige2.py` (`sans_lisere`) ;
+  `a-deposer/masques-corrige.zip` contient encore l'ancien code, à refaire avant tout nouvel envoi.
+- **Ce juge ne départage pas les méthodes** : 21 cartes, écart modèle − app de − 0,3 (de − 2,4 à + 1,5, à 90 %).
+  Ses images n'ont ni texte ni cadre, alors que c'est là que les méthodes diffèrent.
+- **Combiner app et modèle ne gagne rien** : huit règles essayées (moyennes, union, intersection, vote), aucune
+  ne bat l'app sur Ninja Cards.
+- **Sur les neuf jeux sans masque**, 14 cartes au hasard par jeu : là où les deux se contredisent le plus, l'app
+  déborde souvent dans le texte et le cadre (Bleach, CCG, JCC, One Piece, Masters), le modèle presque pas.
+  Jugé à l'œil sur 27 cartes, sans masque officiel. Les deux échouent sur les cartes sans personnage (Magic).
+
+Scripts et planches : `~/Placarr-sauvegardes/2026-12-28-modele-masques/juge-30/`.
+
+### Juge avec texte et cadre, et recette `cadre`
+
+59 dessins à masque officiel, jamais appris, posés dans de vrais cadres Yu-Gi-Oh!, Magic et Naruto JCC
+(`code/juge_cadre.py`). La recette `corrige3.py` apprend en plus que texte et cadre ne sont pas le personnage ;
+avant, cette zone était « inconnue ». 1 200 étapes sur le Mac, 1 h 35.
+
+| Méthode                       | Fenêtre du dessin inconnue | Fenêtre connue |
+| ----------------------------- | -------------------------- | -------------- |
+| App                           | 32,9                       | **90,6**       |
+| Notre modèle, avant           | 82,9                       | 88,5           |
+| Notre modèle, recette `cadre` | **88,0**                   | 89,0           |
+
+Fenêtre connue : l'app ne reçoit que le dessin, notre modèle reçoit son résultat et il est recoupé à la fenêtre.
+
+- **Fenêtre connue (Yu-Gi-Oh!, Magic) : garder l'app.** Notre modèle y fait 1,5 point de moins (− 3,1 à − 0,2, à 90 %).
+- **Fenêtre inconnue : notre modèle, là où la carte a un cadre et un pavé de texte** (Bleach, CCG, JCC à l'œil). Le
+  juge n'a que des cadres fermés : il ne prouve rien pour les dessins pleine carte. Sur Kayou, l'app paraît aussi
+  bonne ou meilleure ; sur Masters et Mythos, les deux se valent.
+- Prix de la recette : Ninja Cards 90,3 → 89,7, masques Pokémon 81,1 → 80,0 ; gain sur Lorcana 90,1 → 91,3.
+- Défauts restants, à l'œil : symboles des coins (CCG, Mythos), pavés de texte de Mythos, une partie des titres
+  (Masters).
+
+**Recette `habille` (`corrige4.py`), non retenue** : symboles, pavés opaques et lettres posés sur les cartes pendant
+l'entraînement. Sur les 21 cartes Ninja ainsi habillées : app 79,6, `cadre` 86,7, `habille` 87,2 ; mais Ninja Cards
+recule de 89,7 à 89,0 et, à l'œil, une carte JCC gagne une grande tache dans le texte. Les moyennes avec le départ
+n'apportent rien de mieux.
+
+**Modèle retenu : `essais/cadre.pt`**, publié le 30 décembre sous
+[`card-silhouettes-2`](https://github.com/clementmoine/Placarr/releases/tag/card-silhouettes-2)
+(128 024 200 octets ; chemins locaux retirés du fichier avant publication). Dans onnxruntime-node, au moins 99,96 %
+d'accord avec l'original sur une carte de chacun des neuf jeux ; 0,5 s par carte (webgpu), 2 s (cpu), en plus du
+détourage de l'app qui lui sert d'indice.
+
+**Au banc d'essai** (`cardCorrector.ts`, réglage « Détourage ») : le modèle relit le détourage de l'app sur la carte
+entière, puis `subjectShape` et `dropEdgeCrumbs` retirent les petites taches isolées près du bord. Mesuré dans
+Node : test habillé 86,7 → 87,2, cadres 87,6 → 87,5, Ninja inchangé. Un réglage plus fort (10 %, 20 % du bord)
+donne 88,0 sur le test habillé, mais 86,9 sur les cadres. La Sync ne s'en sert pas encore.
+
+**Comparer à la série** (`printedShape`) nettoie très bien les cartes à cadre commun (CCG « The Blank Page »). Sur Bleach,
+Mythos, Masters et Kayou, `sameFrame` ne trouve pas assez de cartes au même cadre.
+
+**Pistes trouvées sur le net** (30 décembre ; les deux premières sont téléchargées dans `~/Placarr-kaggle/telecharges/`) :
+
+- [ToonOut](https://huggingface.co/datasets/joelseytre/toonout) : 1 228 personnages d'anime détourés, 2,3 Go, CC-BY 4.0.
+- [anime-segmentation](https://huggingface.co/datasets/skytnt/anime-segmentation) : personnages transparents et images
+  réelles avec masque, 17,5 Go en paquets séparés, 1,7 Go pris. CC0 selon sa fiche, mais les personnages
+  viennent de Danbooru : usage privé, redemander avant de publier un modèle qui en a appris.
+- [AnimeInstanceSegmentation](https://huggingface.co/datasets/dreMaz/AnimeInstanceSegmentationDataset) : sans licence
+  indiquée, à écarter pour l'instant.
+- [comic-text-detector](https://github.com/dmMaze/comic-text-detector) : repère le texte au point près, mais GPL-3.0.
+- [BiRefNet-V2](https://arxiv.org/abs/2611.11272) : article de novembre 2026, poids non vérifiés.
+
+- [ ] Réentraîner avec ToonOut et une part d'anime-segmentation, posés dans des cadres et sur des cartes pleine
+      illustration : le modèle n'a vu que trois jeux. En cours (`corrige5.py`, `essais/anime.pt`).
+- [ ] Repérer les symboles fixes d'une série même quand le cadre est transparent (Bleach, Mythos, Masters).
+- [ ] Brancher dans la Sync, d'abord pour Bleach et CCG, là où la fenêtre du dessin est inconnue ou fausse.

@@ -153,6 +153,8 @@ const eslintConfig = [
       "scratch/",
       // Worktrees des sessions Claude : d'autres branches, lintées chez elles.
       ".claude/worktrees/",
+      // Déposé par un outil externe et ignoré par git : pas notre code.
+      ".github/modernize/",
       // Dumps / audit locaux (gitignorés) — pas du source produit.
       "data/",
       ".tmp-foil-audit/",

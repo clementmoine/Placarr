@@ -525,7 +525,12 @@ export async function loadLorcanaIndex(
         return current.index;
       }
 
-      const index = await buildIndex(language, md5, options.signal);
+      // Fresh process: the synced ledger already holds the published file.
+      const disk = md5 ? readAllCardsLedger(language) : null;
+      const index =
+        disk && disk.md5 === md5
+          ? indexFromPayload(language, md5, disk.payload)
+          : await buildIndex(language, md5, options.signal);
       indexCache.set(language, { index, checkedAt: Date.now() });
       return index;
     } catch (error) {

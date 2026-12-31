@@ -404,6 +404,21 @@ describe("index caching", () => {
     expect(second).toBe(third);
   });
 
+  it("starts from the disk ledger when its checksum is still the published one", async () => {
+    mockDataset(payload(), "checksum-1");
+    const synced = await loadLorcanaIndex("fr");
+    resetLorcanaIndexCache();
+
+    const restarted = await loadLorcanaIndex("fr");
+    expect(allCardsCallCount()).toBe(1);
+    expect(restarted.cards).toEqual(synced.cards);
+
+    resetLorcanaIndexCache();
+    mockDataset(payload(), "checksum-2");
+    expect((await loadLorcanaIndex("fr")).md5).toBe("checksum-2");
+    expect(allCardsCallCount()).toBe(2);
+  });
+
   it("falls back to the synced disk ledger when the host is unreachable", async () => {
     mockDataset(payload(), "checksum-disk");
     const warm = await loadLorcanaIndex("fr");

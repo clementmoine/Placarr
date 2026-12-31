@@ -46,6 +46,7 @@ import {
   lorcanaCatalogueSetIdForProduct,
   lorcanaLogoUrlForSet,
 } from "./sources/setLogos";
+import { settleWithin } from "@/lib/async";
 import { createLog } from "@/lib/log";
 
 // Lignes de progression : sortie telle quelle (journal du job compris).
@@ -53,6 +54,7 @@ const rawLog = createLog();
 
 const PROVIDER_ID = "lorcanatcg";
 const PROVIDER_LABEL = "Lorcana TCG";
+const REMOTE_SETS_WAIT_MS = 3_000;
 
 function resolveFromLocal(ctx: MetadataAdapterContext): MetadataResult | null {
   const printKey =
@@ -213,7 +215,11 @@ export const lorcanatcgModule = defineProvider({
     ),
   listPrintSets: async (_type, language) => {
     const local = listLorcanaTcgSets(language ?? undefined);
-    const remote = await listLorcanaPrintSets();
+    const pending = listLorcanaPrintSets();
+    // Le catalogue local suffit : le site n'y ajoute que ses séries récentes.
+    const remote = local.length
+      ? ((await settleWithin(pending, REMOTE_SETS_WAIT_MS)) ?? [])
+      : await pending;
     return mergePrintSetOptions(local, remote);
   },
   loadBoosterComposition: () => {

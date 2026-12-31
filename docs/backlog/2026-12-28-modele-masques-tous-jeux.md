@@ -589,3 +589,125 @@ Les juges d'avant étaient fabriqués. Deux nouveaux, avec des repères posés �
   (`effets.pt`, 128 024 200 octets, aucun chemin local dans le fichier). Dans onnxruntime-node, au moins 99,94 % d'accord avec
   l'original sur une carte de chacun des neuf jeux. ToonOut (CC-BY 4.0) est crédité dans la fiche ; elle dit aussi
   qu'une partie des personnages vient de Danbooru, publication acceptée par le propriétaire.
+
+### Recette `panneaux` : écartée (31 décembre)
+
+Départ `effets`, 900 étapes, grands panneaux opaques collés en bas de carte et davantage d'effets (`corrige8.py`) ;
+`mi8` = moyenne des poids `effets` et `panneaux`. La version 3 reste en place.
+
+| Juge            | `effets` (publié) | `panneaux` | `mi8` |
+| --------------- | ----------------- | ---------- | ----- |
+| Jeux appris     | **97,5**          | 96,9       | 97,2  |
+| Jeux jamais vus | 90,8              | **91,7**   | 91,3  |
+| Ultra Challenge | 79,0              | 76,8       | 78,1  |
+| Naruto JCC      | **94,0**          | 89,8       | 92,4  |
+| Pokémon         | **93,1**          | 91,8       | 92,0  |
+
+- Les défauts visés (bas rouge d'Ultra Challenge, traînées de Kayou, petits personnages) restent visibles à l'œil.
+  Les écarts entre recettes sont trop petits, avec si peu de cartes, pour en choisir une.
+- **Conclusion** : les défauts fabriqués semblent plafonner. Piste suivante : corriger à la main les masques de vraies
+  cartes ratées, hors cartes des juges, et les apprendre.
+
+## Deux masques, un mélange par jeu (31 décembre)
+
+But retenu avec le propriétaire : le modèle rend **deux masques**, le personnage et les effets de lumière. Le
+masque de brillance se compose ensuite, avec une intensité par partie (personnage, décor, effets) réglable par jeu
+ou par finition, sans réentraîner. Utile aux jeux sans masque officiel ; un masque officiel reste prioritaire.
+
+- [ ] Personnage : entraînement avec les calques Dokkan (décor, personnage, effets séparés ; accord de DokkanInfo
+      transmis le 31 décembre, images effacées après l'entraînement, jamais republiées).
+- [ ] Effets : seconde sortie du même modèle, apprise sur Dokkan, puis contrôlée sur de vraies cartes Naruto,
+      Bleach, One Piece et Dragon Ball Masters. Aucun autre jeu ne fournit les effets à part.
+- [ ] Fusion World : voir sur combien de cartes le calque `middle` moins le personnage donne les effets.
+- [ ] Mélange : essai à l'œil fait sur six cartes Dokkan (façon Pokémon, façon Lorcana) ; intensités à caler sur
+      les vrais masques, cadre et texte à ajouter par-dessus.
+
+## Données d'entraînement : règles, tri et réparations (31 décembre)
+
+### Ce qui compte comme personnage (règles du propriétaire)
+
+- Personnage : ailes, armes tenues, accessoires portés (sacoche, seau et son anse), jarre de Gaara dans tous les cas.
+- Pas personnage : perles, éclats et traits imprimés, énergie, traits de vitesse, nuages du cadre, décor visible entre
+  les mèches, les doigts ou les jambes. Un effet qui passe devant le personnage est retiré de lui.
+- Un texte ou un filigrane posé sur le personnage : zone ignorée, jamais un rectangle grossier appris comme décor.
+
+### Tri des masques automatiques
+
+1 142 masques fabriqués par nos modèles regardés un par un sur vignettes : 699 gardés, 443 écartés.
+
+| Jeu                 | Gardés | Écartés |
+| ------------------- | ------ | ------- |
+| Kayou               | 74     | 101     |
+| Dragon Ball Masters | 84     | 48      |
+| Naruto JCC          | 117    | 44      |
+| Naruto CCG          | 139    | 42      |
+| Mythos              | 91     | 16      |
+| Bleach              | 15     | 10      |
+| One Piece           | 85     | 47      |
+| Yu-Gi-Oh!           | 94     | 45      |
+| Magic               | 0      | 90      |
+
+- Causes : décor pris pour le personnage ; zone « imprimée » mal détectée qui effaçait cheveux noirs et vêtements ;
+  19 des 27 cartes corrigées à la main encore présentes avec leur ancien masque.
+- Limite : un tri sur vignettes laisse passer les petits défauts de bord.
+- Réparés : 22 (morceaux effacés rendus), puis 41 retouchés à la main (24 Masters, 10 JCC, 7 Bleach).
+- Masques officiels Pokémon : vignette d'évolution, bandeau du haut et logo des 30 ans ignorés.
+- Un masque officiel dit ce que l'éditeur ne fait pas briller, pas ce qu'est le personnage : Lorcana garde des objets,
+  Fusion World des éclairs et des bulles. Non corrigé.
+
+### Objectif fixé par le propriétaire (31 décembre)
+
+Un seul modèle, hors ligne, qui prend n'importe quelle carte, même inconnue, et rend à la volée des masques propres, plus
+ou moins sophistiqués. Les réglages portent sur des **caractéristiques**, jamais sur un nom de jeu : personnage mat ou
+non, force des effets, luminosité du décor, finesse des détails, bordure et texte inclus ou non, relief. Les masques
+Pokémon, Lorcana, Magic et Fusion World ne servent que d'exemples.
+
+État : l'entrée « style » du modèle est encore un numéro de jeu. À remplacer par ces caractéristiques, mesurées sur chaque
+masque officiel. Ordre prévu : personnage (en cours), sortie « effets » (calques Dokkan, puis zones claires de Magic),
+caractéristiques en entrée, relief. Test final : cartes inconnues, une planche par caractéristique.
+
+### Essais
+
+- `tri` (`corrige9.py`) : départ `effets.pt` (version 3), masques triés, 22 réparés et 27 cartes corrigées. **Meilleur
+  modèle à ce jour**, gardé sur le Mac, ni publié ni branché.
+
+| Juge (avec la silhouette de l'app)        | `effets` (version 3) | `tri` |
+| ----------------------------------------- | -------------------- | ----- |
+| Jeux appris, 39 vraies cartes             | 97,5                 | 98,3  |
+| dont Naruto JCC                           | 94,0                 | 98,0  |
+| Séries jamais apprises, 19 cartes         | 93,2                 | 93,8  |
+| Ultra Challenge, 4 cartes (série apprise) | 79,0                 | 97,9  |
+| Pokémon officiel                          | 93,1                 | 93,8  |
+| Lorcana officiel                          | 91,1                 | 90,7  |
+| Fusion World officiel                     | 73,7                 | 73,1  |
+| Ninja Cards                               | 88,1                 | 85,6  |
+| Habillages fabriqués                      | 86,5                 | 84,6  |
+
+Un écart de moins d'un point ne prouve rien. À l'œil, moins de décor, de texte et d'énergie sur les vraies cartes.
+
+- `calques` (`corrige10.py`, lancé le 31 décembre, départ `tri`) : 41 masques retouchés, 824 cartes Dokkan et 157 BanG
+  Dream relues à l'œil (26 et 8 écartées : nuage, rocher, énergie ou meuble collé au personnage), 35 vraies cartes Bleach
+  corrigées. À comparer à `tri` ; surveiller Ninja Cards et les habillages fabriqués, en recul avec `tri`.
+- Masques Magic : souvent personnage sombre, décor moyen, effets clairs, mais la règle change d'une carte à l'autre.
+  Sur les 6 cartes jamais apprises, la version 3 rend bien le personnage et le décor, mal ce qui brille fort (lames,
+  glace, rubans). Piste : en tirer des exemples de personnage et d'effets en style peint, après contrôle à l'œil.
+- Les notes « jamais vus » se lisent sans Ultra Challenge, désormais appris. Garder seulement ce qui bat la version 3.
+
+### Sources cherchées hors de l'app
+
+| Source                                                                    | Contenu                                                          | État                                                                                   |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| [DokkanInfo](https://dokkaninfo.com)                                      | décor, personnage, effets ; 426 × 568 ; 2 876 numéros            | accord transmis le 31 décembre ; téléchargement en cours                               |
+| [Naruto Blazing](https://naruto-blazing.fandom.com)                       | 1 377 portraits 1000 × 1000                                      | vu : image finie, aucune transparence, donc pas de masque ; utile comme test difficile |
+| [Bestdori](https://bestdori.com) (BanG Dream)                             | carte et personnage, au plus 4 382 paires                        | conditions non trouvées ; recalage à faire                                             |
+| [sekai.best](https://sekai.best) (Project Sekai)                          | carte et détourage, 1 499 cartes                                 | `robots.txt` refuse l'entraînement ; écarté                                            |
+| [See-through](https://github.com/shitagaki-lab/see-through)               | outil : parties du personnage et profondeur                      | code Apache-2.0 ; licence des poids non indiquée, pas de jeu                           |
+| [Bleach Brave Souls](https://bleach-bravesouls.fandom.com)                | 1 029 images 2664 × 1223 d'un même format                        | une vue : personnage sur fond gris clair, pas de masque                                |
+| [One Piece Treasure Cruise](https://github.com/optc-db/optc-db.github.io) | images 640 × 512                                                 | la transparence garde décor et effets : pas un masque de personnage                    |
+| [Dragon Ball Legends](https://github.com/GodkuHacking/DBLA-official)      | environ 55 personnages détourés, jusqu'à 2048 × 2048, sans décor | extraction de fans : la licence du dépôt ne couvre pas les dessins                     |
+
+- [ ] Environ 270 masques écartés restent à reprendre à la main, hors Magic.
+- [ ] Profondeur : après le personnage et les effets, essayer See-through comme professeur, résultats à contrôler.
+
+Fichiers hors dépôt, dans `~/Placarr-kaggle/` : `code/corrige9.py`, `code/corrige10.py`, `code/dokkan.py`,
+`code/retouches.txt`, `silhouettes/controle/` (tri et masques réparés), `silhouettes/vraies/` (27 cartes corrigées).

@@ -320,6 +320,11 @@ Plan : [backlog/2026-12-28-modele-masques-tous-jeux.md](backlog/2026-12-28-model
       insiste quatre jours. À regarder dans Sources → Archivage des sources, « Refus par site » : le motif « copie
       jamais publiée par Archive.org » doit rester rare. Sinon, chercher la cause avant de renvoyer (statut de la
       capture, index CDX) et revoir la durée estimée.
+      Relevé du 31 décembre, 16 h 40 : 2 561 archivées et relues, 478 annoncées mais pas encore lisibles, sur
+      plusieurs sites (339 images eBay, 90 adresses Mercari, 27 Suruga-ya) : le retard ne vient pas d'un site.
+- [ ] Coupure de l'archivage du 31 décembre, de 1 h à 11 h environ : Archive.org injoignable depuis le Mac (« réseau »),
+      cause inconnue, reprise toute seule. À chercher si elle revient. Hors coupure : environ 150 copies par heure,
+      soit une cinquantaine de jours sans interruption.
 - [ ] Pages d'annonces eBay : refusées au robot d'Archive.org (403). Leurs images passent. À garder sur le NAS.
 - [ ] Éditeurs et grandes bases (Scryfall, TCGdex, Bandai…) : pas envoyés, à décider plus tard.
 - [ ] Les citations affichées sur les fiches ne basculent pas encore vers la copie quand la page est morte.

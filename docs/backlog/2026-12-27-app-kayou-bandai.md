@@ -31,18 +31,20 @@ Compté le 30 décembre à 10 h 30, dans les index et sur le disque.
       Masters finie à 12 h 15 (371 produits, 4 105 contenus, 7 506 titres FR), la série à 14 h 07, sans échec.
 - [x] Naruto Mythos 009 vu dans l'application le 30 décembre : versions « Normale » (sans reflet) et
       « Holofoil », où la bande de reflet éclaire le décor et laisse le personnage mat.
-- [ ] Fusion World : 8 fiches sur 2 350 échouaient à chaque Sync (`E-91`, `E-92`, `FP-022`, `FP-023`, `FP-084`,
+- [x] Fusion World : 8 fiches sur 2 350 échouaient à chaque Sync (`E-91`, `E-92`, `FP-022`, `FP-023`, `FP-084`,
       `FP-085`, `FP-093`, `FP-094`), vides sur le site anglais. Codé le 30 décembre : elles sont lues sur le
       [site japonais](https://www.dbs-cardgame.com/fw/jp/cardlist/detail.php?card_no=E-91) (les huit pages essayées),
       avec couleur, coût et puissance ; nom, traits et texte restent en japonais. L'anglais est redemandé à chaque
-      Sync et prend la place s'il paraît. À vérifier après une Sync.
+      Sync et prend la place s'il paraît. Vérifié le 31 décembre : 2 350 fiches sur 2 350.
 - [ ] Masters, decks : dbscards montre une quinzaine de cartes et les change d'une lecture à l'autre. Codé le
       30 décembre : les cartes déjà lues restent tant que le nombre déclaré ne change pas. `SD21` n'avait pas
       perdu son contenu, comme noté d'abord : sa liste validée tenait 19 cartes sur 20, seul l'aperçu était
       retombé à 15. `TB1-003`, lue sur [sa fiche](https://www.dbscards.fr/products/decks/sd21-starter-deck-ultimate-awakened-power)
-      le 20 octobre, la complète. À vérifier après une Sync.
-- [ ] Masters : 22 Merit Cards (`MC-001` à `MC-022`) absentes de la liste Bandai, dont les 12 « Championship 2019
-      Warrior » que leur sachet cite. Codé le 30 décembre, depuis la liste dbscards. À vérifier après une Sync.
+      le 20 octobre, la complète. Vérifié le 31 décembre : 20 cartes dans la liste validée. L'aperçu, déjà à 15 avant
+      la correction, y est resté : le maintien des cartes lues n'a pas encore été vu à l'œuvre.
+- [x] Masters : 22 Merit Cards (`MC-001` à `MC-022`) absentes de la liste Bandai, dont les 12 « Championship 2019
+      Warrior » que leur sachet cite. Codé le 30 décembre, depuis la liste dbscards. Vérifié le 31 décembre : les 22
+      y sont, en anglais, et plus aucun contenu ne cite une carte absente.
 - [x] Pokémon : 420 produits scellés, dont 414 avec leur contenu, le 30 décembre.
 - [ ] `apksigner` dans l'image Docker, sinon ces applications ne seront pas lues sur le NAS.
 - [ ] Corriger le tableau de la partie 2 de `docs/one_piece_tcg.md` : renvoyer à sa partie 4c.

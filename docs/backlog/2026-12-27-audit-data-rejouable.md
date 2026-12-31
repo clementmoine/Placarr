@@ -430,8 +430,8 @@ posées, aucun échec, comme avant.
 - [x] JCC Dragon Ball : la Sync du 30 décembre au soir a échoué parce que `tcg-db.nikita.jp` ne
       répondait pas. Depuis le 31 décembre, une boutique ou une liste secondaire en panne est
       signalée et la Sync continue avec son dernier relevé.
-- [ ] JCC Dragon Ball : relancer la Sync depuis l'admin pour réparer le vrai catalogue, puis
-      contrôler 2 721 cartes environ et aucun titre français en japonais.
+- [x] JCC Dragon Ball : Sync relancée le 31 décembre, finie à 20 h 06. Contrôlé : 2 721 cartes (61 de
+      moins) et aucun titre français en japonais.
 
 ### Contrôles du 30 décembre
 

@@ -127,21 +127,31 @@ Détail et comptes : [applications Kayou, Bandai et Ninja Cards](backlog/2026-12
 **Série de Syncs du 30 décembre à 21 h 06** : huit échecs, tous par coupure réseau du Mac (noms de sites
 introuvables), qui n'était pas en veille. Contrôlée le 31.
 
-- [ ] À relancer depuis l'admin : Magic, Masters, Fusion World, Heroes, JCC, Bleach et Pokémon Live. Naruto Ranks
-      n'a échoué qu'à sa quatrième reprise, à 2 h 25 : ses passages précédents avaient fini.
+- [x] Relancées le 31 à 18 h 04, les sept sont finies à 20 h 37 : Magic (108 079 cartes), Masters (8 720),
+      Fusion World (2 350 fiches), Heroes (9 249), JCC (2 721), Bleach (205) et Pokémon Live (46 619).
+      Heroes a réussi au deuxième essai, après une connexion interrompue. Bleach revient seule dans la file :
+      Coleka lui oppose encore sa page de défi. Naruto Ranks, non relancée, n'avait échoué qu'à sa
+      quatrième reprise, à 2 h 25 : ses passages précédents avaient fini.
+- [x] JCC : la moisson dbzcollection restait « incomplète » pour toujours et gardait 116 Mo dans `staging/`.
+      Elle attendait les séries classiques, déjà lues, et n'enregistrait jamais les Super comme lues. Corrigé le
+      31 : les deux sont closes ensemble, et les Super relues seulement avec les classiques. Rejoué sur une copie :
+      catalogue identique ligne à ligne. La prochaine Sync JCC videra le dossier.
+- [x] Lorcana : la liste des séries attendait LorcanaJSON, 85 secondes le 31 au soir, alors que le catalogue local
+      était prêt. L'app retéléchargeait les fichiers à chaque démarrage, même inchangés. Corrigé le 31 : la copie
+      sur disque sert tant que son empreinte est la bonne, et l'attente du site est limitée à 3 secondes.
 - [x] Une Sync qui échouait sur un site injoignable abandonnait après trois essais, en cinq minutes environ : la
       reprise automatique ne servait que si la Sync allait au bout. Corrigé le 31 (ADR-028, addendum) : elle revient
       seule, entière, au moins quinze minutes plus tard, six fois au plus. Pas encore vu lors d'une vraie coupure.
 
-**Codé le 30 décembre**, à voir après une Sync Fusion World et une Sync Masters lancées depuis l'admin. Celles
-du 30 à 23 h ont échoué avant d'écrire : toujours 2 342 fiches Fusion World et aucune Merit Card.
+**Codé le 30 décembre**, contrôlé dans les données le 31 après les Syncs Fusion World et Masters.
 
-- [ ] Fusion World : les 8 cartes sans fiche anglaise (`E-91`, `E-92`, `FP-022`, `FP-023`, `FP-084`, `FP-085`,
-      `FP-093`, `FP-094`) sont lues sur le site japonais. Attendu : 2 350 fiches sur 2 350.
-- [ ] Masters : 22 Merit Cards ajoutées (`MC-001` à `MC-022`), dont les 12 « Championship 2019 Warrior » citées
-      par leur sachet. Attendu : plus aucun contenu sans carte au catalogue (12 le 30 décembre).
-- [ ] Masters : un deck garde les cartes déjà lues quand dbscards en montre moins. `SD21` avait toujours ses
-      19 cartes validées ; `TB1-003` complète les 20. Attendu : 20 cartes.
+- [x] Fusion World : les 8 cartes sans fiche anglaise (`E-91`, `E-92`, `FP-022`, `FP-023`, `FP-084`, `FP-085`,
+      `FP-093`, `FP-094`) sont lues sur le site japonais. 2 350 fiches sur 2 350.
+- [x] Masters : 22 Merit Cards ajoutées (`MC-001` à `MC-022`), dont les 12 « Championship 2019 Warrior » citées
+      par leur sachet. 8 720 tirages ; plus aucun contenu sans carte au catalogue (12 le 30 décembre).
+- [x] Masters : la liste validée de `SD21`, celle que l'application lit, a ses 20 cartes avec `TB1-003`.
+- [ ] Masters : un deck garde les cartes déjà lues quand dbscards en montre moins. Pas encore vu à l'œuvre :
+      l'aperçu de `SD21` était déjà retombé à 15 cartes avant la correction, et il y est resté.
 
 **À trancher sur preuve**
 

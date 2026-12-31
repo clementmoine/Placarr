@@ -24,6 +24,7 @@ import {
   declaredSourceHash,
   packCatalogIngestLedgerPath,
   readCatalogIngestLedger,
+  recordCatalogPromoteAndPurgeStaging,
 } from "@/providers/shared/catalogIngestLedger";
 import {
   downloadDbzcImage,
@@ -118,6 +119,31 @@ export function jccDbzcollectionContentHash(): string {
 
 export function jccDbzcollectionSuperContentHash(): string {
   return declaredSourceHash(DBZCOLLECTION_SUPER);
+}
+
+/**
+ * Reste-t-il des séries classiques, ou Super, à moissonner ? Installer les
+ * classiques retire tout autre tirage : les Super sont alors relues avec elles.
+ */
+function pendingDbzcHarvest(): { classic: boolean; super: boolean } {
+  const ledger = readCatalogIngestLedger(
+    packCatalogIngestLedgerPath(DBS_JCC_PACK_ID),
+  );
+  const classic = !catalogArtefactIsFresh(
+    ledger,
+    ARTEFACT_ID,
+    jccDbzcollectionContentHash(),
+  );
+  return {
+    classic,
+    super:
+      classic ||
+      !catalogArtefactIsFresh(
+        ledger,
+        SUPER_ARTEFACT_ID,
+        jccDbzcollectionSuperContentHash(),
+      ),
+  };
 }
 
 function setStagingDir(setCode: string, root?: string): string {
@@ -519,14 +545,41 @@ export function dbzcStagingIsComplete(
   });
 }
 
-/** Séries JCC classiques et Super : même staging, purgé d'un seul coup. */
+/**
+ * Séries JCC classiques et Super : même staging, purgé d'un seul coup. Celles
+ * déjà enregistrées comme lues n'y sont plus : on ne les attend pas.
+ */
 export function jccDbzcStagingIsComplete(
   argv: readonly string[] = [],
 ): boolean {
+  const pending = pendingDbzcHarvest();
   return dbzcStagingIsComplete([
-    ...enabledDbzcSets(readDbzcollectionLedger(), argv),
-    ...enabledDbzcSets(readDbzcollectionSuperLedger(), argv),
+    ...(pending.classic
+      ? enabledDbzcSets(readDbzcollectionLedger(), argv)
+      : []),
+    ...(pending.super
+      ? enabledDbzcSets(readDbzcollectionSuperLedger(), argv)
+      : []),
   ]);
+}
+
+/** Enregistre les deux moissons comme lues, puis purge leur staging commun. */
+export function promoteJccDbzcStaging(): void {
+  const common = {
+    ledgerPath: packCatalogIngestLedgerPath(DBS_JCC_PACK_ID),
+    stagingPath: dbzcollectionStagingDir(),
+  };
+  recordCatalogPromoteAndPurgeStaging({
+    ...common,
+    artefactId: SUPER_ARTEFACT_ID,
+    contentHash: jccDbzcollectionSuperContentHash(),
+    purge: false,
+  });
+  recordCatalogPromoteAndPurgeStaging({
+    ...common,
+    artefactId: ARTEFACT_ID,
+    contentHash: jccDbzcollectionContentHash(),
+  });
 }
 
 export async function harvestDbzcollection(
@@ -536,15 +589,7 @@ export async function harvestDbzcollection(
     argv?: readonly string[];
   } = {},
 ): Promise<DbzcHarvest> {
-  const contentHash = jccDbzcollectionContentHash();
-  if (
-    !opts.force &&
-    catalogArtefactIsFresh(
-      readCatalogIngestLedger(packCatalogIngestLedgerPath(DBS_JCC_PACK_ID)),
-      ARTEFACT_ID,
-      contentHash,
-    )
-  ) {
+  if (!opts.force && !pendingDbzcHarvest().classic) {
     return { sets: 0, cards: 0, packs: 0, ok: 0, skip: 0, fail: 0 };
   }
 
@@ -588,15 +633,7 @@ export async function harvestDbzcollectionSuper(
     argv?: readonly string[];
   } = {},
 ): Promise<DbzcHarvest> {
-  const contentHash = jccDbzcollectionSuperContentHash();
-  if (
-    !opts.force &&
-    catalogArtefactIsFresh(
-      readCatalogIngestLedger(packCatalogIngestLedgerPath(DBS_JCC_PACK_ID)),
-      SUPER_ARTEFACT_ID,
-      contentHash,
-    )
-  ) {
+  if (!opts.force && !pendingDbzcHarvest().super) {
     return { sets: 0, cards: 0, packs: 0, ok: 0, skip: 0, fail: 0 };
   }
 

@@ -18,10 +18,6 @@ import {
   selectCatalogueSteps,
 } from "@/providers/shared/cardCatalogue/catalogueSteps";
 import { runLocalTcgPipeline } from "@/providers/shared/cardCatalogue/localTcgLinePipeline";
-import {
-  packCatalogIngestLedgerPath,
-  recordCatalogPromoteAndPurgeStaging,
-} from "@/providers/shared/catalogIngestLedger";
 import { installProviderProductsContents } from "@/providers/shared/sealedProducts/curatedContents";
 
 import {
@@ -31,8 +27,8 @@ import {
   ingestDbzcollectionSealedProducts,
   installDbzcollectionFaces,
   installDbzcollectionSuperFaces,
-  jccDbzcollectionContentHash,
   jccDbzcStagingIsComplete,
+  promoteJccDbzcStaging,
 } from "./scrape/dbzcollection";
 import { harvestCarddassFrDbzNames } from "./harvest/carddassFrNames";
 import { harvestDbzcollectionNames } from "./harvest/dbzcollectionNames";
@@ -298,12 +294,7 @@ export async function runDbsJccPackPipeline(
               "── dbzc staging — gardé : moisson incomplète, reprise à la prochaine Sync",
             );
           } else if (!force && existsSync(staging)) {
-            recordCatalogPromoteAndPurgeStaging({
-              ledgerPath: packCatalogIngestLedgerPath(DBS_JCC_PACK_ID),
-              artefactId: "jcc:dbzcollection",
-              contentHash: jccDbzcollectionContentHash(),
-              stagingPath: staging,
-            });
+            promoteJccDbzcStaging();
             rawLog.info("── dbzc staging — purgé (ledger frais)");
           }
           const press = await installDbsJccPressPackshots({ force });

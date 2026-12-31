@@ -36,16 +36,25 @@ type Scope = {
 const scopeStorage = new AsyncLocalStorage<Scope>();
 const stepStorage = new AsyncLocalStorage<string>();
 
-/** Exécute une Sync en recueillant les reprises demandées pendant qu'elle tourne. */
+/**
+ * Exécute une Sync en recueillant les reprises demandées pendant qu'elle tourne.
+ *
+ * @param onFailure Reçoit les hôtes coupés quand `fn` échoue : l'erreur
+ *   remonte telle quelle, et la note serait perdue avec elle.
+ */
 export async function runWithSyncResumeScope<T>(
   fn: () => Promise<T>,
+  onFailure?: (resume: SyncResume | null) => void,
 ): Promise<{ result: T; resume: SyncResume | null }> {
   const scope: Scope = { cuts: new Map() };
-  const result = await scopeStorage.run(scope, fn);
-  return {
-    result,
-    resume: mergeRequests([...scope.cuts.values()]),
-  };
+  const noted = () => mergeRequests([...scope.cuts.values()]);
+  try {
+    const result = await scopeStorage.run(scope, fn);
+    return { result, resume: noted() };
+  } catch (error) {
+    onFailure?.(noted());
+    throw error;
+  }
 }
 
 /** Marque l'étape en cours, pour que la reprise ne rejoue qu'elle. */

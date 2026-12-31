@@ -23,9 +23,11 @@ import {
 import { runCancellableJob } from "@/core/collect/jobs/jobCancellation";
 import {
   planCatalogSyncResume,
+  resumeAfterFailedSync,
   runWithCatalogSyncResumeScope,
   type CatalogSyncResume,
 } from "@/core/collect/jobs/syncResume";
+import { BACKGROUND_WORK_MAX_ATTEMPTS } from "@/core/collect/jobs/retryDelay";
 import {
   BackgroundWorkAbandonedError,
   BackgroundWorkInterruptedError,
@@ -545,6 +547,9 @@ async function executeCatalogProviderSyncJob(
     catalogProviderIdsForDataPack(mdl.catalog.dataPack).length > 1;
   const { withConsoleTee } = await import("@/lib/admin/catalogueExtractRunner");
 
+  // Hôtes coupés pendant un refresh qui a échoué.
+  let failedCuts: CatalogSyncResume | null = null;
+
   const runRefresh = async (signal: AbortSignal) => {
     const { ensurePackClient } = await import("@/lib/admin/catalogueClient");
     const refreshOpts = catalogRefreshOptsFromPayload(catalogPayload);
@@ -570,8 +575,11 @@ async function executeCatalogProviderSyncJob(
             signal,
           });
           throwIfJobAborted(signal);
-          const refreshed = await runWithCatalogSyncResumeScope(() =>
-            mdl.catalog!.refresh({ ...refreshOpts, signal }),
+          const refreshed = await runWithCatalogSyncResumeScope(
+            () => mdl.catalog!.refresh({ ...refreshOpts, signal }),
+            (cuts) => {
+              failedCuts = cuts;
+            },
           );
           throwIfJobAborted(signal);
           // Prix Coleka déclarés par les modules du pack (ADR-056) : après le
@@ -640,6 +648,29 @@ async function executeCatalogProviderSyncJob(
     }
   };
 
+  // Dernier essai perdu à cause du réseau : la même Sync revient plus tard. Les
+  // essais d'avant sont rejoués par la file. `signal` = annulation ou arrêt.
+  const runRefreshOrResumeLater = async (signal: AbortSignal) => {
+    try {
+      await runRefresh(signal);
+    } catch (error) {
+      if (!signal.aborted && job.attempts >= BACKGROUND_WORK_MAX_ATTEMPTS) {
+        await enqueueCatalogSyncResume({
+          jobId: job.id,
+          userId: job.userId,
+          providerId,
+          payload: catalogPayload,
+          resume: resumeAfterFailedSync(error, failedCuts),
+        }).catch((queueError: unknown) =>
+          catalogProviderSyncLog.warn(
+            `${providerId}: reprise non programmée — ${queueError instanceof Error ? queueError.message : String(queueError)}`,
+          ),
+        );
+      }
+      throw error;
+    }
+  };
+
   try {
     if (extractTarget) {
       await appendCatalogueExtractLog(
@@ -656,7 +687,7 @@ async function executeCatalogProviderSyncJob(
                   extractTarget,
                   catalogueLogLineForProvider(line, providerId, sharedLog),
                 ),
-              () => runRefresh(signal),
+              () => runRefreshOrResumeLater(signal),
             );
           } catch (err) {
             if (signal.aborted) cancelled = true;
@@ -684,7 +715,7 @@ async function executeCatalogProviderSyncJob(
         throw err;
       }
     } else {
-      await runJobCancellable(job, options, runRefresh);
+      await runJobCancellable(job, options, runRefreshOrResumeLater);
     }
   } finally {
     stopHeartbeat();

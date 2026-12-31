@@ -1,3 +1,6 @@
+/** Essais d'un job avant l'échec définitif, le premier compris. */
+export const BACKGROUND_WORK_MAX_ATTEMPTS = 3;
+
 const FIRST_RETRY_MS = 15_000;
 const RETRY_GROWTH = 4;
 const MAX_RETRY_MS = 4 * 60_000;

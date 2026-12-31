@@ -722,6 +722,14 @@ _Les ADR suivants documentent les décisions au fil de l'exécution (réorga
   premier jet, sur le seul miroir TCGdex : tous les autres providers l'auraient
   oubliée) ; ouvrir la reprise dès qu'un circuit `scrape` s'ouvre (Byparr passe
   souvent : on aurait relancé des Syncs complètes pour rien).
+- **Addendum 2026-12-31, Sync en échec** : la reprise ne valait que pour une
+  Sync allée au bout. Le 30 décembre, une coupure réseau en a fait échouer sept,
+  leurs trois essais tenant en cinq minutes. Désormais, après le dernier essai,
+  si un hôte a été noté coupé ou si l'erreur (ou sa cause) est celle d'un hôte
+  injoignable, le worker programme la même reprise (`resumeAfterFailedSync`) :
+  Sync entière, car les étapes après l'échec n'ont pas tourné, dans quinze
+  minutes au moins, avec le même plafond de six. Le job échoué reste « échec »
+  dans l'admin. Une autre erreur (page illisible, bug) ne se reprend pas.
 
 ## ADR-029 — Crosswalk de sets appris par le contenu, plus par alias écrit à la main
 

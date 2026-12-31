@@ -124,7 +124,17 @@ Détail et comptes : [applications Kayou, Bandai et Ninja Cards](backlog/2026-12
 - [ ] Pour une nuit de Syncs, lancer `pnpm dev` depuis Terminal ou VS Code : le 30 à 2 h 44, l'application
       Claude s'est mise à jour seule et a fermé celui qu'elle avait lancé.
 
-**Codé le 30 décembre**, à voir après une Sync Fusion World et une Sync Masters lancées depuis l'admin
+**Série de Syncs du 30 décembre à 21 h 06** : huit échecs, tous par coupure réseau du Mac (noms de sites
+introuvables), qui n'était pas en veille. Contrôlée le 31.
+
+- [ ] À relancer depuis l'admin : Magic, Masters, Fusion World, Heroes, JCC, Bleach et Pokémon Live. Naruto Ranks
+      n'a échoué qu'à sa quatrième reprise, à 2 h 25 : ses passages précédents avaient fini.
+- [x] Une Sync qui échouait sur un site injoignable abandonnait après trois essais, en cinq minutes environ : la
+      reprise automatique ne servait que si la Sync allait au bout. Corrigé le 31 (ADR-028, addendum) : elle revient
+      seule, entière, au moins quinze minutes plus tard, six fois au plus. Pas encore vu lors d'une vraie coupure.
+
+**Codé le 30 décembre**, à voir après une Sync Fusion World et une Sync Masters lancées depuis l'admin. Celles
+du 30 à 23 h ont échoué avant d'écrire : toujours 2 342 fiches Fusion World et aucune Merit Card.
 
 - [ ] Fusion World : les 8 cartes sans fiche anglaise (`E-91`, `E-92`, `FP-022`, `FP-023`, `FP-084`, `FP-085`,
       `FP-093`, `FP-094`) sont lues sur le site japonais. Attendu : 2 350 fiches sur 2 350.

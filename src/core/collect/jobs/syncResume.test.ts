@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import {
   CATALOG_SYNC_RESUME_MAX_ATTEMPTS,
+  FAILED_SYNC_RESUME_MIN_MS,
   planCatalogSyncResume,
+  resumeAfterFailedSync,
 } from "./syncResume";
 
 describe("planCatalogSyncResume", () => {
@@ -57,5 +59,53 @@ describe("planCatalogSyncResume", () => {
         now,
       }),
     ).toBeNull();
+  });
+});
+
+describe("resumeAfterFailedSync", () => {
+  const unreachable = Object.assign(
+    new Error("getaddrinfo ENOTFOUND host.test"),
+    { code: "ENOTFOUND" },
+  );
+
+  it("resumes after a Sync whose host could not be reached", () => {
+    expect(resumeAfterFailedSync(unreachable, null)).toEqual({
+      afterMs: FAILED_SYNC_RESUME_MIN_MS,
+      reasons: ["getaddrinfo ENOTFOUND host.test"],
+    });
+  });
+
+  it("sees the unreachable host behind a provider's own error", () => {
+    const wrapped = new Error("version introuvable", { cause: unreachable });
+    expect(resumeAfterFailedSync(wrapped, null)).not.toBeNull();
+  });
+
+  it("replays the whole Sync: the steps after the failure never ran", () => {
+    expect(
+      resumeAfterFailedSync(new Error("boom"), {
+        afterMs: 60 * 60_000,
+        only: ["faces"],
+        reasons: ["cdn.test coupé (faces)"],
+      }),
+    ).toEqual({
+      afterMs: 60 * 60_000,
+      reasons: ["cdn.test coupé (faces)"],
+    });
+  });
+
+  it("waits a minimum even when the circuit is about to reopen", () => {
+    expect(
+      resumeAfterFailedSync(new Error("boom"), { afterMs: 5, reasons: [] })
+        ?.afterMs,
+    ).toBe(FAILED_SYNC_RESUME_MIN_MS);
+  });
+
+  it("does not resume a failure that is not the network's", () => {
+    expect(resumeAfterFailedSync(new Error("bad JSON"), null)).toBeNull();
+    const answered = Object.assign(new Error("404"), {
+      code: "ENOTFOUND",
+      response: { status: 404 },
+    });
+    expect(resumeAfterFailedSync(answered, null)).toBeNull();
   });
 });

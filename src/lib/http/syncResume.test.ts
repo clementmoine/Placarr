@@ -44,6 +44,21 @@ describe("runWithSyncResumeScope", () => {
     expect(resume).toBeNull();
   });
 
+  it("hands over the cut hosts when the Sync fails, and keeps the error", async () => {
+    const boom = new Error("boom");
+    const failed: unknown[] = [];
+    await expect(
+      runWithSyncResumeScope(
+        async () => {
+          noteHostCut("a.test", 60_000);
+          throw boom;
+        },
+        (resume) => failed.push(resume),
+      ),
+    ).rejects.toBe(boom);
+    expect(failed).toEqual([{ afterMs: 60_000, reasons: ["a.test coupé"] }]);
+  });
+
   it("notes nothing outside a Sync (scripts, API routes, tests)", () => {
     expect(() => noteHostCut("x.test", 1)).not.toThrow();
   });

@@ -230,4 +230,79 @@ describe("executeBackgroundWorkJob — catalogProviderSync cancellation", () => 
     expect(h.enqueue).not.toHaveBeenCalled();
     expect(h.findWaiting).not.toHaveBeenCalled();
   });
+
+  // 2026-12-30 : une coupure réseau de vingt minutes a perdu sept Syncs, dont
+  // les trois essais tenaient en cinq minutes.
+  describe("when the Sync fails on an unreachable host", () => {
+    const dnsDown = Object.assign(
+      new Error("getaddrinfo ENOTFOUND host.test"),
+      { code: "ENOTFOUND" },
+    );
+    const lastTry = {
+      ...job,
+      attempts: 3,
+      payload: { providerId: "testpack", only: ["x"] },
+    } as BackgroundWorkJobRow;
+
+    it("queues the same Sync for later after the last try", async () => {
+      h.refresh.mockRejectedValue(dnsDown);
+      const started = Date.now();
+      await expect(executeBackgroundWorkJob(lastTry)).rejects.toBe(dnsDown);
+      expect(h.enqueue).toHaveBeenCalledTimes(1);
+      const queued = h.enqueue.mock.calls[0]?.[0] as {
+        payload: Record<string, unknown>;
+        runAfter: Date;
+      };
+      expect(queued.payload).toEqual({
+        providerId: "testpack",
+        only: ["x"],
+        auto: true,
+        resumeAttempt: 1,
+      });
+      expect(queued.runAfter.getTime()).toBeGreaterThanOrEqual(
+        started + 15 * 60_000,
+      );
+    });
+
+    it("keeps the cut noted before a provider's own error", async () => {
+      h.refresh.mockImplementation(async () => {
+        noteHostCut("cdn.test", 60 * 60_000);
+        throw new Error("version introuvable");
+      });
+      await expect(executeBackgroundWorkJob(lastTry)).rejects.toThrow(
+        "version introuvable",
+      );
+      expect(h.enqueue).toHaveBeenCalledTimes(1);
+    });
+
+    it("leaves the earlier tries to the queue", async () => {
+      h.refresh.mockRejectedValue(dnsDown);
+      await expect(executeBackgroundWorkJob(job)).rejects.toBe(dnsDown);
+      expect(h.enqueue).not.toHaveBeenCalled();
+    });
+
+    it("does not resume a failure that is not the network's", async () => {
+      h.refresh.mockRejectedValue(new Error("bad JSON"));
+      await expect(executeBackgroundWorkJob(lastTry)).rejects.toThrow(
+        "bad JSON",
+      );
+      expect(h.enqueue).not.toHaveBeenCalled();
+    });
+
+    it("still reports the Sync's error when the resume cannot be queued", async () => {
+      h.refresh.mockRejectedValue(dnsDown);
+      h.enqueue.mockRejectedValue(new Error("base coupée"));
+      await expect(executeBackgroundWorkJob(lastTry)).rejects.toBe(dnsDown);
+    });
+
+    it("does not resume a Sync cancelled while it was failing", async () => {
+      h.refresh.mockImplementation(harvestUntilAborted);
+      const run = executeBackgroundWorkJob(lastTry);
+      await vi.waitFor(() => expect(h.refresh).toHaveBeenCalled());
+      h.cancelled = true;
+      await vi.advanceTimersByTimeAsync(6_000);
+      await expect(run).resolves.toBeUndefined();
+      expect(h.enqueue).not.toHaveBeenCalled();
+    });
+  });
 });

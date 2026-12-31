@@ -125,3 +125,67 @@ it("garde le titre d'un produit sans photo, sans rien télécharger", async () =
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+it("rattache un numéro à la carte à lettre de sa série, sans créer de doublon", async () => {
+  const root = mkdtempSync(path.join(tmpdir(), "jcc-shop-letter-"));
+  vi.stubEnv("PLACARR_DATA_DIR", root);
+  const index = createLocalPrintsIndex("dragonball/jcc");
+
+  try {
+    index.writePrints(
+      [
+        { set: "part1", number: "d0012a", name: "Général rouge" },
+        { set: "part9", number: "d0012b", name: "Trunks" },
+      ].map((row) => ({
+        printKey: `dbsjcc:${row.set}-${row.number}`,
+        setCode: row.set,
+        number: row.number,
+        cardType: "d",
+        titles: [{ lang: "fr", fullName: row.name }],
+      })),
+    );
+    const ledgerPath = path.join(root, "shop.json");
+    const face = {
+      printed: "D-12",
+      number: "d0012",
+      productUrl: "https://example.test/12",
+      url: null,
+    };
+    writeFileSync(
+      ledgerPath,
+      JSON.stringify({
+        faces: [
+          { ...face, setHint: "part1" },
+          { ...face, setHint: null },
+        ],
+      }),
+    );
+
+    const report = await installDbsJccJapaneseShopFaces(
+      index,
+      {},
+      {
+        ledgerPath,
+        source: "hatatoy",
+        referer: "https://example.test/",
+        titleLanguage: "ja",
+        title: () => "レッド総帥",
+      },
+    );
+
+    // Sans série connue, deux dessins portent ce numéro : on ne devine pas.
+    expect(report).toMatchObject({
+      matched: 1,
+      minted: 0,
+      unmatched: ["D-12"],
+    });
+    expect(index.lookupRow("dbsjcc:part1-d0012")).toBeNull();
+    expect(
+      index.lookupRow("dbsjcc:part1-d0012a", { language: "ja" })?.fullName,
+    ).toBe("レッド総帥");
+  } finally {
+    index.resetCache();
+    vi.unstubAllEnvs();
+    rmSync(root, { recursive: true, force: true });
+  }
+});

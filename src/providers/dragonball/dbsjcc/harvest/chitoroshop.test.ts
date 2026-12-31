@@ -131,6 +131,16 @@ describe("extractEnTitleFromChitoroshopProduct", () => {
           "Spirit Sword! D-516 (Gold Rare / Glossy) | Dragon Ball Card Game",
       }),
     ).toBe("Spirit Sword!");
+    expect(
+      extractEnTitleFromChitoroshopProduct({
+        title: "Krillin D-49 | Dragon Ball Gard Game",
+      }),
+    ).toBe("Krillin");
+    expect(
+      extractEnTitleFromChitoroshopProduct({
+        title: "One-Star Dragon Ball D-123* | Dragon Ball Card Game",
+      }),
+    ).toBe("One-Star Dragon Ball");
   });
 });
 

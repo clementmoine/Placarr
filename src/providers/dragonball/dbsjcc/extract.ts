@@ -49,6 +49,7 @@ import { installDbsJccHatatoyJa } from "./install/hatatoyJa";
 import { harvestDbzcollectionContents } from "./harvest/dbzcollectionContents";
 import { harvestDbzcollectionPouvoirs } from "./harvest/dbzcollectionPouvoirs";
 import { applyDbsjccPouvoirGroupings } from "./install/applyPouvoirGroupings";
+import { restoreBorrowedFrenchTitles } from "./install/borrowedFrenchTitles";
 import { dedupeDbsjccPrintSets } from "./install/dedupePrintSets";
 import { installDbsjccDetecteur } from "./install/detecteur";
 import { installDbsjccDeckPosters } from "./install/deckPosters";
@@ -90,6 +91,23 @@ function withSkipFacesAlias(argv: readonly string[]): readonly string[] {
     return next;
   }
   return [...next, "--skip", "faces"];
+}
+
+/**
+ * Relève une source secondaire. En panne, elle est signalée et la Sync continue
+ * sur son dernier relevé.
+ */
+export async function harvestOrKeepLast(
+  label: string,
+  harvest: () => Promise<string>,
+): Promise<void> {
+  try {
+    rawLog.info(`── ${label} — ${await harvest()}`);
+  } catch (err) {
+    rawLog.warn(
+      `── ${label} — skip (${err instanceof Error ? err.message : err})`,
+    );
+  }
 }
 
 export async function runDbsJccPackPipeline(
@@ -154,40 +172,22 @@ export async function runDbsJccPackPipeline(
       "── carddass.com DBC JA — pas de dump faces utilisable (voir curated/BACK.md)",
     );
 
-    const ja = await harvestDbsJccJaFromNikita();
-    rawLog.info(
-      `── nikita DBC JA — ${ja.cards.length} titre(s) → ${ja.outPath}`,
-    );
-
-    let chitoro: Awaited<
-      ReturnType<typeof harvestDbsJccChitoroshopFaces>
-    > | null = null;
-    try {
-      chitoro = await harvestDbsJccChitoroshopFaces();
-      rawLog.info(
-        `── chitoroshop DBC JA — ${chitoro.faces} face(s) / ${chitoro.products} produit(s) → ${chitoro.path}`,
-      );
-    } catch (err) {
-      rawLog.warn(
-        `── chitoroshop DBC JA — skip (${err instanceof Error ? err.message : err})`,
-      );
-    }
-
-    try {
+    await harvestOrKeepLast("nikita DBC JA", async () => {
+      const ja = await harvestDbsJccJaFromNikita();
+      return `${ja.cards.length} titre(s) → ${ja.outPath}`;
+    });
+    await harvestOrKeepLast("chitoroshop DBC JA", async () => {
+      const chitoro = await harvestDbsJccChitoroshopFaces();
+      return `${chitoro.faces} face(s) / ${chitoro.products} produit(s) → ${chitoro.path}`;
+    });
+    await harvestOrKeepLast("hatatoy DBC JA", async () => {
       const hatatoy = await harvestDbsJccHatatoyFaces();
-      rawLog.info(
-        `── hatatoy DBC JA — ${hatatoy.faces} face(s) / ${hatatoy.products} produit(s) → ${hatatoy.path}`,
-      );
-    } catch (err) {
-      rawLog.warn(
-        `── hatatoy DBC JA — skip (${err instanceof Error ? err.message : err})`,
-      );
-    }
-
-    const dcm = await harvestDbsJccDeckcardmania();
-    rawLog.info(
-      `── deckcardmania fiches — ${dcm.albums} album(s), ${dcm.rares} rare(s), ${dcm.holos} holo(s), ${dcm.named} sample(s) → ${dcm.path}`,
-    );
+      return `${hatatoy.faces} face(s) / ${hatatoy.products} produit(s) → ${hatatoy.path}`;
+    });
+    await harvestOrKeepLast("deckcardmania fiches", async () => {
+      const dcm = await harvestDbsJccDeckcardmania();
+      return `${dcm.albums} album(s), ${dcm.rares} rare(s), ${dcm.holos} holo(s), ${dcm.named} sample(s) → ${dcm.path}`;
+    });
 
     if (wantFaces) {
       const backs = await harvestAndInstallDbsJccNikitaBacks({ force });
@@ -236,6 +236,10 @@ export async function runDbsJccPackPipeline(
                 await applyDbsjccPouvoirGroupings(DBS_JCC_PACK_ID);
               rawLog.info(
                 `── pouvoirs groupings — ${pouvoirs.remapped} remap(s), skip ${pouvoirs.skipped}, items ${pouvoirs.itemsRemapped}, aliases +${pouvoirs.aliasesAdded}`,
+              );
+              const frTitles = restoreBorrowedFrenchTitles(index);
+              rawLog.info(
+                `── titres français empruntés — ${frTitles.restored} rendu(s), ${frTitles.removed} retiré(s)`,
               );
             }
             const carddassFr = await installDbsJccCarddassFr(index, {

@@ -175,7 +175,7 @@ function rewriteSqlite(
       `INSERT INTO print_titles (print_key, lang, full_name, rarity)
        VALUES (?, ?, ?, ?)
        ON CONFLICT(print_key, lang) DO UPDATE SET
-         full_name = COALESCE(excluded.full_name, print_titles.full_name),
+         full_name = COALESCE(print_titles.full_name, excluded.full_name),
          rarity = CASE
            WHEN excluded.rarity IS NOT NULL
             AND (LOWER(excluded.rarity) LIKE '%holo%' OR LOWER(excluded.rarity) = 'prism')

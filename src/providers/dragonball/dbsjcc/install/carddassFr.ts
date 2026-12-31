@@ -16,7 +16,6 @@ import type {
   LocalPrintsIndex,
 } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 
-import type { DbsjccPrintCandidate } from "../harvest/chitoroshop";
 import {
   dbsJccCarddassFrLedgerPath,
   matchCarddassFrToDbsjccPrint,
@@ -24,8 +23,8 @@ import {
   type CarddassFrDbzFace,
 } from "../harvest/carddassFr";
 import { DBS_JCC_PACK_ID } from "../pack";
-import { splitDbsjccNumber } from "../printKey";
 import { cardFolderName } from "../scrape/dbzcollection";
+import { candidatesForNumber } from "./numberCandidates";
 import { readJsonFile } from "@/lib/fs/jsonFile";
 import { sleep } from "@/lib/async";
 import { createLog } from "@/lib/log";
@@ -40,30 +39,6 @@ function loadFaces(): CarddassFrDbzFace[] {
     faces?: CarddassFrDbzFace[];
   }>(p);
   return raw.faces ?? [];
-}
-
-function candidatesForNumber(
-  index: LocalPrintsIndex,
-  number: string,
-): DbsjccPrintCandidate[] {
-  const want = splitDbsjccNumber(number)?.base;
-  const rows = index
-    .searchRows(number, { language: "fr", limit: 80 })
-    .filter((row) => {
-      if (!want) return row.number === number;
-      return splitDbsjccNumber(row.number)?.base === want;
-    });
-  const byKey = new Map<string, DbsjccPrintCandidate>();
-  for (const row of rows) {
-    if (byKey.has(row.printKey)) continue;
-    byKey.set(row.printKey, {
-      printKey: row.printKey,
-      setCode: row.setCode,
-      number: row.number,
-      grouping: row.grouping ?? null,
-    });
-  }
-  return [...byKey.values()];
 }
 
 /** Only claim the preferred `art` slot when FR has none yet. */

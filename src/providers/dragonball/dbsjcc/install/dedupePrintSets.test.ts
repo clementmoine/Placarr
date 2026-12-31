@@ -1,11 +1,76 @@
-import { describe, expect, it } from "vitest";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { describe, expect, it, vi } from "vitest";
+
+import { createLocalPrintsIndex } from "@/providers/shared/cardCatalogue/localPrintsIndex";
 
 import { clusterDbsjccCanonicalPrints } from "../canonicalPrint";
 import {
+  dedupeDbsjccPrintSets,
   stripDbsjccArtLetterFromAssetUrl,
   stripDbsjccArtLetterFromCardFolder,
   stripDbsjccArtLetterFromPrintKey,
 } from "./dedupePrintSets";
+
+vi.mock("@/lib/db/prisma", () => ({
+  prisma: {
+    item: { findMany: async () => [] },
+  },
+}));
+
+describe("fusion d'un doublon", () => {
+  it("garde le titre de la vraie carte et complète les langues absentes", async () => {
+    const root = mkdtempSync(path.join(tmpdir(), "jcc-dedupe-"));
+    vi.stubEnv("PLACARR_DATA_DIR", root);
+    const index = createLocalPrintsIndex("dragonball/jcc");
+    try {
+      for (const [set, folder] of [
+        ["part1", "d0012a"],
+        ["part9", "d0012b"],
+      ] as const) {
+        const dir = path.join(root, "dragonball/jcc/cards/fr", set, folder);
+        mkdirSync(dir, { recursive: true });
+        writeFileSync(path.join(dir, "art.dbzcollection.jpg"), folder);
+      }
+      index.writePrints([
+        {
+          printKey: "dbsjcc:part1-d0012a",
+          setCode: "part1",
+          number: "d0012a",
+          cardType: "d",
+          titles: [{ lang: "fr", fullName: "Général rouge" }],
+        },
+        {
+          printKey: "dbsjcc:part1-d0012",
+          setCode: "part1",
+          number: "d0012",
+          cardType: "part1",
+          titles: [
+            { lang: "fr", fullName: "レッド総帥", rarity: "Rare" },
+            { lang: "ja", fullName: "レッド総帥" },
+          ],
+        },
+      ]);
+
+      const report = await dedupeDbsjccPrintSets();
+
+      expect(report.aliasLedgerPath.startsWith(root)).toBe(true);
+      expect(report.aliasesRemoved).toBe(1);
+      expect(index.lookupRow("dbsjcc:part1-d0012")).toBeNull();
+      expect(
+        index.lookupRow("dbsjcc:part1-d0012a", { language: "fr" }),
+      ).toMatchObject({ fullName: "Général rouge", rarity: "Rare" });
+      expect(
+        index.lookupRow("dbsjcc:part1-d0012a", { language: "ja" })?.fullName,
+      ).toBe("レッド総帥");
+    } finally {
+      index.resetCache();
+      vi.unstubAllEnvs();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
 
 describe("dedupe clustering contract", () => {
   it("assigns letters only when several face families share a number", () => {

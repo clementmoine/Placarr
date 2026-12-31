@@ -1,5 +1,5 @@
 import { dbsJccSyncedSourcePath } from "../pack";
-import { parseDbsjccNumber } from "../printKey";
+import { parseDbsjccNumber, splitDbsjccNumber } from "../printKey";
 import { normalizeChitoroshopImageUrl } from "@/providers/shared/chitoroshop";
 import {
   fetchShopifyCollectionProducts,
@@ -103,10 +103,10 @@ export function extractEnTitleFromChitoroshopProduct(
 ): string | null {
   let t = (product.title ?? "").trim();
   if (!t) return null;
-  t = t.replace(/\s*\|\s*Dragon Ball Card Game.*$/i, "");
+  t = t.replace(/\s*\|.*$/, "");
   t = t.replace(/\s*\((?:Part|Series)\s*\d+\)\s*$/i, "");
   t = t.replace(/\s*\((?:Promo|Gold Rare[^)]*|Glossy[^)]*)\)\s*$/i, "");
-  t = t.replace(/\s+(?:SP|D)\s*[-_]?\s*\d+\s*$/i, "");
+  t = t.replace(/\s+(?:SP|D)\s*[-_]?\s*\d+\s*\*?\s*$/i, "");
   t = t.replace(/\s+/g, " ").trim();
   return t || null;
 }
@@ -188,6 +188,16 @@ export function matchChitoroshopToDbsjccPrint(
     return {
       kind: "skip",
       reason: `no FR print for ${number} and no set hint`,
+    };
+  }
+
+  const letters = new Set(
+    unique.map((c) => splitDbsjccNumber(c.number)?.artLetter ?? null),
+  );
+  if (letters.size > 1) {
+    return {
+      kind: "skip",
+      reason: `ambiguous ${number} without set hint (several illustrations)`,
     };
   }
 

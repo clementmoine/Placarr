@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { selectDbsJccSteps } from "./extract";
+import { harvestOrKeepLast, selectDbsJccSteps } from "./extract";
 
 describe("selectDbsJccSteps", () => {
   it("defaults to seed + faces + products + documents", () => {
@@ -23,4 +23,12 @@ describe("selectDbsJccSteps", () => {
   it("honours --offline", () => {
     expect(selectDbsJccSteps(["--offline"])).toEqual(["seed", "products"]);
   });
+});
+
+it("une source en panne n'arrête pas la Sync", async () => {
+  await expect(
+    harvestOrKeepLast("source", async () => {
+      throw new Error("getaddrinfo ENOTFOUND");
+    }),
+  ).resolves.toBeUndefined();
 });

@@ -81,6 +81,7 @@ export async function installDbsJccJapaneseShopFaces<
 
     let printKey: string;
     let setCode: string;
+    let number = row.number;
     let grouping: string | null = null;
 
     if (decision.kind === "skip") {
@@ -103,6 +104,7 @@ export async function installDbsJccJapaneseShopFaces<
     } else {
       printKey = decision.print.printKey;
       setCode = decision.print.setCode;
+      number = decision.print.number;
       grouping = decision.print.grouping;
       matched += 1;
     }
@@ -121,7 +123,7 @@ export async function installDbsJccJapaneseShopFaces<
       printRows.push({
         printKey,
         setCode,
-        number: row.number,
+        number,
         cardType: setCode,
         grouping,
         ...(decision.kind === "mint" ? { sourceUrl: row.productUrl } : {}),
@@ -134,7 +136,7 @@ export async function installDbsJccJapaneseShopFaces<
     const destDir = packCardDir(DBS_JCC_PACK_ID, {
       set: setCode,
       lang: "ja",
-      card: cardFolderName(row.number, grouping),
+      card: cardFolderName(number, grouping),
     });
     const artName = `art.${source}.jpg`;
     const installed = await installCardFace({

@@ -240,7 +240,7 @@ export type InstallDeckcardmaniaRarityReport = {
 };
 
 /**
- * Stamp DCM rare/holo lists onto FR title rarity when the slot is empty.
+ * Stamp DCM rare/holo lists onto the title rarity (FR first) when empty.
  * Never invent; never overwrite an existing dbzcollection rarity.
  */
 export function installDbsJccDeckcardmaniaRarity(
@@ -292,29 +292,32 @@ export function installDbsJccDeckcardmaniaRarity(
   let skipped = 0;
 
   for (const [printKey, rarity] of byKey) {
-    const row = index.lookupRow(printKey, { language: "fr" });
-    if (!row) {
+    const titled = (language: string) => {
+      const row = index.lookupRow(printKey, { language });
+      return row?.fullName && row.lang === language ? row : null;
+    };
+    // Sans titre français, la rareté va sur les titres anglais et japonais :
+    // les recopier en `fr` ferait passer un nom étranger pour un nom français.
+    const french = titled("fr");
+    const targets = (french ? [french] : [titled("en"), titled("ja")]).filter(
+      (row) => row && !row.rarity?.trim(),
+    );
+    if (targets.length === 0) {
       skipped += 1;
       continue;
     }
-    const existing = row.rarity?.trim() ?? "";
-    if (existing) {
-      skipped += 1;
-      continue;
-    }
+    const print = targets[0]!;
     rows.push({
       printKey,
-      setCode: row.setCode,
-      number: row.number,
-      cardType: row.cardType || "card",
-      grouping: row.grouping ?? null,
-      titles: [
-        {
-          lang: "fr",
-          fullName: row.fullName || row.number,
-          rarity,
-        },
-      ],
+      setCode: print.setCode,
+      number: print.number,
+      cardType: print.cardType || "card",
+      grouping: print.grouping ?? null,
+      titles: targets.map((row) => ({
+        lang: row!.lang,
+        fullName: row!.fullName!,
+        rarity,
+      })),
     });
     stamped += 1;
   }

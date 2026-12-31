@@ -420,7 +420,18 @@ posées, aucun échec, comme avant.
 - [x] JCC Dragon Ball, boutique Hatatoy : 20 images en 404. La boutique n'a pas de photo pour ces
       produits et le code inventait une adresse. Corrigé le 30 décembre : seul leur titre japonais est
       gardé. Les 37 autres cartes sans image ont un numéro porté par plusieurs tirages.
-- [ ] Hatatoy : 51 images déjà sur le disque sont retéléchargées à chaque Sync, cause non cherchée.
+- [x] Hatatoy et Chitoroshop : 85 images déjà sur le disque étaient retéléchargées à chaque Sync.
+      Corrigé le 31 décembre. La recherche par numéro ne voyait pas les cartes à lettre (`d0012a`) :
+      la boutique créait un doublon (`d0012`), effacé par la Sync suivante, puis recréé. Au passage,
+      le doublon écrasait le titre français de la vraie carte. Rejoué deux fois sur une copie :
+      61 doublons en moins (2 721 cartes), 26 titres français rendus, 21 faux titres français
+      retirés, plus rien à retélécharger. 12 cartes japonaises perdent un « Holo » deviné : la
+      source le donne pour une Super Série, sans dire lequel des dessins du numéro.
+- [x] JCC Dragon Ball : la Sync du 30 décembre au soir a échoué parce que `tcg-db.nikita.jp` ne
+      répondait pas. Depuis le 31 décembre, une boutique ou une liste secondaire en panne est
+      signalée et la Sync continue avec son dernier relevé.
+- [ ] JCC Dragon Ball : relancer la Sync depuis l'admin pour réparer le vrai catalogue, puis
+      contrôler 2 721 cartes environ et aucun titre français en japonais.
 
 ### Contrôles du 30 décembre
 
